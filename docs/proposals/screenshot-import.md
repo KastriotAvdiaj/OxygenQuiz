@@ -1,6 +1,6 @@
 # Proposal: screenshot import, pasted questions, and who may pick which questions
 
-**Status: accepted 2026-11-10, not yet built.** Decided in one design session (2026-11-08 to 11-10);
+**Status: accepted 2026-11-10; all three phases built (screenshot import switched off), §5.** Decided in one design session (2026-11-08 to 11-10);
 built in the three phases of §5. Folds into `docs/quiz/` and is deleted when the last phase ships.
 
 An admin has twelve screenshots of a quiz show and a worksheet photo, and wants their questions in

@@ -1,6 +1,10 @@
 # Proposal: quick play — a category, a difficulty, and a quiz starts
 
-**Status: open.** Nothing implemented, nothing decided. Written 2026-11-12.
+**Status: set aside 2026-11-23.** Written 2026-11-12. The first option (pick an existing quiz) was
+built on the `quick-play` branch (2026-11-18: `/quick-play`, a signpost scene, `QuickPlayController`)
+and never merged: the owner didn't like where it went or how it looked. The code stays on
+`origin/quick-play` for reference. The quiz selection page redesign comes first; any quick start
+is reconsidered as part of it.
 
 A visitor lands on the home page wanting to play something. Today they press **Play**, choose
 single player, land on a catalogue of cards, pick one, and start it from its overview — four

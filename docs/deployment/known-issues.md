@@ -1594,10 +1594,11 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
   now the default ([ADR 0041](../adr/0041-the-app-font-defaults-to-dynapuff.md)), so this is what
   every visitor sees, not only those who picked a display face.
 
-## Quick play (2026-11-12 — proposal only)
+## Quick play (2026-11-12 — set aside 2026-11-23)
 
-- **Open proposal:** Play asks for a category and a difficulty and starts a quiz, instead of
-  opening the catalogue. → [`../proposals/quick-play.md`](../proposals/quick-play.md)
+- **Set aside:** built on the `quick-play` branch and not merged; the direction and look were
+  dropped. The quiz selection page redesign comes first.
+  → [`../proposals/quick-play.md`](../proposals/quick-play.md)
 
 ## Fact quizzes (2026-11-08)
 
