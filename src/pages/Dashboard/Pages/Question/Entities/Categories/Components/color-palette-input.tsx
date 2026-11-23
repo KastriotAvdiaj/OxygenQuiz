@@ -24,9 +24,6 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Input, Label } from "@/components/ui/form";
-import { QuizCard } from "@/pages/Quiz/components/quiz-card";
-import type { QuizSummaryDTO } from "@/types/quiz-types";
-import { DEFAULT_QUIZ_PALETTE } from "@/pages/Quiz/components/quiz-palette";
 import { PaletteSuggestions } from "./palette-suggestions";
 
 interface ColorPaletteInputProps {
@@ -219,29 +216,11 @@ export const ColorPaletteInput: React.FC<ColorPaletteInputProps> = ({
                   </div>
                 )}
               </div>
-
-              {/* Card Preview — renders the real quiz card so admins see
-                  exactly how quizzes in this category will appear. */}
-              <div>
-                <p className="text-sm font-medium mb-2">Card Preview</p>
-                <QuizCard
-                  quiz={
-                    {
-                      title: "Preview Quiz",
-                      description:
-                        "This is how quizzes in this category will look.",
-                      category: category || "Category Name",
-                      difficulty: "Medium",
-                      colorPaletteJson: JSON.stringify(
-                        validColors.length ? validColors : [...DEFAULT_QUIZ_PALETTE]
-                      ),
-                      timeLimitInSeconds: 300,
-                      questionCount: 12,
-                      user: "you",
-                    } as unknown as QuizSummaryDTO
-                  }
-                />
-              </div>
+              {/* No card preview since 2026-11-23: catalogue cards are neutral (docs/quiz/quiz-card.md).
+                  The palette colours the quiz's start dialog and its play screen. */}
+              <p className="text-xs text-muted-foreground">
+                Used on the quiz's start dialog and play screen. Catalogue cards stay neutral.
+              </p>
             </div>
           </PopoverContent>
         </Popover>

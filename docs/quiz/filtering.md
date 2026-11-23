@@ -218,8 +218,10 @@ to emit `FilterRule[]` instead of its bespoke per-field reducer — tracked belo
 - Public catalogue pickers (`/choose-quiz` and the multiplayer lobby dialog): faceted
   multi-select filters in `src/pages/Quiz/components/quiz-filters/` — `useQuizFilterState`
   holds the selections and serializes each facet to one `in` rule
-  (`categoryId`/`difficultyId`/`languageId`); `QuizFilterPanel`/`FacetSection` render the
-  collapsible checkbox groups with per-facet search and selected options pinned on top.
+  (`categoryId`/`difficultyId`/`languageId`). `/choose-quiz` renders them in its own filter bar
+  (`catalogue-filter-bar.tsx`: category chips, difficulty and language menus, a bottom sheet on
+  phones — see [`quiz-discovery.md`](quiz-discovery.md), "The page"). Elsewhere
+  `QuizFilterPanel`/`FacetSection` render the collapsible checkbox groups with per-facet search and selected options pinned on top.
   In the sidebar/drawer the groups are an accordion — opening one closes the other
   (`FacetAccordionContext`), so two stacked lists never overflow the panel into a scrollbar;
   sections passed through the panel's `children` (history's Status) join it automatically.

@@ -11,7 +11,7 @@ Companion to [`lookup-entities.md`](./lookup-entities.md) (the three lookup tabl
 ## 1. A quiz has no colours of its own
 
 ```
-Category.ColorPaletteJson  →  every quiz in that category  →  QuizCard, start modal, lobby picker
+Category.ColorPaletteJson  →  every quiz in that category  →  start modal, play screen, lobby picker
 ```
 
 `CreateQuizInput` has no palette field. Everything that paints itself with a quiz's colour goes
@@ -25,13 +25,12 @@ of it — both now go through `quiz-palette.ts` too. (`src/common/ColouredCard.t
 old indigo; nothing renders it.)
 
 A palette is **2–5 hex colours** plus a `gradient` boolean, edited in `color-palette-input.tsx`
-with a live `QuizCard` preview.
+with a swatch preview.
 
-The card is the only place the **whole** palette is visible rather than just its dominant
-colour — it renders every colour as a dot, and pads a palette shorter than four with tints and
-shades of the accent rather than trimming a long one. So a palette edit is judged in that
-preview, at full fidelity, before it is saved. See
-[`../quiz/quiz-card.md`](../quiz/quiz-card.md) § 2.
+**Not on the catalogue card** since 2026-11-23: catalogue cards are neutral and a category is told
+there by its icon and name ([`../quiz/quiz-card.md`](../quiz/quiz-card.md)). Until then the card
+showed the whole palette as dots and was the editor's preview; the editor now shows the swatches
+alone.
 
 Two further colours are *derived* from the dominant one rather than stored beside it, both in the
 same file: `readableTextColor` picks a black or white label by WCAG luminance, and

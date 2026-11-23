@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import type { QuizSummaryDTO } from "@/types/quiz-types";
 import { cn } from "@/utils/cn";
 import { quizSizeLabel } from "./card-model";
@@ -6,111 +6,85 @@ import { quizSizeLabel } from "./card-model";
 /**
  * The rendered pieces of a quiz card.
  *
- * `quiz-card.tsx` owns layout — where the colour goes, what's emphasised, how the stats
- * read. The behavioural and accessibility-carrying pieces live here (the interactive frame,
- * the creator avatar, the difficulty meter) and the derived data lives in `card-model.ts`,
- * so a redesign of the layout can't quietly drop the focus ring or the contrast handling.
+ * `quiz-card.tsx` owns layout — what is shown and in what order. The behavioural and
+ * accessibility-carrying pieces live here (the interactive frame, the difficulty meter) and the
+ * derived data lives in `card-model.ts`, so a redesign of the layout can't quietly drop the focus
+ * ring or the spoken label.
  */
 
-/**
- * The interactive frame: a real `<button>`, so the card is keyboard-reachable and gets a
- * focus ring for free (it was a bare `div` with `onClick` before). The rounded corners and the
- * pushable edge live here too, so the layout never restates them.
- *
- * `rounded-2xl`, not the theme's `--radius` (0.3rem, sized for dashboard chrome): the same
- * radius as the mode cards on /choose-mode, which this card deliberately matches.
- */
 /** "13 questions" / "Associations board" — the same words the card shows (`quizSizeLabel`). */
 function sizeText(quiz: QuizSummaryDTO): string {
   const { count, label } = quizSizeLabel(quiz);
   return count === null ? label : `${count} ${label}`;
 }
 
+/**
+ * The interactive frame: a real `<button>`, so the card is keyboard-reachable and gets a focus
+ * ring, and the whole card is one target (NN/g's card rule). Flat since 2026-11-23: a hairline
+ * border on the card surface, no coloured edge. Hover raises it a pixel, gives the border a tint
+ * of the primary and a soft shadow; the primary ring is for keyboard focus only.
+ *
+ * The hover transform is CSS on this element — the grid's framer-motion wrapper sits outside, so
+ * its inline transform can't override it.
+ */
 export function QuizCardFrame({
   quiz,
-  accent,
-  onAccent,
   onSelect,
   children,
 }: {
   quiz: QuizSummaryDTO;
-  accent: string;
-  onAccent?: string;
   onSelect: () => void;
   children: ReactNode;
 }) {
-  const accentVars = {
-    "--accent": accent,
-    ...(onAccent ? { "--on-accent": onAccent } : {}),
-  } as CSSProperties;
-
   return (
     <button
       type="button"
       onClick={onSelect}
-      style={accentVars}
       aria-label={`${quiz.title} — ${quiz.category}, ${quiz.difficulty}, ${sizeText(quiz)}, by ${quiz.user}`}
       className={cn(
-        "group h-full w-full cursor-pointer text-left font-app",
-        "rounded-2xl focus-visible:outline-none focus-visible:ring-2",
-        "focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        "group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl text-left font-app",
+        "border border-border bg-card dark:border-foreground/15",
+        "transition-[transform,box-shadow,border-color] duration-200 motion-reduce:transition-none",
+        "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_6px_20px_-8px_hsl(var(--foreground)/0.18)]",
+        "active:translate-y-0 active:shadow-none",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       )}
     >
-      {/* The pushable look of the mode cards (mode-card.tsx): a 2px border and a solid 4px
-          "edge" underneath in a darker shade of the quiz's own accent, lifting on hover and
-          pressing on click. The hover/press transforms are CSS on this element — the grid's
-          framer-motion wrapper sits outside, so its inline transform can't override them. */}
-      <div
-        className={cn(
-          "relative flex h-full flex-col overflow-hidden rounded-2xl border-2 border-border bg-card",
-          "[--edge:color-mix(in_srgb,var(--accent),black_25%)] shadow-[0_4px_0_0_var(--edge)]",
-          "transition-[transform,box-shadow,border-color] duration-200",
-          "hover:-translate-y-1 hover:border-[var(--accent)] hover:shadow-[0_7px_0_0_var(--edge)]",
-          "active:translate-y-[2px] active:shadow-[0_2px_0_0_var(--edge)]"
-        )}
-      >
-        {children}
-      </div>
+      {children}
     </button>
   );
 }
 
 /**
- * Difficulty as three filled bars — a meter reads faster than a word at card size.
- * Falls back to the raw label when the difficulty isn't one of easy/medium/hard, so an
- * unexpected value from the API shows up rather than silently rendering an empty meter.
+ * Difficulty as three bars and its word — never a colour. The bars are the same neutral as the
+ * text, filled or faint (WCAG 1.4.1: the difference is lightness, and the word says it too).
+ * Falls back to the raw label alone when the difficulty isn't one of easy/medium/hard, so an
+ * unexpected value from the API shows up rather than an empty meter.
  */
 export function DifficultyMeter({
   difficulty,
   rank,
-  accent,
 }: {
   difficulty: string;
   rank: 1 | 2 | 3 | null;
-  accent: string;
 }) {
-  if (rank === null) {
-    return (
-      <span className="text-[11px] font-bold uppercase tracking-wider text-foreground">
-        {difficulty}
-      </span>
-    );
-  }
-
   return (
-    <span className="flex items-center gap-[3px]" title={difficulty}>
-      {[1, 2, 3].map((step) => {
-        const filled = step <= rank;
-        return (
-          <span
-            key={step}
-            // Unfilled steps take a neutral theme colour rather than a tint of the
-            // palette, so the meter reads as "2 of 3" instead of as two brand colours.
-            className={cn("h-3 w-[5px] rounded-[1px]", !filled && "bg-muted")}
-            style={filled ? { backgroundColor: accent } : undefined}
-          />
-        );
-      })}
+    <span className="inline-flex items-center gap-1.5">
+      {rank !== null && (
+        <span aria-hidden="true" className="flex items-end gap-[2px]">
+          {[1, 2, 3].map((step) => (
+            <span
+              key={step}
+              className={cn(
+                "w-[3px] rounded-[1px]",
+                step === 1 ? "h-[6px]" : step === 2 ? "h-[9px]" : "h-[12px]",
+                step <= rank ? "bg-foreground/70" : "bg-foreground/15"
+              )}
+            />
+          ))}
+        </span>
+      )}
+      <span>{difficulty}</span>
     </span>
   );
 }

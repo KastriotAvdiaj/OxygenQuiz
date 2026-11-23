@@ -56,8 +56,9 @@ as lag:
   diagonal lands together and the wave runs top-left to bottom-right, the way the page is read.
   A 4-column page of 12 is 6 steps instead of 12. Cap the steps (6) so a one-column phone list
   doesn't make its last card wait.
-- **Beats overlap**: the controls lead (fade and an 8px drop, ~280ms), the sidebar slides in from
-  the edge it is anchored to, and the cards follow 40ms behind. Ease out hard (easeOutQuint,
+- **Beats overlap**: the controls lead (fade and an 8px drop, ~280ms) and the cards follow 40ms
+  behind. (A sidebar slid in from its edge as a third beat until the catalogue lost its sidebar,
+  2026-11-23.) Ease out hard (easeOutQuint,
   `[0.22, 1, 0.36, 1]`) — the item is fast off the mark and lands softly.
 - **Rise, grow slightly, fade**: 18px up, from 96% scale. More than that reads as bouncy.
 - **Reduced motion**: a 150ms fade, everything at once.

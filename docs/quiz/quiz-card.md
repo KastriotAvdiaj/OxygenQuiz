@@ -2,154 +2,129 @@
 
 What a quiz looks like in the catalogue, and the rules that keep it looking like itself.
 
-Companion to [`quiz-discovery.md`](./quiz-discovery.md) (what order the cards arrive in) and
-[`../entities/category-palettes.md`](../entities/category-palettes.md) (where their colours come
-from).
+Companion to [`quiz-discovery.md`](./quiz-discovery.md) (the page around the cards and the order
+they arrive in) and [`../entities/category-palettes.md`](../entities/category-palettes.md) (where a
+category's colours are still used — not here).
+
+> **Redesigned 2026-11-23** (branch `ui/quiz-selection-redesign`), from a look at how real
+> catalogues are built — Netflix, Airbnb, Framer and Notion's template galleries, Kahoot, Sporcle.
+> What they share: the image persuades, the text confirms, one badge at most, and colour means
+> "selected" or "act here" rather than decorating. The card before this was the mode cards'
+> pushable card in each category's palette (palette dots, accent label, coloured edge); in a grid
+> every card was loud in a different colour, and that read as a student project.
 
 ---
 
 ## 1. Where it is
 
 ```
-src/pages/Quiz/components/quiz-card/
-├── quiz-card.tsx    layout — what is shown, in what order, in what colour
-├── card-parts.tsx   the frame, the difficulty meter
-├── card-model.ts    derived data — palette, duration, difficulty rank
-├── quiz-card-skeleton.tsx  the card's loading shape, and a grid of them — change with the layout
-└── index.ts         public surface: `QuizCard`
+src/pages/Quiz/components/
+├── quiz-card/
+│   ├── quiz-card.tsx          layout — cover, eyebrow, title, meta
+│   ├── card-parts.tsx         the frame (a <button>), the difficulty meter
+│   ├── card-model.ts          derived data — size line, duration, difficulty rank
+│   ├── grid.ts                the grid's classes, shared with the skeleton
+│   ├── quiz-card-skeleton.tsx the card's loading shape, and a grid of them
+│   └── index.ts               public surface: `QuizCard`
+└── category-icon.ts           a category's icon, picked from its name
 ```
 
-Rendered by `Quiz-Selection.tsx` at `/choose-quiz`, in a grid with `auto-rows-fr` — every card
-in a row is the height of the tallest. It is also rendered, with fake data, as the live preview
-in `color-palette-input.tsx`, which is the only place a palette edit can be judged before it is
-saved. **That preview is a real `QuizCard`, so it follows any change made here for free — and
-breaks with any change that assumes real API data.**
+Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_GRID_CLASS`,
+`auto-rows-fr`: every card in a row is the height of the tallest) and on the *New picks* shelf.
 
 ## 2. The anatomy
 
 ```
 ┌──────────────────────────────┐
-│ ● ● ● ●                 (KA) │   palette dots — or a board's ▦ (BoardGlyph) · ["BOARD"] creator
-│                              │
-│  Shkrimtarët                 │   title — font-quiz, display size
-│  shqiptarë                   │
-│  LITERATURE                  │   category — the accent, as text
-│                              │   (the gap is deliberate, see §4)
-│  13 questions · 5m 5s  ▮▮▯  →│   count · duration · difficulty · arrow
+│ [✋ OXYGEN PICK]              │   cover, 16:10 — the quiz's image, or a muted field
+│                              │   with the category's icon (a board: its miniature)
+│             ⚗                │
+│                       12 Qs  │   size chip, always bottom-right ("Board" on a board)
+├──────────────────────────────┤
+│ ⚗ Science                    │   eyebrow — category icon + name, muted
+│ The periodic table,          │   title — font-quiz, two lines at most
+│ row by row                   │
+│ ▂▅█ Hard · 5m          (KA)  │   difficulty bars + word · time limit · creator
 └──────────────────────────────┘
-  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀     the pushable edge, a darker shade of the accent
 ```
 
-**Built like the mode cards** on `/choose-mode` (`mode-card.tsx`) since 2026-09-24, so the two
-steps of choosing a game look like one app: a 2px border, `rounded-2xl`, a solid 4px edge under
-the card that grows on hover (the card lifts) and shrinks on click (it presses), and a bare arrow
-that travels. (The mode cards' icon chip was dropped from this card on 2026-10-06 — see below.) The mode cards have fixed accents; this card uses the
-quiz's own (`--edge` is `color-mix(in srgb, var(--accent), black 25%)`, set on the frame).
-
-Top to bottom, and each line is a decision:
-
-- **The format is told by shape, not by an icon** (2026-10-06). Both formats used to open on an
-  accent-filled chip — a list icon or a grid icon in the same coloured square — and in a grid of
-  cards the two were indistinguishable. Now a Classic card opens on its palette dots, and a board
-  opens on `BoardGlyph`: a miniature of the board, four columns of four tiles (a tint of the
-  accent) with the Final as a solid bar under them. It tilts on hover, as the chip did.
-
-- **The dots are the category's palette**, in order, dominant first. A palette is 2–5 colours,
-  and all of them show: this is the only place in the app the whole palette is visible rather
-  than just its dominant colour, so trimming it to a fixed four would make two different
-  five-colour categories look the same. Palettes shorter than four are **padded up** with tints
-  and shades of the accent (`useDots`), because two lonely dots read as a rendering fault rather
-  than as a palette. Padding up, never trimming down.
+- **Neutral everywhere.** `bg-card`, a hairline `border-border` (`dark:border-foreground/15`),
+  `rounded-xl`. No category colour anywhere on the card. The primary appears only on hover (the
+  border tints to `primary/40`, the card rises a pixel with a soft shadow) and on keyboard focus
+  (a `ring-primary`).
+- **The cover.** `aspect-[16/10]`, `object-cover`, lazy-loaded except the first two rows (`eager`).
+  Most quizzes have no image, so the stand-in matters as much as the image: `bg-muted` with the
+  category's icon in `muted-foreground/60`, the same for every category, so a grid without images
+  reads as one collection. A board without an image shows `BoardGlyph` — four columns of four
+  tiles and the Final under them — in the same ink, so a board is told apart before any text is
+  read. An image that fails to load falls back to the stand-in.
+- **One badge, top-left of the cover:** *Oxygen Pick* (`PICK_BADGE_LABEL`), on a picked community
+  quiz only (`showsPickBadge` — a house quiz is picked by definition and carries none). On
+  `bg-background/90` so it reads over any image.
+- **The size chip, bottom-right of the cover:** "12 Qs", or "Board" for an Associations quiz,
+  which has no questions (§ "The count depends on the format" below). Same place on every card.
+- **Categories are told by icon and name** (`category-icon.ts`). Categories are admin-made rows
+  with no icon of their own, so the icon comes from keywords in the name, English and Albanian;
+  keywords under four letters must be the whole word ("Arts", not "Party"), and a name nothing
+  matches gets `Shapes`. The same icons are on the filter bar's category chips.
 - **The title is `font-quiz`** (DynaPuff by default, swappable per user via `--font-quiz`) — the
-  same face the quiz is played in. The card previews the thing it opens. Everything else on the
-  card is `font-app`, so the metadata reads as metadata.
-- **The category label is the one place the accent appears as text.** It sits on the card
-  surface, not on a fill, so it needs no black/white contrast flip. The trade-off is real and
-  accepted: a very pale category goes faint here. `onAccent` (`readableTextColor`) is still
-  exposed by the frame for anything that later sits *on* the accent.
-- **The footer never wraps.** Count, duration and difficulty are short by construction; the play
-  affordance is pinned right with `ml-auto`.
-- **The count depends on the format.** A Classic quiz shows "13 questions"; an Associations quiz
-  shows "Associations board" with no number, because a board has no questions and would otherwise
-  read "0 questions". `quizSizeLabel` in `card-model.ts` decides it, and the frame's `aria-label`
-  uses the same function so the spoken and the visible line never disagree
-  ([`associations.md`](./associations.md) §1).
-- **A board is marked at a glance**: `BoardGlyph` and a "Board" label (`BoardMark`) where a
-  Classic card shows its palette dots — so boards stand out in a mixed grid before anyone reads
-  the footer. Accent as an inline `color-mix`, like the dots, never a built class name.
-- **The creator sits in the top-right corner**: `CreatorAvatar`
-  (`src/pages/Quiz/components/creator-avatar.tsx`, shared with the start dialog since 2026-10-27)
-  — their photo (`userProfileImageUrl`) or their initials on a hairline ring, with the full name
-  on hover. On a board the "Board" label sits just left of it. Dropped in the 2026-09-24
-  redesign, back on 2026-10-06. The name pops up *below* the avatar, right-aligned, because the
-  frame is `overflow-hidden` and a popup above would be clipped.
-  Hover only — on touch there is no name, here or in the start dialog (which shows the same avatar).
-- **No description on the card.** It is read in the start dialog the card opens (which is sized
-  for it, `sm:max-w-lg`); the card stays a poster (2026-09-24).
-
-## 2a. Phones get a smaller card, not smaller text
-
-Following [`../RESPONSIVE.md`](../RESPONSIVE.md) — width scales layout and display type, not the
-text you read inside a control. Below `sm` (one card per row) the card steps down its **layout
-and display type**: padding `p-4` (from `p-5`), the board glyph's tiles `6px` (from `7px`), the title `text-xl`
-(from `1.6rem`), and the poster spacer `1.25rem` (from `3.25rem`) — a full-width poster-tall card
-showed barely three quizzes per screen. The same steps the mode cards take (`mode-card.tsx`). The
-category and footer text don't change: they're already at their smallest readable size.
+  face the quiz is played in, so the card previews what it opens. Everything else is `font-app`.
+- **Difficulty is bars and a word, never a colour** (`DifficultyMeter`): three rising bars,
+  filled `foreground/70` or faint `foreground/15`, then "Easy" / "Medium" / "Hard". WCAG 1.4.1 —
+  the bars differ in lightness and the word says it anyway. An unrecognised difficulty shows the
+  word alone.
+- **The count depends on the format.** `quizSizeLabel` (card-model.ts) gives "13 questions" for
+  Classic and "Associations board" for a board, never "0 questions"; the frame's `aria-label` uses
+  it, and the chip shortens it.
+- **The creator** sits at the end of the meta row (`CreatorAvatar`, shared with the start dialog):
+  photo or initials, the full name on hover.
+- **No description on the card.** It is read in the start dialog the card opens.
 
 ## 3. The frame is a `<button>`
 
-The whole card is one button, so it is keyboard-reachable and gets a real focus ring. Two
-consequences that are easy to undo:
+The whole card is one button (NN/g: make the whole card one target), so it is keyboard-reachable
+and gets a real focus ring. Nothing inside may be interactive — a nested button is invalid HTML
+and would steal the click. The `aria-label` carries what the visuals encode — title, category,
+difficulty, size, creator ("…, by <name>").
 
-- **The arrow is decorative (an `aria-hidden` icon), never a nested `<button>`.** Nested buttons are invalid
-  HTML and the inner one would steal both the click and the tab stop. It carries `aria-hidden`
-  and exists only to say "this opens something".
-- **The `aria-label` carries what the visuals encode** — title, category, difficulty, question
-  count, creator ("…, by <name>") — because the dots, the colour, the meter and the avatar say
-  none of it out loud. The avatar itself is `aria-hidden`.
+## 4. Phones
 
-## 4. Two numbers that are not theme tokens
+The grid is one column below 480px, two from 480px, three from `lg`, four from `xl`
+(`grid.ts`; `useCatalogueColumns` in catalogue-motion.ts mirrors it for the entrance wave). The
+card itself doesn't change shape: padding steps from `p-3.5` to `p-4` at `sm`, the cover's icon
+from `h-10` to `h-12`.
 
-The card deliberately opts out of the design system twice, and both need saying because a future
-cleanup will read them as mistakes:
+## 5. Colour on this page
 
-- **`rounded-2xl`, not the theme radius.** The theme's `--radius` is `0.3rem`, tuned for dense
-  dashboard chrome. This card wants the mode cards' corner (it was a literal `18px` before it
-  took their shape). Changing `--radius` to suit it would re-round every input and dialog in the
-  app.
-- **`min-h-[3.25rem]` on the spacer above the footer** (`1.25rem` below `sm`, see §2a). Without a floor, the footer rides up
-  under a one-line title and the card loses its proportions; the grid's `auto-rows-fr` only
-  equalises heights *within a row*, so a row of short titles would otherwise collapse together.
-  `mt-auto` on the footer takes over whenever a taller sibling stretches the row.
+The page's colour rule, which the card follows:
 
-## 5. Colour is runtime, so colour is not a class
+| What | Colour |
+|---|---|
+| Page | `bg-background` |
+| Cards, chips at rest, inputs | `bg-card` / `bg-background`, `border-border` (`dark:border-foreground/15`) |
+| Metadata, icons, eyebrow | `text-muted-foreground` |
+| Titles, body | `text-foreground` |
+| Selected chip, a menu with choices, the *Oxygen Pick* badge | `bg-primary/10`, `border-primary/40`, `text-primary` |
+| Hover on a card | `border-primary/40` |
+| Keyboard focus | `ring-primary` |
 
-A quiz's accent is a hex string from the database. It can never be a Tailwind class — the JIT
-only generates classes it can read verbatim in source, so `` `text-${accent}` `` produces nothing
-at all. The card therefore paints every quiz-coloured thing with inline `style`, and
-`QuizCardFrame` publishes the accent as `--accent` for the classes that *can* use it
-(`focus-visible:ring-[var(--accent)]`, `hover:border-[var(--accent)]`).
-
-The "Board" label's border and the pushable edge use `color-mix(…)` rather than an opacity
-modifier for the same reason: Tailwind's `/40` syntax cannot apply alpha to a runtime custom
-property.
-
-See `CLAUDE.md` § Styling and `../entities/category-palettes.md` § 1 for the general rule.
+A category's palette is not used on the catalogue at all; it still colours the quiz's start dialog
+and the play screen (`quiz-palette.ts`, [`../entities/category-palettes.md`](../entities/category-palettes.md)).
 
 ## 6. What the card does not show
 
-- **No description, no image, no `gradient`.** `QuizSummaryDTO` carries all three; the description
-  is shown in the start dialog instead.
+- **No description, no `gradient`.** The description is shown in the start dialog;
   `gradient` is [stored but never rendered anywhere in the app](../deployment/known-issues.md).
-- **No status.** The catalogue only lists what the viewer may play, so there is nothing to badge.
+- **No status.** The catalogue only lists what the viewer may play.
+- **No play count or rating.** `QuizSummaryDTO` has neither; a rating would mean little until
+  there are enough of them.
 
 ## 7. Testing
 
 `__tests__/card-model.test.ts` covers `quizSizeLabel` (Classic count, singular, and a board never
-reading "0 questions"). There are no stories and no other tests for this card — the only visual check today is the admin
-preview in `color-palette-input.tsx`. If you add a story, the cases worth having are the ones the
-grid will not show you on demand: a **two-colour palette** (the padding path), a **five-colour
-palette** (the cap), a **near-white accent** (the faint-category trade-off in §2), a
-**one-line title** (the spacer floor in §4), and an **unrecognised difficulty**, which falls back
-to the raw label instead of an empty meter. `quiz-selection-dialog-view.stories.tsx` is the
-nearest pattern.
+reading "0 questions"); `../__tests__/category-icon.test.ts` covers the icon keywords (English and
+Albanian, the whole-word rule for short keywords, rule order, the `Shapes` fallback). There are no
+stories. If you add one, the cases worth having are the ones the grid won't show on demand: **no
+image** (the stand-in), a **broken image** (falls back to the stand-in), a **board** with and
+without an image, a **picked community quiz** (the badge), a **one-line and a very long title**
+(the clamp), and an **unrecognised difficulty** (the word alone).

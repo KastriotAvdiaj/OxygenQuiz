@@ -1,14 +1,14 @@
 import { useMemo } from "react";
 import type { QuizSummaryDTO } from "@/types/quiz-types";
-import {
-  parseQuizPalette,
-  readableTextColor,
-} from "../quiz-palette";
 import { secondsToMinutes } from "../quiz-duration";
 
 /**
  * The data side of a quiz card, kept apart from the rendered parts in `card-parts.tsx`
  * (a module that mixes components with hooks breaks Fast Refresh).
+ *
+ * No colour comes from here any more: since the 2026-11-23 redesign the card is neutral and the
+ * category is told by its icon and name (docs/quiz/quiz-card.md). The category palette still
+ * colours the start dialog and the play screen (`quiz-palette.ts`).
  */
 
 /**
@@ -27,7 +27,7 @@ export function quizSizeLabel(
 }
 
 /** Difficulty as a 1–3 rank for the meter. `null` if it isn't one of easy/medium/hard. */
-function difficultyRank(difficulty?: string): 1 | 2 | 3 | null {
+export function difficultyRank(difficulty?: string): 1 | 2 | 3 | null {
   switch (difficulty?.trim().toLowerCase()) {
     case "easy":
       return 1;
@@ -40,37 +40,16 @@ function difficultyRank(difficulty?: string): 1 | 2 | 3 | null {
   }
 }
 
-/**
- * Everything the card needs about a quiz, derived once.
- *
- * `onAccent` is the important one: category palettes run from deep navy to pale yellow, so
- * text sitting *on* the accent must flip between black and white rather than assume white.
- * The current card only paints the accent as text, but the frame still exposes it for any
- * future element that sits on a filled accent.
- */
+/** Everything the card needs about a quiz, derived once. */
 export function useQuizCardModel(quiz: QuizSummaryDTO) {
-  return useMemo(() => {
-    const colors = parseQuizPalette(quiz.colorPaletteJson);
-    const accent = colors[0];
-
-    return {
-      colors,
-      accent,
-      onAccent: readableTextColor(accent),
+  return useMemo(
+    () => ({
       // A board has no questions, so its count would read "0 questions" — the format name is the
       // honest size line instead. See docs/quiz/quiz-card.md.
       sizeLabel: quizSizeLabel({ format: quiz.format, questionCount: quiz.questionCount }),
-      duration:
-        quiz.timeLimitInSeconds > 0
-          ? secondsToMinutes(quiz.timeLimitInSeconds)
-          : null,
+      duration: quiz.timeLimitInSeconds > 0 ? secondsToMinutes(quiz.timeLimitInSeconds) : null,
       difficultyRank: difficultyRank(quiz.difficulty),
-    };
-  }, [
-    quiz.colorPaletteJson,
-    quiz.questionCount,
-    quiz.format,
-    quiz.timeLimitInSeconds,
-    quiz.difficulty,
-  ]);
+    }),
+    [quiz.questionCount, quiz.format, quiz.timeLimitInSeconds, quiz.difficulty]
+  );
 }

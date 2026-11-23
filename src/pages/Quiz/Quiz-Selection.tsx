@@ -1,14 +1,9 @@
 import { useState, useCallback, useEffect } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { QuizCard } from "./components/quiz-card";
-import {
-  QuizToolbar,
-  QuizSortSelect,
-  DEFAULT_SORT,
-  type SortOption,
-} from "./components/quiz-header";
+import { DEFAULT_SORT, type SortOption } from "./components/quiz-header";
 import { motion } from "framer-motion";
-import { ArchiveX, ArrowLeft, ListFilter, X } from "lucide-react";
+import { ArrowLeft, SearchX, X } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { QuizStartModal } from "./components/quiz-start-modal";
 import {
@@ -21,19 +16,11 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { rule } from "@/lib/filtering";
 import { pagedResponseToPagination } from "@/lib/pagination-query";
 import { PaginationControls } from "@/components/ui/pagination-control";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 import { useQuestionCategoryData } from "../Dashboard/Pages/Question/Entities/Categories/api/get-question-categories";
 import { useQuestionDifficultyData } from "../Dashboard/Pages/Question/Entities/Difficulty/api/get-question-difficulties";
 import { useQuestionLanguageData } from "../Dashboard/Pages/Question/Entities/Language/api/get-question-language";
 import {
   CATEGORY_PARAM,
-  QuizFilterPanel,
   findCategoryByName,
   DEFAULT_LANGUAGE_NAME,
   useQuizFilterState,
@@ -41,33 +28,28 @@ import {
 } from "./components/quiz-filters";
 import { scrollAppToTop } from "@/lib/app-scroll";
 import { quizPlayPath } from "./quiz-play-path";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useFormatAvailable } from "../Dashboard/Pages/Quiz/format-access";
-import { CatalogueScopeSwitch, type CatalogueChoice } from "./components/catalogue-scope-switch";
+import { type CatalogueChoice } from "./components/catalogue-scope-switch";
 import { CATALOGUE_PAGE_SIZE, DEFAULT_CATALOGUE, catalogueQueryOptions } from "./catalogue-query";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   cardEntrance,
   controlsEntrance,
-  sidebarEntrance,
   useCatalogueColumns,
 } from "./components/catalogue-motion";
 import { QuizGridSkeleton } from "./components/quiz-card/quiz-card-skeleton";
+import { CATALOGUE_GRID_CLASS } from "./components/quiz-card/grid";
+import { CatalogueFilterBar, type FormatFilter } from "./components/catalogue-filter-bar";
+import { NewPicksShelf } from "./components/catalogue-shelf";
 import { cn } from "@/utils/cn";
-import { useCanSelectUnspecifiedLookup } from "@/pages/Dashboard/Pages/Question/Entities/lookup-visibility";
-
-/** The catalogue's format filter. "all" sends no rule; the others filter server-side (QuizFilterFields: format). */
-type FormatFilter = "all" | "Classic" | "Associations";
-const FORMAT_OPTIONS: { value: FormatFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "Classic", label: "Quizzes" },
-  { value: "Associations", label: "Boards" },
-];
+import {
+  isUnspecifiedLookup,
+  useCanSelectUnspecifiedLookup,
+} from "@/pages/Dashboard/Pages/Question/Entities/lookup-visibility";
 
 // Single-player only: multiplayer hosts pick their quiz inside the lobby
-// (Multiplayer/components/lobby/quiz-selection-dialog.tsx), which shares the
-// same QuizToolbar + QuizFilterPanel. The old ?mode=multiplayer branch here
-// was dead code.
+// (Multiplayer/components/lobby/quiz-selection-dialog.tsx), which keeps its own
+// QuizToolbar + QuizFilterPanel. The old ?mode=multiplayer branch here was dead code.
 
 export function QuizSelection() {
   const navigate = useNavigate();
@@ -112,6 +94,10 @@ export function QuizSelection() {
   const { data: difficulties = [] } = useQuestionDifficultyData({});
   const { data: languages = [] } = useQuestionLanguageData({});
   const showUnspecified = useCanSelectUnspecifiedLookup();
+  // The seeded "Unspecified" rows are an internal default, offered only to catalogue admins.
+  const visibleCategories = categories.filter((c) => showUnspecified || !isUnspecifiedLookup(c.name));
+  const visibleDifficulties = difficulties.filter((d) => showUnspecified || !isUnspecifiedLookup(d.level));
+  const visibleLanguages = languages.filter((l) => showUnspecified || !isUnspecifiedLookup(l.language));
 
   /**
    * Arrived via `?category=<name>` (category-param.ts) — e.g. the landing page's "Play a full …
@@ -253,8 +239,14 @@ export function QuizSelection() {
   const columns = useCatalogueColumns();
   const resultsKey = quizzes.map((q) => q.id).join(",");
 
-  const hasActiveFilters = Boolean(searchQuery) || facetCount > 0;
-  const activeFilterCount = (searchQuery ? 1 : 0) + facetCount;
+  // What the visitor chose — the starting English is ours, not theirs, so it doesn't count: it
+  // neither hides the shelf nor offers "Clear filters".
+  const chosenFilterCount =
+    (searchQuery ? 1 : 0) +
+    selections.categoryIds.length +
+    selections.difficultyIds.length +
+    (usingLanguageDefault ? 0 : selections.languageIds.length) +
+    (boardsAvailable && formatFilter !== "all" ? 1 : 0);
 
   // Dismissible chips shown in the results header — one per active filter value.
   const filterChips: { key: string; label: string; onClear: () => void }[] = [];
@@ -299,6 +291,19 @@ export function QuizSelection() {
 
   const resultCount = pagination?.totalItems ?? quizzes.length;
 
+  /**
+   * The "New picks" shelf (catalogue-shelf.tsx) shows only on the unfiltered first page of the
+   * picked catalogue in its default order, and only when there is more than one page — on a
+   * catalogue that fits one page it would just repeat the grid.
+   */
+  const showShelf =
+    catalogue === "picked" &&
+    pageNumber === 1 &&
+    chosenFilterCount === 0 &&
+    sortBy === DEFAULT_SORT &&
+    !isLoading &&
+    resultCount > CATALOGUE_PAGE_SIZE;
+
   // Search is debounced, so its page reset happens when the debounced value lands.
   useEffect(() => {
     setPageNumber(1);
@@ -312,8 +317,14 @@ export function QuizSelection() {
   const clearFilters = useCallback(() => {
     setSearchQuery("");
     clearFacets();
+    setFormatFilter("all");
     setPageNumber(1);
   }, [clearFacets]);
+
+  // "All" on the category row: the categories off, the rest of the filters as they were.
+  const clearCategories = useCallback(() => {
+    for (const id of selections.categoryIds) toggle("categoryIds", id);
+  }, [selections.categoryIds, toggle]);
 
   const handleQuizClick = useCallback(
     (quiz: QuizSummaryDTO) => {
@@ -354,240 +365,111 @@ export function QuizSelection() {
     [navigate, close, sharedToken, selectedQuiz]
   );
 
-  // The desktop sidebar is a card that fills a page-height column and scrolls internally. The
-  // mobile drawer scrolls as a whole and is the filters' surface itself, so there the panel
-  // has no card of its own — and, on a phone, carries the sort menu the toolbar drops.
-  const renderFilterPanel = (inDrawer = false) => (
-    <QuizFilterPanel
-      categories={categories}
-      difficulties={difficulties}
-      languages={languages}
-      selections={selections}
-      onToggle={toggle}
-      onClearAll={clearFacets}
-      activeCount={facetCount}
-      showUnspecified={showUnspecified}
-      fillHeight={!inDrawer}
-      frameless={inDrawer}
-    >
-      {inDrawer && (
-        <div className="space-y-3 pb-3 pt-8 sm:hidden">
-          {/* The same heading as "Filters" above: two sections of one drawer. */}
-          <h3 className="font-quiz text-sm font-bold uppercase tracking-wider text-muted-foreground">Sort by</h3>
-          <QuizSortSelect value={sortBy} onValueChange={handleSortChange} />
-        </div>
-      )}
-    </QuizFilterPanel>
-  );
-
-  // One button, two places: the Back row below lg, the top of the sticky sidebar from lg up.
-  const backButton = (
-    <button
-      onClick={() => navigate("/choose-mode")}
-      className="group inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground shadow-sm transition-colors hover:border-foreground/25"
-    >
-      <ArrowLeft className="h-4 w-4 text-muted-foreground transition-transform group-hover:-translate-x-0.5" />
-      <span className="hidden sm:inline">Back to Mode Selection</span>
-      <span className="sm:hidden">Back</span>
-    </button>
-  );
-
   return (
-    // font-app: clean sans body text everywhere on the page (the layout defaults
-    // to the playful display font, which we reserve for hero headings).
-    // flex-1 (not min-h-full/h-full): the page is a flex child of the layout's
-    // min-h-full column (docs/RESPONSIVE.md), so flex-1 fills at least one
-    // screen while staying free to grow taller — percentage heights were what
-    // pinned this page to one viewport and broke scrolling on mobile.
-    <div className="flex-1 font-app tracking-normal text-foreground bg-muted">
-      {/* Wide-but-capped layout: the sidebar + grid want more room than the
-          default `container` (1280–1536px), but full-bleed reads sparse on
-          very large monitors — 1700px is the sweet spot. */}
-      <div className="relative mx-auto w-full max-w-[1700px] px-4 sm:px-6 md:px-8 lg:px-10 py-4 sm:py-6 pb-8 sm:pb-12 md:pb-16">
-        {/* Low-profile "Back" chip — the page title was dropped in favour of a
-            cleaner, content-first header. */}
-        {/* Back on the left, Filters on the right (below lg, where the sidebar becomes a drawer).
-            The two are the same chip — height, padding, type — so the row reads as one line of
-            controls rather than a small link beside a bigger button. From lg up the row is gone:
-            Filters is the sidebar, and Back moves to the top of it so it stays in reach. */}
-        <motion.div
-          {...controlsEntrance(reduceMotion)}
-          className="mb-5 flex items-center justify-between gap-2 sm:mb-6 lg:hidden"
-        >
-          {backButton}
-          <Sheet>
-            <SheetTrigger asChild>
-              <button
-                type="button"
-                className="lg:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-background text-sm font-medium text-foreground shadow-sm hover:border-foreground/25 transition-colors"
-              >
-                <ListFilter className="h-4 w-4 text-muted-foreground" />
-                Filters
-                {facetCount > 0 && (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white tabular-nums">
-                    {facetCount}
-                  </span>
-                )}
-              </button>
-            </SheetTrigger>
-            {/* max-w-[85vw]: never wider than the phone — a fixed w-80
-                overflowed 320–360px screens */}
-            <SheetContent side="left" className="w-80 max-w-[85vw] overflow-y-auto px-4 pb-4 pt-12">
-              <SheetHeader className="sr-only">
-                <SheetTitle>Filters</SheetTitle>
-              </SheetHeader>
-              {renderFilterPanel(true)}
-            </SheetContent>
-          </Sheet>
+    // font-app: clean sans body text everywhere on the page (the layout defaults to the playful
+    // display font, which is kept for quiz titles). flex-1 (not min-h-full/h-full): the page is a
+    // flex child of the layout's min-h-full column (docs/RESPONSIVE.md).
+    //
+    // bg-background since 2026-11-23: the cards are the surfaces, on a plain page — the old
+    // tinted page under tinted controls is what made everything read as the same weight.
+    <div className="flex-1 bg-background font-app tracking-normal text-foreground">
+      <div className="relative mx-auto w-full max-w-[1440px] px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-6 md:px-8">
+        <motion.div {...controlsEntrance(reduceMotion)} className="mb-4 flex items-center gap-3 sm:mb-5">
+          <button
+            type="button"
+            onClick={() => navigate("/choose-mode")}
+            aria-label="Back to mode selection"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground dark:border-foreground/15"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Quizzes</h1>
         </motion.div>
 
-        {/* Facet sidebar (desktop) + everything else on its right */}
-        <div className="lg:flex lg:items-start lg:gap-6">
-          {/* Sticky sidebar: self-start so it hugs its content instead of
-              stretching to the row; the panel caps its own height and scrolls
-              internally, so it stays pinned in view and never spills onto the
-              footer. Back rides at its top, so it scrolls with the filters instead of away. */}
-          <motion.aside
-            {...sidebarEntrance(reduceMotion)}
-            className="hidden lg:flex lg:flex-col lg:gap-6 w-64 xl:w-72 shrink-0 sticky top-6 self-start"
+        {/* The filter bar, pinned as one block. Its top is minus the header's height: the header
+            hides on scrolling down (Header.tsx), and this way the bar takes the very top of the
+            screen then; scrolling up, the header slides back in over it. It bleeds to the page
+            edges so the border runs the full width. */}
+        <motion.div
+          {...controlsEntrance(reduceMotion)}
+          className="sticky top-[calc(-1*var(--header-height,4rem))] z-20 -mx-4 mb-6 border-b border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 dark:border-foreground/10 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8"
+        >
+          <CatalogueFilterBar
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            categories={visibleCategories}
+            difficulties={visibleDifficulties}
+            languages={visibleLanguages}
+            selections={selections}
+            onToggle={toggle}
+            onClearCategories={clearCategories}
+            catalogue={catalogue}
+            onCatalogueChange={handleCatalogueChange}
+            boardsAvailable={boardsAvailable}
+            formatFilter={formatFilter}
+            onFormatChange={handleFormatChange}
+            sortBy={sortBy}
+            onSortChange={handleSortChange}
+            resultCount={isLoading || isPlaceholderData ? null : resultCount}
+            activeFilterCount={chosenFilterCount}
+            onClearFilters={clearFilters}
+          />
+        </motion.div>
+
+        {arrivalNote && (
+          <p
+            role="status"
+            className="mb-5 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm text-foreground dark:border-foreground/15"
           >
-            {/* The div takes the column's width; the button inside keeps its own. */}
-            <div>{backButton}</div>
-            {renderFilterPanel()}
-          </motion.aside>
+            {arrivalNote}
+          </p>
+        )}
 
-          <div className="min-w-0 flex-1">
-            {/* The controls rise in as one block, a beat ahead of the cards. */}
-            <motion.div {...controlsEntrance(reduceMotion)}>
-              <div className="mb-3 flex flex-wrap items-center gap-3">
-                <CatalogueScopeSwitch value={catalogue} onValueChange={handleCatalogueChange} />
-                {boardsAvailable && (
-                  <SegmentedControl
-                    aria-label="Format"
-                    value={formatFilter}
-                    onValueChange={handleFormatChange}
-                    options={FORMAT_OPTIONS}
-                  />
-                )}
-              </div>
-              {/* Toolbar — search + sort; facets live in the sidebar/drawer */}
-              <div className="mb-4 sm:mb-5">
-                <QuizToolbar
-                  showCount={false}
-                  searchQuery={searchQuery}
-                  onSearchChange={setSearchQuery}
-                  sortBy={sortBy}
-                  onSortChange={handleSortChange}
-                  resultCount={resultCount}
-                  activeFilterCount={activeFilterCount}
-                  onClearFilters={clearFilters}
-                  hideSortOnPhones
-                />
-              </div>
+        {showShelf && <NewPicksShelf filters={filters} onSelect={handleQuizClick} />}
 
-              {/* Results header — visually separates the toolbar from the quiz grid.
-                  The match-count pill and filter chips only appear while filtering:
-                  a total is noise when browsing everything, but useful feedback once
-                  the user has narrowed things down. */}
-              <div className="mb-5 sm:mb-6 md:mb-7 flex flex-wrap items-center gap-2 sm:gap-3">
-                {hasActiveFilters && (
-                  <>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-primary/60 dark:border-primary/70 bg-background px-3 py-1 text-xs font-header font-semibold text-primary shadow-[0_2px_0_0_var(--primary-edge)] whitespace-nowrap tabular-nums">
-                      <ListFilter className="h-3.5 w-3.5" />
-                      {isLoading || isPlaceholderData
-                        ? "Searching…"
-                        : `${resultCount.toLocaleString()} ${
-                            resultCount === 1 ? "match" : "matches"
-                          }`}
-                    </span>
-                    {filterChips.map((chip) => (
-                      <button
-                        key={chip.key}
-                        type="button"
-                        onClick={chip.onClear}
-                        title="Remove filter"
-                        className="group inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive transition-colors"
-                      >
-                        {chip.label}
-                        <X className="h-3 w-3 opacity-60 group-hover:opacity-100" />
-                      </button>
-                    ))}
-                  </>
-                )}
-                <div className="h-px flex-1 min-w-[3rem] bg-gradient-to-r from-primary/40 via-primary/15 to-transparent" />
-              </div>
-            </motion.div>
+        {showShelf && (
+          <h2 className="mb-3 text-base font-semibold text-foreground">All picked quizzes</h2>
+        )}
 
-            {arrivalNote && (
-              <p
-                role="status"
-                className="mb-4 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-foreground sm:mb-5"
-              >
-                {arrivalNote}
-              </p>
+        {/* Nothing to show yet — only when the loader's prefetch didn't cover this query (a
+            `?category=` arrival, a failed prefetch). Cards in their own shape, so the real ones
+            land where the skeleton stood. */}
+        {isLoading ? (
+          <QuizGridSkeleton count={CATALOGUE_PAGE_SIZE} />
+        ) : quizzes.length === 0 ? (
+          <EmptyResults
+            filterChips={filterChips}
+            onClearAll={chosenFilterCount > 0 ? clearFilters : undefined}
+            reduceMotion={reduceMotion}
+          />
+        ) : (
+          <div
+            key={resultsKey}
+            // auto-rows-fr + h-full wrappers stretch every card to its row's height. Dimmed while
+            // the next results load over these (keepPreviousData) — no spinner, no skeleton.
+            className={cn(
+              CATALOGUE_GRID_CLASS,
+              "transition-opacity duration-200 motion-reduce:transition-none",
+              isPlaceholderData && "opacity-60"
             )}
-
-            {/* Quiz Grid */}
-            {/* Nothing to show yet — only when the loader's prefetch didn't cover this query
-                (a `?category=` arrival, a failed prefetch). Cards in their own shape, so the
-                real ones land where the skeleton stood. */}
-            {isLoading ? (
-              <QuizGridSkeleton count={CATALOGUE_PAGE_SIZE} />
-            ) : quizzes.length === 0 ? (
-              <motion.div
-                className="flex h-64 sm:h-80 flex-col items-center justify-center gap-3 text-base sm:text-lg text-muted-foreground"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                <ArchiveX className="h-8 w-8 sm:h-10 sm:w-10" />
-                <span>No quizzes found</span>
-                {hasActiveFilters && (
-                  <button
-                    onClick={clearFilters}
-                    className="text-sm text-primary hover:underline"
-                  >
-                    Clear filters
-                  </button>
-                )}
+            aria-busy={isPlaceholderData}
+          >
+            {quizzes.map((quiz, index) => (
+              <motion.div key={quiz.id} {...cardEntrance(index, columns, reduceMotion)} className="h-full">
+                <QuizCard quiz={quiz} onClick={handleQuizClick} eager={index < columns * 2} />
               </motion.div>
-            ) : (
-              <div
-                key={resultsKey}
-                // auto-rows-fr + h-full wrappers stretch every card to its
-                // row's height, so cards with short titles/descriptions don't
-                // end up shorter than their neighbours. Dimmed while the next
-                // results load over these (keepPreviousData).
-                className={cn(
-                  "grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 xl:grid-cols-3 2xl:grid-cols-4 auto-rows-fr transition-opacity duration-200 motion-reduce:transition-none",
-                  isPlaceholderData && "opacity-60"
-                )}
-                aria-busy={isPlaceholderData}
-              >
-                {quizzes.map((quiz, index) => (
-                  <motion.div
-                    key={quiz.id}
-                    {...cardEntrance(index, columns, reduceMotion)}
-                    className="h-full"
-                  >
-                    <QuizCard quiz={quiz} onClick={handleQuizClick} />
-                  </motion.div>
-                ))}
-              </div>
-            )}
-
-            {/* Pagination */}
-            <PaginationControls
-              pagination={pagination}
-              onPageChange={(newPage) => {
-                setPageNumber(newPage);
-                // The window never scrolls in this app — scroll the app-shell
-                // container instead (window.scrollTo here was a silent no-op).
-                scrollAppToTop();
-              }}
-            />
+            ))}
           </div>
-        </div>
+        )}
+
+        <PaginationControls
+          pagination={pagination}
+          onPageChange={(newPage) => {
+            setPageNumber(newPage);
+            // The window never scrolls in this app — scroll the app-shell container instead.
+            scrollAppToTop();
+          }}
+        />
       </div>
 
       {isOpen && selectedQuiz && (
@@ -599,5 +481,56 @@ export function QuizSelection() {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * No results: say which filters left nothing, let each be dropped in one tap, and offer to clear
+ * them all — never a dead end (docs/quiz/filtering.md).
+ */
+function EmptyResults({
+  filterChips,
+  onClearAll,
+  reduceMotion,
+}: {
+  filterChips: { key: string; label: string; onClear: () => void }[];
+  onClearAll?: () => void;
+  reduceMotion: boolean;
+}) {
+  return (
+    <motion.div
+      className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border px-6 py-14 text-center dark:border-foreground/15 sm:py-20"
+      initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+    >
+      <SearchX className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+      <p className="text-base font-semibold text-foreground">No quizzes match these filters</p>
+      {filterChips.length > 0 && (
+        <div className="flex max-w-xl flex-wrap justify-center gap-2">
+          {filterChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={chip.onClear}
+              aria-label={`Remove filter ${chip.label}`}
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-muted dark:border-foreground/15"
+            >
+              {chip.label}
+              <X className="h-3 w-3 opacity-60" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+      {onClearAll && (
+        <button
+          type="button"
+          onClick={onClearAll}
+          className="text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+        >
+          Clear all filters
+        </button>
+      )}
+    </motion.div>
   );
 }
