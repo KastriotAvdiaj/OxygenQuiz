@@ -60,3 +60,13 @@ export const answerEntrance = (delay: number, scaleTransition?: Transition) => (
     ...(scaleTransition ? { scale: scaleTransition } : {}),
   } satisfies Transition,
 });
+
+/** The answers' stagger: each one starts this long after the one before it. */
+export const ANSWER_STAGGER = 0.06;
+
+/**
+ * When the last answer has settled — the moment the answers start taking clicks. Until then a
+ * press could land on an answer still rising into place under the pointer (2026-11-26).
+ */
+export const answersSettledAt = (reveal: number, answerCount: number) =>
+  reveal + POP_DURATION + Math.max(0, answerCount - 1) * ANSWER_STAGGER;

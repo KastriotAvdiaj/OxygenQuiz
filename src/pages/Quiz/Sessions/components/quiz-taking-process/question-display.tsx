@@ -13,11 +13,11 @@ import { QuestionCard } from "./question-card";
 import { QuestionMedia } from "@/common/QuestionMedia";
 import { creditFrom } from "@/features/media/api/upload-media";
 import { ReportButton } from "@/features/reports/components/report-dialog";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useNotifications } from "@/common/Notifications";
 import { Clock } from "lucide-react";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { answerEntrance, revealAfterTyping } from "./question-reveal";
+import { answerEntrance, answersSettledAt, revealAfterTyping } from "./question-reveal";
 
 interface QuestionDisplayProps {
   question: CurrentQuestion;
@@ -43,6 +43,26 @@ export function QuestionDisplay({
    */
   const reduceMotion = usePrefersReducedMotion();
   const reveal = reduceMotion ? 0 : revealAfterTyping(question.questionText);
+
+  /**
+   * The answers take no input until they have all settled: a click, a tap or a keypress before
+   * then could land on an answer still rising into place under the pointer. `inert` (set on the
+   * answers' wrapper below) blocks clicks, focus and typing alike. Set through the DOM because
+   * React 18 doesn't know the attribute; the timer is the outside system this effect syncs with.
+   */
+  const answersRef = useRef<HTMLDivElement>(null);
+  const settledAt = answersSettledAt(reveal, Math.max(1, question.options?.length ?? 1));
+  useEffect(() => {
+    const el = answersRef.current;
+    if (!el) return;
+    if (settledAt <= 0) {
+      el.removeAttribute("inert");
+      return;
+    }
+    el.setAttribute("inert", "");
+    const timer = window.setTimeout(() => el.removeAttribute("inert"), settledAt * 1000);
+    return () => window.clearTimeout(timer);
+  }, [question.quizQuestionId, settledAt]);
   const hasSubmittedRef = useRef(false);
 
   // Reset state when question changes
@@ -201,6 +221,7 @@ export function QuestionDisplay({
       {/* Question Content — its labels fade in at the reveal; each answer pops in on its own
           (revealDelay, passed through commonProps). */}
       <motion.div
+        ref={answersRef}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: reveal, duration: 0.2 }}

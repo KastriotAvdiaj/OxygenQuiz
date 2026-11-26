@@ -268,6 +268,10 @@ Three beats, in `question-display.tsx` with their timings in `question-reveal.ts
    this; the multiplayer match passes none and keeps its old timing, and its `QuestionCard` shows
    the text at once (`typeIn` is off by default).
 
+**The answers take no input until the last one has settled** (`answersSettledAt`): the answers'
+wrapper is `inert` until then, so a click, tap or keypress can't land on an answer still rising
+into place under the pointer. Under reduced motion nothing waits.
+
 The timer runs from the moment the question is on screen, as before — the reveal costs a player
 about a second on a long question. Under reduced motion all three arrive together, and
 `MotionConfig reducedMotion="user"` on the quiz screen turns every pop into a plain fade.

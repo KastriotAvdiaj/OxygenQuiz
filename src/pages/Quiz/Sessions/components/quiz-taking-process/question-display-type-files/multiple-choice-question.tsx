@@ -6,7 +6,7 @@ import type {
   InstantFeedbackAnswerResult,
 } from "../../../../../../types/quiz-session-types";
 import { QuizSubmitButton } from "../quiz-submit-button";
-import { answerEntrance } from "../question-reveal";
+import { ANSWER_STAGGER, answerEntrance } from "../question-reveal";
 import {
   ANSWER_SELECTED_BACKGROUND,
   ANSWER_SELECTED_BORDER,
@@ -144,7 +144,7 @@ export function MultipleChoiceQuestion({
           return (
             <motion.div
               key={option.id}
-              {...answerEntrance(revealDelay + index * 0.06, OPTION_SCALE_TRANSITION)}
+              {...answerEntrance(revealDelay + index * ANSWER_STAGGER, OPTION_SCALE_TRANSITION)}
               whileHover={{ scale: isDisabled ? 1 : 1.02 }}
               whileTap={{ scale: isDisabled ? 1 : 0.98 }}
             >

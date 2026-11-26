@@ -39,6 +39,13 @@ the backend's catch-up locally, once a second:
 
 The player is never surprised by where Resume lands them, because they watched it get there.
 
+**A reload doesn't show this screen** (2026-11-26). The tab that is playing a session marks it in
+`sessionStorage` (`rememberPlayingSession` in `use-quiz-session.ts`, when a session starts or
+resumes). Reloading mid-quiz hits the same "active session" refusal on start, finds the session
+marked as this tab's, and resumes it straight away — the player is back on the question, with
+whatever time the server says is left. The screen is for *coming back*: after the quiz's Leave
+button (which clears the mark), in another tab, or once the tab has been closed.
+
 ---
 
 ## The three pieces
