@@ -1,0 +1,21 @@
+<!-- food-drink cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<ellipse cx="158" cy="168" rx="74" ry="8" fill="#0b1530" opacity="0.18" filter="url(#soft)"/>
+<!-- saucer -->
+<ellipse cx="158" cy="156" rx="68" ry="13" fill="url(#whiteEdge)" transform="translate(0,4)"/>
+<ellipse cx="158" cy="156" rx="68" ry="13" fill="url(#white)"/>
+<!-- handle -->
+<path d="M196,104 C222,100 226,132 198,136" fill="none" stroke="#1e40af" stroke-width="10" stroke-linecap="round" transform="translate(0,3)"/>
+<path d="M196,104 C222,100 226,132 198,136" fill="none" stroke="#3b74f2" stroke-width="10" stroke-linecap="round"/>
+<!-- cup -->
+<path d="M114,92 L202,92 L194,138 C192,150 178,156 158,156 C138,156 124,150 122,138 Z" fill="url(#blueEdge)" transform="translate(0,4)"/>
+<path d="M114,92 L202,92 L194,138 C192,150 178,156 158,156 C138,156 124,150 122,138 Z" fill="url(#blue)"/>
+<ellipse cx="158" cy="92" rx="44" ry="10" fill="url(#blue)"/>
+<ellipse cx="158" cy="93" rx="38" ry="7" fill="#1f2636"/>
+<ellipse cx="150" cy="91" rx="16" ry="2.5" fill="#5b6578" opacity="0.8"/>
+<ellipse cx="134" cy="112" rx="6" ry="16" fill="#fff" opacity="0.35" filter="url(#softer)"/>
+<!-- steam -->
+<g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.95">
+  <path d="M144,76 C138,66 150,60 144,48"/>
+  <path d="M160,78 C154,66 168,60 160,44"/>
+  <path d="M176,76 C170,66 182,60 176,50"/>
+</g>

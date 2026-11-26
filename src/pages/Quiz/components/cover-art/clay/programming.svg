@@ -1,0 +1,21 @@
+<!-- programming cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<ellipse cx="160" cy="166" rx="78" ry="9" fill="#0b1530" opacity="0.18" filter="url(#soft)"/>
+<!-- window -->
+<rect x="88" y="44" width="144" height="110" rx="14" fill="url(#whiteEdge)" transform="translate(0,6)"/>
+<rect x="88" y="44" width="144" height="110" rx="14" fill="url(#white)"/>
+<path d="M88,58 A14,14 0 0 1 102,44 L218,44 A14,14 0 0 1 232,58 L232,64 L88,64 Z" fill="url(#blue)"/>
+<circle cx="103" cy="54" r="3.5" fill="#fff" opacity="0.9"/><circle cx="114" cy="54" r="3.5" fill="#fff" opacity="0.7"/><circle cx="125" cy="54" r="3.5" fill="#fff" opacity="0.5"/>
+<!-- code lines -->
+<g stroke-linecap="round" stroke-width="6">
+  <line x1="104" y1="82" x2="140" y2="82" stroke="#3b74f2"/><line x1="150" y1="82" x2="176" y2="82" stroke="#b6c1d3"/>
+  <line x1="116" y1="98" x2="164" y2="98" stroke="#b6c1d3"/>
+  <line x1="116" y1="114" x2="138" y2="114" stroke="#3b74f2"/><line x1="148" y1="114" x2="188" y2="114" stroke="#b6c1d3"/>
+  <line x1="104" y1="130" x2="128" y2="130" stroke="#b6c1d3"/>
+</g>
+<!-- the brackets, in blue clay, standing proud of the window -->
+<g transform="translate(0,4)" fill="none" stroke="#1e40af" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M192,112 L178,126 L192,140"/><path d="M212,108 L202,144"/><path d="M222,112 L236,126 L222,140"/>
+</g>
+<g fill="none" stroke="#3b74f2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M192,112 L178,126 L192,140"/><path d="M212,108 L202,144"/><path d="M222,112 L236,126 L222,140"/>
+</g>

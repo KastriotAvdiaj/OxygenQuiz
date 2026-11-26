@@ -1,0 +1,16 @@
+<!-- general-knowledge cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<ellipse cx="160" cy="172" rx="40" ry="7" fill="#0b1530" opacity="0.2" filter="url(#soft)"/>
+<!-- rays -->
+<g stroke="#3b74f2" stroke-width="6" stroke-linecap="round">
+  <line x1="160" y1="18" x2="160" y2="28"/><line x1="112" y1="36" x2="119" y2="43"/><line x1="208" y1="36" x2="201" y2="43"/>
+  <line x1="92" y1="80" x2="102" y2="80"/><line x1="228" y1="80" x2="218" y2="80"/>
+</g>
+<!-- base -->
+<rect x="140" y="134" width="40" height="12" rx="5" fill="url(#grey)"/>
+<rect x="142" y="146" width="36" height="12" rx="5" fill="url(#grey)"/>
+<path d="M150,158 L170,158 L166,166 L154,166 Z" fill="#5b6578"/>
+<!-- bulb -->
+<path d="M160,40 C132,40 116,60 116,82 C116,98 126,108 134,118 C138,124 140,128 140,136 L180,136 C180,128 182,124 186,118 C194,108 204,98 204,82 C204,60 188,40 160,40 Z" fill="url(#blueEdge)" transform="translate(0,5)"/>
+<path d="M160,40 C132,40 116,60 116,82 C116,98 126,108 134,118 C138,124 140,128 140,136 L180,136 C180,128 182,124 186,118 C194,108 204,98 204,82 C204,60 188,40 160,40 Z" fill="url(#blue)"/>
+<path d="M150,136 L150,106 Q155,96 160,106 Q165,96 170,106 L170,136" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="140" cy="66" rx="10" ry="18" fill="#fff" opacity="0.45" transform="rotate(25 140 66)" filter="url(#softer)"/>

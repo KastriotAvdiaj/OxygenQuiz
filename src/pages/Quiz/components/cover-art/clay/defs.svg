@@ -1,0 +1,35 @@
+<!-- The clay paints every category cover shares (cover-art/index.tsx adds them once per cover, ids prefixed). Fixed colours: the primary blue (light theme --primary #2563eb and its shades), white and grey clay; nothing else. -->
+<defs>
+  <!-- Blue clay: lit from the top left -->
+  <radialGradient id="blue" cx="0.32" cy="0.28" r="0.85">
+    <stop offset="0" stop-color="#8db4ff"/>
+    <stop offset="0.45" stop-color="#3b74f2"/>
+    <stop offset="1" stop-color="#1d48c9"/>
+  </radialGradient>
+  <linearGradient id="blueEdge" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#1e40af"/>
+    <stop offset="1" stop-color="#172f80"/>
+  </linearGradient>
+  <!-- White clay -->
+  <radialGradient id="white" cx="0.3" cy="0.25" r="0.9">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset="0.6" stop-color="#eef2f8"/>
+    <stop offset="1" stop-color="#cfd7e4"/>
+  </radialGradient>
+  <linearGradient id="whiteEdge" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#b6c1d3"/>
+    <stop offset="1" stop-color="#9aa6bb"/>
+  </linearGradient>
+  <!-- Grey clay -->
+  <radialGradient id="grey" cx="0.3" cy="0.25" r="0.9">
+    <stop offset="0" stop-color="#9aa4b6"/>
+    <stop offset="1" stop-color="#5b6578"/>
+  </radialGradient>
+  <!-- Glass: a pale blue that lets the liquid read through -->
+  <radialGradient id="glass" cx="0.3" cy="0.25" r="0.95">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+    <stop offset="1" stop-color="#d6e2fb" stop-opacity="0.9"/>
+  </radialGradient>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="softer" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+</defs>

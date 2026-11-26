@@ -27,7 +27,7 @@ src/pages/Quiz/components/
 │   ├── quiz-card-skeleton.tsx the card's loading shape, and a grid of them
 │   └── index.ts               public surface: `QuizCard`
 ├── category-icon.ts           a category's icon, picked from its name
-└── cover-art/                 the category drawings — see §2a
+└── cover-art/                 the category drawings (clay/*.svg) — see §2a
 ```
 
 Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_GRID_CLASS`,
@@ -39,7 +39,7 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
 ```
 ┌──────────────────────────────┐
 │ [✋ OXYGEN PICK]              │   cover, 16:10 — the quiz's image, or the category's
-│                              │   drawing (its icon if it has none; a board: its miniature)
+│                              │   clay drawing (its icon if it has none; a board: its miniature)
 │             ⚗                │
 │                       12 Qs  │   size chip, always bottom-right ("Board" on a board)
 ├──────────────────────────────┤
@@ -85,27 +85,34 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
 
 ## 2a. Category covers
 
-`cover-art/` (2026-11-26): one line drawing per category, the cover of every quiz in it that has
-no image of its own. Twelve today — Science (a flask), History (a temple front), Technology (a
-chip), Geography (a globe with a pin), Programming (an editor window), Pop Culture (a turntable),
-Video Games (a gamepad), Mythology & Folklore (an amphora under a crescent moon), Space & Astronomy
-(a ringed planet), Film & TV (a clapperboard and reel), Food & Drink (a cup of coffee), General
-Knowledge (a lit bulb).
+`cover-art/`: one drawing per category, the cover of every quiz in it that has no image of its
+own. Twelve today — Science (a flask), History (a temple front), Technology (a chip), Geography (a
+globe with a pin), Programming (an editor window), Pop Culture (a turntable), Video Games (a
+gamepad), Mythology & Folklore (an amphora under a crescent moon), Space & Astronomy (a ringed
+planet), Film & TV (a clapperboard and reel), Food & Drink (a cup of coffee), General Knowledge (a
+lit bulb).
 
-- **One style.** The home page drawings' family (`Featured/art/` on `feature/featured-quizzes`;
-  the open [`../proposals/app-illustration-style.md`](../proposals/app-illustration-style.md) on
-  that branch): React SVG components drawn with the shared paints in `paint.ts` — outlines at 70%
-  of `currentColor`, bodies filled at 16%, solid parts at 45%, background detail at 20% — on a
-  faint disc every drawing shares, with a few specks around it. `currentColor` is
-  `text-muted-foreground`, so dark mode needs nothing.
-- **One primary detail per drawing** (the liquid and bubbles, the pediment, the pin, the record's
-  label…), drawn inside a `text-primary` group. No other colour.
-- **320 × 200**, the cover's 16:10; the subject centred in the middle ~150px so the
-  cover's hover zoom never crops it.
+- **Clay, 3D** (2026-11-26; line drawings for a day before that, in git history). Objects in blue
+  clay — the primary and its shades — with white and grey clay parts. Each part sits on a darker
+  edge underneath, like a `LiftedButton`'s; each object is lit from the top left and has a soft
+  shadow on the ground. No other colour, so the catalogue stays black, white and the primary. The
+  direction is the "3D clay objects" option of the open
+  [`../proposals/app-illustration-style.md`](../proposals/app-illustration-style.md) (on
+  `feature/featured-quizzes`), done in the brand's colours rather than with a multi-colour emoji set.
+- **Fixed colours.** Unlike the line icons they don't follow `currentColor`: the gradients are
+  written into `clay/defs.svg`, tuned to the light theme's primary (`#2563eb`). They read on both
+  the light and the dark card field. Changing the primary means editing `defs.svg`.
+- **Plain SVG files.** `clay/defs.svg` holds the shared gradients and filters; `clay/<key>.svg` is
+  the inside of a 320 × 200 svg (the cover's 16:10), painted only with those. They are imported
+  `?raw` and drawn by `CategoryCover` (`cover-art/index.tsx`), which prefixes every id with one of
+  its own — a grid shows many covers, and shared ids would let the first cover's gradients paint
+  them all. The markup is ours and static.
 - **Matched by name**, like the icons: `rules.ts` maps keywords (English and Albanian) to drawings
-  through `matchCategory` (category-icon.ts), narrowest first. A category with no drawing (a new
-  one an admin adds, *Unspecified*) shows its icon until it gets one — add the drawing and a rule.
-- **Drawn as static JSX**, so a drawing can be read and edited as SVG; no loops or computed paths.
+  through `matchCategory` (category-icon.ts), narrowest first. A category with no drawing (a new one
+  an admin adds, *Unspecified*) shows its icon until it gets one — add `clay/<key>.svg`, its import
+  and a rule.
+- **Composition:** the subject centred in the middle ~170px, so the cover's hover zoom never crops
+  it; the ground shadow at y ≈ 160–170.
 
 ## 3. The frame is a `<button>`
 
@@ -150,7 +157,8 @@ and the play screen (`quiz-palette.ts`, [`../entities/category-palettes.md`](../
 
 `__tests__/card-model.test.ts` covers `quizSizeLabel` (Classic count, singular, and a board never
 reading "0 questions"); `../cover-art/__tests__/rules.test.ts` that every category there is today
-gets its own drawing, Albanian names too, and that one without a drawing gets none;
+gets its own drawing, Albanian names too, that one without a drawing gets none, and that the
+drawings carry no ids of their own but clip paths;
 `../__tests__/category-icon.test.ts` covers the icon keywords (English and
 Albanian, the whole-word rule for short keywords, rule order, the `Shapes` fallback). There are no
 stories. If you add one, the cases worth having are the ones the grid won't show on demand: **no

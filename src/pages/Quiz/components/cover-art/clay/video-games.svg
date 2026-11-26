@@ -1,0 +1,22 @@
+<!-- video-games cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<ellipse cx="160" cy="160" rx="84" ry="10" fill="#0b1530" opacity="0.18" filter="url(#soft)"/>
+<path d="M114,66 L206,66 C230,66 244,86 248,114 C252,140 240,152 226,148 C214,145 208,128 196,124 L124,124 C112,128 106,145 94,148 C80,152 68,140 72,114 C76,86 90,66 114,66 Z" fill="url(#blueEdge)" transform="translate(0,7)"/>
+<path d="M114,66 L206,66 C230,66 244,86 248,114 C252,140 240,152 226,148 C214,145 208,128 196,124 L124,124 C112,128 106,145 94,148 C80,152 68,140 72,114 C76,86 90,66 114,66 Z" fill="url(#blue)"/>
+<ellipse cx="124" cy="78" rx="26" ry="7" fill="#ffffff" opacity="0.35" filter="url(#softer)"/>
+<!-- d-pad -->
+<path d="M110,88 L120,88 L120,98 L130,98 L130,108 L120,108 L120,118 L110,118 L110,108 L100,108 L100,98 L110,98 Z" fill="#1a3a99" transform="translate(0,2.5)"/>
+<path d="M110,88 L120,88 L120,98 L130,98 L130,108 L120,108 L120,118 L110,118 L110,108 L100,108 L100,98 L110,98 Z" fill="url(#white)"/>
+<!-- sticks -->
+<circle cx="140" cy="118" r="11" fill="#1a3a99"/>
+<circle cx="140" cy="116" r="8" fill="url(#grey)"/>
+<circle cx="180" cy="118" r="11" fill="#1a3a99"/>
+<circle cx="180" cy="116" r="8" fill="url(#grey)"/>
+<!-- face buttons -->
+<g>
+  <circle cx="208" cy="88" r="6.5" fill="url(#whiteEdge)" transform="translate(0,2.5)"/><circle cx="208" cy="88" r="6.5" fill="url(#white)"/>
+  <circle cx="222" cy="102" r="6.5" fill="url(#whiteEdge)" transform="translate(0,2.5)"/><circle cx="222" cy="102" r="6.5" fill="url(#white)"/>
+  <circle cx="194" cy="102" r="6.5" fill="url(#whiteEdge)" transform="translate(0,2.5)"/><circle cx="194" cy="102" r="6.5" fill="url(#white)"/>
+  <circle cx="208" cy="116" r="6.5" fill="url(#whiteEdge)" transform="translate(0,2.5)"/><circle cx="208" cy="116" r="6.5" fill="url(#white)"/>
+</g>
+<rect x="148" y="90" width="9" height="4" rx="2" fill="#1a3a99"/>
+<rect x="163" y="90" width="9" height="4" rx="2" fill="#1a3a99"/>

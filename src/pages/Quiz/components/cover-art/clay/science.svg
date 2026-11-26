@@ -1,0 +1,25 @@
+<!-- science cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<!-- ground shadow -->
+<ellipse cx="160" cy="166" rx="62" ry="9" fill="#0b1530" opacity="0.18" filter="url(#soft)"/>
+<!-- flask: the thickness underneath (the lifted edge), then the glass -->
+<path d="M142,44 L142,84 L108,144 Q100,164 122,166 L198,166 Q220,164 212,144 L178,84 L178,44 Z" fill="url(#whiteEdge)" transform="translate(0,5)"/>
+<path d="M142,44 L142,84 L108,144 Q100,164 122,166 L198,166 Q220,164 212,144 L178,84 L178,44 Z" fill="url(#glass)"/>
+<!-- liquid -->
+<clipPath id="flaskClip"><path d="M142,44 L142,84 L108,144 Q100,164 122,166 L198,166 Q220,164 212,144 L178,84 L178,44 Z"/></clipPath>
+<g clip-path="url(#flaskClip)">
+  <path d="M90,114 Q125,104 160,114 T230,112 L230,175 L90,175 Z" fill="url(#blue)"/>
+  <path d="M90,114 Q125,104 160,114 T230,112" fill="none" stroke="#a9c6ff" stroke-width="3" opacity="0.8"/>
+  <circle cx="140" cy="140" r="6" fill="#bcd3ff" opacity="0.85"/>
+  <circle cx="172" cy="130" r="4" fill="#bcd3ff" opacity="0.85"/>
+  <circle cx="186" cy="150" r="3" fill="#bcd3ff" opacity="0.85"/>
+</g>
+<!-- rim -->
+<rect x="134" y="36" width="52" height="13" rx="6.5" fill="url(#whiteEdge)" transform="translate(0,4)"/>
+<rect x="134" y="36" width="52" height="13" rx="6.5" fill="url(#white)"/>
+<!-- glass highlight -->
+<path d="M150,54 L150,86 L122,136" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+<!-- bubbles rising -->
+<circle cx="168" cy="72" r="5" fill="url(#blue)"/>
+<circle cx="166.5" cy="70.5" r="1.6" fill="#fff" opacity="0.9"/>
+<circle cx="156" cy="26" r="7" fill="url(#blue)"/>
+<circle cx="154" cy="24" r="2.2" fill="#fff" opacity="0.9"/>
