@@ -4,6 +4,8 @@ import { PICK_BADGE_LABEL, showsPickBadge } from "@/features/reports/components/
 import type { QuizSummaryDTO } from "@/types/quiz-types";
 import { cn } from "@/utils/cn";
 import { categoryIcon } from "../category-icon";
+import { CategoryCover } from "../cover-art";
+import { hasCategoryCover } from "../cover-art/rules";
 import { CreatorAvatar } from "../creator-avatar";
 import { DifficultyMeter, QuizCardFrame } from "./card-parts";
 import { useQuizCardModel } from "./card-model";
@@ -21,8 +23,9 @@ interface QuizCardProps {
  * Redesigned 2026-11-23 after looking at how real catalogues pick (Netflix, Airbnb, Framer,
  * Kahoot): the cover does the persuading, the text confirms, and colour is not decoration. So:
  *
- *  - **A cover on top** (16:10): the quiz's image, or — most quizzes have none — a muted field
- *    with the category's icon (a board shows its miniature instead). Never a category colour.
+ *  - **A cover on top** (16:10): the quiz's image, or — most quizzes have none — the category's
+ *    drawing (cover-art/), or for a category without one its icon, on a muted field. A board with
+ *    no image shows its miniature. Never a category colour.
  *  - **At most one badge**, on the cover's top-left: *Oxygen Pick* on a picked community quiz.
  *    The size chip ("12 Qs" / "Board") sits bottom-right, always in the same place.
  *  - **Eyebrow, title, meta.** The category as icon + name in muted text, the title in the quiz
@@ -77,9 +80,10 @@ export function QuizCard({ quiz, onClick, eager = false }: QuizCardProps) {
 }
 
 /**
- * The card's cover: the quiz's image, or its stand-in. The stand-in is the same for every
- * category — a muted field and the category's icon — so a grid of quizzes without images reads as
- * one collection rather than a rainbow. An image that fails to load falls back to it too.
+ * The card's cover: the quiz's image, or its stand-in — the category's drawing, or its icon where
+ * there is no drawing, on the same muted field. All in one ink with one primary detail, so a grid
+ * of quizzes without images reads as one collection rather than a rainbow. An image that fails to
+ * load falls back to the stand-in too.
  */
 function QuizCover({ quiz, isBoard, eager }: { quiz: QuizSummaryDTO; isBoard: boolean; eager: boolean }) {
   const [failed, setFailed] = useState(false);
@@ -101,6 +105,11 @@ function QuizCover({ quiz, isBoard, eager }: { quiz: QuizSummaryDTO; isBoard: bo
         <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-muted-foreground/60">
           {isBoard ? (
             <BoardGlyph />
+          ) : hasCategoryCover(quiz.category) ? (
+            <CategoryCover
+              category={quiz.category}
+              className="h-full w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
+            />
           ) : (
             <CategoryIcon
               className="h-10 w-10 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none sm:h-12 sm:w-12"

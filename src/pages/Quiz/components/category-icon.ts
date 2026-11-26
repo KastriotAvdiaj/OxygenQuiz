@@ -69,14 +69,21 @@ const RULES: { keywords: string[]; icon: LucideIcon }[] = [
   { keywords: ["general", "përgjithshm", "pergjithshm", "trivia", "knowledge", "dije"], icon: Brain },
 ];
 
-const matches = (word: string, keyword: string) =>
-  keyword.length < 4 ? word === keyword : word.startsWith(keyword);
+/**
+ * The first rule whose keywords match the category's name, or undefined. Shared with the cover
+ * drawings (cover-art/index.tsx): a keyword starts one of the name's words; one shorter than four
+ * letters must be the whole word.
+ */
+export function matchCategory<T extends { keywords: string[] }>(
+  name: string | null | undefined,
+  rules: readonly T[]
+): T | undefined {
+  const words = (name ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const matches = (word: string, keyword: string) =>
+    keyword.length < 4 ? word === keyword : word.startsWith(keyword);
+  return rules.find((rule) => rule.keywords.some((keyword) => words.some((word) => matches(word, keyword))));
+}
 
 export function categoryIcon(name: string | null | undefined): LucideIcon {
-  const words = (name ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  if (words.length === 0) return Shapes;
-  return (
-    RULES.find((rule) => rule.keywords.some((keyword) => words.some((word) => matches(word, keyword))))
-      ?.icon ?? Shapes
-  );
+  return matchCategory(name, RULES)?.icon ?? Shapes;
 }

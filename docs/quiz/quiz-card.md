@@ -26,7 +26,8 @@ src/pages/Quiz/components/
 │   ├── grid.ts                the grid's classes, shared with the skeleton
 │   ├── quiz-card-skeleton.tsx the card's loading shape, and a grid of them
 │   └── index.ts               public surface: `QuizCard`
-└── category-icon.ts           a category's icon, picked from its name
+├── category-icon.ts           a category's icon, picked from its name
+└── cover-art/                 the category drawings — see §2a
 ```
 
 Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_GRID_CLASS`,
@@ -37,8 +38,8 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
 
 ```
 ┌──────────────────────────────┐
-│ [✋ OXYGEN PICK]              │   cover, 16:10 — the quiz's image, or a muted field
-│                              │   with the category's icon (a board: its miniature)
+│ [✋ OXYGEN PICK]              │   cover, 16:10 — the quiz's image, or the category's
+│                              │   drawing (its icon if it has none; a board: its miniature)
 │             ⚗                │
 │                       12 Qs  │   size chip, always bottom-right ("Board" on a board)
 ├──────────────────────────────┤
@@ -54,9 +55,9 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
   border tints to `primary/40`, the card rises a pixel with a soft shadow) and on keyboard focus
   (a `ring-primary`).
 - **The cover.** `aspect-[16/10]`, `object-cover`, lazy-loaded except the first two rows (`eager`).
-  Most quizzes have no image, so the stand-in matters as much as the image: `bg-muted` with the
-  category's icon in `muted-foreground/60`, the same for every category, so a grid without images
-  reads as one collection. A board without an image shows `BoardGlyph` — four columns of four
+  Most quizzes have no image, so the stand-in matters as much as the image: on `bg-muted`, the
+  category's drawing (§2a), or for a category without one its icon in `muted-foreground/60` — one
+  ink for every category, so a grid without images reads as one collection. A board without an image shows `BoardGlyph` — four columns of four
   tiles and the Final under them — in the same ink, so a board is told apart before any text is
   read. An image that fails to load falls back to the stand-in.
 - **One badge, top-left of the cover:** *Oxygen Pick* (`PICK_BADGE_LABEL`), on a picked community
@@ -81,6 +82,30 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
 - **The creator** sits at the end of the meta row (`CreatorAvatar`, shared with the start dialog):
   photo or initials, the full name on hover.
 - **No description on the card.** It is read in the start dialog the card opens.
+
+## 2a. Category covers
+
+`cover-art/` (2026-11-26): one line drawing per category, the cover of every quiz in it that has
+no image of its own. Twelve today — Science (a flask), History (a temple front), Technology (a
+chip), Geography (a globe with a pin), Programming (an editor window), Pop Culture (a turntable),
+Video Games (a gamepad), Mythology & Folklore (an amphora under a crescent moon), Space & Astronomy
+(a ringed planet), Film & TV (a clapperboard and reel), Food & Drink (a cup of coffee), General
+Knowledge (a lit bulb).
+
+- **One style.** The home page drawings' family (`Featured/art/` on `feature/featured-quizzes`;
+  the open [`../proposals/app-illustration-style.md`](../proposals/app-illustration-style.md) on
+  that branch): React SVG components drawn with the shared paints in `paint.ts` — outlines at 70%
+  of `currentColor`, bodies filled at 16%, solid parts at 45%, background detail at 20% — on a
+  faint disc every drawing shares, with a few specks around it. `currentColor` is
+  `text-muted-foreground`, so dark mode needs nothing.
+- **One primary detail per drawing** (the liquid and bubbles, the pediment, the pin, the record's
+  label…), drawn inside a `text-primary` group. No other colour.
+- **320 × 200**, the cover's 16:10; the subject centred in the middle ~150px so the
+  cover's hover zoom never crops it.
+- **Matched by name**, like the icons: `rules.ts` maps keywords (English and Albanian) to drawings
+  through `matchCategory` (category-icon.ts), narrowest first. A category with no drawing (a new
+  one an admin adds, *Unspecified*) shows its icon until it gets one — add the drawing and a rule.
+- **Drawn as static JSX**, so a drawing can be read and edited as SVG; no loops or computed paths.
 
 ## 3. The frame is a `<button>`
 
@@ -124,7 +149,9 @@ and the play screen (`quiz-palette.ts`, [`../entities/category-palettes.md`](../
 ## 7. Testing
 
 `__tests__/card-model.test.ts` covers `quizSizeLabel` (Classic count, singular, and a board never
-reading "0 questions"); `../__tests__/category-icon.test.ts` covers the icon keywords (English and
+reading "0 questions"); `../cover-art/__tests__/rules.test.ts` that every category there is today
+gets its own drawing, Albanian names too, and that one without a drawing gets none;
+`../__tests__/category-icon.test.ts` covers the icon keywords (English and
 Albanian, the whole-word rule for short keywords, rule order, the `Shapes` fallback). There are no
 stories. If you add one, the cases worth having are the ones the grid won't show on demand: **no
 image** (the stand-in), a **broken image** (falls back to the stand-in), a **board** with and
