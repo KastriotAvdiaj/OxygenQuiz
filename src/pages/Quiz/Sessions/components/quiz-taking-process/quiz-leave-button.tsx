@@ -25,8 +25,8 @@ export interface QuizLeaveButtonProps {
  * ends a run the player is halfway through is a bad trade for one tap saved.
  *
  * <b>Leaving does not abandon the session.</b> No API call: the session stays active server-side,
- * so returning to this quiz shows the existing "Session In Progress" screen with Resume and Start
- * Fresh. That screen already existed and already handles this case, which is why the honest copy
+ * so returning to this quiz shows the resume screen ("Pick up where you left off") with Resume and
+ * Start over. That screen already existed and already handles this case, which is why the honest copy
  * here is "your progress is saved" rather than a warning about losing it. If leaving should
  * instead abandon, that is a deliberate product change and needs the abandon call plus different
  * wording — do not let the two drift apart.

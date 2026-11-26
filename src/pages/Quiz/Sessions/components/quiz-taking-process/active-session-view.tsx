@@ -1,6 +1,6 @@
-import { Loader2, Play, RotateCcw, Clock, ArrowLeft, Trophy } from "lucide-react";
+import { Play, RotateCcw, Clock, ArrowLeft, Trophy } from "lucide-react";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { LiftedButton } from "@/common/LiftedButton";
 import type { SessionResumeState } from "@/types/quiz-session-types";
 import { useResumeProjection } from "./resume-projection";
 
@@ -22,7 +22,7 @@ export interface ActiveSessionViewProps {
   onResume: () => void;
   onRestart: () => void;
   onGoBack: () => void;
-  /** Resume and Start Fresh both hit the backend; while either is in flight every button
+  /** Resume and Start over both hit the backend; while either is in flight every button
    *  is disabled and both show a spinner (the screen doesn't track which one you pressed). */
   isLoading: boolean;
 }
@@ -33,7 +33,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 /**
  * Shown when the user opens a quiz they already have an unfinished session for.
  * Offers "Resume" (backend catch-up: expired questions are auto-timed-out) or
- * "Start Fresh" (abandon + create a new session).
+ * "Start over" (abandon + create a new session).
  *
  * THE CLOCK DOES NOT STOP HERE. Walking away mid-question and coming back to this screen used
  * to show a frozen "5 / 12" while the server went on counting, so the player pressed Resume
@@ -85,82 +85,65 @@ export const ActiveSessionView = ({
   const answeredPct = totalQuestions > 0 ? (answeredCount / totalQuestions) * 100 : 0;
   const skippedPct = totalQuestions > 0 ? (skippedCount / totalQuestions) * 100 : 0;
 
-  return (
-    <div className="flex flex-1 w-full items-center justify-center bg-background px-4 py-6">
-      <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="w-full max-w-md space-y-6">
-        {/* Header */}
-        <div className="text-center space-y-3">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.15, type: "spring", stiffness: 200 }}
-            className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center border ${
-              isSpent
-                ? "bg-quiz-error/10 border-quiz-error/20"
-                : "bg-primary/10 border-primary/20"
-            }`}>
-            {isSpent ? (
-              <Trophy className="w-8 h-8 text-quiz-error" />
-            ) : (
-              <Clock className="w-8 h-8 text-primary" />
-            )}
-          </motion.div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            {isAbandoned ? "Session Closed" : isSpent ? "Time's Up" : "Session In Progress"}
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {isAbandoned ? (
-              <>
-                You were away too long, so your session for{" "}
-                <span className="font-medium text-foreground">{session.quizTitle}</span> has
-                closed. Anything you already answered still counts.
-              </>
-            ) : isSpent ? (
-              <>
-                Every question in{" "}
-                <span className="font-medium text-foreground">{session.quizTitle}</span> ran out
-                while you were away.
-              </>
-            ) : (
-              <>
-                You have an active session for{" "}
-                <span className="font-medium text-foreground">{session.quizTitle}</span>
-              </>
-            )}
-          </p>
-        </div>
+  // Redesigned 2026-11-26 (docs/quiz/session-resume-screen.md, "Layout"): one point of focus —
+  // the running question's countdown, large, or an icon when nothing is running — then one line
+  // that says what to do, the progress in a single bar, and the three actions as LiftedButtons.
+  // The card of label/value rows it replaced said the same things in three places at once.
+  const title = isAbandoned ? "Session closed" : isSpent ? "Time's up" : "Pick up where you left off";
+  const line = isAbandoned
+    ? "You were away too long. Anything you already answered still counts."
+    : isSpent
+      ? "Every question ran out while you were away."
+      : countdown
+        ? `Resume within ${countdown.secondsLeft}s to keep ${
+            countdown.questionNumber !== null ? `question ${countdown.questionNumber}` : "this question"
+          }.`
+        : `Started ${startedAgo}.`;
 
-        {/* Session Info Card */}
-        <div className="rounded-xl border bg-card/50 p-5 space-y-4">
-          {countdown && (
+  return (
+    <div className="flex flex-1 w-full items-center justify-center bg-background px-4 py-8">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="flex w-full max-w-sm flex-col items-center text-center">
+        {/* The focus */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.08, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+          {countdown ? (
             <LiveQuestionClock
               secondsLeft={countdown.secondsLeft}
               timeLimit={countdown.timeLimit}
               questionNumber={countdown.questionNumber}
               totalQuestions={totalQuestions}
             />
+          ) : (
+            <div
+              className={`flex h-20 w-20 items-center justify-center rounded-full ${
+                isSpent ? "bg-quiz-error/10 text-quiz-error" : "bg-primary/10 text-primary"
+              }`}>
+              {isSpent ? <Trophy className="h-9 w-9" /> : <Clock className="h-9 w-9" />}
+            </div>
           )}
+        </motion.div>
 
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-muted-foreground">Progress</span>
-            <span className="font-semibold tabular-nums">
-              {resolvedCount} / {totalQuestions} questions
-            </span>
-          </div>
+        <p className="mt-6 text-sm font-medium text-muted-foreground">{session.quizTitle}</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
+          {line}
+        </p>
 
-          {/* Progress bar. Two segments, because "done" and "gone" are not the same thing:
-              answered questions are worth points, questions that ran out are worth zero and
-              the player can no longer do anything about them. */}
-          <div className="flex w-full h-2 bg-muted rounded-full overflow-hidden">
+        {/* Progress: answered in the primary, ran out in red — "done" and "gone" are not the
+            same thing — and one line under it in words. */}
+        <div className="mt-8 w-full">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
             <motion.div
               className="h-full bg-primary"
               initial={{ width: 0 }}
               animate={{ width: `${answeredPct}%` }}
-              transition={{ delay: 0.3, duration: 0.6, ease: "easeOut" }}
+              transition={{ delay: 0.25, duration: 0.6, ease: "easeOut" }}
             />
             <motion.div
               className="h-full bg-quiz-error"
@@ -169,65 +152,52 @@ export const ActiveSessionView = ({
               transition={{ duration: 0.4, ease: "easeOut" }}
             />
           </div>
-
-          {skippedCount > 0 && (
-            <p className="text-xs text-quiz-error">
-              {skippedCount === 1
-                ? "1 question ran out while you were away and scores 0."
-                : `${skippedCount} questions ran out while you were away and score 0.`}
-            </p>
-          )}
-
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-muted-foreground">Started</span>
-            <span className="font-medium">{startedAgo}</span>
-          </div>
+          <p className="mt-2 flex items-center justify-center gap-3 text-xs text-muted-foreground tabular-nums">
+            <span>
+              <span className="font-semibold text-foreground">{resolvedCount}</span> of {totalQuestions} done
+            </span>
+            {skippedCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-quiz-error">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-quiz-error" />
+                {skippedCount} ran out, scored 0
+              </span>
+            )}
+          </p>
         </div>
 
-        {/* Action Buttons.
-
-            The primary button follows `isSpent`, which an abandoned session also sets: both
-            outcomes close the session and land on results, so one label is the honest control.
-            Offering "Resume Quiz" past the abandonment deadline is exactly the promise the
-            server refuses — the bug this screen shipped with. */}
-        <div className="space-y-3">
-          <Button
+        {/* Actions. The primary follows `isSpent`, which an abandoned session also sets: both
+            close the session and land on results, so one label is the honest control. Offering
+            "Resume" past the abandonment deadline is the promise the server refuses. */}
+        <div className="mt-8 flex w-full flex-col gap-3">
+          <LiftedButton
             onClick={onResume}
             disabled={isLoading}
-            size="lg"
-            className="w-full text-base font-semibold gap-2">
-            {isLoading ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : isSpent ? (
-              <Trophy className="h-5 w-5" />
-            ) : (
-              <Play className="h-5 w-5" />
-            )}
-            {isSpent ? "See Results" : "Resume Quiz"}
-          </Button>
+            isPending={isLoading}
+            outerClassName="w-full"
+            className="flex w-full items-center justify-center gap-2 py-2.5 text-lg font-semibold">
+            {isSpent ? <Trophy className="h-5 w-5" aria-hidden="true" /> : <Play className="h-5 w-5" aria-hidden="true" />}
+            {isSpent ? "See results" : "Resume"}
+          </LiftedButton>
 
-          <Button
-            onClick={onRestart}
-            disabled={isLoading}
-            size="lg"
-            variant="outline"
-            className="w-full text-base gap-2">
-            {isLoading ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : (
-              <RotateCcw className="h-5 w-5" />
-            )}
-            Start Fresh
-          </Button>
-
-          <Button
-            onClick={onGoBack}
-            variant="ghost"
-            size="sm"
-            className="w-full text-base gap-2">
-            <ArrowLeft className="h-5 w-5" />
-            Back to Quiz Selection
-          </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <LiftedButton
+              onClick={onRestart}
+              disabled={isLoading}
+              outerClassName="w-full"
+              className="flex w-full items-center justify-center gap-2 bg-muted text-foreground"
+              liftColor="muted-foreground">
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Start over
+            </LiftedButton>
+            <LiftedButton
+              onClick={onGoBack}
+              outerClassName="w-full"
+              className="flex w-full items-center justify-center gap-2 border border-foreground/30 bg-background text-foreground"
+              liftColor="muted">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Quizzes
+            </LiftedButton>
+          </div>
         </div>
       </motion.div>
     </div>
@@ -265,45 +235,31 @@ const LiveQuestionClock = ({
       : "text-primary";
 
   return (
-    <div className="flex items-center gap-4 pb-4 border-b">
-      <div className="relative h-16 w-16 shrink-0">
-        <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100">
-          <circle
-            cx="50"
-            cy="50"
-            r={RADIUS}
-            fill="transparent"
-            strokeWidth={8}
-            className="stroke-muted"
-          />
-          <circle
-            cx="50"
-            cy="50"
-            r={RADIUS}
-            fill="transparent"
-            strokeWidth={8}
-            strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
-            strokeDashoffset={offset}
-            className={`${ringClass} stroke-current transition-[stroke-dashoffset] duration-500 ease-linear`}
-          />
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className={`text-xl font-bold tabular-nums ${ringClass}`}>{secondsLeft}</span>
-        </div>
-      </div>
-
-      <div className="min-w-0 space-y-1">
-        <p className="text-sm font-semibold">
-          {questionNumber !== null
-            ? `Question ${questionNumber} of ${totalQuestions}`
-            : "Current question"}{" "}
-          is still running
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Resume within {secondsLeft}s and you keep it. After that it scores 0 and the clock
-          rolls on to the next question.
-        </p>
+    <div
+      className="relative h-36 w-36"
+      role="timer"
+      aria-label={`${
+        questionNumber !== null ? `Question ${questionNumber} of ${totalQuestions}` : "The current question"
+      } is still running: ${secondsLeft} seconds left`}>
+      <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r={RADIUS} fill="transparent" strokeWidth={6} className="stroke-muted" />
+        <circle
+          cx="50"
+          cy="50"
+          r={RADIUS}
+          fill="transparent"
+          strokeWidth={6}
+          strokeLinecap="round"
+          strokeDasharray={CIRCUMFERENCE}
+          strokeDashoffset={offset}
+          className={`${ringClass} stroke-current transition-[stroke-dashoffset] duration-500 ease-linear`}
+        />
+      </svg>
+      <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className={`text-5xl font-bold tabular-nums leading-none ${ringClass}`}>{secondsLeft}</span>
+        <span className="mt-1.5 text-xs font-medium text-muted-foreground tabular-nums">
+          {questionNumber !== null ? `Q${questionNumber} of ${totalQuestions}` : "seconds"}
+        </span>
       </div>
     </div>
   );

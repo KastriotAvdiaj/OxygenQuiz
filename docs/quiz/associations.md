@@ -73,7 +73,7 @@ nothing about its format — they get the ordinary "not found or not available".
 |---|---|---|
 | `QuizSessionService.CreateSessionAsync` | Create a session with nothing to play | 400, validation failure |
 | `QuizSessionService.CreateGuestSessionAsync` | The same, for guests | 400 |
-| `QuizSessionService.AbandonAndCreateNewSessionAsync` | Start Fresh into a Classic session | 400, and the old session is left alone |
+| `QuizSessionService.AbandonAndCreateNewSessionAsync` | Start over into a Classic session | 400, and the old session is left alone |
 | `QuizSessionService.GetNextQuestionAsync` | Serve nothing, or complete the session | 400, no question clock stamped |
 | `QuizSessionService.ResolveAndResumeAsync` | Run the Classic catch-up walk over no questions | 400 |
 | `SubmitAnswerService.SubmitAnswerAsync` | Record a `UserAnswer` against no question | 400, nothing written |

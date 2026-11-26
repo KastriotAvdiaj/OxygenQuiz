@@ -4,7 +4,7 @@ import { fn } from "@storybook/test";
 import { ActiveSessionView } from "./active-session-view";
 
 /**
- * The "Session In Progress" fork: the player opened a quiz they already have an
+ * The resume screen ("Pick up where you left off"): the player opened a quiz they already have an
  * unfinished session for, and has to choose before anything else happens.
  *
  * This is the screen behind an awkward state to reproduce by hand — you'd have to start a
@@ -22,7 +22,7 @@ import { ActiveSessionView } from "./active-session-view";
  * opens at the moment it is describing — reload to watch it again
  * (docs/quiz/session-resume-screen.md).
  *
- * `isLoading` is shared by both actions: Resume and Start Fresh each hit the backend, and
+ * `isLoading` is shared by both actions: Resume and Start over each hit the backend, and
  * while either is in flight both buttons spin. The screen deliberately doesn't track which
  * one you pressed.
  */

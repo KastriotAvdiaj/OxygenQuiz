@@ -390,7 +390,7 @@ timeLimit` points, i.e. ~33 pts on a 30s question but ~100 pts (10% of base) on 
   a list read (`findActiveSessionForQuiz`), and the session can be abandoned between that read and
   the button press — so it can show `0 / 8 · Session In Progress` for a session the server already
   considers finished. Both actions are now idempotent, so the first click resolves it (Resume →
-  results, Start Fresh → new attempt) rather than erroring. Making the screen itself truthful would
+  results, Start over → new attempt) rather than erroring. Making the screen itself truthful would
   need the read to be authoritative, or a re-check on mount.
   → [`../quiz/session-lifecycle.md`](../quiz/session-lifecycle.md) §4
 
