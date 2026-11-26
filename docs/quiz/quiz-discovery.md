@@ -59,9 +59,13 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
 
 **Sideways rows** — the category chips and both shelves — are `HorizontalScroller`
 (`horizontal-scroller.tsx`): no scrollbar, a fade only at an edge with more beyond it (measured on
-scroll and resize, so a row that fits shows none), and round arrows at those edges on hover that
-scroll by most of a screenful. On touch there is no hover; the row is swiped and the fades say which
-way.
+scroll and resize, so a row that fits shows none), and while a row that overflows is hovered, a
+round arrow on each side that scrolls by most of a screenful — larger on the shelves (`h-11`) than
+on the chips (`h-8`). At the end of the row its arrow stays in place, dimmed and inert, and takes
+the click: when it used to disappear, the next click of someone clicking through opened the chip or
+quiz underneath (2026-11-26). The rows don't loop: a looping row hides where it ends, and an
+eight-card shelf would repeat itself. On touch there is no hover; the row is swiped and the fades
+say which way.
 
 **No results** names the filters that left nothing as removable chips, with *Clear all filters* —
 never a bare "No quizzes found".

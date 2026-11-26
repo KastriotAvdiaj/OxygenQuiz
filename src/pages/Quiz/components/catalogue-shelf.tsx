@@ -57,6 +57,7 @@ function Shelf({
           mid-way; the next card peeks to say there is more. */}
       <HorizontalScroller
         label={title.toLowerCase()}
+        arrowSize="lg"
         className="-mx-4 sm:-mx-6 md:-mx-8 lg:mx-0"
         viewportClassName="snap-x snap-mandatory scroll-px-4 gap-4 px-4 py-1 sm:scroll-px-6 sm:px-6 md:scroll-px-8 md:px-8 lg:scroll-px-0 lg:px-0"
       >
