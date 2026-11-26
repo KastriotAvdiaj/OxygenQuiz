@@ -261,13 +261,16 @@ Three beats, in `question-display.tsx` with their timings in `question-reveal.ts
    (`.rise-word` in `global.css`), so nothing re-renders while it plays. Screen readers get the
    whole text at once from an `sr-only` copy.
 3. **Everything you answer with**, as the text settles (`revealAfterTyping`): the media, the
-   answers and the Submit button pop up from 12px below with a slight overshoot
-   (`answerEntrance`), the answers 60ms apart. The answer components take a `revealDelay` for
+   answers and the Submit button pop up (`answerEntrance`), the answers 60ms apart. A pop rises
+   from 16px below, past its place by 5px, and settles back down onto it — keyframes, quick up
+   and soft down, 0.34s. The same pop brings in the timer with the card, and the feedback and
+   Next after an answer. The answer components take a `revealDelay` for
    this; the multiplayer match passes none and keeps its old timing, and its `QuestionCard` shows
    the text at once (`typeIn` is off by default).
 
 The timer runs from the moment the question is on screen, as before — the reveal costs a player
-about a second on a long question. Under reduced motion all three arrive together.
+about a second on a long question. Under reduced motion all three arrive together, and
+`MotionConfig reducedMotion="user"` on the quiz screen turns every pop into a plain fade.
 
 **The only loading left is a spinner in the Next button** (`isFetchingNextQuestion`). The
 question never leaves the screen, so a slow connection needs nothing more than that.

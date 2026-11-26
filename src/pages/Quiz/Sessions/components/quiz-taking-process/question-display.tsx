@@ -124,11 +124,7 @@ export function QuestionDisplay({
     // pieces below arrive in turn.
     <div className="space-y-3 sm:space-y-6">
       {/* Timer — freezes once the answer is submitted or timed out */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.3 }}
-        className="flex justify-center">
+      <motion.div {...answerEntrance(0)} className="flex justify-center">
         <QuizTimer
           initialTime={question.timeRemainingInSeconds}
           totalTime={question.timeLimitInSeconds}
@@ -196,11 +192,7 @@ export function QuestionDisplay({
 
         {/* Instant feedback — Correct, Incorrect or Time's Up, and the explanation */}
         {instantFeedback && answerResult && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="mt-4">
+          <motion.div {...answerEntrance(0)} className="mt-4">
             <FeedbackDisplay result={answerResult} />
           </motion.div>
         )}

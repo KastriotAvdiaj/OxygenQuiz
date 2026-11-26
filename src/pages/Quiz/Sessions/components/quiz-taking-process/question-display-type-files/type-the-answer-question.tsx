@@ -142,9 +142,7 @@ export function TypeTheAnswerQuestion({
 
         {!answerResult && !isTimedOut && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: revealDelay + 0.2 }}
+            {...answerEntrance(revealDelay + 0.2)}
             className="text-xs sm:text-sm text-gray-500 text-center">
             Press Enter or click Submit to answer
           </motion.div>

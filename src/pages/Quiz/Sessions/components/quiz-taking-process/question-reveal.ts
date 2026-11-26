@@ -36,20 +36,27 @@ export const typingDuration = (text: string) =>
  */
 export const revealAfterTyping = (text: string) => TYPE_START + typingDuration(text) - 0.12;
 
-/** A slight overshoot, so an answer pops into place rather than sliding. */
-const POP = [0.34, 1.4, 0.64, 1] as const;
+/**
+ * The pop (2026-11-26): from 16px below, up past its place by 5px, and back down onto it — the
+ * same "comes up, settles down" as the question's words, quick. Keyframes rather than an
+ * overshooting curve, so the rise and the settle each get their own ease: fast up, soft down.
+ */
+const POP_Y = [16, -5, 0];
+const POP_TIMES = [0, 0.6, 1];
+const POP_EASE = ["easeOut", "easeInOut"] as const;
+const POP_DURATION = 0.34;
 
 /**
- * An answer's entrance: up from a few pixels below, with a little pop. `delay` is the moment it
- * starts (the reveal plus its place in the stagger). `scale` keeps the hover/tap spring — it isn't
- * part of the entrance.
+ * An entrance for anything that pops into the question screen — the answers, the media, Submit,
+ * the feedback and Next. `delay` is the moment it starts (the reveal plus its place in the
+ * stagger). `scale` keeps the answers' hover/tap spring — it isn't part of the entrance.
  */
 export const answerEntrance = (delay: number, scaleTransition?: Transition) => ({
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0 },
+  initial: { opacity: 0, y: POP_Y[0] },
+  animate: { opacity: 1, y: POP_Y },
   transition: {
-    opacity: { delay, duration: 0.22, ease: "easeOut" },
-    y: { delay, duration: 0.38, ease: POP },
+    opacity: { delay, duration: 0.18, ease: "easeOut" },
+    y: { delay, duration: POP_DURATION, times: POP_TIMES, ease: POP_EASE },
     ...(scaleTransition ? { scale: scaleTransition } : {}),
   } satisfies Transition,
 });

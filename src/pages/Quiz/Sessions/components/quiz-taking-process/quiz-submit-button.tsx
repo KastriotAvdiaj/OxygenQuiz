@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { answerEntrance } from "./question-reveal";
 import { LiftedButton } from "@/common/LiftedButton";
 
 interface QuizSubmitButtonProps {
@@ -44,9 +45,7 @@ export function QuizSubmitButton({
   return (
     <motion.div
       className="flex flex-col items-center gap-2 pt-2 sm:pt-4"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: motionDelay }}
+      {...answerEntrance(motionDelay)}
     >
       <LiftedButton
         onClick={onSubmit}

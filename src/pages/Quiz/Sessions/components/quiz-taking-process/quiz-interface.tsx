@@ -3,7 +3,7 @@ import type {
   CurrentQuestion,
   InstantFeedbackAnswerResult,
 } from "../../../../../types/quiz-session-types";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 // `initial` takes a plain Target (no per-property transition); `animate` and `exit` take a
 // TargetAndTransition, which is what lets the exit carry its own curve below.
 import type { Target, TargetAndTransition, Transition } from "framer-motion";
@@ -14,6 +14,7 @@ import { LiftedButton } from "@/common/LiftedButton";
 import { QuizLeaveButton } from "./quiz-leave-button";
 import { QuizLoadingView } from "../quiz-loading-view";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { answerEntrance } from "./question-reveal";
 import {
   DEFAULT_ADVANCE_SECONDS,
   explanationReadingSeconds,
@@ -177,6 +178,10 @@ export function QuizInterface({
     // flex-1 (not min-h-screen): the layout already pads for the fixed header
     // and sizes to the dynamic viewport; min-h-screen double-counted both and
     // pushed the submit button below the fold on phones (docs/RESPONSIVE.md).
+    //
+    // MotionConfig "user": under prefers-reduced-motion every entrance inside (the pops in
+    // question-reveal.ts included) keeps its fade and drops its movement.
+    <MotionConfig reducedMotion="user">
     <main
       className="flex flex-1 flex-col"
       style={{
@@ -226,9 +231,7 @@ export function QuizInterface({
                 {/* Show Next Question button after instant feedback */}
                 {showInstantFeedback && lastAnswerResult && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.8, duration: 0.3 }}
+                    {...answerEntrance(0.8)}
                     className="flex flex-col items-center gap-4">
                     {/* Normal button proportions — the old p-4/p-6 square padding
                         made this a slab on phones (docs/RESPONSIVE.md) */}
@@ -295,5 +298,6 @@ export function QuizInterface({
         </div>
       </div>
     </main>
+    </MotionConfig>
   );
 }
