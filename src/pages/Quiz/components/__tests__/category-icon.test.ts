@@ -1,4 +1,4 @@
-import { Brain, Car, Cpu, Earth, Landmark, Palette, Shapes } from "lucide-react";
+import { Brain, Car, Cpu, Earth, Landmark, Music, Palette, Shapes, Sparkles } from "lucide-react";
 import { categoryIcon } from "../category-icon";
 
 // Categories are admin-made names, so the icon comes from keywords (docs/quiz/quiz-card.md).
@@ -7,6 +7,8 @@ describe("categoryIcon", () => {
     expect(categoryIcon("History")).toBe(Landmark);
     expect(categoryIcon("Historia e Shqipërisë")).toBe(Landmark);
     expect(categoryIcon("GJEOGRAFI")).toBe(Earth);
+    expect(categoryIcon("Pop Culture")).toBe(Music);
+    expect(categoryIcon("Mythology & Folklore")).toBe(Sparkles);
   });
 
   test("a short keyword must be the whole word", () => {

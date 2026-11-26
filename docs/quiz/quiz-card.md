@@ -30,7 +30,8 @@ src/pages/Quiz/components/
 ```
 
 Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_GRID_CLASS`,
-`auto-rows-fr`: every card in a row is the height of the tallest) and on the *New picks* shelf.
+`auto-rows-fr`: every card in a row is the height of the tallest) and on the shelves above it
+(*New picks*, *New: Associations boards*).
 
 ## 2. The anatomy
 
@@ -66,7 +67,8 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
 - **Categories are told by icon and name** (`category-icon.ts`). Categories are admin-made rows
   with no icon of their own, so the icon comes from keywords in the name, English and Albanian;
   keywords under four letters must be the whole word ("Arts", not "Party"), and a name nothing
-  matches gets `Shapes`. The same icons are on the filter bar's category chips.
+  matches gets `Shapes`. Pop Culture takes Music ("pop") and Mythology & Folklore Sparkles
+  (2026-11-26). The same icons are on the filter bar's category chips.
 - **The title is `font-quiz`** (DynaPuff by default, swappable per user via `--font-quiz`) — the
   face the quiz is played in, so the card previews what it opens. Everything else is `font-app`.
 - **Difficulty is bars and a word, never a colour** (`DifficultyMeter`): three rising bars,

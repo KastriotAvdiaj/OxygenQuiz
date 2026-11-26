@@ -1,20 +1,27 @@
-import { useState, type ReactNode } from "react";
-import { Check, ChevronDown, Search, SlidersHorizontal, X, ArrowRight } from "lucide-react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { ArrowRight, Check, Search, SlidersHorizontal, X } from "lucide-react";
 import type { QuestionCategory, QuestionDifficulty, QuestionLanguage } from "@/types/question-types";
 import { LiftedButton } from "@/common/LiftedButton";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/utils/cn";
 import { categoryIcon } from "./category-icon";
 import { CatalogueScopeSwitch, type CatalogueChoice } from "./catalogue-scope-switch";
+import { HorizontalScroller } from "./horizontal-scroller";
+import { parseQuizPalette } from "./quiz-palette";
 import { QuizSortSelect, type SortOption } from "./quiz-header";
 import type { QuizFacetKey, QuizFilterSelections } from "./quiz-filters";
+
+/**
+ * Category chips take their category's colour on hover (2026-11-26) — a trial: the page is
+ * otherwise neutral, and this is the one place a palette shows. Set to `false` to drop it; nothing
+ * else depends on it.
+ */
+export const CATEGORY_HOVER_COLOURS = true;
 
 /** The catalogue's format filter. "all" sends no rule; the others filter server-side (QuizFilterFields: format). */
 export type FormatFilter = "all" | "Classic" | "Associations";
@@ -34,6 +41,8 @@ interface CatalogueFilterBarProps {
   languages: QuestionLanguage[];
   selections: QuizFilterSelections;
   onToggle: (facet: QuizFacetKey, id: number) => void;
+  /** Replace a facet's selection — Difficulty and Language are single-choice here. */
+  onSetFacet: (facet: QuizFacetKey, ids: number[]) => void;
   /** "All" on the category row: every category off, the other facets untouched. */
   onClearCategories: () => void;
 
@@ -56,19 +65,21 @@ interface CatalogueFilterBarProps {
 }
 
 /**
- * The catalogue's one filter bar (docs/quiz/filtering.md, "The catalogue's filter bar"), in place
- * of the sidebar it replaced on 2026-11-23 — at the catalogue's size a sidebar was more control
- * than content, and it took a quarter of the width from the cards.
+ * The catalogue's one filter bar (docs/quiz/quiz-discovery.md, "The page"), in place of the
+ * sidebar it replaced on 2026-11-23 — at the catalogue's size a sidebar was more control than
+ * content, and it took a quarter of the width from the cards.
  *
  * Three rows, pinned to the top of the scroll container as one block:
  *  1. Search, Picked / Community, the format (when boards are available), sort — and below `lg`,
  *     the *Filters* button that opens the rest in a bottom sheet.
- *  2. The categories as chips (icon + name), scrolling sideways. Multi-select; "All" clears them.
- *  3. Difficulty and language as menus (from `lg`), then the live count and *Clear*.
+ *  2. The categories: a search button that opens into a field, then the chips (icon + name) in a
+ *     sideways scroller. Multi-select; "All" clears them.
+ *  3. Difficulty and Language (from `lg`) as the app's `Select`, single-choice, then the live count
+ *     and *Clear filters*.
  *
- * Colour follows the page's rule: everything neutral, the primary tint only on what is selected
- * (a chosen chip, a menu with choices in it). A chip says it is chosen with a check and
- * `aria-pressed` too, never by colour alone.
+ * Colour: everything neutral; the primary tint only on what is selected (a chosen chip, a select
+ * with a value). A chip says it is chosen with a check and `aria-pressed` too, never by colour
+ * alone. On hover a category chip shows its category's colour (`CATEGORY_HOVER_COLOURS`, a trial).
  */
 export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
   const {
@@ -79,6 +90,7 @@ export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
     languages,
     selections,
     onToggle,
+    onSetFacet,
     onClearCategories,
     catalogue,
     onCatalogueChange,
@@ -114,7 +126,7 @@ export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
         </div>
       </div>
 
-      <CategoryChips
+      <CategoryRow
         categories={categories}
         selected={selections.categoryIds}
         onToggle={(id) => onToggle("categoryIds", id)}
@@ -123,17 +135,19 @@ export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
 
       <div className="flex items-center gap-2">
         <div className="hidden items-center gap-2 lg:flex">
-          <FacetMenu
+          <FacetSelect
             label="Difficulty"
+            anyLabel="Any difficulty"
             options={difficulties.map((d) => ({ id: d.id, label: d.level }))}
             selected={selections.difficultyIds}
-            onToggle={(id) => onToggle("difficultyIds", id)}
+            onChange={(ids) => onSetFacet("difficultyIds", ids)}
           />
-          <FacetMenu
+          <FacetSelect
             label="Language"
+            anyLabel="Any language"
             options={languages.map((l) => ({ id: l.id, label: l.language }))}
             selected={selections.languageIds}
-            onToggle={(id) => onToggle("languageIds", id)}
+            onChange={(ids) => onSetFacet("languageIds", ids)}
           />
         </div>
         <ResultCount count={resultCount} />
@@ -141,7 +155,7 @@ export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
           <button
             type="button"
             onClick={onClearFilters}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Clear filters
@@ -173,7 +187,7 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
           type="button"
           aria-label="Clear search"
           onClick={() => onChange("")}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -182,11 +196,22 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
   );
 }
 
+/** Lower-cased, accents dropped — "gjeografi" finds "Gjeografí", "e" finds "ë". */
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+
 /**
- * The category row. Chips scroll sideways rather than wrap, so the bar keeps one height
- * however many categories there are; the fade on the right says there is more.
+ * The category row: the category search on the left, outside the scroller, so it never moves and
+ * opening it narrows the row rather than shifting the chips; then the chips. Only what is
+ * scrolled out of view is faded, and arrows appear on hover (horizontal-scroller.tsx).
+ *
+ * The search filters the chips, not the quizzes. A chosen category stays chosen while hidden by
+ * the search — the count below still says what is filtered.
  */
-function CategoryChips({
+function CategoryRow({
   categories,
   selected,
   onToggle,
@@ -197,35 +222,142 @@ function CategoryChips({
   onToggle: (id: number) => void;
   onClear: () => void;
 }) {
+  const [query, setQuery] = useState("");
+  const needle = fold(query.trim());
+  const shown = needle ? categories.filter((c) => fold(c.name).includes(needle)) : categories;
+
   return (
-    <div className="relative -mx-4 sm:-mx-6 md:-mx-8 lg:mx-0">
-      <div
-        role="group"
-        aria-label="Categories"
-        className="flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:px-6 md:px-8 lg:px-0 [&::-webkit-scrollbar]:hidden"
+    <div className="-mx-4 flex items-center gap-2 pl-4 sm:-mx-6 sm:pl-6 md:-mx-8 md:pl-8 lg:mx-0 lg:pl-0">
+      <CategorySearch query={query} onQueryChange={setQuery} />
+      <HorizontalScroller
+        label="categories"
+        className="flex-1"
+        viewportClassName="gap-2 py-0.5 pr-4 sm:pr-6 md:pr-8 lg:pr-0"
       >
-        <Chip pressed={selected.length === 0} onClick={onClear}>
-          All
-        </Chip>
-        {categories.map((category) => {
-          const Icon = categoryIcon(category.name);
-          return (
-            <Chip
+        <div role="group" aria-label="Categories" className="flex gap-2">
+          {!needle && (
+            <Chip pressed={selected.length === 0} onClick={onClear}>
+              All
+            </Chip>
+          )}
+          {shown.map((category) => (
+            <CategoryChip
               key={category.id}
+              category={category}
               pressed={selected.includes(category.id)}
               onClick={() => onToggle(category.id)}
-              icon={<Icon className="h-3.5 w-3.5" aria-hidden="true" />}
-            >
-              {category.name}
-            </Chip>
-          );
-        })}
-      </div>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-background to-transparent lg:w-8"
-      />
+            />
+          ))}
+          {needle && shown.length === 0 && (
+            <span className="flex h-8 items-center whitespace-nowrap px-1 text-sm text-muted-foreground">
+              No categories match “{query.trim()}”
+            </span>
+          )}
+        </div>
+      </HorizontalScroller>
     </div>
+  );
+}
+
+/**
+ * A round search button that opens into a field (2026-11-26). The width animates from the
+ * button's 2rem to the field's, so the field grows out of the button rather than replacing it.
+ * Escape, or leaving it empty, closes it; the X clears and closes.
+ */
+function CategorySearch({ query, onQueryChange }: { query: string; onQueryChange: (q: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const wide = useMediaQuery("(min-width: 640px)");
+
+  const close = () => {
+    onQueryChange("");
+    setOpen(false);
+  };
+
+  return (
+    <motion.div
+      initial={false}
+      animate={{ width: open ? (wide ? "13rem" : "10rem") : "2rem" }}
+      transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
+      className={cn(
+        "relative flex h-8 shrink-0 items-center overflow-hidden rounded-full border bg-background",
+        open
+          ? "border-primary/50 ring-2 ring-primary/20"
+          : "border-border hover:border-foreground/25 dark:border-foreground/15"
+      )}
+    >
+      {open ? (
+        <>
+          <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+          <input
+            ref={input}
+            autoFocus
+            type="text"
+            role="searchbox"
+            aria-label="Search categories"
+            placeholder="Categories…"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") close();
+            }}
+            onBlur={() => {
+              if (!query.trim()) close();
+            }}
+            className="h-full w-full bg-transparent pl-7 pr-7 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+          />
+          <button
+            type="button"
+            aria-label="Close category search"
+            // mousedown, not click: the input's blur would close the field first and the press
+            // would land on nothing.
+            onMouseDown={(e) => {
+              e.preventDefault();
+              close();
+            }}
+            onClick={close}
+            className="absolute right-1 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </>
+      ) : (
+        <TooltipProvider>
+          <Tooltip delayDuration={200}>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label="Search categories"
+                onClick={() => setOpen(true)}
+                className="inline-flex h-full w-full cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              >
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Search categories</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+    </motion.div>
+  );
+}
+
+function CategoryChip({
+  category,
+  pressed,
+  onClick,
+}: {
+  category: QuestionCategory;
+  pressed: boolean;
+  onClick: () => void;
+}) {
+  const Icon = categoryIcon(category.name);
+  const hue = CATEGORY_HOVER_COLOURS ? parseQuizPalette(category.colorPaletteJson)[0] : undefined;
+  return (
+    <Chip pressed={pressed} onClick={onClick} hue={hue} icon={<Icon className="h-3.5 w-3.5" aria-hidden="true" />}>
+      {category.name}
+    </Chip>
   );
 }
 
@@ -233,11 +365,14 @@ function Chip({
   pressed,
   onClick,
   icon,
+  hue,
   children,
 }: {
   pressed: boolean;
   onClick: () => void;
   icon?: ReactNode;
+  /** A category's colour, shown on hover while the chip isn't chosen. */
+  hue?: string;
   children: ReactNode;
 }) {
   return (
@@ -245,69 +380,86 @@ function Chip({
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
+      style={hue ? ({ "--cat": hue } as CSSProperties) : undefined}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors",
+        "group/chip inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-background",
         pressed
           ? "border-primary/40 bg-primary/10 text-primary"
-          : "border-border bg-background text-foreground hover:border-foreground/25 hover:bg-muted/60 dark:border-foreground/15"
+          : hue
+            ? "border-border bg-background text-foreground hover:border-[color-mix(in_srgb,var(--cat)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--cat)_12%,transparent)] dark:border-foreground/15"
+            : "border-border bg-background text-foreground hover:border-foreground/25 hover:bg-muted/60 dark:border-foreground/15"
       )}
     >
-      {pressed && icon ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : icon}
+      {pressed && icon ? (
+        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+      ) : icon ? (
+        <span
+          className={cn(
+            "inline-flex transition-colors duration-150",
+            hue && "group-hover/chip:text-[var(--cat)]"
+          )}
+        >
+          {icon}
+        </span>
+      ) : null}
       {children}
     </button>
   );
 }
 
-type FacetMenuOption = { id: number; label: string };
+type FacetOption = { id: number; label: string };
 
-/** A facet as a menu of checkboxes. It stays open while choices are toggled (multi-select). */
-function FacetMenu({
+/** "No choice" in a facet select: Radix's Select can't hold an empty string as a value. */
+const ANY = "any";
+
+/**
+ * A facet as the app's `Select` (minimal, as the sort beside it), one choice or any
+ * (2026-11-26 — it was a checkbox menu). A facet that arrives with several ids (a remembered
+ * language choice from before) shows "N languages" until one is picked.
+ */
+function FacetSelect({
   label,
+  anyLabel,
   options,
   selected,
-  onToggle,
+  onChange,
 }: {
   label: string;
-  options: FacetMenuOption[];
+  anyLabel: string;
+  options: FacetOption[];
   selected: number[];
-  onToggle: (id: number) => void;
+  onChange: (ids: number[]) => void;
 }) {
-  const count = selected.length;
-  const summary =
-    count === 0 ? null : count === 1 ? options.find((o) => o.id === selected[0])?.label : `${count}`;
-
+  const value = selected.length === 1 ? String(selected[0]) : selected.length === 0 ? ANY : "many";
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-            count > 0
-              ? "border-primary/40 bg-primary/10 text-primary"
-              : "border-border bg-background text-foreground hover:border-foreground/25 dark:border-foreground/15"
-          )}
-        >
-          {label}
-          {summary && <span className="font-semibold">: {summary}</span>}
-          <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-[10rem]">
+    <Select value={value} onValueChange={(v) => onChange(v === ANY ? [] : [Number(v)])}>
+      <SelectTrigger
+        variant="minimal"
+        aria-label={label}
+        className={cn(
+          "w-auto min-w-[9.5rem] gap-2",
+          selected.length > 0 && "border-primary/40 bg-primary/10 text-primary"
+        )}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent variant="minimal">
+        <SelectItem variant="minimal" value={ANY}>
+          {anyLabel}
+        </SelectItem>
+        {selected.length > 1 && (
+          <SelectItem variant="minimal" value="many" disabled>
+            {`${selected.length} ${label.toLowerCase() === "language" ? "languages" : "chosen"}`}
+          </SelectItem>
+        )}
         {options.map((option) => (
-          <DropdownMenuCheckboxItem
-            key={option.id}
-            checked={selected.includes(option.id)}
-            onCheckedChange={() => onToggle(option.id)}
-            onSelect={(e) => e.preventDefault()}
-          >
+          <SelectItem variant="minimal" key={option.id} value={String(option.id)}>
             {option.label}
-          </DropdownMenuCheckboxItem>
+          </SelectItem>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -321,13 +473,14 @@ function ResultCount({ count }: { count: number | null }) {
 
 /**
  * Below `lg`: difficulty, language, format and sort in a bottom sheet (Baymard's mobile pattern),
- * applied live, closed by a button that carries the live count.
+ * applied live, closed by a button that carries the live count. Difficulty and language are one
+ * choice each, as in the bar's selects: tapping the chosen chip again goes back to any.
  */
 function FiltersSheet({
   difficulties,
   languages,
   selections,
-  onToggle,
+  onSetFacet,
   boardsAvailable,
   formatFilter,
   onFormatChange,
@@ -337,6 +490,8 @@ function FiltersSheet({
   count,
 }: CatalogueFilterBarProps & { count: number }) {
   const [open, setOpen] = useState(false);
+  const pick = (facet: QuizFacetKey, current: number[], id: number) =>
+    onSetFacet(facet, current.length === 1 && current[0] === id ? [] : [id]);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -344,7 +499,7 @@ function FiltersSheet({
         <button
           type="button"
           className={cn(
-            "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors lg:hidden",
+            "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors lg:hidden",
             count > 0
               ? "border-primary/40 bg-primary/10 text-primary"
               : "border-border bg-background text-foreground hover:border-foreground/25 dark:border-foreground/15"
@@ -368,8 +523,8 @@ function FiltersSheet({
             {difficulties.map((d) => (
               <Chip
                 key={d.id}
-                pressed={selections.difficultyIds.includes(d.id)}
-                onClick={() => onToggle("difficultyIds", d.id)}
+                pressed={selections.difficultyIds.length === 1 && selections.difficultyIds[0] === d.id}
+                onClick={() => pick("difficultyIds", selections.difficultyIds, d.id)}
               >
                 {d.level}
               </Chip>
@@ -380,8 +535,8 @@ function FiltersSheet({
             {languages.map((l) => (
               <Chip
                 key={l.id}
-                pressed={selections.languageIds.includes(l.id)}
-                onClick={() => onToggle("languageIds", l.id)}
+                pressed={selections.languageIds.length === 1 && selections.languageIds[0] === l.id}
+                onClick={() => pick("languageIds", selections.languageIds, l.id)}
               >
                 {l.language}
               </Chip>
@@ -404,7 +559,11 @@ function FiltersSheet({
           </SheetSection>
         </div>
 
-        <LiftedButton outerClassName="mt-6 w-full" className="flex w-full items-center justify-center gap-2" onClick={() => setOpen(false)}>
+        <LiftedButton
+          outerClassName="mt-6 w-full"
+          className="flex w-full items-center justify-center gap-2"
+          onClick={() => setOpen(false)}
+        >
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
           {resultCount === null
             ? "Show quizzes"

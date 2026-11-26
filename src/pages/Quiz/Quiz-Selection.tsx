@@ -40,7 +40,7 @@ import {
 import { QuizGridSkeleton } from "./components/quiz-card/quiz-card-skeleton";
 import { CATALOGUE_GRID_CLASS } from "./components/quiz-card/grid";
 import { CatalogueFilterBar, type FormatFilter } from "./components/catalogue-filter-bar";
-import { NewPicksShelf } from "./components/catalogue-shelf";
+import { BoardsShelf, NewPicksShelf } from "./components/catalogue-shelf";
 import { cn } from "@/utils/cn";
 import {
   isUnspecifiedLookup,
@@ -119,6 +119,7 @@ export function QuizSelection() {
   const {
     selections,
     toggle,
+    setFacet,
     clear: clearFacets,
     filters,
     activeCount: facetCount,
@@ -304,6 +305,14 @@ export function QuizSelection() {
     !isLoading &&
     resultCount > CATALOGUE_PAGE_SIZE;
 
+  /** The Associations row: the same unfiltered first page, for whoever can see boards. */
+  const showBoardsShelf =
+    boardsAvailable &&
+    catalogue === "picked" &&
+    pageNumber === 1 &&
+    chosenFilterCount === 0 &&
+    sortBy === DEFAULT_SORT;
+
   // Search is debounced, so its page reset happens when the debounced value lands.
   useEffect(() => {
     setPageNumber(1);
@@ -402,6 +411,7 @@ export function QuizSelection() {
             languages={visibleLanguages}
             selections={selections}
             onToggle={toggle}
+            onSetFacet={setFacet}
             onClearCategories={clearCategories}
             catalogue={catalogue}
             onCatalogueChange={handleCatalogueChange}
@@ -427,7 +437,11 @@ export function QuizSelection() {
 
         {showShelf && <NewPicksShelf filters={filters} onSelect={handleQuizClick} />}
 
-        {showShelf && (
+        {showBoardsShelf && (
+          <BoardsShelf onSelect={handleQuizClick} onSeeAll={() => handleFormatChange("Associations")} />
+        )}
+
+        {(showShelf || showBoardsShelf) && (
           <h2 className="mb-3 text-base font-semibold text-foreground">All picked quizzes</h2>
         )}
 

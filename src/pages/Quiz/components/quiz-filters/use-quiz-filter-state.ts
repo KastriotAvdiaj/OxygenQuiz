@@ -88,6 +88,24 @@ export function useQuizFilterState(
   );
 
   /**
+   * Replace one facet's selection outright — for a single-choice control (the catalogue's
+   * Difficulty and Language selects, 2026-11-26), where several `toggle`s in one handler would
+   * each read the same stale selection.
+   */
+  const setFacet = useCallback(
+    (facet: QuizFacetKey, ids: number[]) => {
+      if (facet === "languageIds") {
+        setLanguageChoice(ids);
+        if (languages) saveLanguageChoice(ids);
+      } else {
+        setSelections((prev) => ({ ...prev, [facet]: ids }));
+      }
+      onAfterChange?.();
+    },
+    [onAfterChange, languages]
+  );
+
+  /**
    * The visitor's "clear all": every facet off, every language included — remembered, like any
    * language choice. `remember: false` is for the page's own resets (an empty `?category=`).
    */
@@ -132,6 +150,7 @@ export function useQuizFilterState(
   return {
     selections: allSelections,
     toggle,
+    setFacet,
     clear,
     filters,
     activeCount,

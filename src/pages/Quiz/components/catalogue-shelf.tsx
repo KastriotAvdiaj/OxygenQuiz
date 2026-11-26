@@ -1,20 +1,80 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { FilterRule } from "@/lib/filtering";
+import { ArrowRight } from "lucide-react";
+import { rule, type FilterRule } from "@/lib/filtering";
 import type { QuizSummaryDTO } from "@/types/quiz-types";
 import { catalogueQueryOptions } from "../catalogue-query";
+import { HorizontalScroller } from "./horizontal-scroller";
 import { QuizCard } from "./quiz-card";
 
-/** Cards on the shelf: NN/g's carousels are judged within 3–4 swipes, so the row stays short. */
+/** Cards on a shelf: NN/g's carousels are judged within 3–4 swipes, so the row stays short. */
 const SHELF_SIZE = 8;
-/** Fewer than this and a row reads as a gap, not a shelf. */
-const SHELF_MIN = 4;
 
 /**
- * "New picks": the newest picked quizzes, in one sideways row above the full grid
- * (docs/quiz/quiz-discovery.md, "The shelf"). The page decides *when* it shows — only on the
- * unfiltered first page, and only when the grid has more than one page, since on a catalogue that
- * fits one page the shelf would only repeat it. It is not "Oxygen Picks": the grid below already
- * is the picked catalogue, so a picks row would repeat that too.
+ * A row of cards above the catalogue grid (docs/quiz/quiz-discovery.md, "The page"): a heading,
+ * an optional line under it, an optional "See all", and the cards in a sideways scroller with
+ * edge fades and hover arrows instead of a scrollbar (horizontal-scroller.tsx).
+ */
+function Shelf({
+  id,
+  title,
+  description,
+  seeAll,
+  quizzes,
+  onSelect,
+}: {
+  id: string;
+  title: string;
+  description?: ReactNode;
+  seeAll?: { label: string; onClick: () => void };
+  quizzes: QuizSummaryDTO[];
+  onSelect: (quiz: QuizSummaryDTO) => void;
+}) {
+  return (
+    <section aria-labelledby={`${id}-heading`} className="mb-8 sm:mb-10">
+      <div className="mb-3 flex items-end gap-3">
+        <div className="min-w-0">
+          <h2 id={`${id}-heading`} className="text-base font-semibold text-foreground">
+            {title}
+          </h2>
+          {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+        </div>
+        {seeAll && (
+          <button
+            type="button"
+            onClick={seeAll.onClick}
+            className="group ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+          >
+            {seeAll.label}
+            <ArrowRight
+              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </button>
+        )}
+      </div>
+      {/* Bleeds to the page edge on phones, where the page padding would otherwise clip a card
+          mid-way; the next card peeks to say there is more. */}
+      <HorizontalScroller
+        label={title.toLowerCase()}
+        className="-mx-4 sm:-mx-6 md:-mx-8 lg:mx-0"
+        viewportClassName="snap-x snap-mandatory scroll-px-4 gap-4 px-4 py-1 sm:scroll-px-6 sm:px-6 md:scroll-px-8 md:px-8 lg:scroll-px-0 lg:px-0"
+      >
+        {quizzes.map((quiz, index) => (
+          <div key={quiz.id} className="w-[72%] shrink-0 snap-start min-[480px]:w-[260px] sm:w-[280px]">
+            <QuizCard quiz={quiz} onClick={onSelect} eager={index < 4} />
+          </div>
+        ))}
+      </HorizontalScroller>
+    </section>
+  );
+}
+
+/**
+ * "New picks": the newest picked quizzes. The page decides *when* it shows — only on the
+ * unfiltered first page, and only when the grid has more than one page, since on a catalogue
+ * that fits one page it would only repeat it. Not "Oxygen Picks": the grid below already is the
+ * picked catalogue.
  *
  * `filters` carries the language the grid starts on, so the shelf and the grid agree.
  */
@@ -29,22 +89,44 @@ export function NewPicksShelf({
     catalogueQueryOptions({ page: 1, sortBy: "newest", filters, catalogue: "picked" })
   );
   const quizzes = (data?.items ?? []).slice(0, SHELF_SIZE);
-  if (quizzes.length < SHELF_MIN) return null;
+  // Fewer than four and a row reads as a gap, not a shelf.
+  if (quizzes.length < 4) return null;
+  return <Shelf id="new-picks" title="New picks" quizzes={quizzes} onSelect={onSelect} />;
+}
 
+/**
+ * Associations boards, introduced (2026-11-26): the new quiz format gets its own row, with a line
+ * saying what it is and *See all boards* to the grid's Boards filter. Shown only to someone who
+ * can see boards (format-access.ts — admins while the format is in preview), so releasing the
+ * format shows it to everyone with no change here. One board is enough to show it.
+ *
+ * The language filter is left off: boards are few, and the point is to find one.
+ */
+export function BoardsShelf({
+  onSelect,
+  onSeeAll,
+}: {
+  onSelect: (quiz: QuizSummaryDTO) => void;
+  onSeeAll: () => void;
+}) {
+  const { data } = useQuery(
+    catalogueQueryOptions({
+      page: 1,
+      sortBy: "newest",
+      filters: [rule.eq("format", "Associations")],
+      catalogue: "picked",
+    })
+  );
+  const boards = (data?.items ?? []).slice(0, SHELF_SIZE);
+  if (boards.length === 0) return null;
   return (
-    <section aria-labelledby="new-picks-heading" className="mb-8 sm:mb-10">
-      <h2 id="new-picks-heading" className="mb-3 text-base font-semibold text-foreground">
-        New picks
-      </h2>
-      {/* Scroll-snap row; the next card peeks at the edge to say there is more. Bleeds to the
-          page edge on phones, where the page padding would otherwise clip it mid-card. */}
-      <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:-mx-6 sm:px-6 md:-mx-8 md:px-8 lg:mx-0 lg:px-0">
-        {quizzes.map((quiz, index) => (
-          <li key={quiz.id} className="w-[72%] shrink-0 snap-start min-[480px]:w-[260px] sm:w-[280px]">
-            <QuizCard quiz={quiz} onClick={onSelect} eager={index < 4} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Shelf
+      id="boards"
+      title="New: Associations boards"
+      description="Four columns of hidden clues, one answer each, and a final answer that ties them together."
+      seeAll={{ label: "See all boards", onClick: onSeeAll }}
+      quizzes={boards}
+      onSelect={onSelect}
+    />
   );
 }

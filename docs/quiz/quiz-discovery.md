@@ -33,20 +33,35 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
    takes the very top; scrolling up, the header slides back in over it):
    - search · Picked / Community · format (Quizzes / Boards, for whoever can see boards, from
      `lg`) · sort (from `sm`) · and below `lg` a *Filters* button;
-   - the categories as chips, icon + name, scrolling sideways — multi-select, *All* clears them;
-   - Difficulty and Language as checkbox menus (from `lg`), the live count ("24 quizzes",
-     `aria-live`) and *Clear filters* when the visitor has chosen anything.
+   - the categories: a round search button on the left that opens into a field (its width
+     springs from the button's to the field's; tooltip *Search categories*) and filters the chips
+     by name, accents ignored; then the chips, icon + name, multi-select, *All* clears them. The
+     search sits outside the scroller, so the chips never shift under it. Each chip takes its
+     category's colour on hover (`CATEGORY_HOVER_COLOURS` in catalogue-filter-bar.tsx — a trial,
+     2026-11-26; the chosen state stays the primary);
+   - Difficulty and Language as the app's `Select` (minimal variant, as the sort), one choice or
+     *Any* (2026-11-26; they were checkbox menus), the live count ("24 quizzes", `aria-live`) and
+     *Clear filters* when the visitor has chosen anything.
 
-   Below `lg`, *Filters* opens a bottom sheet with difficulty, language, format and sort as chips,
-   applied live, closed by *Show N quizzes*. The starting English (below) is not counted as a
-   visitor's filter: it doesn't show *Clear filters* or hide the shelf.
-3. **New picks** (`catalogue-shelf.tsx`) — the eight newest picked quizzes in one sideways
-   scroll-snap row, the next card peeking. Only on the unfiltered first page of the picked
-   catalogue in its default order, and only when there is more than one page: on a catalogue that
-   fits one page it would repeat the grid. Hidden below four quizzes. Then the heading *All picked
-   quizzes*.
-4. **The grid** — cards as in [`quiz-card.md`](./quiz-card.md), 1 / 2 / 3 / 4 columns, then the
-   pagination.
+   Below `lg`, *Filters* opens a bottom sheet with difficulty and language as chips (one each —
+   tapping the chosen one goes back to any), format and sort, applied live, closed by *Show N
+   quizzes*. The starting English (below) is not counted as a visitor's filter: it doesn't show
+   *Clear filters* or hide the shelves.
+3. **New picks** (`catalogue-shelf.tsx`) — the eight newest picked quizzes. Only on the unfiltered
+   first page of the picked catalogue in its default order, and only when there is more than one
+   page: on a catalogue that fits one page it would repeat the grid. Hidden below four quizzes.
+4. **New: Associations boards** — up to eight picked boards with a line saying what a board is
+   and *See all boards* (sets the grid's Boards filter). Same conditions as New picks, minus the
+   page count, and only for whoever can see boards (admins while the format is in preview), so
+   releasing the format shows it to everyone. Shown with a single board.
+5. **All picked quizzes** (the heading appears when a shelf does), the grid — cards as in
+   [`quiz-card.md`](./quiz-card.md), 1 / 2 / 3 / 4 columns — then the pagination.
+
+**Sideways rows** — the category chips and both shelves — are `HorizontalScroller`
+(`horizontal-scroller.tsx`): no scrollbar, a fade only at an edge with more beyond it (measured on
+scroll and resize, so a row that fits shows none), and round arrows at those edges on hover that
+scroll by most of a screenful. On touch there is no hover; the row is swiped and the fades say which
+way.
 
 **No results** names the filters that left nothing as removable chips, with *Clear all filters* —
 never a bare "No quizzes found".
