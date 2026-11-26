@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/form";
 import { CheckCircle, XCircle } from "lucide-react";
 import type { InstantFeedbackAnswerResult } from "../../../../../../types/quiz-session-types";
 import { QuizSubmitButton } from "../quiz-submit-button";
+import { answerEntrance } from "../question-reveal";
 import { ANSWER_SELECTED_BORDER } from "../answer-colors";
 
 export interface TypeTheAnswerQuestionProps {
@@ -13,6 +14,11 @@ export interface TypeTheAnswerQuestionProps {
   answerResult?: InstantFeedbackAnswerResult | null;
   isTimedOut?: boolean;
   onSelectionChange?: (optionId: number | null, textAnswer?: string) => void;
+  /**
+   * Seconds before the answers start their entrance — the question text types in first
+   * (question-reveal.ts). Singleplayer passes it; 0 (the default) is the old timing.
+   */
+  revealDelay?: number;
 }
 
 export function TypeTheAnswerQuestion({
@@ -21,6 +27,7 @@ export function TypeTheAnswerQuestion({
   instantFeedback = false,
   answerResult = null,
   isTimedOut = false,
+  revealDelay = 0,
   onSelectionChange,
 }: TypeTheAnswerQuestionProps) {
   const [answer, setAnswer] = useState<string>("");
@@ -59,9 +66,7 @@ export function TypeTheAnswerQuestion({
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col items-center space-y-4 sm:space-y-6">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
+          {...answerEntrance(revealDelay)}
           className="w-full max-w-lg relative">
           <Input
             type="text"
@@ -139,7 +144,7 @@ export function TypeTheAnswerQuestion({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
+            transition={{ delay: revealDelay + 0.2 }}
             className="text-xs sm:text-sm text-gray-500 text-center">
             Press Enter or click Submit to answer
           </motion.div>
@@ -153,7 +158,7 @@ export function TypeTheAnswerQuestion({
         isSubmitting={isSubmitting}
         answered={isAnswered}
         isTimedOut={isTimedOut}
-        motionDelay={0.3}
+        motionDelay={revealDelay + 0.15}
       />
     </div>
   );

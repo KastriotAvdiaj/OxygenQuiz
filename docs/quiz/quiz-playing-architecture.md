@@ -232,28 +232,42 @@ the player is looking at stays until there is a replacement to put in its place.
 empty state, so there is nothing to cover: a slow network simply holds the feedback screen a
 beat longer.
 
-**What the player sees.** Answer → feedback → the next question is **dealt in** from the right,
-tilted, settling level, as the answered one is thrown out to the left, tilting and shrinking the
-other way (`AnimatePresence mode="popLayout"`, keyed on `quizQuestionId`). `popLayout` matters:
-with `mode="wait"` the incoming card would wait for the outgoing one and you would be back to an
-empty stage between the two — and the two halves of the gesture would never overlap, which is
-what makes it read as one movement.
+**What the player sees.** Answer → feedback → the answered card lifts away and fades (0.2s) as
+the next one rises into the same place from a little below (`AnimatePresence mode="popLayout"`,
+keyed on `quizQuestionId`). `popLayout` matters: with `mode="wait"` the incoming card would wait
+for the outgoing one and you would be back to an empty stage between the two.
 
-The travel is a full card-width over ~0.55s. It started at 48px over 0.28s, which is about the
-distance a card shifts when a scrollbar appears: it read as a flicker rather than a change, and
-a player answering quickly could not tell that Next had done anything. The swap is the only
-moment in the quiz that says *that one is finished* — it is worth half a second.
+Until 2026-11-26 the swap was **dealt**: the next card flew in from the right, tilted 5° and
+settling level, as the answered one was thrown off to the left. It made the swap the loudest
+moment of the quiz. The swap is now quick and straight, and the new question announces itself
+instead — see "How a question arrives" below.
 
-Two details in `quiz-interface.tsx` that are load-bearing rather than decorative:
+Arriving decelerates (0.4s, ease-out), leaving accelerates; opacity is quicker than the travel so
+the card is solid for most of its rise. Under `prefers-reduced-motion` the swap is a cross-fade.
 
-- **Arriving decelerates, leaving accelerates.** Same gesture, opposite halves. One shared
-  easing makes both cards look like they are being dragged by the same string.
-- **The exit fades faster than it travels.** The container clips at the viewport, not at the
-  card, so on a wide screen a card at `x: -100%` is still over the page gutter. It is at zero
-  opacity by then rather than skidding to a halt in view.
+### How a question arrives
 
-Under `prefers-reduced-motion` the whole thing collapses to a cross-fade — still legibly a new
-question, with nothing flying across the screen.
+Three beats, in `question-display.tsx` with their timings in `question-reveal.ts`
+(2026-11-26):
+
+1. **The card** — the timer and the question card's background, fading and growing from 97%
+   (0.28s). The card is empty for a moment.
+2. **The text, word by word** (`QuestionCard typeIn` → `RisingText`,
+   `src/common/Effect-Related/RisingText.tsx`). Each word starts half an em to the left and one em
+   below its place, faded out, and rises into it (0.42s, ease-out), the next word 70ms later — so
+   the line builds left to right as it is read. Long questions step faster so the last word starts
+   within 0.7s whatever the length. The text is laid out in full from the first frame, so nothing
+   reflows and the card never changes height; each word is a CSS animation on its own delay
+   (`.rise-word` in `global.css`), so nothing re-renders while it plays. Screen readers get the
+   whole text at once from an `sr-only` copy.
+3. **Everything you answer with**, as the text settles (`revealAfterTyping`): the media, the
+   answers and the Submit button pop up from 12px below with a slight overshoot
+   (`answerEntrance`), the answers 60ms apart. The answer components take a `revealDelay` for
+   this; the multiplayer match passes none and keeps its old timing, and its `QuestionCard` shows
+   the text at once (`typeIn` is off by default).
+
+The timer runs from the moment the question is on screen, as before — the reveal costs a player
+about a second on a long question. Under reduced motion all three arrive together.
 
 **The only loading left is a spinner in the Next button** (`isFetchingNextQuestion`). The
 question never leaves the screen, so a slow connection needs nothing more than that.

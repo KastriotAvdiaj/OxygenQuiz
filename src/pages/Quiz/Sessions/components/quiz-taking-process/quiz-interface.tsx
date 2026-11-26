@@ -70,54 +70,32 @@ export function QuizInterface({
   const prefersReducedMotion = usePrefersReducedMotion();
 
   // ── The question-to-question swap ────────────────────────────────────────────────────────
-  // A card is DEALT: the outgoing one is thrown to the left, tilting and shrinking as it
-  // goes, while the next arrives from the right, tilted, and settles level.
+  // Straight up, no tilt (2026-11-26). The answered card lifts away and fades; the next one rises
+  // into the same place from a little below. It used to be DEALT — thrown off to the left while
+  // the next flew in from the right at an angle — which made the swap the loudest thing in the
+  // quiz. Now the swap is quick and quiet, and the new question announces itself instead: its
+  // card, then its text typing in, then the answers popping up (question-display.tsx,
+  // question-reveal.ts).
   //
-  // It travels a full card-width. The previous version moved 48px in 0.28s, which is roughly
-  // the distance a card shifts when a scrollbar appears — it read as a flicker rather than a
-  // change, and a player answering quickly could genuinely not tell whether Next had done
-  // anything. The swap is the only moment in the quiz that says "that one's finished", so it
-  // is worth half a second.
+  // Both cards are on screen together for a moment (AnimatePresence popLayout — see below): the
+  // outgoing one is gone (0.2s) before the incoming one has risen far, so they never read as
+  // overlapping.
   //
-  // Both cards are on screen together (AnimatePresence popLayout — see below), so the two
-  // halves have to be readable as one gesture: the same tilt in mirror, the same scale, one
-  // leaving as the other arrives.
-  //
-  // Under prefers-reduced-motion the whole thing collapses to a cross-fade. Still legibly a
-  // new question; nothing flies across the screen.
+  // Under prefers-reduced-motion the whole thing is a cross-fade.
 
-  const enterFrom: Target = prefersReducedMotion
-    ? { opacity: 0 }
-    : { opacity: 0, x: "100%", rotate: 5, scale: 0.92 };
+  const enterFrom: Target = prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24 };
 
-  const settled: TargetAndTransition = prefersReducedMotion
-    ? { opacity: 1 }
-    : { opacity: 1, x: 0, rotate: 0, scale: 1 };
+  const settled: TargetAndTransition = prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 };
 
   const dealtAway: TargetAndTransition = prefersReducedMotion
     ? { opacity: 0, transition: { duration: 0.2 } }
-    : {
-        opacity: 0,
-        x: "-100%",
-        rotate: -5,
-        scale: 0.92,
-        // Leaving gets its own curve — accelerating away, where arriving decelerates in. And
-        // the fade is quicker than the travel on purpose: the outer container clips at the
-        // VIEWPORT, not at the card, so on a wide screen a card at -100% is still over the
-        // gutter. Gone by then, rather than skidding to a halt in view.
-        transition: { duration: 0.5, ease: [0.5, 0, 0.9, 0.4], opacity: { duration: 0.34 } },
-      };
+    : { opacity: 0, y: -16, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } };
 
-  // Arriving: a long, decelerating ease so the card carries weight and lands rather than
-  // stops. Opacity runs shorter than the travel so the card is solid for most of its journey
-  // instead of ghosting the whole way in.
+  // Arriving decelerates; leaving accelerates. Opacity is quicker than the rise, so the card is
+  // solid for most of the way.
   const dealtIn: Transition = prefersReducedMotion
     ? { duration: 0.2 }
-    : {
-        duration: 0.55,
-        ease: [0.22, 1, 0.36, 1],
-        opacity: { duration: 0.4, ease: "easeOut" },
-      };
+    : { duration: 0.4, ease: [0.22, 1, 0.36, 1], opacity: { duration: 0.25, ease: "easeOut" } };
 
   const isQuizComplete = lastAnswerResult?.isQuizComplete ?? false;
 
@@ -223,7 +201,7 @@ export function QuizInterface({
           (docs/RESPONSIVE.md — the page body never scrolls sideways). */}
       <div className="flex-1 flex items-center justify-center overflow-x-clip px-3 py-3 sm:px-4 sm:py-6 md:py-8">
         <div className="w-full max-w-3xl">
-          {/* One card leaves as the next arrives, dealt from the right. popLayout takes the
+          {/* One card leaves as the next rises into its place. popLayout takes the
               outgoing card out of layout flow so the incoming one does not wait for it — with
               mode="wait" there would be an empty stage between the two, which is the hole this
               whole design exists to avoid. Keyed on the question id: that is what "a different

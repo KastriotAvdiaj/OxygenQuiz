@@ -1254,3 +1254,24 @@ input[type="password"]::-ms-clear {
     display: none;
   }
 }
+
+/* ── RisingText (src/common/Effect-Related/RisingText.tsx) ─────────────────────────────────────
+   Every word is laid out from the start, in its final place, and rises into it on its own
+   animation-delay (set inline): from half an em to the left and one em lower, faded out, to its
+   own origin. inline-block so the transform applies; the spaces between words stay plain text,
+   so the line wraps exactly as it will settle. `both` holds a word hidden through its delay. */
+.rise-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translate(-0.5em, 1em);
+  animation-name: rise-word;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+@keyframes rise-word {
+  from { opacity: 0; transform: translate(-0.5em, 1em); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise-word { opacity: 1; transform: none; animation: none; }
+}
