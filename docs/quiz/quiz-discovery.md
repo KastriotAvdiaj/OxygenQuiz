@@ -68,7 +68,9 @@ eight-card shelf would repeat itself. On touch there is no hover; the row is swi
 say which way.
 
 **No results** names the filters that left nothing as removable chips, with *Clear all filters* —
-never a bare "No quizzes found".
+never a bare "No quizzes found". The card fills the rest of the screen, down to the page's bottom
+padding, without making the page scroll (the page is a flex column to the bottom; the card is
+`flex-1` with a 16rem floor for short screens).
 
 **Colour.** The page is `bg-background` (it was `bg-muted`, a blue tint, under tinted controls).
 Everything is neutral; the primary tint marks only what is selected — a chip, a menu with choices,

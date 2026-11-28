@@ -381,8 +381,12 @@ export function QuizSelection() {
     //
     // bg-background since 2026-11-23: the cards are the surfaces, on a plain page — the old
     // tinted page under tinted controls is what made everything read as the same weight.
-    <div className="flex-1 bg-background font-app tracking-normal text-foreground">
-      <div className="relative mx-auto w-full max-w-[1440px] px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-6 md:px-8">
+    //
+    // A flex column all the way down (2026-11-28), so the empty state can take whatever height the
+    // screen has left: it fills to the bottom of the viewport, and no further — there is nothing
+    // under it to scroll to.
+    <div className="flex flex-1 flex-col bg-background font-app tracking-normal text-foreground">
+      <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-6 md:px-8">
         <motion.div {...controlsEntrance(reduceMotion)} className="mb-4 flex items-center gap-3 sm:mb-5">
           <button
             type="button"
@@ -513,7 +517,9 @@ function EmptyResults({
 }) {
   return (
     <motion.div
-      className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border px-6 py-14 text-center dark:border-foreground/15 sm:py-20"
+      // flex-1: fills the page's remaining height (see the page's root); the min height keeps it a
+      // card on a short screen, where the page then scrolls as it would anyway.
+      className="flex min-h-[16rem] flex-1 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border px-6 py-14 text-center dark:border-foreground/15 sm:py-20"
       initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
