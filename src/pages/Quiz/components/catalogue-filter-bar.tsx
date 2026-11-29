@@ -3,14 +3,12 @@ import { motion } from "framer-motion";
 import { ArrowRight, Check, Search, SlidersHorizontal, X } from "lucide-react";
 import type { QuestionCategory, QuestionDifficulty, QuestionLanguage } from "@/types/question-types";
 import { LiftedButton } from "@/common/LiftedButton";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/utils/cn";
 import { categoryIcon } from "./category-icon";
-import { CatalogueScopeSwitch, type CatalogueChoice } from "./catalogue-scope-switch";
 import { HorizontalScroller } from "./horizontal-scroller";
 import { parseQuizPalette } from "./quiz-palette";
 import { QuizSortSelect, type SortOption } from "./quiz-header";
@@ -26,7 +24,7 @@ export const CATEGORY_HOVER_COLOURS = true;
 /** The catalogue's format filter. "all" sends no rule; the others filter server-side (QuizFilterFields: format). */
 export type FormatFilter = "all" | "Classic" | "Associations";
 const FORMAT_OPTIONS: { value: FormatFilter; label: string }[] = [
-  { value: "all", label: "All" },
+  { value: "all", label: "Any format" },
   { value: "Classic", label: "Quizzes" },
   { value: "Associations", label: "Boards" },
 ];
@@ -46,8 +44,6 @@ interface CatalogueFilterBarProps {
   /** "All" on the category row: every category off, the other facets untouched. */
   onClearCategories: () => void;
 
-  catalogue: CatalogueChoice;
-  onCatalogueChange: (next: CatalogueChoice) => void;
 
   /** Offered only to someone who can see boards (format-access.ts). */
   boardsAvailable: boolean;
@@ -70,12 +66,15 @@ interface CatalogueFilterBarProps {
  * content, and it took a quarter of the width from the cards.
  *
  * Three rows, pinned to the top of the scroll container as one block:
- *  1. Search, Picked / Community, the format (when boards are available), sort — and below `lg`,
- *     the *Filters* button that opens the rest in a bottom sheet.
+ *  1. The search — large, on `bg-muted`, the first thing to reach for — and sort; below `lg`, the
+ *     *Filters* button that opens the rest in a bottom sheet.
  *  2. The categories: a search button that opens into a field, then the chips (icon + name) in a
  *     sideways scroller. Multi-select; "All" clears them.
- *  3. Difficulty and Language (from `lg`) as the app's `Select`, single-choice, then the live count
- *     and *Clear filters*.
+ *  3. Difficulty, Language and — for whoever can see boards — the format (from `lg`) as the app's
+ *     `Select`, single-choice, then the live count and *Clear filters*.
+ *
+ * Picked / Community is not here: it chooses which catalogue you are in, a level above any filter,
+ * so it is the page's tabs, beside its title (Quiz-Selection.tsx, catalogue-scope-switch.tsx).
  *
  * Colour: everything neutral; the primary tint only on what is selected (a chosen chip, a select
  * with a value). A chip says it is chosen with a check and `aria-pressed` too, never by colour
@@ -92,8 +91,6 @@ export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
     onToggle,
     onSetFacet,
     onClearCategories,
-    catalogue,
-    onCatalogueChange,
     boardsAvailable,
     formatFilter,
     onFormatChange,
@@ -110,16 +107,6 @@ export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <SearchField value={searchQuery} onChange={onSearchChange} />
-        <CatalogueScopeSwitch value={catalogue} onValueChange={onCatalogueChange} />
-        {boardsAvailable && (
-          <SegmentedControl
-            aria-label="Format"
-            value={formatFilter}
-            onValueChange={onFormatChange}
-            options={FORMAT_OPTIONS}
-            className="hidden lg:inline-flex"
-          />
-        )}
         <div className="ml-auto flex items-center gap-2">
           <QuizSortSelect value={sortBy} onValueChange={onSortChange} className="hidden w-[170px] sm:flex" />
           <FiltersSheet {...props} count={sheetCount} />
@@ -149,6 +136,7 @@ export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
             selected={selections.languageIds}
             onChange={(ids) => onSetFacet("languageIds", ids)}
           />
+          {boardsAvailable && <FormatSelect value={formatFilter} onChange={onFormatChange} />}
         </div>
         <ResultCount count={resultCount} />
         {activeFilterCount > 0 && (
@@ -168,9 +156,9 @@ export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
 
 function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
-    <div className="relative w-full sm:w-auto sm:min-w-[16rem] sm:flex-1 lg:max-w-md">
+    <div className="relative w-full sm:w-auto sm:min-w-[18rem] sm:flex-1 lg:max-w-xl">
       <Search
-        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
       />
       <input
@@ -180,14 +168,17 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
         placeholder="Search quizzes…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground transition-colors hover:border-foreground/25 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-foreground/15"
+        // Large and on bg-muted (2026-11-29): the search is the main way into the catalogue, and a
+        // hairline field the height of the chips read as one more filter. It goes to the page's
+        // background on focus, with the primary ring, so where you are typing is plain.
+        className="h-11 w-full rounded-xl border border-transparent bg-muted pl-11 pr-10 text-base text-foreground placeholder:text-muted-foreground transition-colors hover:border-foreground/15 focus:border-primary/50 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
       />
       {value && (
         <button
           type="button"
           aria-label="Clear search"
           onClick={() => onChange("")}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -463,6 +454,28 @@ function FacetSelect({
   );
 }
 
+/** The format, as the same `Select` as the facets beside it (2026-11-29 — it was a segmented control). */
+function FormatSelect({ value, onChange }: { value: FormatFilter; onChange: (next: FormatFilter) => void }) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as FormatFilter)}>
+      <SelectTrigger
+        variant="minimal"
+        aria-label="Format"
+        className={cn("w-auto min-w-[9.5rem] gap-2", value !== "all" && "border-primary/40 bg-primary/10 text-primary")}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent variant="minimal">
+        {FORMAT_OPTIONS.map((option) => (
+          <SelectItem variant="minimal" key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 function ResultCount({ count }: { count: number | null }) {
   return (
     <span role="status" aria-live="polite" className="text-sm tabular-nums text-muted-foreground">
@@ -545,12 +558,7 @@ function FiltersSheet({
 
           {boardsAvailable && (
             <SheetSection title="Format">
-              <SegmentedControl
-                aria-label="Format"
-                value={formatFilter}
-                onValueChange={onFormatChange}
-                options={FORMAT_OPTIONS}
-              />
+              <FormatSelect value={formatFilter} onChange={onFormatChange} />
             </SheetSection>
           )}
 

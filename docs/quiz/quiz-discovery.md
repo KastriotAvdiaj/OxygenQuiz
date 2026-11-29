@@ -27,27 +27,39 @@ serialized as `in` rules), the sort options (`quiz-sort.ts`) and the same defaul
 
 Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
 
-1. **The heading row** — a square Back button (to `/choose-mode`) and the h1 *Quizzes*.
+1. **The heading row** — a square Back button (to `/choose-mode`), the h1 *Quizzes*, and
+   **Picked / Community** as the app's `Tabs` (the dashboards' — the primary pill slides to the
+   active one), right of the title from `sm`, full width under it on a phone (2026-11-29). It chooses
+   which catalogue you're in, a level above every filter, so it sits with the title rather than
+   among the filters, where it was one more grey segmented control.
 2. **The filter bar**, pinned to the top of the scroll container as one block
    (`sticky top-[calc(-1*var(--header-height))]`: the header hides on scrolling down and the bar
    takes the very top; scrolling up, the header slides back in over it):
-   - search · Picked / Community · format (Quizzes / Boards, for whoever can see boards, from
-     `lg`) · sort (from `sm`) · and below `lg` a *Filters* button;
+   - the search — `h-11`, on `bg-muted`, turning to the page background with the primary ring on
+     focus (2026-11-29): the main way into the catalogue, no longer the height of a chip — then sort
+     (from `sm`), and below `lg` a *Filters* button;
    - the categories: a round search button on the left that opens into a field (its width
      springs from the button's to the field's; tooltip *Search categories*) and filters the chips
      by name, accents ignored; then the chips, icon + name, multi-select, *All* clears them. The
      search sits outside the scroller, so the chips never shift under it. Each chip takes its
      category's colour on hover (`CATEGORY_HOVER_COLOURS` in catalogue-filter-bar.tsx — a trial,
      2026-11-26; the chosen state stays the primary);
-   - Difficulty and Language as the app's `Select` (minimal variant, as the sort), one choice or
-     *Any* (2026-11-26; they were checkbox menus), the live count ("24 quizzes", `aria-live`) and
+   - Difficulty, Language and, for whoever can see boards, the format (*Any format* / Quizzes /
+     Boards — a segmented control until 2026-11-29) as the app's `Select` (minimal variant, as the
+     sort), one choice or *Any* (2026-11-26; they were checkbox menus), the live count ("24 quizzes", `aria-live`) and
      *Clear filters* when the visitor has chosen anything.
+
+   **No *Unspecified*** among the categories, difficulties or languages, for anyone (2026-11-29;
+   admins used to get them): it's the seeded internal default, not something to browse by. A quiz
+   filed under it is still found by its title in the search.
 
    Below `lg`, *Filters* opens a bottom sheet with difficulty and language as chips (one each —
    tapping the chosen one goes back to any), format and sort, applied live, closed by *Show N
    quizzes*. The starting English (below) is not counted as a visitor's filter: it doesn't show
    *Clear filters* or hide the shelves.
-3. **New picks** (`catalogue-shelf.tsx`) — the eight newest picked quizzes. Only on the unfiltered
+3. **New picks** (`catalogue-shelf.tsx`) — the eight newest picked quizzes. Each shelf is its own
+   panel (2026-11-29): a muted surface (half `--muted`, half the page, mixed into one solid colour
+   so the scroller's fades match it), `rounded-xl`, a hairline border. Only on the unfiltered
    first page of the picked catalogue in its default order, and only when there is more than one
    page: on a catalogue that fits one page it would repeat the grid. Hidden below four quizzes.
 4. **New: Associations boards** — up to eight picked boards with a line saying what a board is
@@ -60,7 +72,7 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
 **Sideways rows** — the category chips and both shelves — are `HorizontalScroller`
 (`horizontal-scroller.tsx`): no scrollbar, a fade only at an edge with more beyond it (measured on
 scroll and resize, so a row that fits shows none), and while a row that overflows is hovered, a
-round arrow on each side that scrolls by most of a screenful — larger on the shelves (`h-11`) than
+square arrow (`rounded-lg`, the app's usual corner; round until 2026-11-29) on each side that scrolls by most of a screenful — larger on the shelves (`h-11`) than
 on the chips (`h-8`). At the end of the row its arrow stays in place, dimmed and inert, and takes
 the click: when it used to disappear, the next click of someone clicking through opened the chip or
 quiz underneath (2026-11-26). The rows don't loop: a looping row hides where it ends, and an
@@ -77,7 +89,7 @@ Everything is neutral; the primary tint marks only what is selected — a chip, 
 the sheet's count — and the primary ring keyboard focus. The table is in
 [`quiz-card.md`](./quiz-card.md) §5.
 
-**Picked or community.** Above the grid on `/choose-quiz` a switch picks the half of the catalogue:
+**Picked or community.** The tabs beside the title on `/choose-quiz` pick the half of the catalogue:
 *Picked* (the default — house quizzes and community quizzes the team chose) or *Community*, the
 first switch behind a one-time notice (`catalogue-scope-switch.tsx`, sent as `scope=` to
 `/quiz/search`). The lobby's picker shows both halves: a host chooses for people they know. See

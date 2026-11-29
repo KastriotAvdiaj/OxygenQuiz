@@ -14,6 +14,11 @@ const SHELF_SIZE = 8;
  * A row of cards above the catalogue grid (docs/quiz/quiz-discovery.md, "The page"): a heading,
  * an optional line under it, an optional "See all", and the cards in a sideways scroller with
  * edge fades and hover arrows instead of a scrollbar (horizontal-scroller.tsx).
+ *
+ * Each shelf sits in its own panel (2026-11-29), so the two read as separate blocks and both as
+ * apart from the grid below: a muted surface — half `--muted`, half the page, mixed into one solid
+ * colour so the scroller's fades (`--scroller-surface`) match it exactly — with the app's
+ * `rounded-xl` and a hairline border.
  */
 function Shelf({
   id,
@@ -31,7 +36,10 @@ function Shelf({
   onSelect: (quiz: QuizSummaryDTO) => void;
 }) {
   return (
-    <section aria-labelledby={`${id}-heading`} className="mb-8 sm:mb-10">
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="mb-6 rounded-xl border border-border bg-[var(--scroller-surface)] p-4 [--scroller-surface:color-mix(in_srgb,hsl(var(--muted))_55%,hsl(var(--background)))] dark:border-foreground/10 sm:mb-8 sm:p-5"
+    >
       <div className="mb-3 flex items-end gap-3">
         <div className="min-w-0">
           <h2 id={`${id}-heading`} className="text-base font-semibold text-foreground">
@@ -53,13 +61,11 @@ function Shelf({
           </button>
         )}
       </div>
-      {/* Bleeds to the page edge on phones, where the page padding would otherwise clip a card
-          mid-way; the next card peeks to say there is more. */}
+      {/* Inside the panel; the next card peeks at its edge to say there is more. */}
       <HorizontalScroller
         label={title.toLowerCase()}
         arrowSize="lg"
-        className="-mx-4 sm:-mx-6 md:-mx-8 lg:mx-0"
-        viewportClassName="snap-x snap-mandatory scroll-px-4 gap-4 px-4 py-1 sm:scroll-px-6 sm:px-6 md:scroll-px-8 md:px-8 lg:scroll-px-0 lg:px-0"
+        viewportClassName="snap-x snap-mandatory gap-4 py-1"
       >
         {quizzes.map((quiz, index) => (
           <div key={quiz.id} className="w-[72%] shrink-0 snap-start min-[480px]:w-[260px] sm:w-[280px]">

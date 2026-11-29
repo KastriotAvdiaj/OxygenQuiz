@@ -21,7 +21,8 @@ import { cn } from "@/utils/cn";
  * cards again.
  *
  * `viewportClassName` styles the scrolling element (gaps, padding, bleeding to the page edge);
- * `className` the frame the fades and arrows are positioned in.
+ * `className` the frame the fades and arrows are positioned in. The fades fade into
+ * `--scroller-surface`, the page background unless a container sets it — the shelves' cards do.
  */
 export function HorizontalScroller({
   children,
@@ -107,7 +108,7 @@ function EdgeFade({ side, visible }: { side: "left" | "right"; visible: boolean 
     <span
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute inset-y-0 w-14 from-background to-transparent transition-opacity duration-200",
+        "pointer-events-none absolute inset-y-0 w-14 from-[var(--scroller-surface,hsl(var(--background)))] to-transparent transition-opacity duration-200",
         side === "left" ? "left-0 bg-gradient-to-r" : "right-0 bg-gradient-to-l",
         visible ? "opacity-100" : "opacity-0"
       )}
@@ -140,7 +141,8 @@ function EdgeArrow({
       aria-label={side === "left" ? `Scroll ${label} left` : `Scroll ${label} right`}
       tabIndex={enabled ? 0 : -1}
       className={cn(
-        "absolute top-1/2 z-10 inline-flex -translate-y-1/2 items-center justify-center rounded-full",
+        // rounded-lg, the app's usual corner (LiftedButton's) — not a circle (2026-11-29).
+        "absolute top-1/2 z-10 inline-flex -translate-y-1/2 items-center justify-center rounded-lg",
         "border border-border bg-background text-foreground shadow-md transition-[opacity,transform,color] duration-200",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-foreground/15",
         size === "lg" ? "h-11 w-11" : "h-8 w-8",

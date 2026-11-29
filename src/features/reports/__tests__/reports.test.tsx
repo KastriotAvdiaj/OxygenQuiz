@@ -141,7 +141,7 @@ describe("Catalogue", () => {
     const user = userEvent.setup();
     const { unmount } = wrap(<CatalogueScopeSwitch value="picked" onValueChange={onValueChange} />);
 
-    await user.click(screen.getByRole("radio", { name: "Community" }));
+    await user.click(screen.getByRole("tab", { name: "Community" }));
     expect(onValueChange).not.toHaveBeenCalled();
     await user.click(await screen.findByRole("button", { name: /show community quizzes/i }));
     expect(onValueChange).toHaveBeenCalledWith("community");
@@ -150,7 +150,7 @@ describe("Catalogue", () => {
 
     onValueChange.mockReset();
     wrap(<CatalogueScopeSwitch value="picked" onValueChange={onValueChange} />);
-    await user.click(screen.getByRole("radio", { name: "Community" }));
+    await user.click(screen.getByRole("tab", { name: "Community" }));
     expect(onValueChange).toHaveBeenCalledWith("community");
   });
 

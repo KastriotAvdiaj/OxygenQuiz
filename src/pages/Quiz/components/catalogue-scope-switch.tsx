@@ -1,17 +1,14 @@
 import { useState } from "react";
 import { ArrowRight, Users, X } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { PickHand } from "@/components/icons/solid-icons";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { CatalogueScope } from "@/pages/Dashboard/Pages/Quiz/api/search-quizzes";
 
 /** The two halves of the public catalogue offered to a player ("all" is the API's default, unused here). */
 export type CatalogueChoice = Extract<CatalogueScope, "picked" | "community">;
 
-const OPTIONS: { value: CatalogueChoice; label: string }[] = [
-  { value: "picked", label: "Picked" },
-  { value: "community", label: "Community" },
-];
 
 /** Remembered per browser: the notice is a one-time heads-up, not a gate. */
 export const COMMUNITY_NOTICE_KEY = "oxygen.communityNoticeSeen";
@@ -36,6 +33,10 @@ const rememberNotice = () => {
  * Picked quizzes (house quizzes and community quizzes the team chose) or everyone's
  * (docs/media/moderation.md, "Picked and community quizzes"). The first switch to Community
  * says what's different there: nobody has checked those quizzes yet.
+ *
+ * The app's `Tabs` (2026-11-29), as on the dashboards — the primary pill sliding to the active one —
+ * and beside the page's title rather than among the filters: it chooses which catalogue you are
+ * in, which every filter below then narrows.
  */
 export function CatalogueScopeSwitch({
   value,
@@ -62,7 +63,22 @@ export function CatalogueScopeSwitch({
 
   return (
     <>
-      <SegmentedControl aria-label="Catalogue" value={value} onValueChange={choose} options={OPTIONS} />
+      <Tabs value={value} onValueChange={(next) => choose(next as CatalogueChoice)}>
+        <TabsList aria-label="Catalogue" className="h-11 w-full gap-1 rounded-xl p-1 shadow-sm sm:w-auto">
+          <TabsTrigger value="picked" className="gap-2 rounded-lg px-4 sm:px-5">
+            <span className="inline-flex items-center gap-2">
+              <PickHand size={15} aria-hidden="true" />
+              Picked
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="community" className="gap-2 rounded-lg px-4 sm:px-5">
+            <span className="inline-flex items-center gap-2">
+              <Users className="h-4 w-4" aria-hidden="true" />
+              Community
+            </span>
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>

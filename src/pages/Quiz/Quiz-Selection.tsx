@@ -29,7 +29,7 @@ import {
 import { scrollAppToTop } from "@/lib/app-scroll";
 import { quizPlayPath } from "./quiz-play-path";
 import { useFormatAvailable } from "../Dashboard/Pages/Quiz/format-access";
-import { type CatalogueChoice } from "./components/catalogue-scope-switch";
+import { CatalogueScopeSwitch, type CatalogueChoice } from "./components/catalogue-scope-switch";
 import { CATALOGUE_PAGE_SIZE, DEFAULT_CATALOGUE, catalogueQueryOptions } from "./catalogue-query";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import {
@@ -42,10 +42,7 @@ import { CATALOGUE_GRID_CLASS } from "./components/quiz-card/grid";
 import { CatalogueFilterBar, type FormatFilter } from "./components/catalogue-filter-bar";
 import { BoardsShelf, NewPicksShelf } from "./components/catalogue-shelf";
 import { cn } from "@/utils/cn";
-import {
-  isUnspecifiedLookup,
-  useCanSelectUnspecifiedLookup,
-} from "@/pages/Dashboard/Pages/Question/Entities/lookup-visibility";
+import { isUnspecifiedLookup } from "@/pages/Dashboard/Pages/Question/Entities/lookup-visibility";
 
 // Single-player only: multiplayer hosts pick their quiz inside the lobby
 // (Multiplayer/components/lobby/quiz-selection-dialog.tsx), which keeps its own
@@ -93,11 +90,12 @@ export function QuizSelection() {
   const categories = categoryData ?? [];
   const { data: difficulties = [] } = useQuestionDifficultyData({});
   const { data: languages = [] } = useQuestionLanguageData({});
-  const showUnspecified = useCanSelectUnspecifiedLookup();
-  // The seeded "Unspecified" rows are an internal default, offered only to catalogue admins.
-  const visibleCategories = categories.filter((c) => showUnspecified || !isUnspecifiedLookup(c.name));
-  const visibleDifficulties = difficulties.filter((d) => showUnspecified || !isUnspecifiedLookup(d.level));
-  const visibleLanguages = languages.filter((l) => showUnspecified || !isUnspecifiedLookup(l.language));
+  // The seeded "Unspecified" rows are never offered here, to anyone (2026-11-29; admins used to
+  // get them). They're an internal default, not something a player browses by — a quiz filed
+  // under one is still found by searching for it.
+  const visibleCategories = categories.filter((c) => !isUnspecifiedLookup(c.name));
+  const visibleDifficulties = difficulties.filter((d) => !isUnspecifiedLookup(d.level));
+  const visibleLanguages = languages.filter((l) => !isUnspecifiedLookup(l.language));
 
   /**
    * Arrived via `?category=<name>` (category-param.ts) — e.g. the landing page's "Play a full …
@@ -387,7 +385,13 @@ export function QuizSelection() {
     // under it to scroll to.
     <div className="flex flex-1 flex-col bg-background font-app tracking-normal text-foreground">
       <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-10 pt-4 sm:px-6 sm:pb-14 sm:pt-6 md:px-8">
-        <motion.div {...controlsEntrance(reduceMotion)} className="mb-4 flex items-center gap-3 sm:mb-5">
+        {/* The heading row: Back, the title, and Picked / Community — which catalogue you are in,
+            above every filter (catalogue-scope-switch.tsx). Beside the title from `sm`, under it
+            and full width on a phone. */}
+        <motion.div
+          {...controlsEntrance(reduceMotion)}
+          className="mb-4 flex flex-wrap items-center gap-3 sm:mb-5"
+        >
           <button
             type="button"
             onClick={() => navigate("/choose-mode")}
@@ -397,6 +401,9 @@ export function QuizSelection() {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Quizzes</h1>
+          <div className="w-full sm:ml-auto sm:w-auto">
+            <CatalogueScopeSwitch value={catalogue} onValueChange={handleCatalogueChange} />
+          </div>
         </motion.div>
 
         {/* The filter bar, pinned as one block. Its top is minus the header's height: the header
@@ -417,8 +424,6 @@ export function QuizSelection() {
             onToggle={toggle}
             onSetFacet={setFacet}
             onClearCategories={clearCategories}
-            catalogue={catalogue}
-            onCatalogueChange={handleCatalogueChange}
             boardsAvailable={boardsAvailable}
             formatFilter={formatFilter}
             onFormatChange={handleFormatChange}
