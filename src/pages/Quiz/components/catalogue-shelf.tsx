@@ -16,9 +16,9 @@ const SHELF_SIZE = 8;
  * edge fades and hover arrows instead of a scrollbar (horizontal-scroller.tsx).
  *
  * Each shelf sits in its own panel (2026-11-29), so the two read as separate blocks and both as
- * apart from the grid below: a muted surface — half `--muted`, half the page, mixed into one solid
- * colour so the scroller's fades (`--scroller-surface`) match it exactly — with the app's
- * `rounded-xl` and a hairline border.
+ * apart from the grid below: the app's `rounded-xl`, a hairline border, and a soft gradient — a
+ * wash of the primary from the top-left corner into the muted surface and out to the page at the
+ * far corner. The primary at 10% and less: a tint, not a colour block.
  */
 function Shelf({
   id,
@@ -38,7 +38,7 @@ function Shelf({
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="mb-6 rounded-xl border border-border bg-[var(--scroller-surface)] p-4 [--scroller-surface:color-mix(in_srgb,hsl(var(--muted))_55%,hsl(var(--background)))] dark:border-foreground/10 sm:mb-8 sm:p-5"
+      className="relative mb-6 overflow-hidden rounded-xl border border-border bg-[linear-gradient(135deg,hsl(var(--primary)/0.10)_0%,hsl(var(--muted)/0.55)_45%,hsl(var(--background))_100%)] p-4 dark:border-foreground/10 dark:bg-[linear-gradient(135deg,hsl(var(--primary)/0.14)_0%,hsl(var(--muted)/0.6)_45%,hsl(var(--background))_100%)] sm:mb-8 sm:p-5"
     >
       <div className="mb-3 flex items-end gap-3">
         <div className="min-w-0">
@@ -102,7 +102,8 @@ export function NewPicksShelf({
 }
 
 /**
- * Associations boards, introduced (2026-11-26): the new quiz format gets its own row, with a line
+ * Associations boards, introduced (2026-11-26; titled "Try Associations boards" since 11-29 — an
+ * invitation rather than a label): the new quiz format gets its own row, with a line
  * saying what it is and *See all boards* to the grid's Boards filter. Shown only to someone who
  * can see boards (format-access.ts — admins while the format is in preview), so releasing the
  * format shows it to everyone with no change here. One board is enough to show it.
@@ -129,7 +130,7 @@ export function BoardsShelf({
   return (
     <Shelf
       id="boards"
-      title="New: Associations boards"
+      title="Try Associations boards"
       description="Four columns of hidden clues, one answer each, and a final answer that ties them together."
       seeAll={{ label: "See all boards", onClick: onSeeAll }}
       quizzes={boards}

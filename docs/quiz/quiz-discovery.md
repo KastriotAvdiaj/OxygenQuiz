@@ -35,8 +35,8 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
 2. **The filter bar**, pinned to the top of the scroll container as one block
    (`sticky top-[calc(-1*var(--header-height))]`: the header hides on scrolling down and the bar
    takes the very top; scrolling up, the header slides back in over it):
-   - the search — `h-11`, on `bg-muted`, turning to the page background with the primary ring on
-     focus (2026-11-29): the main way into the catalogue, no longer the height of a chip — then sort
+   - the search — `h-11`, on the page background with a faint border and the primary ring on focus
+     (2026-11-29): the main way into the catalogue, no longer the height of a chip — then sort
      (from `sm`), and below `lg` a *Filters* button;
    - the categories: a round search button on the left that opens into a field (its width
      springs from the button's to the field's; tooltip *Search categories*) and filters the chips
@@ -58,11 +58,12 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
    quizzes*. The starting English (below) is not counted as a visitor's filter: it doesn't show
    *Clear filters* or hide the shelves.
 3. **New picks** (`catalogue-shelf.tsx`) — the eight newest picked quizzes. Each shelf is its own
-   panel (2026-11-29): a muted surface (half `--muted`, half the page, mixed into one solid colour
-   so the scroller's fades match it), `rounded-xl`, a hairline border. Only on the unfiltered
+   panel (2026-11-29): `rounded-xl`, a hairline border, and a soft diagonal gradient — the primary at
+   10% (14% in dark) in the top-left corner, through the muted surface, to the page at the far
+   corner. Only on the unfiltered
    first page of the picked catalogue in its default order, and only when there is more than one
    page: on a catalogue that fits one page it would repeat the grid. Hidden below four quizzes.
-4. **New: Associations boards** — up to eight picked boards with a line saying what a board is
+4. **Try Associations boards** (titled *New: Associations boards* until 2026-11-29) — up to eight picked boards with a line saying what a board is
    and *See all boards* (sets the grid's Boards filter). Same conditions as New picks, minus the
    page count, and only for whoever can see boards (admins while the format is in preview), so
    releasing the format shows it to everyone. Shown with a single board.
@@ -70,7 +71,8 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
    [`quiz-card.md`](./quiz-card.md), 1 / 2 / 3 / 4 columns — then the pagination.
 
 **Sideways rows** — the category chips and both shelves — are `HorizontalScroller`
-(`horizontal-scroller.tsx`): no scrollbar, a fade only at an edge with more beyond it (measured on
+(`horizontal-scroller.tsx`): no scrollbar, a fade only at an edge with more beyond it — a mask on
+the row itself, so whatever is behind it (the page, a shelf's gradient) shows through (measured on
 scroll and resize, so a row that fits shows none), and while a row that overflows is hovered, a
 square arrow (`rounded-lg`, the app's usual corner; round until 2026-11-29) on each side that scrolls by most of a screenful — larger on the shelves (`h-11`) than
 on the chips (`h-8`). At the end of the row its arrow stays in place, dimmed and inert, and takes

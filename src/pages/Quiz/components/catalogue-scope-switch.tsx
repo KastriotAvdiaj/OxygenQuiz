@@ -64,14 +64,17 @@ export function CatalogueScopeSwitch({
   return (
     <>
       <Tabs value={value} onValueChange={(next) => choose(next as CatalogueChoice)}>
-        <TabsList aria-label="Catalogue" className="h-11 w-full gap-1 rounded-xl p-1 shadow-sm sm:w-auto">
-          <TabsTrigger value="picked" className="gap-2 rounded-lg px-4 sm:px-5">
+        {/* h-auto, and triggers of a set height: with the list's own fixed h-12 (or the h-11 set
+            here first) the triggers were taller than the space inside it, and the active pill
+            spilled over its border (2026-11-29). The pill takes the trigger's corner. */}
+        <TabsList aria-label="Catalogue" className="h-auto w-full gap-1 rounded-xl p-1 shadow-sm sm:w-auto">
+          <TabsTrigger value="picked" activeClassName="rounded-lg" className="h-9 rounded-lg px-4 py-0 sm:px-5">
             <span className="inline-flex items-center gap-2">
               <PickHand size={15} aria-hidden="true" />
               Picked
             </span>
           </TabsTrigger>
-          <TabsTrigger value="community" className="gap-2 rounded-lg px-4 sm:px-5">
+          <TabsTrigger value="community" activeClassName="rounded-lg" className="h-9 rounded-lg px-4 py-0 sm:px-5">
             <span className="inline-flex items-center gap-2">
               <Users className="h-4 w-4" aria-hidden="true" />
               Community

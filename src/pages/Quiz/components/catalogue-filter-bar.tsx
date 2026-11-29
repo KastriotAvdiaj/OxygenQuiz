@@ -66,7 +66,7 @@ interface CatalogueFilterBarProps {
  * content, and it took a quarter of the width from the cards.
  *
  * Three rows, pinned to the top of the scroll container as one block:
- *  1. The search — large, on `bg-muted`, the first thing to reach for — and sort; below `lg`, the
+ *  1. The search — large, the first thing to reach for — and sort; below `lg`, the
  *     *Filters* button that opens the rest in a bottom sheet.
  *  2. The categories: a search button that opens into a field, then the chips (icon + name) in a
  *     sideways scroller. Multi-select; "All" clears them.
@@ -168,17 +168,17 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
         placeholder="Search quizzes…"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        // Large and on bg-muted (2026-11-29): the search is the main way into the catalogue, and a
-        // hairline field the height of the chips read as one more filter. It goes to the page's
-        // background on focus, with the primary ring, so where you are typing is plain.
-        className="h-11 w-full rounded-xl border border-transparent bg-muted pl-11 pr-10 text-base text-foreground placeholder:text-muted-foreground transition-colors hover:border-foreground/15 focus:border-primary/50 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
+        // Large (2026-11-29): the search is the main way into the catalogue, and a field the height
+        // of the chips read as one more filter. On the page background with a faint border (it was
+        // bg-muted for an evening); the primary ring on focus.
+        className="h-11 w-full rounded-xl border border-foreground/15 bg-background pl-11 pr-10 text-base text-foreground placeholder:text-muted-foreground transition-colors hover:border-foreground/25 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/30"
       />
       {value && (
         <button
           type="button"
           aria-label="Clear search"
           onClick={() => onChange("")}
-          className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

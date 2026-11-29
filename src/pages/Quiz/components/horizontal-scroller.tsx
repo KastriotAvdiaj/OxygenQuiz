@@ -21,9 +21,15 @@ import { cn } from "@/utils/cn";
  * cards again.
  *
  * `viewportClassName` styles the scrolling element (gaps, padding, bleeding to the page edge);
- * `className` the frame the fades and arrows are positioned in. The fades fade into
- * `--scroller-surface`, the page background unless a container sets it — the shelves' cards do.
+ * `className` the frame the arrows are positioned in.
+ *
+ * The fades are a mask on the scrolling element (2026-11-29), not a gradient laid over it: the
+ * content itself fades out, so whatever is behind the row shows through — the page, a panel, the
+ * shelves' moving waves — with no colour to match.
  */
+/** How far the content fades out at an edge with more beyond it, in px. */
+const FADE = 56;
+
 export function HorizontalScroller({
   children,
   label,
@@ -78,11 +84,16 @@ export function HorizontalScroller({
     el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
   };
 
+  const fadeLeft = edges.left ? FADE : 0;
+  const fadeRight = edges.right ? FADE : 0;
+  const mask = `linear-gradient(to right, transparent 0, #000 ${fadeLeft}px, #000 calc(100% - ${fadeRight}px), transparent 100%)`;
+
   return (
     <div className={cn("group/scroller relative min-w-0", className)}>
       <div
         ref={viewport}
         onScroll={measure}
+        style={{ maskImage: mask, WebkitMaskImage: mask }}
         className={cn(
           "flex overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           viewportClassName
@@ -91,8 +102,6 @@ export function HorizontalScroller({
         {children}
       </div>
 
-      <EdgeFade side="left" visible={edges.left} />
-      <EdgeFade side="right" visible={edges.right} />
       {overflows && (
         <>
           <EdgeArrow side="left" enabled={edges.left} size={arrowSize} label={label} onClick={() => scrollBy(-1)} />
@@ -100,19 +109,6 @@ export function HorizontalScroller({
         </>
       )}
     </div>
-  );
-}
-
-function EdgeFade({ side, visible }: { side: "left" | "right"; visible: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "pointer-events-none absolute inset-y-0 w-14 from-[var(--scroller-surface,hsl(var(--background)))] to-transparent transition-opacity duration-200",
-        side === "left" ? "left-0 bg-gradient-to-r" : "right-0 bg-gradient-to-l",
-        visible ? "opacity-100" : "opacity-0"
-      )}
-    />
   );
 }
 
