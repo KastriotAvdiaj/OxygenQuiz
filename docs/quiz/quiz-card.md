@@ -81,7 +81,8 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
   Classic and "Associations board" for a board, never "0 questions"; the frame's `aria-label` uses
   it, and the chip shortens it.
 - **The creator** sits at the end of the meta row (`CreatorAvatar`, shared with the start dialog):
-  photo or initials, the full name on hover.
+  photo or initials, the full name on hover in a tooltip portalled to the body, so the card's
+  edge doesn't clip it (2026-11-29).
 - **No description on the card.** It is read in the start dialog the card opens.
 
 ## 2a. Category covers
