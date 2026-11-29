@@ -73,6 +73,11 @@ that half: play payloads (`CurrentQuestionDto`, `UserAnswerDto`, the multiplayer
 `GET /api/media/hidden/question/{id}`, which needs an account. Authoring views (the owner's and
 admins' question lists) carry the URL, and show the same cover.
 
+A What happens next? question's cover hides its lead-up and its stop frame (the options play on a
+plain stage), and *Show anyway* returns both. Its reveal is never uncovered — that endpoint is
+reachable before the answer, and the reveal is the answer — so a player who chose *Show anyway* plays
+without one ([`../quiz/what-happens-next-questions.md`](../quiz/what-happens-next-questions.md) §8).
+
 **The quiz is held** (`Quiz.ModerationHeldAt`). A moderation state of its own, not the owner's
 `Status` — otherwise the owner could simply republish it. A held quiz is out of the catalogue, its
 listing page and the sitemap; it can't be opened by id, by share link or in a lobby by anyone but

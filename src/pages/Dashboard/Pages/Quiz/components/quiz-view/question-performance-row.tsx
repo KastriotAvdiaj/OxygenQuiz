@@ -47,6 +47,7 @@ const TYPE_LABELS: Record<QuestionType, string> = {
   [QuestionType.MultipleChoice]: "Multiple Choice",
   [QuestionType.TrueFalse]: "True / False",
   [QuestionType.TypeTheAnswer]: "Type The Answer",
+  [QuestionType.WhatHappensNext]: "What Happens Next?",
 };
 
 /**
@@ -307,7 +308,7 @@ const MetaLine = ({ label, value }: { label: string; value: string | number }) =
  * to decide whether a question needs changing, not the page you change it on.
  */
 const AnswerSummary = ({ question }: { question: AnyQuestion }) => {
-  if (question.type === QuestionType.MultipleChoice) {
+  if (question.type === QuestionType.MultipleChoice || question.type === QuestionType.WhatHappensNext) {
     return (
       <ul className="space-y-1">
         {question.answerOptions?.map((option) => (

@@ -217,6 +217,12 @@ namespace QuizAPI.Controllers.Questions.Services
             SearchTypedAsync(
                 _questions.QueryMultipleChoice(), QuestionMappers.ProjectMultipleChoice, query, restrictToUserId, ct, ownOrPublicFor, publicOnly);
 
+        public Task<PagedResponse<WhatHappensNextQuestionDTO>> SearchWhatHappensNextQuestionsAsync(
+            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
+            Guid? ownOrPublicFor = null, bool publicOnly = false) =>
+            SearchTypedAsync(
+                _questions.QueryWhatHappensNext(), QuestionMappers.ProjectWhatHappensNext, query, restrictToUserId, ct, ownOrPublicFor, publicOnly);
+
         public Task<PagedResponse<TrueFalseQuestionDTO>> SearchTrueFalseQuestionsAsync(
             FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
             Guid? ownOrPublicFor = null, bool publicOnly = false) =>
@@ -277,6 +283,8 @@ namespace QuizAPI.Controllers.Questions.Services
                     (await _questions.GetTrueFalseByIdAsync(id))?.ToDto(),
                 QuestionType.TypeTheAnswer =>
                     (await _questions.GetTypeTheAnswerByIdAsync(id))?.ToDto(),
+                QuestionType.WhatHappensNext =>
+                    (await _questions.GetWhatHappensNextByIdAsync(id))?.ToDto(),
                 _ => question.ToDto(),
             };
         }
@@ -336,6 +344,27 @@ namespace QuizAPI.Controllers.Questions.Services
 
             var created = await _questions.GetMultipleChoiceByIdAsync(question.Id);
             return created?.ToDto();
+        }
+
+        public async Task<WhatHappensNextQuestionDTO> CreateWhatHappensNextQuestionAsync(WhatHappensNextQuestionCM questionCM, Guid userId, bool canShare = false)
+        {
+            await ValidateClassificationAsync(questionCM.CategoryId, questionCM.LanguageId);
+            WhatHappensNextRules.ValidateOptions(questionCM.AnswerOptions.Select(a => (a.Text, a.IsCorrect)));
+
+            var question = questionCM.ToEntity();
+            foreach (var answerOption in question.AnswerOptions)
+                answerOption.Question = question;
+
+            question.UserId = userId;
+            question.CreatedAt = DateTime.UtcNow;
+            question.Visibility = ResolveNewVisibility(questionCM.Visibility, canShare);
+
+            await _media.ApplyVideoCutAsync(question, questionCM.VideoCutId, userId);
+
+            await _questions.AddWhatHappensNextAsync(question);
+            await _questions.SaveChangesAsync();
+
+            return (await _questions.GetWhatHappensNextByIdAsync(question.Id))!.ToDto();
         }
 
         public async Task<TrueFalseQuestionDTO> CreateTrueFalseQuestionAsync(TrueFalseQuestionCM questionCM, Guid userId, bool canShare = false)
@@ -408,6 +437,27 @@ namespace QuizAPI.Controllers.Questions.Services
 
             var updated = await _questions.GetMultipleChoiceByIdAsync(existingQuestion.Id);
             return updated?.ToDto();
+        }
+
+        public async Task<WhatHappensNextQuestionDTO> UpdateWhatHappensNextQuestionAsync(
+            WhatHappensNextQuestionUM questionUM, Guid userId, bool canUpdateAny, bool canShare = false)
+        {
+            var existingQuestion = await _questions.GetWhatHappensNextForUpdateAsync(
+                questionUM.Id, canUpdateAny ? null : userId);
+            if (existingQuestion == null) return null;
+
+            await ValidateClassificationAsync(questionUM.CategoryId, questionUM.LanguageId);
+            WhatHappensNextRules.ValidateOptions(questionUM.AnswerOptions.Select(a => (a.Text, a.IsCorrect)));
+
+            questionUM.ApplyTo(existingQuestion);
+            ApplyVisibilityChange(existingQuestion, questionUM.Visibility, canShare);
+            await _answerOptionService.SyncAnswerOptionsAsync(existingQuestion, questionUM.AnswerOptions);
+            await _media.ApplyVideoCutAsync(existingQuestion, questionUM.VideoCutId, userId);
+
+            await _questions.SaveChangesAsync();
+            await AfterEditAsync(existingQuestion.Id, userId);
+
+            return (await _questions.GetWhatHappensNextByIdAsync(existingQuestion.Id))?.ToDto();
         }
 
         public async Task<TrueFalseQuestionDTO> UpdateTrueFalseQuestionAsync(

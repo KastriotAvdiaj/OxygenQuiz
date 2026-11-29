@@ -37,10 +37,10 @@ internal sealed class MediaWorld
         NullLogger<MediaService>.Instance);
 
     public MediaAttachmentService Attachments(ApplicationDbContext ctx) =>
-        new(new MediaRepository(ctx), Policy, Clock);
+        new(new MediaRepository(ctx), new VideoCutRepository(ctx), Policy, Clock);
 
     public MediaSweeper Sweeper(ApplicationDbContext ctx) => new(
-        new MediaRepository(ctx), Storage, Microsoft.Extensions.Options.Options.Create(Options), Clock,
+        new MediaRepository(ctx), new VideoCutRepository(ctx), Storage, Microsoft.Extensions.Options.Options.Create(Options), Clock,
         NullLogger<MediaSweeper>.Instance);
 
     public async Task<Guid> Upload(byte[] bytes, Guid uploader)

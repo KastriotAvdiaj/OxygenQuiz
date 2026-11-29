@@ -51,7 +51,9 @@ never the file name or the browser's claimed type:
   with more than 8 KB of unreadable data after its last frame is refused — otherwise a long clip
   could hide behind one bad byte.
 - **A video is refused even in an audio container.** MP4 and M4A share the same `ftyp` box; TagLib
-  reads the streams and anything with video is turned away. Video is a later phase.
+  reads the streams and anything with video is turned away. A video is never loose question media:
+  it is only ever a What happens next? question's, uploaded and cut on its own path —
+  [`video-cuts.md`](video-cuts.md).
 
 ## 3. Stored once, immutable, swept
 
@@ -72,6 +74,10 @@ never the file name or the browser's claimed type:
 | Never saved anywhere (an upload replaced or abandoned in the editor) | **24 hours** | Long enough to finish an editing session left open |
 | Saved once, now pointed at by nothing (image replaced, question deleted) | **7 days** after the sweep first notices | A quiz still being played, a cached page, and an author's undo |
 | Pointed at by anything | forever | — |
+
+A What happens next? question's reveal and stop frame live on its video cut rather than on the
+question, and count as pointed at for as long as a question points at the cut; a source video is
+never attached and goes at 24 hours ([`video-cuts.md`](video-cuts.md) §6).
 
 A question can share its image with its builder copy (ADR 0030), so deleting a question never
 deletes a file directly; the sweep does, once nothing points at it. Rows are deleted before objects:

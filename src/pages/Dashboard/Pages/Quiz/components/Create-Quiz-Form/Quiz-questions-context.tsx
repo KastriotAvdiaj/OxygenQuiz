@@ -17,6 +17,7 @@ import { z } from "zod";
 import { createMultipleChoiceQuestionInputSchema } from "../../../Question/api/Multiple_Choice_Question/create-multiple-choice-question";
 import { createTrueFalseQuestionInputSchema } from "../../../Question/api/True_False-Question/create-true_false-question";
 import { createTypeTheAnswerQuestionInputSchema } from "../../../Question/api/Type_The_Answer-Question/create-type-the-answer-question";
+import { whatHappensNextSchema } from "../../../Question/api/What_Happens_Next-Question/what-happens-next-question";
 import { QuestionType, AnyQuestion } from "@/types/question-types";
 import {
   peekRemoval,
@@ -257,6 +258,8 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
         return createTrueFalseQuestionInputSchema;
       case QuestionType.TypeTheAnswer:
         return createTypeTheAnswerQuestionInputSchema;
+      case QuestionType.WhatHappensNext:
+        return whatHappensNextSchema;
       default:
         throw new Error(`Unknown question type: ${questionType}`);
     }
@@ -285,6 +288,10 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
           }),
           ...(question.type === QuestionType.TrueFalse && {
             correctAnswer: (question as any).correctAnswer,
+          }),
+          ...(question.type === QuestionType.WhatHappensNext && {
+            answerOptions: question.answerOptions,
+            videoCutId: question.video?.cutId,
           }),
           ...(question.type === QuestionType.TypeTheAnswer && {
             correctAnswer: (question as any).correctAnswer,

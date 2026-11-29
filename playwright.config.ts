@@ -20,7 +20,8 @@ import {
  *   npm run test:e2e:ui     Playwright's UI mode, for writing and debugging tests
  *
  * Needs PostgreSQL on localhost:5433 (docker compose -f docker-compose.dev.yml up -d), the .NET 8
- * SDK and a Playwright browser (npx playwright install chromium). The stack runs on its own ports
+ * SDK, ffmpeg on PATH (the API cuts What happens next? videos with it) and a Playwright browser
+ * (npx playwright install chromium). The stack runs on its own ports
  * and database — see e2e/support/stack.ts and docs/development/e2e-testing.md.
  */
 const CI = !!process.env.CI;

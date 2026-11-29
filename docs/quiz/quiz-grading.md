@@ -12,7 +12,9 @@ A session walks one question at a time. The client polls/drives these endpoints
    published/active or you get a "not available" error.
 2. **Serve next question** — `GET /api/QuizSessions/{id}/next-question` → picks the next unanswered
    `QuizQuestion` by `OrderInQuiz`, stamps `CurrentQuizQuestionId` + `CurrentQuestionStartTime`, and
-   returns a `CurrentQuestionDto`.
+   returns a `CurrentQuestionDto`. For a What happens next? question the start is stamped **in the
+   future** — past its lead-up and the split — so watching the video is never on the player's
+   clock ([`what-happens-next-questions.md`](./what-happens-next-questions.md) §4).
 3. **Submit** — `POST /api/QuizSessions/answer` with a `UserAnswerCM` (see below).
 4. **State recovery** — `GET /api/QuizSessions/{id}/current-state` returns whether the session is
    `InProgress` (with the active question + remaining time), `BetweenQuestions`, or `Completed`.
@@ -36,6 +38,7 @@ QuestionType, AllowMultipleSelections, Options[]
 | Question type | `Options` |
 |---|---|
 | MultipleChoice | the real options as `{ ID, Text }` |
+| WhatHappensNext | the same — it is a multiple-choice question; plus `StopFrameUrl` and `LeadUpDurationMs`, never the reveal |
 | TrueFalse | synthetic `{ 1: "True" }`, `{ 2: "False" }` (ids defined once in `Models/Questions/TrueFalseOption.cs`) |
 | TypeTheAnswer | empty (free-text input) |
 
@@ -64,7 +67,8 @@ How each type fills it:
 
 1. Validate the session exists, isn't completed, and that the submitted `QuizQuestionId` matches the
    session's current question.
-2. Compute `serverElapsed = now − CurrentQuestionStartTime` and the **effective** elapsed
+2. Compute `serverElapsed = now − CurrentQuestionStartTime` (never below zero, for the future start
+   above) and the **effective** elapsed
    (`QuizTiming.EffectiveElapsed`, below), and stamp `SubmittedTime = QuestionStartTime +
    effectiveElapsed`, `QuestionStartTime = CurrentQuestionStartTime`.
 3. It's a **timeout** if the client set `IsTimedOut` **or** the effective elapsed is past

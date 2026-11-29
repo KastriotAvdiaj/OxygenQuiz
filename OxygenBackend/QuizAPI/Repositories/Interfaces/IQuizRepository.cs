@@ -73,6 +73,18 @@ namespace QuizAPI.Repositories.Interfaces
         Task<bool> AllQuestionsAttachableAsync(
             IReadOnlyCollection<int> questionIds, Guid userId, CancellationToken ct = default);
 
+        /// <summary>
+        /// True when any of these questions is a what-happens-next question with no video attached
+        /// yet — still being cut, or failed. Such a quiz can be saved as a Draft but not published.
+        /// </summary>
+        Task<bool> AnyVideoNotReadyAsync(IReadOnlyCollection<int> questionIds, CancellationToken ct = default);
+
+        /// <summary>The same, for the questions live in a saved quiz's current version.</summary>
+        Task<bool> AnyVideoNotReadyInQuizAsync(int quizId, CancellationToken ct = default);
+
+        /// <summary>Whether the quiz's current version contains a what-happens-next question.</summary>
+        Task<bool> HasWhatHappensNextAsync(int quizId, CancellationToken ct = default);
+
         // ── Writes ────────────────────────────────────────────────────────────────
         Task AddAsync(Quiz quiz, CancellationToken ct = default);
         Task AddQuizQuestionsAsync(IEnumerable<QuizQuestion> quizQuestions, CancellationToken ct = default);

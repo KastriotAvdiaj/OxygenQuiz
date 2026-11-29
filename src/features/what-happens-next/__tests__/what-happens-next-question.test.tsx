@@ -1,0 +1,186 @@
+import "@testing-library/jest-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MotionGlobalConfig } from "framer-motion";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { WhatHappensNextQuestion } from "../components/what-happens-next-question";
+import { QuestionType } from "@/types/question-types";
+import { AnswerStatus, type CurrentQuestion, type InstantFeedbackAnswerResult } from "@/types/quiz-session-types";
+import { SPLIT_MS } from "../timing";
+
+vi.mock("@/lib/audio", () => ({ audio: { play: vi.fn(), playMusic: vi.fn(), stopMusic: vi.fn() } }));
+
+const LEAD_UP = "https://media.test/videos/lead-up.mp4";
+const REVEAL = "https://media.test/videos/reveal.mp4";
+
+const question: CurrentQuestion = {
+  quizQuestionId: 7,
+  questionId: 70,
+  questionText: "He carries the cake up the stairs. What happens next?",
+  questionType: QuestionType.WhatHappensNext,
+  mediaUrl: LEAD_UP,
+  mediaType: "Video",
+  stopFrameUrl: "https://media.test/images/frame.webp",
+  leadUpDurationMs: 8_000,
+  options: [
+    { id: 10, text: "He trips" },
+    { id: 11, text: "The dog takes the cake" },
+    { id: 12, text: "He drops it on purpose" },
+    { id: 13, text: "The cake slides off" },
+  ],
+  timeLimitInSeconds: 10,
+  timeRemainingInSeconds: 10,
+};
+
+let play: ReturnType<typeof vi.fn>;
+
+// The exits (options leaving, the tap overlay going) are animations; here they finish at once,
+// so the test reads the screen as it settles, not mid-fade.
+MotionGlobalConfig.skipAnimations = true;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+  play = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(HTMLMediaElement.prototype, "play", { configurable: true, value: play });
+  Object.defineProperty(HTMLMediaElement.prototype, "pause", { configurable: true, value: vi.fn() });
+});
+afterEach(() => vi.useRealTimers());
+
+const renderPlayer = (props: Partial<React.ComponentProps<typeof WhatHappensNextQuestion>> = {}) => {
+  const onSubmit = vi.fn();
+  const onRevealEnded = vi.fn();
+  const ui = (extra: Partial<React.ComponentProps<typeof WhatHappensNextQuestion>>) => (
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <WhatHappensNextQuestion question={question} onSubmit={onSubmit} onRevealEnded={onRevealEnded} isSubmitting={false} {...props} {...extra} />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  const view = render(ui({}));
+  return { onSubmit, onRevealEnded, rerender: (extra: Partial<React.ComponentProps<typeof WhatHappensNextQuestion>>) => view.rerender(ui(extra)), container: view.container };
+};
+
+const video = (container: HTMLElement) => container.querySelector("video")!;
+
+/** The lead-up plays to its end, and the screen splits into its four panels. */
+const watchToTheStop = async (container: HTMLElement) => {
+  fireEvent.ended(video(container));
+  await act(async () => { vi.advanceTimersByTime(SPLIT_MS + 50); });
+};
+
+/**
+ * A what-happens-next question as a player meets it: the video, the four options over its frozen
+ * frame, the answer, and the video playing on. Asserted on what the player sees and on the one
+ * call the server gets.
+ */
+describe("What happens next? — playing", () => {
+  it("plays the lead-up first, with no options and no clock", () => {
+    const { container } = renderPlayer();
+
+    expect(video(container)).toHaveAttribute("src", LEAD_UP);
+    expect(play).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull();
+    expect(screen.queryByRole("timer")).toBeNull();
+  });
+
+  it("never has the reveal on the page before the answer", async () => {
+    const { container } = renderPlayer();
+    await watchToTheStop(container);
+
+    expect(container.innerHTML).not.toContain("reveal");
+  });
+
+  it("splits into the four options when the video stops, and a pick is locked in by tapping it again", async () => {
+    const { container, onSubmit } = renderPlayer();
+    await watchToTheStop(container);
+
+    const pick = screen.getByRole("button", { name: /The dog takes the cake/ });
+    expect(screen.getAllByRole("button", { pressed: false }).length).toBeGreaterThanOrEqual(4);
+    fireEvent.click(pick);
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.click(pick);
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(11);
+  });
+
+  it("can't be answered while the video is still playing", () => {
+    const { onSubmit } = renderPlayer();
+    // The panels aren't there to press; nothing reaches the server.
+    expect(screen.queryAllByRole("button", { name: /He trips/ })).toHaveLength(0);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("after the answer, plays the reveal, then shows what really happened", async () => {
+    const { container, onSubmit, onRevealEnded, rerender } = renderPlayer({ instantFeedback: true });
+    await watchToTheStop(container);
+    fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
+    fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
+    expect(onSubmit).toHaveBeenCalledWith(10);
+
+    const result: InstantFeedbackAnswerResult = {
+      status: AnswerStatus.Incorrect, scoreAwarded: 0, isQuizComplete: false, timeSpentInSeconds: 2,
+      correctOptionId: 11, revealUrl: REVEAL,
+    };
+    rerender({ instantFeedback: true, answerResult: result });
+    await act(async () => { vi.advanceTimersByTime(500); });
+
+    // The options leave and the video plays on.
+    expect(video(container)).toHaveAttribute("src", REVEAL);
+    expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull();
+    expect(onRevealEnded).not.toHaveBeenCalled();
+
+    fireEvent.ended(video(container));
+
+    expect(onRevealEnded).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: /The dog takes the cake/ })).toContainElement(screen.getByLabelText("Correct"));
+    expect(screen.getByRole("button", { name: /He trips/ })).toContainElement(screen.getByLabelText("Your pick"));
+  });
+
+  it("a video this browser can't play doesn't leave the player stuck", async () => {
+    const { container } = renderPlayer();
+
+    fireEvent.error(video(container));
+    await act(async () => { vi.advanceTimersByTime(SPLIT_MS + 50); });
+
+    expect(screen.getByRole("button", { name: /He trips/ })).toBeEnabled();
+  });
+
+  it("a video refused autoplay and then found unplayable doesn't leave the player at Tap to start", async () => {
+    // The order the E2E run met: no gesture, then no decoder.
+    play.mockRejectedValueOnce(Object.assign(new Error("blocked"), { name: "NotAllowedError" }));
+    const { container } = renderPlayer();
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByRole("button", { name: /Tap to start/ })).toBeInTheDocument();
+
+    fireEvent.error(video(container));
+    await act(async () => { vi.advanceTimersByTime(SPLIT_MS + 50); });
+
+    expect(screen.queryByRole("button", { name: /Tap to start/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /He trips/ })).toBeEnabled();
+  });
+
+  it("a play() that fails for any reason but a missing gesture moves on too", async () => {
+    play.mockRejectedValueOnce(Object.assign(new Error("no decoder"), { name: "NotSupportedError" }));
+    renderPlayer();
+    await act(async () => { await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(SPLIT_MS + 50); });
+
+    expect(screen.getByRole("button", { name: /He trips/ })).toBeEnabled();
+  });
+
+  it("a browser that refuses sound without a gesture asks for one tap", async () => {
+    play.mockRejectedValueOnce(Object.assign(new Error("blocked"), { name: "NotAllowedError" }));
+    renderPlayer();
+
+    // Let the refused play() settle.
+    await act(async () => { await Promise.resolve(); });
+    const tap = screen.getByRole("button", { name: /Tap to start/ });
+    fireEvent.click(tap);
+    await act(async () => { vi.advanceTimersByTime(500); });
+
+    expect(screen.queryByRole("button", { name: /Tap to start/ })).toBeNull();
+    expect(play).toHaveBeenCalledTimes(2);
+  });
+});

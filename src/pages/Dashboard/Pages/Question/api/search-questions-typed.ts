@@ -19,6 +19,7 @@ const URL_SEGMENT: Record<QuestionType, string> = {
   [QuestionType.MultipleChoice]: "multiplechoice",
   [QuestionType.TrueFalse]: "truefalse",
   [QuestionType.TypeTheAnswer]: "typetheanswer",
+  [QuestionType.WhatHappensNext]: "whathappensnext",
 };
 
 const buildUrl = (type: QuestionType, scope: QuestionSearchScope) =>

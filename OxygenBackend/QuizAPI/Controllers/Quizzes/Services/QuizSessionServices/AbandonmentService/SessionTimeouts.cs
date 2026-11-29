@@ -3,7 +3,9 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.AbandonmentSe
     /// <summary>One question of a session's pinned quiz version, reduced to what the timeouts read.</summary>
     /// <param name="TimeLimitSeconds">The per-question limit.</param>
     /// <param name="HasExplanation">Whether the question carries an explanation.</param>
-    public readonly record struct TimedQuestion(int TimeLimitSeconds, bool HasExplanation);
+    /// <param name="PlaysVideo">A what-happens-next question: its lead-up and reveal play outside
+    /// its time limit, while the session's clock runs.</param>
+    public readonly record struct TimedQuestion(int TimeLimitSeconds, bool HasExplanation, bool PlaysVideo = false);
 
     /// <summary>
     /// The arithmetic behind a session's abandonment deadlines, kept pure so it can be pinned by
@@ -20,13 +22,23 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.AbandonmentSe
         /// with an explanation <b>when the quiz gives instant feedback</b> — the only case where the
         /// explanation is read between questions, while the session's clock keeps running. Summed
         /// per question, so a quiz where only some questions have one gets exactly that much.</para>
+        ///
+        /// <para>A what-happens-next question adds <see cref="VideoAllowanceSeconds"/>: its lead-up
+        /// plays before its clock starts and its reveal after the answer, and neither is in its
+        /// limit (docs/quiz/what-happens-next-questions.md, "Timing").</para>
         /// </summary>
         public static int ExpectedSeconds(
             IReadOnlyCollection<TimedQuestion> questions, bool instantFeedback, QuizSessionOptions options) =>
             questions.Sum(q =>
                 q.TimeLimitSeconds
                 + options.QuestionBufferSeconds
-                + (instantFeedback && q.HasExplanation ? options.ExplanationReadSeconds : 0));
+                + (instantFeedback && q.HasExplanation ? options.ExplanationReadSeconds : 0)
+                + (q.PlaysVideo ? VideoAllowanceSeconds : 0));
+
+        /// <summary>The most a question's video can play outside its limit: the lead-up and the
+        /// reveal together are at most 25 s (<c>Media:Video:MaxCutMs</c>), plus the split and a
+        /// margin. Generous on purpose — ADR 0008's direction.</summary>
+        public const int VideoAllowanceSeconds = 30;
 
         public static (TimeSpan TotalTimeout, TimeSpan ActivityTimeout) Calculate(
             IReadOnlyCollection<TimedQuestion> questions, bool instantFeedback, QuizSessionOptions options)

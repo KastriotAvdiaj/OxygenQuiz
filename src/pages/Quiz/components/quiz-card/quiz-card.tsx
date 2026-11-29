@@ -1,3 +1,4 @@
+import { Clapperboard } from "lucide-react";
 import { useCallback, useState } from "react";
 import { PickHand } from "@/components/icons/solid-icons";
 import { PICK_BADGE_LABEL, showsPickBadge } from "@/features/reports/components/pick-badge";
@@ -126,6 +127,17 @@ function QuizCover({ quiz, isBoard, eager }: { quiz: QuizSummaryDTO; isBoard: bo
         >
           <PickHand size={12} />
           {PICK_BADGE_LABEL}
+        </span>
+      )}
+
+      {/* A quiz with a What happens next? question: video, and solo-only for now (ADR 0048). */}
+      {quiz.hasWhatHappensNext && (
+        <span
+          title="Has What happens next? questions — played solo for now"
+          className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-background/90 px-1.5 py-0.5 text-[11px] font-semibold text-foreground shadow-sm backdrop-blur-sm"
+        >
+          <Clapperboard className="h-3 w-3" aria-hidden="true" />
+          Video
         </span>
       )}
 

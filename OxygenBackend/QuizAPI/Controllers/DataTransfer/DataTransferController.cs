@@ -337,7 +337,10 @@ namespace QuizAPI.Controllers.DataTransfer
             DataFormatExtensions.TryParse(format, out var fmt);
             var rows = new List<QuestionExportRow>();
 
+            // Plain multiple choice: a what-happens-next question is one in the model, but a row
+            // can't carry its video, and importing it back would make an ordinary question of it.
             var mcs = await _context.MultipleChoiceQuestions.AsNoTracking()
+                .Where(q => q.Type == QuestionType.MultipleChoice)
                 .Include(q => q.AnswerOptions)
                 .Include(q => q.Category)
                 .Include(q => q.Difficulty)

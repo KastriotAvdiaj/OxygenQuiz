@@ -57,3 +57,9 @@ export const matchKeys = {
   lobby: (roomCode: string) => [...matchKeys.all, "lobby", roomCode] as const,
   mine: (page: number, pageSize: number) => [...matchKeys.all, "mine", page, pageSize] as const,
 };
+
+/** What-happens-next video cuts, polled while they process (docs/media/video-cuts.md) — ["videoCuts", …]. */
+export const videoCutKeys = {
+  all: ["videoCuts"] as const,
+  detail: (id: string) => [...videoCutKeys.all, id] as const,
+};

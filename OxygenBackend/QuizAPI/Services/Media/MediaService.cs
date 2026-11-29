@@ -21,6 +21,14 @@ namespace QuizAPI.Services.Media
         Task<MediaAssetDTO> UploadAsync(byte[] bytes, Guid uploaderId, MediaImportCredit? credit = null, CancellationToken ct = default);
 
         Task<MediaQuotaStatusDTO> GetQuotaStatusAsync(Guid userId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Stores one part the video worker cut from a source video — an MP4, or the stop frame
+        /// (re-encoded like any image). Deduplicated and swept like an upload, but not counted
+        /// against the unsaved pile: the author's source video already was, and the worker must
+        /// not fail a finished cut over it. docs/media/video-cuts.md.
+        /// </summary>
+        Task<MediaAsset> StoreCutPartAsync(byte[] bytes, MediaKind kind, Guid uploaderId, int? durationMs, CancellationToken ct = default);
     }
 
     /// <summary>
@@ -129,6 +137,73 @@ namespace QuizAPI.Services.Media
                 throw;
             }
         }
+
+        public async Task<MediaAsset> StoreCutPartAsync(byte[] bytes, MediaKind kind, Guid uploaderId, int? durationMs, CancellationToken ct = default)
+        {
+            if (kind == MediaKind.Audio) throw new ArgumentException("A cut has no audio-only part.", nameof(kind));
+
+            var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            var now = clock.GetUtcNow().UtcDateTime;
+            var existing = await media.GetByHashAsync(hash, ct);
+            if (existing is not null)
+            {
+                if (existing.RemovedAt is not null)
+                    throw new AppValidationException("This video was removed by moderators and can't be used.");
+                if (existing.FirstAttachedAt is null) existing.CreatedAt = now;
+                existing.UnreferencedSince = null;
+                await media.SaveChangesAsync(ct);
+                return existing;
+            }
+
+            var asset = new MediaAsset { Id = Guid.NewGuid(), ContentHash = hash, Kind = kind, UploadedById = uploaderId, CreatedAt = now };
+            var written = new List<string>();
+            try
+            {
+                if (kind == MediaKind.Image)
+                {
+                    var image = MediaProcessor.ProcessImage(bytes, _o);
+                    asset.StorageKey = $"images/{hash}.webp";
+                    asset.ThumbKey = $"images/{hash}_{_o.ThumbEdge}.webp";
+                    asset.ContentType = MediaProcessor.ImageContentType;
+                    asset.ByteSize = image.Main.Length;
+                    asset.Width = image.Width;
+                    asset.Height = image.Height;
+                    await storage.PutAsync(asset.StorageKey, image.Main, asset.ContentType, ct);
+                    written.Add(asset.StorageKey);
+                    await storage.PutAsync(asset.ThumbKey, image.Thumb, asset.ContentType, ct);
+                    written.Add(asset.ThumbKey);
+                    asset.ThumbUrl = storage.UrlFor(asset.ThumbKey);
+                }
+                else
+                {
+                    asset.StorageKey = $"videos/{hash}.mp4";
+                    asset.ContentType = VideoContentType;
+                    asset.ByteSize = bytes.Length;
+                    asset.DurationMs = durationMs;
+                    await storage.PutAsync(asset.StorageKey, bytes, asset.ContentType, ct);
+                    written.Add(asset.StorageKey);
+                }
+                asset.Url = storage.UrlFor(asset.StorageKey);
+                await media.AddAsync(asset, ct);
+                await media.SaveChangesAsync(ct);
+                return asset;
+            }
+            catch (DbUpdateException)
+            {
+                var winner = await media.GetByHashAsync(hash, ct);
+                if (winner is not null) return winner;
+                await DeleteQuietly(written);
+                throw;
+            }
+            catch
+            {
+                await DeleteQuietly(written);
+                throw;
+            }
+        }
+
+        /// <summary>What every stored video part is served as.</summary>
+        public const string VideoContentType = "video/mp4";
 
         public async Task<MediaQuotaStatusDTO> GetQuotaStatusAsync(Guid userId, CancellationToken ct = default)
         {

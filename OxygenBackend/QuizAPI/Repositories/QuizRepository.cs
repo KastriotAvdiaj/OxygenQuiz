@@ -152,6 +152,22 @@ namespace QuizAPI.Repositories
             return attachable == distinctIds.Count;
         }
 
+        // Query filters ignored: readiness is a fact about the question, whoever is asking.
+        public Task<bool> AnyVideoNotReadyAsync(IReadOnlyCollection<int> questionIds, CancellationToken ct = default) =>
+            _context.WhatHappensNextQuestions.IgnoreQueryFilters()
+                .AnyAsync(q => questionIds.Contains(q.Id) && q.MediaAssetId == null, ct);
+
+        public Task<bool> HasWhatHappensNextAsync(int quizId, CancellationToken ct = default) =>
+            _context.QuizQuestions.IgnoreQueryFilters()
+                .AnyAsync(qq => qq.QuizId == quizId && qq.RemovedInVersion == null
+                    && qq.Question.Type == QuestionType.WhatHappensNext, ct);
+
+        public Task<bool> AnyVideoNotReadyInQuizAsync(int quizId, CancellationToken ct = default) =>
+            _context.QuizQuestions.IgnoreQueryFilters()
+                .AnyAsync(qq => qq.QuizId == quizId && qq.RemovedInVersion == null
+                    && qq.Question.Type == QuestionType.WhatHappensNext
+                    && qq.Question.MediaAssetId == null, ct);
+
         // ── Writes ────────────────────────────────────────────────────────────────
         public async Task AddAsync(Quiz quiz, CancellationToken ct = default) =>
             await _context.Quizzes.AddAsync(quiz, ct);

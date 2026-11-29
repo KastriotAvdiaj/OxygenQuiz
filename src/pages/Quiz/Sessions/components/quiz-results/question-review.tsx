@@ -9,6 +9,7 @@ import {
   QuizSession,
 } from "../../../../../types/quiz-session-types";
 import { QuestionMedia } from "@/common/QuestionMedia";
+import { ReviewVideo } from "@/features/what-happens-next/components/review-video";
 import { creditFrom } from "@/features/media/api/upload-media";
 import { ReportButton } from "@/features/reports/components/report-dialog";
 import { ExplanationNote } from "@/common/QuestionExplanation";
@@ -161,7 +162,10 @@ export function QuestionReview({ session }: QuestionReviewProps) {
           </div>
         </div>
 
-        {/* Optional question media */}
+        {/* A what-happens-next question replays its whole clip; any other its media. */}
+        {answer.questionType === "WhatHappensNext" && !answer.mediaHidden ? (
+          <ReviewVideo leadUpUrl={answer.mediaUrl} revealUrl={answer.revealUrl} stopFrameUrl={answer.stopFrameUrl} />
+        ) : (
         <QuestionMedia
           mediaUrl={answer.mediaUrl}
           mediaType={answer.mediaType}
@@ -171,11 +175,12 @@ export function QuestionReview({ session }: QuestionReviewProps) {
           alt="Question image"
           className="!max-w-md"
         />
+        )}
 
         {/* Answer Content */}
         <div className="space-y-2">
           {/* Multiple Choice */}
-          {answer.questionType === "MultipleChoice" && answer.answerOptions && (
+          {(answer.questionType === "MultipleChoice" || answer.questionType === "WhatHappensNext") && answer.answerOptions && (
             <div className="space-y-1.5">
               {answer.answerOptions.map((option: any) => {
                 const isSelected = selectedOptionIds.has(option.id);

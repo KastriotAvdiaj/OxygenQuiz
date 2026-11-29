@@ -498,7 +498,9 @@ export const useQuizSession = ({
 
       setCompletedAnswers((prev) => [...prev, answerResult]);
 
-      if (hasInstantFeedback) {
+      // A what-happens-next answer brings its reveal, which plays on before the quiz moves on —
+      // with or without feedback. The interface advances when it has played (quiz-interface).
+      if (hasInstantFeedback || answerResult.revealUrl) {
         // Always show feedback first — for the last question, the "View Results"
         // button (or auto-advance) will navigate to results after the user sees it.
         setLastAnswerResult(answerResult);

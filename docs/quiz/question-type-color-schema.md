@@ -26,11 +26,13 @@ One hue per type, evenly saturated so three stacked cards feel cohesive rather t
 | Multiple Choice | `primary` (blue) | `text-primary`        |
 | True/False      | teal             | `text-teal-600`       |
 | Type Answer     | amber            | `text-amber-600`      |
+| What Happens Next? | violet        | `text-violet-600`     |
 | _error state_   | red              | `text-red-600`        |
 
 Multiple Choice reuses the app's theme `primary` so the most common type sits in the
 product's own accent color; True/False and Type Answer take teal and amber to stay distinct
-without introducing a second "action" blue.
+without introducing a second "action" blue. What Happens Next? (2026-11-29) takes violet: the
+one hue left that reads apart from blue, teal and amber and can't be mistaken for an error.
 
 ## Difficulty
 

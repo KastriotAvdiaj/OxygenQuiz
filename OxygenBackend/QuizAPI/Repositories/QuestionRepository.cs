@@ -27,8 +27,18 @@ namespace QuizAPI.Repositories
         public IQueryable<QuestionBase> Query() =>
             WithRelations(_context.Questions.AsNoTracking());
 
+        // Plain multiple choice only. TPH returns subclasses from a base set, and a
+        // what-happens-next question IS a multiple-choice question in the model (ADR 0048) — but in
+        // the bank's typed lists, its editor and its update endpoint it is its own type.
         public IQueryable<MultipleChoiceQuestion> QueryMultipleChoice() =>
-            WithRelations(_context.MultipleChoiceQuestions.AsNoTracking().Include(q => q.AnswerOptions));
+            WithRelations(_context.MultipleChoiceQuestions.AsNoTracking()
+                .Where(q => q.Type == QuestionType.MultipleChoice)
+                .Include(q => q.AnswerOptions));
+
+        public IQueryable<WhatHappensNextQuestion> QueryWhatHappensNext() =>
+            WithRelations(_context.WhatHappensNextQuestions.AsNoTracking()
+                .Include(q => q.AnswerOptions)
+                .Include(q => q.VideoCut));
 
         public IQueryable<TrueFalseQuestion> QueryTrueFalse() =>
             WithRelations(_context.TrueFalseQuestions.AsNoTracking());
@@ -42,6 +52,9 @@ namespace QuizAPI.Repositories
 
         public Task<MultipleChoiceQuestion?> GetMultipleChoiceByIdAsync(int id, CancellationToken ct = default) =>
             QueryMultipleChoice().FirstOrDefaultAsync(q => q.Id == id, ct);
+
+        public Task<WhatHappensNextQuestion?> GetWhatHappensNextByIdAsync(int id, CancellationToken ct = default) =>
+            QueryWhatHappensNext().FirstOrDefaultAsync(q => q.Id == id, ct);
 
         public Task<TrueFalseQuestion?> GetTrueFalseByIdAsync(int id, CancellationToken ct = default) =>
             QueryTrueFalse().FirstOrDefaultAsync(q => q.Id == id, ct);
@@ -116,8 +129,17 @@ namespace QuizAPI.Repositories
         {
             var query = _context.MultipleChoiceQuestions
                 .Include(q => q.AnswerOptions)
-                .Where(q => q.Id == id);
+                .Where(q => q.Id == id && q.Type == QuestionType.MultipleChoice);
 
+            if (ownerId is { } uid) query = query.Where(q => q.UserId == uid);
+            return query.FirstOrDefaultAsync(ct);
+        }
+
+        public Task<WhatHappensNextQuestion?> GetWhatHappensNextForUpdateAsync(int id, Guid? ownerId, CancellationToken ct = default)
+        {
+            var query = _context.WhatHappensNextQuestions
+                .Include(q => q.AnswerOptions)
+                .Where(q => q.Id == id);
             if (ownerId is { } uid) query = query.Where(q => q.UserId == uid);
             return query.FirstOrDefaultAsync(ct);
         }
@@ -142,6 +164,9 @@ namespace QuizAPI.Repositories
         // ── Writes ────────────────────────────────────────────────────────────────
         public async Task AddMultipleChoiceAsync(MultipleChoiceQuestion question, CancellationToken ct = default) =>
             await _context.MultipleChoiceQuestions.AddAsync(question, ct);
+
+        public async Task AddWhatHappensNextAsync(WhatHappensNextQuestion question, CancellationToken ct = default) =>
+            await _context.WhatHappensNextQuestions.AddAsync(question, ct);
 
         public async Task AddTrueFalseAsync(TrueFalseQuestion question, CancellationToken ct = default) =>
             await _context.TrueFalseQuestions.AddAsync(question, ct);

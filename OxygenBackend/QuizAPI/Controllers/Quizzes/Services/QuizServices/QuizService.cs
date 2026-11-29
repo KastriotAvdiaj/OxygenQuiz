@@ -301,6 +301,21 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
                 throw new ForbiddenException(NotAttachableMessage);
         }
 
+        /// <summary>
+        /// A quiz leaves Draft only once every what-happens-next video in it is attached — a player
+        /// must never reach a question with nothing to play (docs/quiz/what-happens-next-questions.md,
+        /// "Processing doesn't block"). A Draft saves regardless: the author can save while a video
+        /// is still being cut and publish when it's ready.
+        /// </summary>
+        private async Task EnsureVideosReadyAsync(QuizStatus status, IReadOnlyCollection<int>? questionIds, int? quizId)
+        {
+            if (status == QuizStatus.Draft) return;
+            var notReady = questionIds is not null
+                ? await _quizzes.AnyVideoNotReadyAsync(questionIds)
+                : await _quizzes.AnyVideoNotReadyInQuizAsync(quizId!.Value);
+            if (notReady) throw new AppValidationException(WhatHappensNextRules.NotReadyMessage);
+        }
+
         public async Task<QuizDTO> CreateQuizAsync(Guid userId, QuizCM quizCM)
         {
             using var transaction = await _quizzes.BeginTransactionAsync();
@@ -320,6 +335,7 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
                 if (!await _quizzes.AllQuestionsExistAsync(questionIds))
                     throw new InvalidOperationException("One or more questions do not exist.");
                 await EnsureAttachableAsync(questionIds, userId);
+                await EnsureVideosReadyAsync(QuizMappers.ParseStatus(quizCM.Status), questionIds, null);
 
                 var quiz = quizCM.ToEntity();
                 quiz.UserId = userId;
@@ -588,6 +604,7 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
                 var questionIds = quizUM.Questions.Select(q => q.QuestionId).ToList();
                 if (!await _quizzes.AllQuestionsExistAsync(questionIds))
                     throw new InvalidOperationException("One or more questions do not exist");
+                await EnsureVideosReadyAsync(QuizMappers.ParseStatus(quizUM.Status), questionIds, null);
                 // Only questions this save adds are checked: a quiz an admin edits keeps its
                 // owner's private questions, which the admin could never have added themselves.
                 var liveIds = quiz.QuizQuestions.Where(qq => qq.IsLive).Select(qq => qq.QuestionId).ToHashSet();
@@ -681,6 +698,7 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
                 // that the create/update paths close.
                 await EnsurePublishableAsync(
                     quiz.CategoryId, quiz.LanguageId, quiz.DifficultyId, status);
+                await EnsureVideosReadyAsync(status, null, quiz.Id);
 
                 quiz.Status = status;
                 quiz.Version += 1;
@@ -739,6 +757,8 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
             // A held quiz is the owner's alone (docs/media/moderation.md, "Hiding").
             return quiz.UserId == hostUserId || (quiz.Status == QuizStatus.Public && quiz.ModerationHeldAt == null);
         }
+
+        public Task<bool> IsSoloOnlyAsync(int quizId) => _quizzes.HasWhatHappensNextAsync(quizId);
 
         public async Task<QuizFormat?> GetFormatAsync(int quizId)
         {

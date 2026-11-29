@@ -102,9 +102,11 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices
                     stateDto.Status = LiveQuizStatus.InProgress;
                     var activeQuestionDto = session.CurrentQuizQuestion?.ToCurrentQuestionDto(sessionId);
 
+                    // Clamped below the limit: a what-happens-next question's start lies in the
+                    // future while its lead-up plays.
                     var timeTaken = DateTime.UtcNow - session.CurrentQuestionStartTime.Value;
                     var timeRemaining = activeQuestionDto.TimeLimitInSeconds - (int)timeTaken.TotalSeconds;
-                    activeQuestionDto.TimeRemainingInSeconds = Math.Max(0, timeRemaining);
+                    activeQuestionDto.TimeRemainingInSeconds = Math.Clamp(timeRemaining, 0, activeQuestionDto.TimeLimitInSeconds);
 
                     stateDto.ActiveQuestion = activeQuestionDto;
                     return Result<QuizStateDto>.Success(stateDto);
@@ -181,7 +183,11 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices
                 // with the APP clock. Any drift between the two (e.g. a containerised DB whose clock
                 // runs ahead) then makes a fast answer record a NEGATIVE elapsed time. Using one
                 // captured app-clock value keeps both timestamps on the same clock.
-                var questionStartedAt = DateTime.UtcNow;
+                //
+                // A what-happens-next question's clock starts after its lead-up has played and the
+                // screen has split (WhatHappensNextRules.PromptLeadIn), so its start is stored that
+                // far ahead and every elapsed-time sum below stays as it is.
+                var questionStartedAt = DateTime.UtcNow + await PromptLeadInAsync(nextQuizQuestion.QuestionId);
                 var updatedRows = await _context.QuizSessions
                     .Where(s => s.Id == sessionId && s.CurrentQuizQuestionId == null && !s.IsCompleted)
                     .ExecuteUpdateAsync(s => s
@@ -269,6 +275,9 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices
                 if (quiz.Format != QuizFormat.Classic)
                     return Result<QuizSessionDto>.ValidationFailure(QuizFormatGuard.NotClassicMessage(quiz.Format));
 
+                if (await VideosNotReadyMessageAsync(quiz.Id, quiz.Version) is { } notReady)
+                    return Result<QuizSessionDto>.ValidationFailure(notReady);
+
                 // Use the existing method (now with fixed logic)
                 var existingActiveSession = await _abandonmentService.GetActiveSessionForUserAsync(model.UserId, model.QuizId);
 
@@ -343,6 +352,9 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices
 
                 if (quiz.Format != QuizFormat.Classic)
                     return Result<QuizSessionDto>.ValidationFailure(QuizFormatGuard.NotClassicMessage(quiz.Format));
+
+                if (await VideosNotReadyMessageAsync(quiz.Id, quiz.Version) is { } notReady)
+                    return Result<QuizSessionDto>.ValidationFailure(notReady);
 
                 var session = new QuizSession
                 {
@@ -455,6 +467,9 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices
 
                 if (quiz.Format != QuizFormat.Classic)
                     return Result<QuizSessionDto>.ValidationFailure(QuizFormatGuard.NotClassicMessage(quiz.Format));
+
+                if (await VideosNotReadyMessageAsync(quiz.Id, quiz.Version) is { } notReady)
+                    return Result<QuizSessionDto>.ValidationFailure(notReady);
 
                 var newSession = model.ToEntity();
                 newSession.Id = Guid.NewGuid();
@@ -684,7 +699,37 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices
             }
         }
 
-        #region Resume Helpers
+        /// <summary>
+        /// Why the quiz can't be played yet, or null: one of its what-happens-next questions has no
+        /// video attached — still being cut, or failed. Checked when a session starts, so a player
+        /// never reaches a question with nothing to play (docs/quiz/what-happens-next-questions.md).
+        /// </summary>
+        private async Task<string?> VideosNotReadyMessageAsync(int quizId, int quizVersion)
+        {
+            var waiting = await _context.QuizQuestions
+                .IgnoreQueryFilters()
+                .Where(qq => qq.QuizId == quizId
+                    && qq.CreatedInVersion <= quizVersion
+                    && (qq.RemovedInVersion == null || qq.RemovedInVersion > quizVersion)
+                    && qq.Question.Type == QuestionType.WhatHappensNext
+                    && qq.Question.MediaAssetId == null)
+                .AnyAsync();
+            return waiting ? WhatHappensNextRules.NotReadyMessage : null;
+        }
+
+        /// <summary>How far ahead of now a question's clock starts — zero but for a
+        /// what-happens-next question, whose lead-up and split are not the player's time.</summary>
+        private async Task<TimeSpan> PromptLeadInAsync(int questionId)
+        {
+            var leadUpMs = await _context.WhatHappensNextQuestions
+                .IgnoreQueryFilters()
+                .Where(q => q.Id == questionId)
+                .Select(q => q.LeadUpDurationMs)
+                .FirstOrDefaultAsync();
+            return WhatHappensNextRules.PromptLeadIn(leadUpMs);
+        }
+
+                #region Resume Helpers
 
         /// <summary>
         /// Creates a UserAnswer record with TimedOut status for a question that expired while the user was away.
@@ -718,7 +763,7 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices
         {
             await LoadQuestionDetails(question);
             var questionDto = question.ToCurrentQuestionDto(sessionId);
-            questionDto.TimeRemainingInSeconds = Math.Max(0, question.TimeLimitInSeconds - (int)elapsed);
+            questionDto.TimeRemainingInSeconds = Math.Clamp(question.TimeLimitInSeconds - (int)elapsed, 0, question.TimeLimitInSeconds);
 
             var sessionDto = await GetSessionDtoAsync(sessionId);
             return Result<ResumeResultDto>.Success(new ResumeResultDto
@@ -739,7 +784,7 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices
         {
             // Set this question as the current active question
             session.CurrentQuizQuestionId = question.Id;
-            session.CurrentQuestionStartTime = DateTime.UtcNow;
+            session.CurrentQuestionStartTime = DateTime.UtcNow + await PromptLeadInAsync(question.QuestionId);
             await _context.SaveChangesAsync();
 
             await LoadQuestionDetails(question);

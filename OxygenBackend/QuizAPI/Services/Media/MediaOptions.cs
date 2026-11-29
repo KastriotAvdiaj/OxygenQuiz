@@ -41,6 +41,9 @@ namespace QuizAPI.Services.Media
 
         public int WebpQuality { get; set; } = 80;
 
+        /// <summary>What-happens-next videos (docs/media/video-cuts.md).</summary>
+        public VideoOptions Video { get; set; } = new();
+
         // ── Lifecycle ──────────────────────────────────────────────────────────────────────
         /// <summary>How long an upload that was never saved anywhere is kept.</summary>
         public int NeverAttachedGraceHours { get; set; } = 24;
@@ -58,6 +61,45 @@ namespace QuizAPI.Services.Media
         // ── Quotas by role (docs/media/media-pipeline.md, "Every signed-in user may upload") ──
         public MediaQuota UserQuota { get; set; } = new() { DailyNew = 15, StorageBytes = 100L * 1024 * 1024 };
         public MediaQuota StaffQuota { get; set; } = new() { DailyNew = 200, StorageBytes = 2560L * 1024 * 1024 };
+    }
+
+    /// <summary>The <c>Media:Video</c> section. docs/media/video-cuts.md, "Limits".</summary>
+    public sealed class VideoOptions
+    {
+        /// <summary>Largest source video accepted. Phone video is large; what we keep is ≤25 s at
+        /// 720p, a few MB.</summary>
+        public long MaxSourceBytes { get; set; } = 200L * 1024 * 1024;
+
+        /// <summary>Longest source video accepted.</summary>
+        public int MaxSourceSeconds { get; set; } = 180;
+
+        /// <summary>Longest cut: start → reveal end. The product rule — and what storage costs.</summary>
+        public int MaxCutMs { get; set; } = 25_000;
+
+        /// <summary>Shortest lead-up and shortest reveal. Less than this isn't a video to watch.</summary>
+        public int MinPartMs { get; set; } = 1_000;
+
+        /// <summary>The short side of what we store (720p), never upscaled.</summary>
+        public int MaxShortEdge { get; set; } = 720;
+
+        /// <summary>Source videos one account may have waiting at once — uploaded, not yet in a
+        /// saved question. On top of <c>MaxUnsavedPerUser</c>, which counts files, not gigabytes:
+        /// fifty 200 MB sources would be 10 GB parked by one account.</summary>
+        public int MaxWaitingSources { get; set; } = 3;
+
+        /// <summary>How long a signed direct-upload URL stays valid.</summary>
+        public int DirectUploadMinutes { get; set; } = 30;
+
+        /// <summary>The binaries. On PATH in the API image (Dockerfile installs ffmpeg).</summary>
+        public string FfmpegPath { get; set; } = "ffmpeg";
+        public string FfprobePath { get; set; } = "ffprobe";
+
+        /// <summary>A cut that runs longer than this is killed and fails.</summary>
+        public int CutTimeoutSeconds { get; set; } = 180;
+
+        /// <summary>How many cuts run at once. ffmpeg uses every core it gets; on the small VPS
+        /// one at a time keeps play requests responsive.</summary>
+        public int MaxConcurrentCuts { get; set; } = 1;
     }
 
     public sealed class DiskStorageOptions

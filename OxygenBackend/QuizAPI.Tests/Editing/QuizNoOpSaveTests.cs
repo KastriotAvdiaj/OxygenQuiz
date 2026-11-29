@@ -35,7 +35,7 @@ public class QuizNoOpSaveTests
     private static QuizService Service(ApplicationDbContext ctx) =>
         new(new QuizRepository(ctx), new Mock<IQuestionRepository>().Object,
             NullLogger<QuizService>.Instance,
-            new MediaAttachmentService(new MediaRepository(ctx), Unlimited, TimeProvider.System),
+            new MediaAttachmentService(new MediaRepository(ctx), new VideoCutRepository(ctx), Unlimited, TimeProvider.System),
             new TestCurrentUserService { UserId = Owner });
 
     private static readonly IMediaQuotaPolicy Unlimited =

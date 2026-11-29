@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, request, type APIRequestContext, type BrowserContext } from "@playwright/test";
-import { ADMIN, API_URL } from "./stack";
+import { ADMIN, API_URL, REPO_ROOT } from "./stack";
 
 /**
  * Test data is created through the real API, never by writing to the database: a row the API
@@ -49,6 +51,12 @@ export type QuestionSpec =
   | { type: "MultipleChoice"; text: string; options: { text: string; isCorrect: boolean }[] }
   | { type: "TrueFalse"; text: string; answer: boolean }
   | { type: "TypeTheAnswer"; text: string; answer: string };
+
+/** A What happens next? question: four options, one of them what really happens. */
+export interface WhatHappensNextSpec {
+  text: string;
+  options: { text: string; isCorrect: boolean }[];
+}
 
 export interface CreatedQuiz {
   id: number;
@@ -158,6 +166,61 @@ export class AdminApi {
       `Creating the quiz "${title}"`,
     );
     return { id: created.id, title, questions };
+  }
+
+  /**
+   * A Public quiz of one What happens next? question, made the way the editor makes one
+   * (docs/media/video-cuts.md): upload a source video — through the API, since the E2E stack
+   * stores media on disk — record it, ask for a cut and wait for the server's ffmpeg to finish,
+   * then save the question and the quiz. The source is the 3-second test pattern the stories use;
+   * the cut plays 2 s, stops, and reveals the last second.
+   */
+  async createWhatHappensNextQuiz(title: string, question: WhatHappensNextSpec): Promise<CreatedQuiz> {
+    const { categoryId, languageId, difficultyId } = await this.sampleLookups();
+    const bytes = await readFile(path.join(REPO_ROOT, "src/features/what-happens-next/__fixtures__/lead-up.mp4"));
+
+    const upload = await ok<{ uploadId: string; uploadUrl: string; contentType: string; throughApi: boolean }>(
+      await this.http.post(`${API_URL}/media/video-sources`, { data: { byteSize: bytes.length, contentType: "video/mp4" } }),
+      "Starting the source upload",
+    );
+    expect(upload.throughApi, "the E2E stack stores media on disk, so uploads go through the API").toBe(true);
+    const put = await this.http.put(`${API_URL}/${upload.uploadUrl}`, { data: bytes, headers: { "Content-Type": upload.contentType } });
+    expect(put.ok(), `uploading the source: HTTP ${put.status()}`).toBe(true);
+    const source = await ok<{ assetId: string }>(
+      await this.http.post(`${API_URL}/media/video-sources/${upload.uploadId}/complete`),
+      "Completing the source upload",
+    );
+
+    const cut = await ok<{ id: string }>(
+      await this.http.post(`${API_URL}/media/video-cuts`, { data: { sourceAssetId: source.assetId, startMs: 0, stopMs: 2_000, endMs: 3_000 } }),
+      "Asking for the cut",
+    );
+    await expect
+      .poll(async () => (await ok<{ status: string }>(await this.http.get(`${API_URL}/media/video-cuts/${cut.id}`), "Reading the cut")).status,
+        { message: "the cut to be ready (needs ffmpeg on the API's PATH)", timeout: 60_000 })
+      .toBe("Ready");
+
+    const created = await ok<{ id: number }>(
+      await this.http.post(`${API_URL}/questions/whathappensnext`, {
+        data: {
+          text: question.text, categoryId, languageId, difficultyId, visibility: "Private",
+          videoCutId: cut.id, answerOptions: question.options,
+        },
+      }),
+      "Creating the What happens next? question",
+    );
+
+    const quiz = await ok<{ id: number }>(
+      await this.http.post(`${API_URL}/Quiz`, {
+        data: {
+          title, description: "Created by the end-to-end suite.", categoryId, languageId, difficultyId,
+          status: "Public", showFeedbackImmediately: true, shuffleQuestions: false,
+          questions: [{ questionId: created.id, timeLimitInSeconds: 60, pointSystem: "Standard", orderInQuiz: 1 }],
+        },
+      }),
+      `Creating the quiz "${title}"`,
+    );
+    return { id: quiz.id, title, questions: [] };
   }
 
   /**

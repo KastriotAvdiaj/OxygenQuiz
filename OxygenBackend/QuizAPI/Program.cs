@@ -284,6 +284,15 @@ builder.Services.AddScoped<QuizAPI.Services.Media.IMediaService, QuizAPI.Service
 builder.Services.AddScoped<QuizAPI.Services.Media.IMediaAttachmentService, QuizAPI.Services.Media.MediaAttachmentService>();
 builder.Services.AddScoped<QuizAPI.Services.Media.MediaSweeper>();
 
+// What-happens-next videos (docs/media/video-cuts.md): ffmpeg behind IVideoTools, cut by an
+// in-process worker so a cut starts the moment the editor asks for it.
+builder.Services.AddScoped<QuizAPI.Repositories.Interfaces.IVideoCutRepository, QuizAPI.Repositories.VideoCutRepository>();
+builder.Services.AddSingleton<QuizAPI.Services.Media.IVideoTools, QuizAPI.Services.Media.FfmpegVideoTools>();
+builder.Services.AddSingleton<QuizAPI.Services.Media.IVideoCutQueue, QuizAPI.Services.Media.VideoCutQueue>();
+builder.Services.AddSingleton<QuizAPI.Services.Media.VideoCutRunner>();
+builder.Services.AddScoped<QuizAPI.Services.Media.IVideoCutService, QuizAPI.Services.Media.VideoCutService>();
+builder.Services.AddHostedService<QuizAPI.Services.Media.VideoCutWorker>();
+
 // Outside image sources for the picker (docs/media/media-pipeline.md, "Outside sources"). Pexels is
 // off until Media:Stock:PexelsApiKey is set; Wikimedia needs no key. The download client follows no
 // redirects: the import only ever fetches from the provider's own image host.

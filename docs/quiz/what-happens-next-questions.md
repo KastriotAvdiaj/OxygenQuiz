@@ -1,0 +1,187 @@
+# What happens next? questions — a video stops, the player guesses, the video plays on
+
+A player starts a Classic quiz. A short video plays: a man carries a cake up the stairs towards a
+sleeping dog. It freezes on the top step. The screen splits into four options over the frozen
+frame — *he trips*, *the dog takes the cake*, … The player picks one, the options leave, the video
+plays on and shows what really happened, and only then do they see whether they were right. The
+fun is that these clips are unpredictable. This doc is how the question type behaves and why; the
+video behind it — upload, cut, storage — is [`../media/video-cuts.md`](../media/video-cuts.md),
+the vocabulary is the glossary's "What-happens-next questions", and the decision to make it a
+question type is [ADR 0048](../adr/0048-a-what-happens-next-question-is-a-question-type-not-a-format.md).
+
+> **Status: implemented (2026-11-29).** Designed in one session the same day; the proposal it
+> came from is folded in here and deleted. Authoring is for Admins, SuperAdmins and Teachers;
+> play is solo only. What is deliberately not built is in
+> [`../deployment/known-issues.md`](../deployment/known-issues.md), "What-happens-next questions".
+
+---
+
+## 1. What it is
+
+| | |
+|---|---|
+| **Type** | `QuestionType.WhatHappensNext`, inside the Classic format — beside any other question type in a quiz |
+| **Model** | [`WhatHappensNextQuestion`](../../OxygenBackend/QuizAPI/Models/Questions/Question.cs) `: MultipleChoiceQuestion` — four `AnswerOption`s, exactly one correct, never multi-select |
+| **Media** | the lead-up (`MediaAssetId`, `MediaType = Video`), the reveal (`RevealUrl`) and the stop frame (`StopFrameUrl`), copied from its [`VideoCut`](../../OxygenBackend/QuizAPI/Models/Media/VideoCut.cs) by `MediaAttachmentService` |
+| **Rules** | [`WhatHappensNextRules`](../../OxygenBackend/QuizAPI/Models/Questions/WhatHappensNextRules.cs) — four options with text, one correct; the clock's lead-in; the not-ready and solo-only messages |
+| **Frontend** | [`src/features/what-happens-next/`](../../src/features/what-happens-next/) — the player, the split, the cut editor, the scrubber |
+
+What is guessed is *what happens next* in general — an action as often as the words someone says.
+
+## 2. Why it is a multiple-choice question in the model
+
+It keeps the Classic contract — served once, answered once, graded to a `bool` — so the grader,
+the answer shuffle (ADR 0006), the instant-feedback key, the review and the session's answer rows
+are multiple choice's, unchanged: every `question is MultipleChoiceQuestion` in serving and grading
+includes it, which is what it should do. What it adds is a prompt (a video that stops) and a
+feedback (the video plays on).
+
+**The cost of inheriting, paid on purpose:** TPH returns subclasses from a base set, so anything
+that means *plain* multiple choice filters on `Type`. Today that is the bank's typed multiple-choice
+list and its update endpoint (`QuestionRepository.QueryMultipleChoice`,
+`GetMultipleChoiceForUpdateAsync`) and the data export (`DataTransferController`) — a row can't
+carry a video, and re-importing it would make an ordinary question of it. A new reader of
+`MultipleChoiceQuestions` that means "plain" must do the same. The alternative — a sibling of
+`MultipleChoiceQuestion` with its own options — would have meant generalising `AnswerOption`'s
+relationship and duplicating every serve, grade and review branch for the same behaviour.
+
+## 3. Playing
+
+[`WhatHappensNextQuestion`](../../src/features/what-happens-next/components/what-happens-next-question.tsx)
+replaces the text-first layout whenever the served question is this type (`QuestionDisplay`). Its
+phases are [`play-phase.ts`](../../src/features/what-happens-next/play-phase.ts), a pure
+transition function — every path is unit-tested without a browser:
+
+```
+tapToStart ─tap─▶ leadUp ─ended─▶ split ─done─▶ answering ─answer/timeout─▶ awaitingResult
+     ▲ blocked ──┘                                                            │ result
+                                                  result ◀─ended─ reveal ◀────┘ (or straight to
+                                                                                result, no reveal)
+```
+
+1. **The lead-up plays once, with its own sound.** No replay — seeing it once is the joke, and a
+   replay would let some players study it and not others. No options, no clock.
+2. **One tap, if the browser asks for it.** Sound needs a user gesture. Pressing Play to start the
+   quiz is one, and in a single-page app it carries over, so most players never see a prompt; a
+   reloaded page has none, and then the video's `play()` is refused and a *Tap to start* button
+   appears over it. One tap covers the rest of the page. This is the design's "Tap to start screen"
+   shown only when the browser needs it, instead of on every quiz.
+3. **It freezes on the stop frame** — an image the server cut at the lead-up's last frame, laid over
+   the video so every browser stops on the same picture.
+4. **The split** ([`split-panels.tsx`](../../src/features/what-happens-next/components/split-panels.tsx)):
+   two panels, then three, then the fourth (`timing.ts`, 0 / 500 / 1200 ms), each gliding into
+   place. No music, no beat. Under reduced motion they appear without travelling.
+5. **The clock starts as the fourth panel lands** (§4). Pick, then tap the pick again or press
+   Submit — the same select-then-lock-in as every multiple-choice question.
+6. **After the answer** (or the timeout) the options leave and **the reveal** plays from the stop
+   point. Then the options come back over the last frame: with instant feedback the right one green
+   and a wrong pick red, with the explanation below; without it, just the pick.
+7. **The quiz waits for the reveal.** `quiz-interface.tsx` shows no Next button and runs no
+   countdown until the video reports it has ended; without instant feedback it moves on by itself
+   then. Both session hooks keep the result while a reveal is due (`revealUrl` on the answer).
+8. **The results review** ([`review-video.tsx`](../../src/features/what-happens-next/components/review-video.tsx))
+   shows the stop frame and *Watch the whole clip*: the lead-up and the reveal back to back.
+
+**A video that can't play doesn't block the question.** An `error` on the video element counts as
+the part having played — the player goes on to the frame and the options, or to the result. A
+missing codec (Playwright's Chromium has no H.264) or a removed file then costs the player the
+video, not the question.
+
+### The colours
+
+Four shades of the primary colour and black (`bg-primary/90`, `/70`, `/50`, `bg-foreground/75`),
+told apart by shade and an A–D letter: the app's black, white and primary rule holds. The result
+is the loud state — green and red, as everywhere. *A first try* (known-issues): if it looks flat in
+use, a deliberate exception for this one screen.
+
+## 4. When the clock starts
+
+The server stores the question's start **in the future**: served now, plus the lead-up's length,
+plus the split (`WhatHappensNextRules.PromptLeadIn`, `SplitAnimationMs = 1200`, mirrored by
+`SPLIT_MS` in `timing.ts`). Every elapsed-time sum downstream — the submit's timeout and score, the
+state poll's time remaining, the resume walk — then needs no change: watching the lead-up is never
+on the player's time. Three places clamp what a future start would otherwise give:
+
+- **time remaining** is clamped to the limit (state poll, resume on the current question);
+- **elapsed** is clamped at zero in `SubmitAnswerService`, so an answer can't be faster than instant;
+- **the session's deadline** gives each such question `SessionTimeouts.VideoAllowanceSeconds` (30 s:
+  the 25-second cut, the split, a margin) on top of its limit, because the lead-up and the reveal
+  play while the session's clock runs — ADR 0008's direction, generous rather than tight.
+
+**Why not start the clock from the client** ("the options are up, start now"): the client's clock
+is the one the server already trusts only so far (`QuizTiming`, ADR 0042). The lead-up's length is
+a fact the server stored when it cut the video, so the server can add it itself.
+
+## 5. The reveal is served like the answer key
+
+The play payload (`CurrentQuestionDto`) carries the lead-up (`mediaUrl`), the stop frame and the
+lead-up's length — never the reveal. The reveal's URL comes only:
+
+- in the answer's response (`InstantFeedbackAnswerResult.revealUrl`), **with or without instant
+  feedback** — it is the question's content, the video playing on, not a verdict; and
+- in the review (`UserAnswerDto.revealUrl`), once the session reveals its answers, like the key.
+
+Parts are content-addressed (`videos/{sha256}.mp4`), so the reveal's URL can't be derived from the
+lead-up's. `WhatHappensNextPlayTests` serialises the play payload and searches it for "reveal".
+
+**The authoring view does carry the reveal** (`WhatHappensNextQuestionDTO`), as it carries the
+options' `isCorrect`: the bank and the editor are the answer key's own pages.
+
+## 6. Authoring
+
+In the quiz builder: *Add a question → Create New → What Happens Next?*, offered to the roles the API
+lets make one (`canMakeVideoQuestions`, mirroring `RoleRules.VideoQuestionRoles` — Admin, SuperAdmin,
+Teacher). [`what-happens-next-question-form.tsx`](../../src/pages/Dashboard/Pages/Quiz/components/Create-Quiz-Form/components/new-display-quiz-question-card/what-happens-next-question-form.tsx)
+is the card: the question text, the video, four options with one *Happens* switch.
+
+**The video editor** ([`video-cut-editor.tsx`](../../src/features/what-happens-next/components/video-cut-editor.tsx)):
+choose a video from your device; it plays from your own disk the whole time (the uploaded source is
+never served back — it holds the answer) and uploads in the background while you set the three
+handles of [`cut-scrubber.tsx`](../../src/features/what-happens-next/components/cut-scrubber.tsx):
+**start**, **stop point**, **reveal end**. *Play to the stop* and *Play the reveal* preview each part
+exactly as a player will see it, so a stop that gives the answer away is caught before saving.
+*Use this cut* asks the server for the cut. The handles obey the API's rules as you drag
+(`cut-rules.ts`, `moveHandle`): the one being dragged wins, the others are pushed, and the cut never
+exceeds 25 s or makes a part shorter than 1 s. Arrows move a handle by 0.1 s, Shift+arrows by 1 s.
+
+**Processing doesn't block.** The cut runs in the background; the author keeps writing the options.
+The question can be saved while it is still processing — it is then saved *waiting*, attached when
+the cut is ready, and its author is notified (*Your video is ready*, or why it couldn't be added).
+**A quiz can't leave Draft, or be started, while any of its videos is processing or failed**
+(`QuizService.EnsureVideosReadyAsync` on create, update and the status change;
+`QuizSessionService.VideosNotReadyMessageAsync` on session start).
+
+**Copies share the video.** Editing a saved question as a copy (ADR 0030) keeps its cut: the API lets
+a cut already on a saved question go on another, as any asset can — what it refuses is someone else's
+cut no question has used yet. No AI writes these: the model can't watch a video.
+
+## 7. Solo only
+
+A lobby can't pick a quiz with one: players' videos buffer differently, and a round needs a
+"wait until every player's video is ready" step first (known-issues). Three places say so:
+
+- the catalogue card's **Video** badge and the lobby picker's disabled card (*Solo only — has What
+  happens next? questions*), from `hasWhatHappensNext` on the quiz summary;
+- `QuizHub.SelectQuiz` refuses it (`IQuizService.IsSoloOnlyAsync`), in plain words — unlike the
+  hub's other refusals, the host may already know what the quiz contains;
+- `MatchOrchestrator` refuses it at start, for a quiz edited to include one after it was picked.
+
+## 8. Moderation
+
+ADR 0034 as it stands: reports already cover inappropriate media and copyright. Hidden media on one
+of these covers the lead-up and the stop frame (the play payload carries neither); the question
+plays on a plain stage with its text and options, and *Show anyway* returns the lead-up and the stop
+frame. **Not the reveal** — that would show the answer before it is given — so a player who chose
+*Show anyway* gets no reveal (known-issues).
+
+## 9. Tests
+
+| Suite | What it pins |
+|---|---|
+| `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` | The payload never names the reveal; the lead-up costs no time; the answer and a timeout bring the reveal, with and without feedback, never under a cover; the review's reveal follows the key; an unready quiz can't start; the deadline's allowance |
+| `QuizAPI.Tests/Questions/WhatHappensNextQuestionTests.cs` | Four options, one correct; the role gates; never in the bank's multiple-choice list or editor; solo-only and not-ready reads |
+| `QuizAPI.Tests/Media/VideoCutPipelineTests.cs`, `FfmpegVideoToolsTests.cs` | The video — see [`video-cuts.md`](../media/video-cuts.md) §8 |
+| `src/features/what-happens-next/__tests__/` | The phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard |
+| `…/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for the reveal, with and without feedback |
+| `e2e/what-happens-next.spec.ts` | Upload → ffmpeg cut → question → quiz → play → result → review, through the real stack |
+| Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end), `…/VideoCutEditor`, `…/CutScrubber` |

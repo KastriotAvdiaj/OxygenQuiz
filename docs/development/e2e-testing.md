@@ -28,6 +28,11 @@ npx playwright install chromium                  # the browser Playwright drives
 dotnet dev-certs https --trust                   # you likely did this already for the API
 ```
 
+And **ffmpeg on PATH** (`winget install Gyan.FFmpeg`, `brew install ffmpeg`, `apt install ffmpeg`):
+the API cuts What happens next? videos with it, and `what-happens-next.spec.ts` waits for a real
+cut. The API image has it; a developer machine may not. Without it that one spec fails with
+*the cut to be ready (needs ffmpeg on the API's PATH)*, and `FfmpegVideoToolsTests` skip.
+
 **Then:**
 
 ```bash
@@ -121,6 +126,7 @@ The next run recreates and migrates it.
 | `e2e/quiz-listing.spec.ts` | A Public quiz's link with an old slug lands on its canonical `/q/:id/:slug` — named as the page's canonical link, with the API's listing answer marked `noindex` — shows the title, description and question count, and Play starts it for a signed-out visitor. The stack has no Worker, so this is the app's half of the listing; the Worker's half is unit-tested. |
 | `e2e/reports.spec.ts` | A player reports a wrong answer from the play screen (the dialog asks for the correct one); a second report on it is refused in the dialog by the API. The admin, in a browser of their own, finds it in the queue's *Needs attention* lane — a house quiz skips the author — rejects it, and finds it under *Resolved*. Its question text is unique per run: the database outlives a run, and the queue shows question text. See [`moderation.md`](../media/moderation.md). |
 | `e2e/question-bank.spec.ts` | The admin adds two multiple-choice questions in a row without the drawer closing — the first with an explanation, whose *Add an explanation* button once closed the drawer: after the first save the drawer says *Question created*, the form is empty with the cursor in the question, and the category, difficulty and language carry over — the second is saved without choosing them. Escape closes the drawer and the type chooser behind it; both questions are in the bank. |
+| `e2e/what-happens-next.spec.ts` | The admin uploads a video through the API (the stack stores media on disk), asks for a cut and waits for the API's own ffmpeg, saves a What happens next? question and a Public quiz; a player plays it — the four options over the stopped frame, pick and lock in, *Correct!* — and the review offers *Watch the whole clip*. Every play payload is searched for the reveal's URL, taken from the answer's response. Playwright's Chromium can't decode H.264, so the clips don't play: the player's can't-play path is what runs (unit-tested apart from that). **Needs ffmpeg on PATH** for the API. Found a real race on its first parallel runs: a refused autoplay followed by an undecodable clip left the player at *Tap to start*. |
 
 **Known issue, pinned by a `fixme` test:** a player who opens `/dashboard/users` does get the 404,
 but only after the page's own loader has called `GET /api/users` and shown a 403 toast.

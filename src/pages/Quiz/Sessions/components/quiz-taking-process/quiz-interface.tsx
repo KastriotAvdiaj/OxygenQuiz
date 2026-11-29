@@ -109,6 +109,18 @@ export function QuizInterface({
   onNextQuestionRef.current = onNextQuestion;
 
   const answerId = lastAnswerResult ? currentQuestion?.quizQuestionId ?? null : null;
+
+  // A what-happens-next answer brings its reveal, and the quiz waits for it to play: no Next
+  // button, no countdown, until the video says it has ended (docs/quiz/what-happens-next-questions.md,
+  // "After the answer"). The session's deadline allows for it (SessionTimeouts.VideoAllowanceSeconds).
+  const [revealEndedFor, setRevealEndedFor] = React.useState<number | null>(null);
+  const awaitingReveal =
+    !!lastAnswerResult?.revealUrl && revealEndedFor !== currentQuestion?.quizQuestionId;
+  const handleRevealEnded = () => {
+    setRevealEndedFor(currentQuestion?.quizQuestionId ?? null);
+    // Without instant feedback nothing else waits on the player: the reveal was the result.
+    if (!showInstantFeedback) onNextQuestionRef.current();
+  };
   // Three seconds is enough to see a verdict and not enough to read an explanation, so a result
   // that carries one stays up longer — scaled to its length, and never past the allowance the
   // server sent, which is the reading slack the session's deadline grants this question. Waiting
@@ -129,7 +141,8 @@ export function QuizInterface({
       answerId !== null &&
       showInstantFeedback &&
       !isQuizComplete &&
-      !isFetchingNextQuestion
+      !isFetchingNextQuestion &&
+      !awaitingReveal
     ) {
       // Reset counter
       setAutoAdvanceCounter(advanceSeconds);
@@ -163,7 +176,7 @@ export function QuizInterface({
         clearInterval(countdownInterval);
       };
     }
-  }, [answerId, showInstantFeedback, isQuizComplete, isFetchingNextQuestion, advanceSeconds]);
+  }, [answerId, showInstantFeedback, isQuizComplete, isFetchingNextQuestion, advanceSeconds, awaitingReveal]);
 
   const handleNextQuestion = () => {
     if (isFetchingNextQuestion) return;
@@ -226,10 +239,11 @@ export function QuizInterface({
                   isSubmitting={isSubmitting}
                   instantFeedback={showInstantFeedback}
                   answerResult={lastAnswerResult}
+                  onRevealEnded={handleRevealEnded}
                 />
 
                 {/* Show Next Question button after instant feedback */}
-                {showInstantFeedback && lastAnswerResult && (
+                {showInstantFeedback && lastAnswerResult && !awaitingReveal && (
                   <motion.div
                     {...answerEntrance(0.8)}
                     className="flex flex-col items-center gap-4">

@@ -109,5 +109,9 @@ namespace QuizAPI.DTOs.Moderation
     {
         public string MediaUrl { get; set; } = string.Empty;
         public string MediaType { get; set; } = "None";
+
+        /// <summary>A what-happens-next question's stop frame, uncovered with its lead-up. Its reveal
+        /// is not — that would show the answer before it is given (known-issues).</summary>
+        public string? StopFrameUrl { get; set; }
     }
 }

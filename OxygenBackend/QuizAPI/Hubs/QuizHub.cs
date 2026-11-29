@@ -468,6 +468,11 @@ public class QuizHub : Hub<IQuizClient>
             if (!QuizAPI.Common.QuizFormatAccess.IsAvailableTo(format, CanSeePreviewFormats()))
                 throw new HubException("You can't host this quiz.");
 
+            // Solo-only for now (ADR 0048); the start modal greys the button out first. Said
+            // plainly — unlike the refusals above, the host may already see the quiz's questions.
+            if (await quizService.IsSoloOnlyAsync(parsedQuizId))
+                throw new HubException(QuizAPI.Models.WhatHappensNextRules.SoloOnlyMessage);
+
             // The format is the server's, whatever the payload said: the lobby's rules follow from
             // it (a board needs exactly 2 players), so it must not be the client's to choose.
             quiz = new SelectedQuizView

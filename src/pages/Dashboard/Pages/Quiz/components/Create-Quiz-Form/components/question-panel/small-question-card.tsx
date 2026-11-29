@@ -13,7 +13,8 @@ import { ExistingSmallTrueFalseCard } from "./existing-small-question-card-compo
 import { NewSmallTrueFalseCard } from "./new-small-question-card-components/new-small-true-false-card/new-small-true-false-question-card";
 import { ExistingSmallTypeTheAnswerCard } from "./existing-small-question-card-components/small-type-the-answer-card/small-type-the-asnwer-question-card";
 import { NewSmallTypeTheAnswerCard } from "./new-small-question-card-components/new-small-type-the-answer-card/new-small-type-the-answer-question-card";
-// Import new question card components
+import { ExistingSmallWhatHappensNextCard } from "./existing-small-question-card-components/small-what-happens-next-card/small-what-happens-next-card";
+import { NewSmallWhatHappensNextCard } from "./new-small-question-card-components/new-small-what-happens-next-card/new-small-what-happens-next-card";
 
 // type SmallQuestionCardProps =
 //   | ExistingSmallQuestionCardProps
@@ -68,6 +69,13 @@ const SmallQuestionCardBody: React.FC<SmallQuestionCardProps> = (props) => {
         />
       ) : (
         <NewSmallTypeTheAnswerCard {...(props as NewSmallQuestionCardProps)} />
+      );
+
+    case QuestionType.WhatHappensNext:
+      return isExisting ? (
+        <ExistingSmallWhatHappensNextCard {...(props as ExistingSmallQuestionCardProps)} />
+      ) : (
+        <NewSmallWhatHappensNextCard {...(props as NewSmallQuestionCardProps)} />
       );
 
     default:

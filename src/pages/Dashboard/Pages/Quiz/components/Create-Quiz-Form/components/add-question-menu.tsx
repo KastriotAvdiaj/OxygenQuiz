@@ -19,7 +19,10 @@ import {
   DEFAULT_NEW_MULTIPLE_CHOICE,
   DEFAULT_NEW_TRUE_FALSE,
   DEFAULT_NEW_TYPE_ANSWER,
+  DEFAULT_NEW_WHAT_HAPPENS_NEXT,
 } from "../constants";
+import { useUser } from "@/lib/Auth";
+import { canMakeVideoQuestions } from "@/lib/authorization";
 import type { NewAnyQuestion } from "../types";
 import SelectQuestionComponent from "./question-select/question-select";
 import { PasteQuestions } from "./paste-questions/paste-questions";
@@ -37,6 +40,11 @@ const newQuestionOfType = {
     ...DEFAULT_NEW_TYPE_ANSWER,
     id,
     acceptableAnswers: DEFAULT_NEW_TYPE_ANSWER.acceptableAnswers.map((a) => ({ ...a })),
+  }),
+  whatHappensNext: (id: number): NewAnyQuestion => ({
+    ...DEFAULT_NEW_WHAT_HAPPENS_NEXT,
+    id,
+    answerOptions: DEFAULT_NEW_WHAT_HAPPENS_NEXT.answerOptions.map((o) => ({ ...o })),
   }),
 };
 
@@ -75,6 +83,8 @@ export const AddQuestionMenu = ({
   withPaste = false,
 }: AddQuestionMenuProps) => {
   const { addQuestionToQuiz } = useQuiz();
+  // Offered only to the roles the API lets make one (RoleRules.VideoQuestionRoles).
+  const canVideo = canMakeVideoQuestions(useUser().data?.roles);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // Owned here rather than inside the menu, so each survives the menu closing.
   const [isPoolOpen, setIsPoolOpen] = useState(false);
@@ -187,7 +197,7 @@ export const AddQuestionMenu = ({
           {/* The question bank's type cards (QuestionTypeButton), so the type dialog looks the
               same in the builder and on the Questions page. sm:max-w-md is the width that fits
               "Type The Answer" on one line inside its card. */}
-          <div className="mt-4 grid grid-cols-3 gap-3">
+          <div className={canVideo ? "mt-4 grid grid-cols-2 gap-3" : "mt-4 grid grid-cols-3 gap-3"}>
             <QuestionTypeButton
               questionType={QuestionType.MultipleChoice}
               label="Multiple Choice"
@@ -203,6 +213,13 @@ export const AddQuestionMenu = ({
               label="Type The Answer"
               onClick={() => create(newQuestionOfType.typeTheAnswer)}
             />
+            {canVideo && (
+              <QuestionTypeButton
+                questionType={QuestionType.WhatHappensNext}
+                label="What Happens Next?"
+                onClick={() => create(newQuestionOfType.whatHappensNext)}
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>

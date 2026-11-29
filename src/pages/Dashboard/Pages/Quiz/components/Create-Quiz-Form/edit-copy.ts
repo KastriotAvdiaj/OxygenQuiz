@@ -60,6 +60,28 @@ const toDraft = (
       };
     case QuestionType.TrueFalse:
       return { ...base, type: QuestionType.TrueFalse, correctAnswer: question.correctAnswer };
+    case QuestionType.WhatHappensNext:
+      return {
+        ...base,
+        // Its media is its video cut, never a loose file: the copy points at the same cut, which
+        // the API accepts for a copy of a question that already has it.
+        media: null,
+        type: QuestionType.WhatHappensNext,
+        answerOptions: question.answerOptions.map((o, i) => ({
+          id: keepOptionIds ? o.id : -(i + 1),
+          text: o.text,
+          isCorrect: o.isCorrect,
+        })),
+        video: question.videoCutId
+          ? {
+              cutId: question.videoCutId,
+              startMs: question.startMs,
+              stopMs: question.stopMs,
+              endMs: question.endMs,
+              stopFrameUrl: question.stopFrameUrl ?? null,
+            }
+          : null,
+      };
     case QuestionType.TypeTheAnswer:
       return {
         ...base,
@@ -104,6 +126,8 @@ export const sameContent = (a: NewAnyQuestion, b: NewAnyQuestion): boolean => {
         return [q.allowMultipleSelections, ...q.answerOptions.map((o) => `${o.isCorrect}:${o.text.trim()}`)];
       case QuestionType.TrueFalse:
         return [q.correctAnswer];
+      case QuestionType.WhatHappensNext:
+        return [q.video?.cutId ?? "", ...q.answerOptions.map((o) => `${o.isCorrect}:${o.text.trim()}`)];
       case QuestionType.TypeTheAnswer:
         return [
           q.correctAnswer.trim(),

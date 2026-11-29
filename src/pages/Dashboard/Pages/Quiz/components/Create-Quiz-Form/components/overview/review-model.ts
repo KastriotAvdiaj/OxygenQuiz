@@ -43,6 +43,11 @@ const blankToNull = (value: string | null | undefined): string | null =>
 
 /** A builder question holds its media as a selection; a saved one carries the API's URL and type. */
 const reviewMedia = (question: QuizQuestion): Pick<QuestionReview, "mediaUrl" | "mediaType" | "mediaCredit"> => {
+  // A what-happens-next question is shown by its stop frame — the picture a player guesses from.
+  if (question.type === QuestionType.WhatHappensNext) {
+    const frame = "video" in question ? question.video?.stopFrameUrl : question.stopFrameUrl;
+    return { mediaUrl: frame ?? null, mediaType: frame ? "Image" : null, mediaCredit: null };
+  }
   if ("media" in question) {
     return {
       mediaUrl: question.media?.url ?? null,
@@ -87,6 +92,16 @@ export const toQuestionReview = (question: QuizQuestion): QuestionReview => {
             { text: "True", isCorrect: question.correctAnswer === true },
             { text: "False", isCorrect: question.correctAnswer === false },
           ],
+          multiSelect: false,
+        },
+      };
+
+    case QuestionType.WhatHappensNext:
+      return {
+        ...base,
+        answer: {
+          kind: "options",
+          options: question.answerOptions.map((o) => ({ text: o.text, isCorrect: o.isCorrect })),
           multiSelect: false,
         },
       };

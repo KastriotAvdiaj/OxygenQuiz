@@ -39,6 +39,12 @@ import { QuestionType } from "@/types/question-types";
 import { useCreateMultipleChoiceQuestion } from "../../../Question/api/Multiple_Choice_Question/create-multiple-choice-question";
 import { useCreateTrueFalseQuestion } from "../../../Question/api/True_False-Question/create-true_false-question";
 import { useCreateTypeTheAnswerQuestion } from "../../../Question/api/Type_The_Answer-Question/create-type-the-answer-question";
+import {
+  useCreateWhatHappensNextQuestion,
+  useUpdateWhatHappensNextQuestion,
+  type WhatHappensNextInput,
+} from "../../../Question/api/What_Happens_Next-Question/what-happens-next-question";
+import type { NewWhatHappensNextQuestion } from "./types";
 import { CreatedQuestionsPanel } from "./components/question-panel/questions-panel";
 // import ImageUpload from "@/utils/Image-Upload";
 import { useUpdateQuiz, isVersionConflictError } from "../../api/update-quiz";
@@ -175,11 +181,13 @@ const CreateQuizForm = ({
   const createMultipleChoiceMutation = useCreateMultipleChoiceQuestion();
   const createTrueFalseMutation = useCreateTrueFalseQuestion();
   const createTypeTheAnswerMutation = useCreateTypeTheAnswerQuestion();
+  const createWhatHappensNextMutation = useCreateWhatHappensNextQuestion();
 
   // In-place edits of saved questions (QuestionEditRule, edit-copy.ts).
   const updateMultipleChoiceMutation = useUpdateMultipleChoiceQuestion();
   const updateTrueFalseMutation = useUpdateTrueFalseQuestion();
   const updateTypeTheAnswerMutation = useUpdateTypeTheAnswerQuestion();
+  const updateWhatHappensNextMutation = useUpdateWhatHappensNextQuestion();
 
   /**
    * A saved question edited where it is: update its row before the quiz is saved — the same
@@ -228,6 +236,13 @@ const CreateQuizForm = ({
           data: { ...common, correctAnswer: question.correctAnswer },
         });
         return;
+      case QuestionType.WhatHappensNext:
+        await updateWhatHappensNextMutation.mutateAsync({
+          questionId: question.id,
+          params,
+          data: toWhatHappensNextRequest(question),
+        });
+        return;
       case QuestionType.TypeTheAnswer:
         await updateTypeTheAnswerMutation.mutateAsync({
           questionId: question.id,
@@ -253,6 +268,23 @@ const CreateQuizForm = ({
     mediaAssetId: media?.assetId ?? null,
   });
 
+  // A what-happens-next question sends its cut, never a loose file (ADR 0048); kept option ids
+  // update their rows on an in-place edit, new ones (negative) go without.
+  const toWhatHappensNextRequest = (question: NewWhatHappensNextQuestion): WhatHappensNextInput => ({
+    text: question.text,
+    explanation: question.explanation,
+    difficultyId: question.difficultyId,
+    categoryId: question.categoryId,
+    languageId: question.languageId,
+    visibility: question.visibility,
+    videoCutId: question.video?.cutId ?? "",
+    answerOptions: question.answerOptions.map((o) => ({
+      id: o.id && o.id > 0 ? o.id : undefined,
+      text: o.text,
+      isCorrect: o.isCorrect,
+    })),
+  });
+
   // Function to create a new question based on its type
   const createNewQuestion = async (
     question: NewAnyQuestion,
@@ -275,6 +307,12 @@ const CreateQuizForm = ({
           data: toQuestionRequest(question),
         });
         return ttaResult.id;
+
+      case QuestionType.WhatHappensNext:
+        const whnResult = await createWhatHappensNextMutation.mutateAsync({
+          data: toWhatHappensNextRequest(question),
+        });
+        return whnResult.id;
     }
   };
 
@@ -491,6 +529,10 @@ const CreateQuizForm = ({
                 })),
                 allowMultipleSelections: nq.allowMultipleSelections,
               };
+            }
+            // Never in an AI import: the model can't write one (it can't watch a video).
+            if (nq.type === QuestionType.WhatHappensNext) {
+              throw new Error("A What happens next? question can't be part of an AI-written quiz.");
             }
             if (nq.type === QuestionType.TrueFalse) {
               return {

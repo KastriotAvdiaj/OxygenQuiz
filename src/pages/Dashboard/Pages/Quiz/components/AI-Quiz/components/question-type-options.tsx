@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Pencil, X } from "lucide-react";
+import { AlertTriangle, Check, Pencil, X, Play } from "lucide-react";
 
 import { QuestionType } from "@/types/question-types";
 import { cn } from "@/utils/cn";
@@ -26,6 +26,9 @@ const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   [QuestionType.MultipleChoice]: "Multiple Choice",
   [QuestionType.TrueFalse]: "True / False",
   [QuestionType.TypeTheAnswer]: "Type The Answer",
+  // Not an AI type — the model can't watch a video — so never in the options row; here because
+  // the record is total over QuestionType.
+  [QuestionType.WhatHappensNext]: "What Happens Next?",
 };
 
 /**
@@ -93,6 +96,13 @@ export const TypeGlyph = ({ type }: { type: QuestionType }) => {
             strokeWidth={1.5}
           />
         </span>
+      );
+    case QuestionType.WhatHappensNext:
+      return (
+        // A screen with play on it: the question is a video.
+        <Tile className="h-7 w-11" strong>
+          <Play className="h-3.5 w-3.5 fill-current" strokeWidth={3} />
+        </Tile>
       );
   }
 };

@@ -219,6 +219,73 @@ namespace QuizAPI.Mapping
                     .ToList()
             };
 
+        /// <summary>A what-happens-next question for its editor: the multiple-choice shape plus its
+        /// video cut. Load <see cref="WhatHappensNextQuestion.VideoCut"/> for the times and status.</summary>
+        public static readonly Expression<Func<WhatHappensNextQuestion, WhatHappensNextQuestionDTO>> ProjectWhatHappensNext =
+            q => new WhatHappensNextQuestionDTO
+            {
+                Id = q.Id,
+                Text = q.Text,
+                CreatedAt = q.CreatedAt,
+                MediaAssetId = q.MediaAssetId,
+                MediaUrl = q.MediaUrl,
+                MediaCredit = q.MediaCredit,
+                MediaCreditUrl = q.MediaCreditUrl,
+                MediaHidden = q.MediaHiddenAt != null,
+                Explanation = q.Explanation,
+                MediaType =
+                    q.MediaType == QuestionMediaType.Image ? "Image" :
+                    q.MediaType == QuestionMediaType.Audio ? "Audio" :
+                    q.MediaType == QuestionMediaType.Video ? "Video" :
+                    "None",
+                Visibility = q.Visibility.ToString(),
+                Type = q.Type.ToString(),
+                Difficulty = q.Difficulty == null ? null : new QuestionDifficultyDTO
+                {
+                    ID = q.Difficulty.ID,
+                    Level = q.Difficulty.Level,
+                    Weight = q.Difficulty.Weight,
+                    CreatedAt = q.Difficulty.CreatedAt
+                },
+                Category = q.Category == null ? null : new QuestionCategoryDTO
+                {
+                    Id = q.Category.Id,
+                    Name = q.Category.Name,
+                    ColorPaletteJson = q.Category.ColorPaletteJson,
+                    CreatedAt = q.Category.CreatedAt,
+                    Gradient = q.Category.Gradient
+                },
+                Language = q.Language == null ? null : new QuestionLanguageDTO
+                {
+                    ID = q.Language.Id,
+                    Language = q.Language.Language,
+                    CreatedAt = q.Language.CreatedAt
+                },
+                User = q.User == null ? null : new UserBasicDTO
+                {
+                    Id = q.User.Id,
+                    Username = q.User.Username,
+                    ProfileImageUrl = q.User.ProfileImageUrl
+                },
+                AllowMultipleSelections = false,
+                VideoCutId = q.VideoCutId,
+                // Ready means attached: a cut can be Ready while a question waits for its parts
+                // (an owner over quota when it finished), and that question can't be played.
+                VideoStatus = q.MediaAssetId != null ? "Ready"
+                    : q.VideoCut != null && q.VideoCut.Status == QuizAPI.Models.Media.VideoCutStatus.Failed ? "Failed"
+                    : "Processing",
+                VideoError = q.VideoCut == null ? null : q.VideoCut.Error,
+                StartMs = q.VideoCut == null ? 0 : q.VideoCut.StartMs,
+                StopMs = q.VideoCut == null ? 0 : q.VideoCut.StopMs,
+                EndMs = q.VideoCut == null ? 0 : q.VideoCut.EndMs,
+                RevealUrl = q.RevealUrl,
+                StopFrameUrl = q.StopFrameUrl,
+                LeadUpDurationMs = q.LeadUpDurationMs,
+                AnswerOptions = q.AnswerOptions
+                    .Select(a => new AnswerOptionDTO { ID = a.Id, Text = a.Text, IsCorrect = a.IsCorrect })
+                    .ToList()
+            };
+
         public static readonly Expression<Func<TrueFalseQuestion, TrueFalseQuestionDTO>> ProjectTrueFalse =
             q => new TrueFalseQuestionDTO
             {
@@ -324,15 +391,19 @@ namespace QuizAPI.Mapping
         private static readonly Func<MultipleChoiceQuestion, MultipleChoiceQuestionDTO> _mcq = ProjectMultipleChoice.Compile();
         private static readonly Func<TrueFalseQuestion, TrueFalseQuestionDTO> _tf = ProjectTrueFalse.Compile();
         private static readonly Func<TypeTheAnswerQuestion, TypeTheAnswerQuestionDTO> _tta = ProjectTypeTheAnswer.Compile();
+        private static readonly Func<WhatHappensNextQuestion, WhatHappensNextQuestionDTO> _whn = ProjectWhatHappensNext.Compile();
 
         public static MultipleChoiceQuestionDTO ToDto(this MultipleChoiceQuestion q) => _mcq(q);
         public static TrueFalseQuestionDTO ToDto(this TrueFalseQuestion q) => _tf(q);
         public static TypeTheAnswerQuestionDTO ToDto(this TypeTheAnswerQuestion q) => _tta(q);
+        public static WhatHappensNextQuestionDTO ToDto(this WhatHappensNextQuestion q) => _whn(q);
 
         // Polymorphic in-memory mapping: returns the rich per-type DTO (matches the
         // former AutoMapper Include<>/IncludeBase<> behaviour for QuestionBaseDTO lists).
         public static QuestionBaseDTO ToDto(this QuestionBase q) => q switch
         {
+            // Before multiple choice: it is one, in the model.
+            WhatHappensNextQuestion w => _whn(w),
             MultipleChoiceQuestion m => _mcq(m),
             TrueFalseQuestion t => _tf(t),
             TypeTheAnswerQuestion ta => _tta(ta),
@@ -351,6 +422,19 @@ namespace QuizAPI.Mapping
             CategoryId = cm.CategoryId,
             LanguageId = cm.LanguageId,
             AllowMultipleSelections = cm.AllowMultipleSelections,
+            AnswerOptions = cm.AnswerOptions
+                .Select(a => new AnswerOption { Text = a.Text, IsCorrect = a.IsCorrect })
+                .ToList()
+        };
+
+        /// <summary>The video is attached by the service, from <c>cm.VideoCutId</c>.</summary>
+        public static WhatHappensNextQuestion ToEntity(this WhatHappensNextQuestionCM cm) => new()
+        {
+            Text = cm.Text,
+            Explanation = QuestionExplanation.Normalize(cm.Explanation),
+            DifficultyId = cm.DifficultyId,
+            CategoryId = cm.CategoryId,
+            LanguageId = cm.LanguageId,
             AnswerOptions = cm.AnswerOptions
                 .Select(a => new AnswerOption { Text = a.Text, IsCorrect = a.IsCorrect })
                 .ToList()
@@ -399,6 +483,8 @@ namespace QuizAPI.Mapping
             q.AllowMultipleSelections = um.AllowMultipleSelections;
         }
 
+        public static void ApplyTo(this WhatHappensNextQuestionUM um, WhatHappensNextQuestion q) => ApplyBase(um, q);
+
         public static void ApplyTo(this TrueFalseQuestionUM um, TrueFalseQuestion q)
         {
             ApplyBase(um, q);
@@ -445,6 +531,9 @@ namespace QuizAPI.Mapping
                 Language = q.Language == null ? string.Empty : q.Language.Language,
                 // Live rows only — retired rows belong to past versions (docs/quiz/quiz-editing.md).
                 QuestionCount = q.QuizQuestions.Count(qq => qq.RemovedInVersion == null),
+                // Solo-only for now (ADR 0048): the catalogue badges it and greys out playing together.
+                HasWhatHappensNext = q.QuizQuestions.Any(qq => qq.RemovedInVersion == null
+                    && qq.Question != null && qq.Question.Type == QuestionType.WhatHappensNext),
                 User = q.User == null ? string.Empty : q.User.Username,
                 UserProfileImageUrl = q.User == null ? null : q.User.ProfileImageUrl,
                 Status = q.Status.ToString(),
@@ -471,6 +560,9 @@ namespace QuizAPI.Mapping
                 Difficulty = q.Difficulty == null ? string.Empty : q.Difficulty.Level,
                 Language = q.Language == null ? string.Empty : q.Language.Language,
                 QuestionCount = q.QuizQuestions.Count(qq => qq.RemovedInVersion == null),
+                // Solo-only for now (ADR 0048): the catalogue badges it and greys out playing together.
+                HasWhatHappensNext = q.QuizQuestions.Any(qq => qq.RemovedInVersion == null
+                    && qq.Question != null && qq.Question.Type == QuestionType.WhatHappensNext),
                 TimeLimitInSeconds = q.TimeLimitInSeconds ?? 0,
                 Author = q.User == null ? string.Empty : q.User.Username,
                 ImageUrl = q.ImageUrl,
@@ -507,6 +599,9 @@ namespace QuizAPI.Mapping
                 ModerationHeld = q.ModerationHeldAt != null,
                 // Live rows only — retired rows belong to past versions (docs/quiz/quiz-editing.md).
                 QuestionCount = q.QuizQuestions.Count(qq => qq.RemovedInVersion == null),
+                // Solo-only for now (ADR 0048): the catalogue badges it and greys out playing together.
+                HasWhatHappensNext = q.QuizQuestions.Any(qq => qq.RemovedInVersion == null
+                    && qq.Question != null && qq.Question.Type == QuestionType.WhatHappensNext),
                 Status = q.Status.ToString(),
                 Format = q.Format == QuizFormat.Associations ? FormatNames.Associations : FormatNames.Classic,
                 // ShareToken is deliberately left null here — the service populates it only on the
@@ -667,7 +762,17 @@ namespace QuizAPI.Mapping
                 // Gives the answer away, so it follows the key.
                 Explanation = ua.QuizSession.IsCompleted || ua.QuizSession.Quiz.ShowFeedbackImmediately
                     ? ua.QuizQuestion.Question.Explanation
-                    : null
+                    : null,
+                // What-happens-next: the frame is the prompt and always shown; the reveal shows the
+                // answer, so it follows the key — and neither goes out under a moderation cover.
+                StopFrameUrl = ua.QuizQuestion.Question.MediaHiddenAt == null && ua.QuizQuestion.Question is WhatHappensNextQuestion
+                    ? ((WhatHappensNextQuestion)ua.QuizQuestion.Question).StopFrameUrl
+                    : null,
+                RevealUrl = (ua.QuizSession.IsCompleted || ua.QuizSession.Quiz.ShowFeedbackImmediately)
+                            && ua.QuizQuestion.Question.MediaHiddenAt == null
+                            && ua.QuizQuestion.Question is WhatHappensNextQuestion
+                    ? ((WhatHappensNextQuestion)ua.QuizQuestion.Question).RevealUrl
+                    : null,
             };
 
         public static readonly Expression<Func<QuizSession, QuizSessionDto>> ProjectSession =
@@ -771,7 +876,15 @@ namespace QuizAPI.Mapping
                         // Gives the answer away, so it follows the key.
                         Explanation = s.IsCompleted || s.Quiz.ShowFeedbackImmediately
                             ? ua.QuizQuestion.Question.Explanation
-                            : null
+                            : null,
+                        StopFrameUrl = ua.QuizQuestion.Question.MediaHiddenAt == null && ua.QuizQuestion.Question is WhatHappensNextQuestion
+                            ? ((WhatHappensNextQuestion)ua.QuizQuestion.Question).StopFrameUrl
+                            : null,
+                        RevealUrl = (s.IsCompleted || s.Quiz.ShowFeedbackImmediately)
+                                    && ua.QuizQuestion.Question.MediaHiddenAt == null
+                                    && ua.QuizQuestion.Question is WhatHappensNextQuestion
+                            ? ((WhatHappensNextQuestion)ua.QuizQuestion.Question).RevealUrl
+                            : null,
                     })
                     .ToList()
             };
@@ -881,7 +994,10 @@ namespace QuizAPI.Mapping
                 QuestionType = qq.Question.Type.ToString(),
                 Options = options,
                 AllowMultipleSelections =
-                    qq.Question is MultipleChoiceQuestion mcQuestion && mcQuestion.AllowMultipleSelections
+                    qq.Question is MultipleChoiceQuestion mcQuestion && mcQuestion.AllowMultipleSelections,
+                // The reveal is never here: it shows the answer, and comes with the submitted one.
+                StopFrameUrl = qq.Question is WhatHappensNextQuestion w && w.MediaHiddenAt == null ? w.StopFrameUrl : null,
+                LeadUpDurationMs = (qq.Question as WhatHappensNextQuestion)?.LeadUpDurationMs,
             };
         }
 

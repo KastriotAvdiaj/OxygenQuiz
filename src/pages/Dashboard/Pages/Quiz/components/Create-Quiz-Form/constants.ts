@@ -1,5 +1,5 @@
 import { QuestionType } from "@/types/question-types";
-import { NewMultipleChoiceQuestion, NewTrueFalseQuestion, NewTypeTheAnswerQuestion } from "./types";
+import { NewMultipleChoiceQuestion, NewTrueFalseQuestion, NewTypeTheAnswerQuestion, NewWhatHappensNextQuestion } from "./types";
 
 /**
  * IDs of the seeded "Unspecified" lookups (see OxygenBackend DbSeeder). New questions start
@@ -107,4 +107,24 @@ export const DEFAULT_NEW_TYPE_ANSWER: NewTypeTheAnswerQuestion = {
   isCaseSensitive: false,
   allowPartialMatch: false,
   acceptableAnswers: [],
+};
+
+/** Four blank options, none marked yet — exactly one must be, and the author picks which. No
+ *  video until one is uploaded and cut (ADR 0048). */
+export const DEFAULT_NEW_WHAT_HAPPENS_NEXT: NewWhatHappensNextQuestion = {
+  id: -5,
+  text: "What happens next?",
+  visibility: "Private",
+  difficultyId: UnspecifiedIds.difficultyId,
+  categoryId: UnspecifiedIds.categoryId,
+  languageId: UnspecifiedIds.languageId,
+  media: null,
+  type: QuestionType.WhatHappensNext,
+  answerOptions: [
+    { id: -1, text: "", isCorrect: false },
+    { id: -2, text: "", isCorrect: false },
+    { id: -3, text: "", isCorrect: false },
+    { id: -4, text: "", isCorrect: false },
+  ],
+  video: null,
 };

@@ -261,6 +261,11 @@ namespace QuizAPI.DTOs.Quiz
         /// the session reveals (see <c>QuizSessionMappers.ProjectUserAnswer</c>).
         /// </summary>
         public string? Explanation { get; set; }
+
+        /// <summary>What-happens-next only, for the review: the stop frame, and the reveal — which
+        /// is withheld exactly like the answer key.</summary>
+        public string? StopFrameUrl { get; set; }
+        public string? RevealUrl { get; set; }
     }
 
     public class CurrentQuestionDto
@@ -288,6 +293,16 @@ namespace QuizAPI.DTOs.Quiz
         /// chosen option ids as a comma-separated list in <c>SubmittedAnswer</c>.
         /// </summary>
         public bool AllowMultipleSelections { get; set; }
+
+        /// <summary>
+        /// What-happens-next only: the still the video freezes on, shown behind the options. The
+        /// lead-up is <see cref="MediaUrl"/>; the reveal is not here — it comes with the answer.
+        /// </summary>
+        public string? StopFrameUrl { get; set; }
+
+        /// <summary>What-happens-next only: how long the lead-up plays. The question's clock starts
+        /// after it and the split, which the server has already allowed for.</summary>
+        public int? LeadUpDurationMs { get; set; }
     }
 
     public class QuizSessionSummaryDto
@@ -384,6 +399,13 @@ namespace QuizAPI.DTOs.Quiz
         /// so a client that honours it can't run the session out while the player reads.
         /// </summary>
         public int? ReadingAllowanceSeconds { get; set; }
+
+        /// <summary>
+        /// A what-happens-next question's reveal — the video after its stop point. Sent with every
+        /// answer to one, feedback or not: it plays on whatever the verdict. Never before the
+        /// answer; the play payload carries only the lead-up and the stop frame.
+        /// </summary>
+        public string? RevealUrl { get; set; }
 
         /// <summary>
         /// Time spent on the question in seconds.

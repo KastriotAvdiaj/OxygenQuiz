@@ -34,6 +34,9 @@ namespace QuizAPI.Controllers.Questions.Services
         Task<PagedResponse<MultipleChoiceQuestionDTO>> SearchMultipleChoiceQuestionsAsync(
             FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
             Guid? ownOrPublicFor = null, bool publicOnly = false);
+        Task<PagedResponse<WhatHappensNextQuestionDTO>> SearchWhatHappensNextQuestionsAsync(
+            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
+            Guid? ownOrPublicFor = null, bool publicOnly = false);
         Task<PagedResponse<TrueFalseQuestionDTO>> SearchTrueFalseQuestionsAsync(
             FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
             Guid? ownOrPublicFor = null, bool publicOnly = false);
@@ -52,11 +55,13 @@ namespace QuizAPI.Controllers.Questions.Services
 
         // Create methods
         Task<MultipleChoiceQuestionDTO> CreateMultipleChoiceQuestionAsync(MultipleChoiceQuestionCM questionCM, Guid userId, bool canShare = false);
+        Task<WhatHappensNextQuestionDTO> CreateWhatHappensNextQuestionAsync(WhatHappensNextQuestionCM questionCM, Guid userId, bool canShare = false);
         Task<TrueFalseQuestionDTO> CreateTrueFalseQuestionAsync(TrueFalseQuestionCM questionCM, Guid userId, bool canShare = false);
         Task<TypeTheAnswerQuestionDTO> CreateTypeTheAnswerQuestionAsync(TypeTheAnswerQuestionCM questionCM, Guid userId, bool canShare = false);
 
         // Update methods (Fixed parameters to match implementation)
         Task<MultipleChoiceQuestionDTO> UpdateMultipleChoiceQuestionAsync(MultipleChoiceQuestionUM questionUM, Guid userId, bool canUpdateAny, bool canShare = false);
+        Task<WhatHappensNextQuestionDTO> UpdateWhatHappensNextQuestionAsync(WhatHappensNextQuestionUM questionUM, Guid userId, bool canUpdateAny, bool canShare = false);
         Task<TrueFalseQuestionDTO> UpdateTrueFalseQuestionAsync(TrueFalseQuestionUM questionUM, Guid userId, bool canUpdateAny, bool canShare = false);
         Task<TypeTheAnswerQuestionDTO> UpdateTypeTheAnswerQuestionAsync(TypeTheAnswerQuestionUM questionUM, Guid userId, bool canUpdateAny, bool canShare = false);
 

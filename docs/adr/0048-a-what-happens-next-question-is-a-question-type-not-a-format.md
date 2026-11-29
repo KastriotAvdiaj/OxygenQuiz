@@ -7,7 +7,7 @@ Status: Accepted
 
 A what-happens-next question plays a short video, freezes it, and asks the player which of four
 options happens next; then the video plays on and shows them
-([`../proposals/what-happens-next-questions.md`](../proposals/what-happens-next-questions.md)).
+([`../quiz/what-happens-next-questions.md`](../quiz/what-happens-next-questions.md)).
 
 [ADR 0018](0018-quiz-formats-are-separate-verticals.md) decided that Associations is a format of its
 own — and it rejected, by name, "a new question type inside the classic quiz". A reader who knows

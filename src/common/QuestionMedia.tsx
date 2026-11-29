@@ -70,7 +70,7 @@ export function QuestionMedia({ mediaUrl, mediaType, hidden = false, questionId,
       >
         <EyeOff className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
         <p className="text-sm font-medium text-foreground">
-          {mediaType === "Audio" ? "Audio" : "Image"} hidden — reported as inappropriate
+          {mediaType === "Audio" ? "Audio" : mediaType === "Video" ? "Video" : "Image"} hidden — reported as inappropriate
         </p>
         <p className="text-xs text-muted-foreground">It's being reviewed.</p>
         {canReveal && (

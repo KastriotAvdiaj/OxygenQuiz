@@ -18,6 +18,7 @@ import { useNotifications } from "@/common/Notifications";
 import { Clock } from "lucide-react";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { answerEntrance, answersSettledAt, revealAfterTyping } from "./question-reveal";
+import { WhatHappensNextQuestion } from "@/features/what-happens-next/components/what-happens-next-question";
 
 interface QuestionDisplayProps {
   question: CurrentQuestion;
@@ -25,9 +26,30 @@ interface QuestionDisplayProps {
   isSubmitting: boolean;
   instantFeedback?: boolean;
   answerResult?: InstantFeedbackAnswerResult | null;
+  /** What-happens-next: its reveal has played, so the page may move on. */
+  onRevealEnded?: () => void;
 }
 
-export function QuestionDisplay({
+export function QuestionDisplay(props: QuestionDisplayProps) {
+  // A what-happens-next question is a stage of its own — video, split, reveal — with the timer
+  // starting only once its options are up (ADR 0048). Everything below is the text-first layout.
+  if (props.question.questionType === QuestionType.WhatHappensNext) {
+    return (
+      <WhatHappensNextQuestion
+        key={props.question.quizQuestionId}
+        question={props.question}
+        onSubmit={props.onSubmit}
+        isSubmitting={props.isSubmitting}
+        instantFeedback={props.instantFeedback}
+        answerResult={props.answerResult}
+        onRevealEnded={props.onRevealEnded}
+      />
+    );
+  }
+  return <TextQuestionDisplay {...props} />;
+}
+
+function TextQuestionDisplay({
   question,
   onSubmit,
   isSubmitting,

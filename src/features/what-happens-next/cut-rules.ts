@@ -1,0 +1,78 @@
+/**
+ * The limits a cut's three handles obey. Each mirrors the API's `Media:Video` options
+ * (`VideoOptions`) and `VideoCutRules.Validate`, which is the gate; this gives the editor's
+ * handles the same limits so a bad cut is never sent.
+ */
+export const MAX_CUT_MS = 25_000;
+export const MIN_PART_MS = 1_000;
+export const MAX_SOURCE_BYTES = 200 * 1024 * 1024;
+export const MAX_SOURCE_SECONDS = 180;
+
+export interface CutTimes {
+  startMs: number;
+  stopMs: number;
+  endMs: number;
+}
+
+/** Why these times can't be cut, or null. Same order and wording as the API. */
+export function validateCut({ startMs, stopMs, endMs }: CutTimes, durationMs: number): string | null {
+  if (startMs < 0 || stopMs <= startMs || endMs <= stopMs)
+    return "The video must start, then stop, then end — in that order.";
+  if (endMs > durationMs) return "The end is past the end of the video.";
+  if (stopMs - startMs < MIN_PART_MS) return "Let the video play at least 1 s before it stops.";
+  if (endMs - stopMs < MIN_PART_MS) return "The reveal must be at least 1 s long.";
+  if (endMs - startMs > MAX_CUT_MS) return "From start to end can be at most 25 seconds.";
+  return null;
+}
+
+/**
+ * Where the handles start for a fresh video: the whole thing when it fits, otherwise its first
+ * 25 seconds, with the stop point three quarters in — most "what happens next" moments are near
+ * the end of the setup.
+ */
+export function defaultCut(durationMs: number): CutTimes {
+  const endMs = Math.min(durationMs, MAX_CUT_MS);
+  const stopMs = Math.max(MIN_PART_MS, Math.min(endMs - MIN_PART_MS, Math.round(endMs * 0.75)));
+  return { startMs: 0, stopMs, endMs };
+}
+
+/**
+ * Moves one handle and keeps the other two valid around it — the handle being dragged wins, the
+ * others are pushed, never the reverse. Every result passes `validateCut` when the video is long
+ * enough to cut at all (≥ 2 × MIN_PART_MS).
+ */
+export function moveHandle(cut: CutTimes, handle: keyof CutTimes, toMs: number, durationMs: number): CutTimes {
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)));
+  let { startMs, stopMs, endMs } = cut;
+
+  if (handle === "startMs") {
+    startMs = clamp(toMs, 0, durationMs - 2 * MIN_PART_MS);
+    stopMs = clamp(stopMs, startMs + MIN_PART_MS, startMs + MAX_CUT_MS - MIN_PART_MS);
+    endMs = clamp(endMs, stopMs + MIN_PART_MS, Math.min(durationMs, startMs + MAX_CUT_MS));
+  } else if (handle === "stopMs") {
+    stopMs = clamp(toMs, MIN_PART_MS, durationMs - MIN_PART_MS);
+    startMs = clamp(startMs, Math.max(0, stopMs - MAX_CUT_MS + MIN_PART_MS), stopMs - MIN_PART_MS);
+    endMs = clamp(endMs, stopMs + MIN_PART_MS, Math.min(durationMs, startMs + MAX_CUT_MS));
+  } else {
+    endMs = clamp(toMs, 2 * MIN_PART_MS, durationMs);
+    stopMs = clamp(stopMs, Math.max(MIN_PART_MS, endMs - MAX_CUT_MS + MIN_PART_MS), endMs - MIN_PART_MS);
+    startMs = clamp(startMs, Math.max(0, endMs - MAX_CUT_MS), stopMs - MIN_PART_MS);
+  }
+  return { startMs, stopMs, endMs };
+}
+
+/** "0:07.4" — what the scrubber's handles read. */
+export const formatMs = (ms: number) => {
+  const total = Math.max(0, ms) / 1000;
+  const minutes = Math.floor(total / 60);
+  const seconds = (total - minutes * 60).toFixed(1).padStart(4, "0");
+  return `${minutes}:${seconds}`;
+};
+
+/** Why a file can't be used, before a byte is sent — or null. Mirrors the API's checks on the
+ *  upload (VideoCutService), which decide; ffprobe there judges what the file really is. */
+export function precheckVideo(file: File): string | null {
+  if (file.type && !file.type.startsWith("video/")) return "Choose a video — MP4, MOV or WebM.";
+  if (file.size > MAX_SOURCE_BYTES) return "That video is larger than 200 MB. Trim it, then upload it.";
+  return null;
+}

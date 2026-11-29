@@ -1207,6 +1207,69 @@ namespace QuizAPI.Migrations
                     b.ToTable("MediaAssets");
                 });
 
+            modelBuilder.Entity("QuizAPI.Models.Media.VideoCut", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EndMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid?>("LeadUpAssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("LeadUpDurationMs")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RequestedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RevealAssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SourceAssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("StartMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("StopFrameAssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("StopMs")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeadUpAssetId");
+
+                    b.HasIndex("RequestedById");
+
+                    b.HasIndex("RevealAssetId");
+
+                    b.HasIndex("SourceAssetId");
+
+                    b.HasIndex("StopFrameAssetId");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("VideoCuts");
+                });
+
             modelBuilder.Entity("QuizAPI.Models.Moderation.ContentReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2212,6 +2275,29 @@ namespace QuizAPI.Migrations
                     b.HasDiscriminator().HasValue(2);
                 });
 
+            modelBuilder.Entity("QuizAPI.Models.WhatHappensNextQuestion", b =>
+                {
+                    b.HasBaseType("QuizAPI.Models.MultipleChoiceQuestion");
+
+                    b.Property<int?>("LeadUpDurationMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RevealUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("StopFrameUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("VideoCutId")
+                        .HasColumnType("uuid");
+
+                    b.HasIndex("VideoCutId");
+
+                    b.HasDiscriminator().HasValue(3);
+                });
+
             modelBuilder.Entity("QuizAPI.ManyToManyTables.QuizQuestion", b =>
                 {
                     b.HasOne("QuizAPI.Models.QuestionBase", "Question")
@@ -2460,6 +2546,37 @@ namespace QuizAPI.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("GrantedRole");
+                });
+
+            modelBuilder.Entity("QuizAPI.Models.Media.VideoCut", b =>
+                {
+                    b.HasOne("QuizAPI.Models.Media.MediaAsset", "LeadUpAsset")
+                        .WithMany()
+                        .HasForeignKey("LeadUpAssetId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("QuizAPI.Models.Media.MediaAsset", "RevealAsset")
+                        .WithMany()
+                        .HasForeignKey("RevealAssetId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("QuizAPI.Models.Media.MediaAsset", "SourceAsset")
+                        .WithMany()
+                        .HasForeignKey("SourceAssetId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("QuizAPI.Models.Media.MediaAsset", "StopFrameAsset")
+                        .WithMany()
+                        .HasForeignKey("StopFrameAssetId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("LeadUpAsset");
+
+                    b.Navigation("RevealAsset");
+
+                    b.Navigation("SourceAsset");
+
+                    b.Navigation("StopFrameAsset");
                 });
 
             modelBuilder.Entity("QuizAPI.Models.Moderation.ContentReport", b =>
@@ -2734,6 +2851,16 @@ namespace QuizAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("QuizAPI.Models.WhatHappensNextQuestion", b =>
+                {
+                    b.HasOne("QuizAPI.Models.Media.VideoCut", "VideoCut")
+                        .WithMany()
+                        .HasForeignKey("VideoCutId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("VideoCut");
                 });
 
             modelBuilder.Entity("QuizAPI.ManyToManyTables.QuizQuestion", b =>

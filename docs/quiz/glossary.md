@@ -103,8 +103,8 @@ _Avoid_: quiz preview (a link preview is the card a chat app draws), quiz detail
 
 ## What-happens-next questions
 
-Decided in [`../proposals/what-happens-next-questions.md`](../proposals/what-happens-next-questions.md);
-a term here is decided, the behaviour is not built yet.
+Behaviour in [`what-happens-next-questions.md`](./what-happens-next-questions.md) and
+[`../media/video-cuts.md`](../media/video-cuts.md).
 
 **What-happens-next question**:
 A Classic question (`QuestionType.WhatHappensNext`) whose prompt is a short video that stops, and
@@ -116,6 +116,11 @@ merely has a video attached), quiz type, clip quiz
 **Source video**:
 The video an author uploads to make a What-happens-next question from. Never played; only cut.
 _Avoid_: original, raw video, upload (fine in prose for the act)
+
+**Video cut** (`VideoCut`):
+One cut of a Source video into its Lead-up, Reveal and Stop frame, at the times the author chose. A
+new Stop point is a new cut.
+_Avoid_: clip, edit, trim (fine in prose for what the author does)
 
 **Lead-up**:
 The part of the video played before the answer — from the author's start to the Stop point.

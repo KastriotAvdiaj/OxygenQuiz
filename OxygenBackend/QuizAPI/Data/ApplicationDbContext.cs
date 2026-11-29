@@ -21,6 +21,7 @@ namespace QuizAPI.Data
         public DbSet<MultipleChoiceQuestion> MultipleChoiceQuestions { get; set; }
         public DbSet<TrueFalseQuestion> TrueFalseQuestions { get; set; }
         public DbSet<TypeTheAnswerQuestion> TypeTheAnswerQuestions { get; set; }
+        public DbSet<WhatHappensNextQuestion> WhatHappensNextQuestions { get; set; }
 
         // Associations format content (docs/quiz/associations.md).
         public DbSet<QuizAPI.Models.Associations.AssociationBoard> AssociationBoards { get; set; }
@@ -59,6 +60,7 @@ namespace QuizAPI.Data
         public DbSet<QuestionStatistics> QuestionStatistics { get; set; }
 
         public DbSet<QuizAPI.Models.Media.MediaAsset> MediaAssets { get; set; }
+        public DbSet<QuizAPI.Models.Media.VideoCut> VideoCuts { get; set; }
 
         public DbSet<QuizAPI.Models.Moderation.ContentReport> ContentReports { get; set; }
 
@@ -338,6 +340,24 @@ namespace QuizAPI.Data
                 .HasOne(q => q.CoverAsset).WithMany()
                 .HasForeignKey(q => q.CoverAssetId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // What-happens-next videos (docs/media/video-cuts.md). A cut's parts null out when the
+            // sweep deletes them — it only does for a cut no question points at — while a question
+            // restricts the delete of its cut, as it does its media.
+            modelBuilder.Entity<QuizAPI.Models.Media.VideoCut>(e =>
+            {
+                e.Property(c => c.Status).HasConversion<int>();
+                e.HasIndex(c => new { c.Status, c.CreatedAt });
+                e.HasIndex(c => c.RequestedById);
+                e.HasOne(c => c.SourceAsset).WithMany().HasForeignKey(c => c.SourceAssetId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne(c => c.LeadUpAsset).WithMany().HasForeignKey(c => c.LeadUpAssetId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne(c => c.RevealAsset).WithMany().HasForeignKey(c => c.RevealAssetId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne(c => c.StopFrameAsset).WithMany().HasForeignKey(c => c.StopFrameAssetId).OnDelete(DeleteBehavior.SetNull);
+            });
+            modelBuilder.Entity<WhatHappensNextQuestion>()
+                .HasOne(q => q.VideoCut).WithMany()
+                .HasForeignKey(q => q.VideoCutId)
+                .OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Quiz>()
                 .HasIndex(q => new { q.UserId, q.CoverCountedAt });
 
@@ -583,7 +603,8 @@ namespace QuizAPI.Data
                 .HasDiscriminator(q => q.Type)
                 .HasValue<MultipleChoiceQuestion>(QuestionType.MultipleChoice)
                 .HasValue<TrueFalseQuestion>(QuestionType.TrueFalse)
-                .HasValue<TypeTheAnswerQuestion>(QuestionType.TypeTheAnswer);
+                .HasValue<TypeTheAnswerQuestion>(QuestionType.TypeTheAnswer)
+                .HasValue<WhatHappensNextQuestion>(QuestionType.WhatHappensNext);
 
 
             ConfigureAssociationBoards(modelBuilder);

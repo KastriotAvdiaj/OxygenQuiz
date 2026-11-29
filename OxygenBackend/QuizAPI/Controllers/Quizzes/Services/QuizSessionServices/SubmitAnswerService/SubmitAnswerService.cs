@@ -126,7 +126,10 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.SubmitAnswerS
         {
             var questionStartTime = session.CurrentQuestionStartTime!.Value;
             var timeLimit = session.CurrentQuizQuestion!.TimeLimitInSeconds + _options.GracePeriodSeconds;
+            // Never negative: a what-happens-next question's start is stored past its lead-up
+            // (WhatHappensNextRules.PromptLeadIn), and an answer can't be faster than instant.
             var serverElapsed = DateTime.UtcNow - questionStartTime;
+            if (serverElapsed < TimeSpan.Zero) serverElapsed = TimeSpan.Zero;
 
             // For SCORING, prefer the client-measured think time (question rendered → answered)
             // when it survives validation, so a player's ping doesn't eat their speed bonus.
@@ -317,6 +320,13 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.SubmitAnswerS
                 if (resultDto.Explanation != null)
                     resultDto.ReadingAllowanceSeconds = _options.ExplanationReadSeconds;
             }
+
+            // The reveal is sent with or without instant feedback: it is the question's content —
+            // the video playing on — not a verdict (docs/quiz/what-happens-next-questions.md,
+            // "After the answer"). Held back until now, like the answer key, because it shows the
+            // answer. Not for media under a moderation cover.
+            if (currentQuestion is WhatHappensNextQuestion whn && whn.MediaHiddenAt == null)
+                resultDto.RevealUrl = whn.RevealUrl;
 
             return resultDto;
         }

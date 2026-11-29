@@ -89,7 +89,16 @@ namespace QuizAPI.Repositories
             var fromQuizzes = db.Quizzes.IgnoreQueryFilters()
                 .Where(q => q.UserId == ownerId && q.CoverAssetId != null)
                 .Select(q => q.CoverAssetId!.Value);
-            var ids = fromQuestions.Union(fromQuizzes);
+            // A what-happens-next question's lead-up is its MediaAssetId above; its reveal and stop
+            // frame are the cut's, and weigh the same (docs/media/video-cuts.md, "Quota").
+            var cuts = db.WhatHappensNextQuestions.IgnoreQueryFilters()
+                .Where(q => q.UserId == ownerId && q.MediaAssetId != null && q.VideoCutId != null)
+                .Select(q => q.VideoCutId!.Value);
+            var fromReveals = db.VideoCuts.Where(c => cuts.Contains(c.Id) && c.RevealAssetId != null)
+                .Select(c => c.RevealAssetId!.Value);
+            var fromStopFrames = db.VideoCuts.Where(c => cuts.Contains(c.Id) && c.StopFrameAssetId != null)
+                .Select(c => c.StopFrameAssetId!.Value);
+            var ids = fromQuestions.Union(fromQuizzes).Union(fromReveals).Union(fromStopFrames);
 
             return await db.MediaAssets
                 .Where(a => ids.Contains(a.Id))
@@ -104,10 +113,29 @@ namespace QuizAPI.Repositories
 
         // Removed assets (moderation tombstones) are never listed: they hold no bytes, and their
         // row is what stops the same file being uploaded again.
-        private IQueryable<MediaAsset> Unreferenced() =>
-            db.MediaAssets.Where(a => a.RemovedAt == null
+        private IQueryable<MediaAsset> Unreferenced()
+        {
+            var cutParts = SavedCutPartIds();
+            return db.MediaAssets.Where(a => a.RemovedAt == null
                 && !db.Questions.IgnoreQueryFilters().Any(q => q.MediaAssetId == a.Id)
-                && !db.Quizzes.IgnoreQueryFilters().Any(q => q.CoverAssetId == a.Id));
+                && !db.Quizzes.IgnoreQueryFilters().Any(q => q.CoverAssetId == a.Id)
+                && !cutParts.Contains((Guid?)a.Id));
+        }
+
+        /// <summary>
+        /// A part of a cut that some question points at — its reveal and stop frame, which live on
+        /// the cut rather than the question, and every part of a cut a question is still waiting to
+        /// be attached to (docs/media/video-cuts.md, "Swept like any upload"). The source video
+        /// is never in here: nothing needs it once a cut is made, so it goes after 24 hours.
+        /// </summary>
+        private IQueryable<Guid?> SavedCutPartIds()
+        {
+            var saved = db.VideoCuts.Where(c =>
+                db.WhatHappensNextQuestions.IgnoreQueryFilters().Any(q => q.VideoCutId == c.Id));
+            return saved.Select(c => c.LeadUpAssetId)
+                .Concat(saved.Select(c => c.RevealAssetId))
+                .Concat(saved.Select(c => c.StopFrameAssetId));
+        }
 
         public Task<List<MediaAsset>> ListNeverAttachedAsync(DateTime createdBefore, int take, CancellationToken ct = default) =>
             Unreferenced().Where(a => a.FirstAttachedAt == null && a.CreatedAt < createdBefore)
@@ -121,10 +149,14 @@ namespace QuizAPI.Repositories
             Unreferenced().Where(a => a.UnreferencedSince != null && a.UnreferencedSince < since)
                 .OrderBy(a => a.UnreferencedSince).Take(take).ToListAsync(ct);
 
-        public Task<List<MediaAsset>> ListStampedButReferencedAsync(int take, CancellationToken ct = default) =>
-            db.MediaAssets.Where(a => a.UnreferencedSince != null
+        public Task<List<MediaAsset>> ListStampedButReferencedAsync(int take, CancellationToken ct = default)
+        {
+            var cutParts = SavedCutPartIds();
+            return db.MediaAssets.Where(a => a.UnreferencedSince != null
                     && (db.Questions.IgnoreQueryFilters().Any(q => q.MediaAssetId == a.Id)
-                        || db.Quizzes.IgnoreQueryFilters().Any(q => q.CoverAssetId == a.Id)))
+                        || db.Quizzes.IgnoreQueryFilters().Any(q => q.CoverAssetId == a.Id)
+                        || cutParts.Contains((Guid?)a.Id)))
                 .Take(take).ToListAsync(ct);
+        }
     }
 }

@@ -1623,19 +1623,31 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
 - **Audit is per image, not per import** — the server never sees an "import", only images. The
   questions saved are logged as `QuestionCreated`.
 
-## What-happens-next questions (2026-11-29 — accepted, not built)
+## What-happens-next questions (2026-11-29 — built, preview)
 
-The decisions are in [`../proposals/what-happens-next-questions.md`](../proposals/what-happens-next-questions.md).
-Deferred on purpose:
+How they work: [`../quiz/what-happens-next-questions.md`](../quiz/what-happens-next-questions.md)
+and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
 
 - **P3 — Solo only.** A lobby refuses a quiz containing one, because videos buffer differently on
   each device. _To lift it:_ a "wait until every player's video is ready" step before each such
-  round in the Classic match loop.
-- **P3 — Authoring is Admin, SuperAdmin and Teacher only.** _To open it to every user:_ a per-role
-  cap on what-happens-next questions, more with a subscription — depends on
-  [`../proposals/paid-plans-and-payments.md`](../proposals/paid-plans-and-payments.md).
+  round in the Classic match loop (`MatchOrchestrator`), and the hub's and orchestrator's refusals
+  removed.
+- **P3 — Authoring is Admin, SuperAdmin and Teacher only** (`RoleRules.VideoQuestionRoles`).
+  _To open it to every user:_ a per-role cap on What happens next? questions, more with a
+  subscription — depends on [`../proposals/paid-plans-and-payments.md`](../proposals/paid-plans-and-payments.md).
 - **P3 — No AI help.** A later idea: the model suggests the three wrong options from the correct one
   the author typed (ADR 0003 — it proposes, the author decides). It can't watch the video, so it
   would work from the text only.
-- **P3 — The panel colours are a first try.** Four shades of the primary colour with A–D labels;
+- **P3 — The panel colours are a first try.** Four shades of the primary colour with A–D letters;
   if that looks flat in use, a deliberate exception to the colour rule for this one screen.
+- **P3 — No reveal behind a moderation cover.** *Show anyway* uncovers the lead-up and the stop
+  frame but not the reveal: the endpoint is reachable before the answer. _If it matters:_ a reveal
+  read that checks the caller has answered that question in a session.
+- **P3 — The Questions page has no What happens next? tab.** They are made, edited and listed in the
+  quiz builder (and its question picker); the bank page's type tabs and its create drawer cover the
+  other three types only. The API has the typed search (`/questions/whathappensnext/search`).
+- **P3 — Not in the data export.** A row can't carry a video, and importing one back would make an
+  ordinary multiple-choice question of it, so the export leaves them out.
+- **P3 — Playback is untested in a real browser by the E2E suite.** Playwright's Chromium has no
+  H.264 decoder, so the E2E journey runs the player's can't-play path; playback itself is covered
+  by the unit tests and the stories. _If it matters:_ run that spec on the `chrome` channel.
