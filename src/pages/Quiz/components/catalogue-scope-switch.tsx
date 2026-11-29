@@ -4,6 +4,7 @@ import { LiftedButton } from "@/common/LiftedButton";
 import { PickHand } from "@/components/icons/solid-icons";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Portal as TooltipPortal } from "@radix-ui/react-tooltip";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { CatalogueScope } from "@/pages/Dashboard/Pages/Quiz/api/search-quizzes";
@@ -73,8 +74,10 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
  *  - **a tooltip on each tab** afterwards, the same sentence, for whoever dismissed the pointer
  *    (pointer devices; Radix tooltips don't open on touch, so on a phone the pointer is it). On the
  *    tab's label, not the tab: as `asChild` on the trigger it overwrote the tab's own
- *    `data-state="active"` with its own `closed`, and the active tab lost its white text. Below
- *    the tabs, because the fixed site header sits above the page's layer and hid one above;
+ *    `data-state="active"` with its own `closed`, and the active tab lost its white text. Portalled
+ *    to the body: in place, a tooltip under one tab sat beneath the other — the active tab is
+ *    lifted (`z-10`) so the sliding pill passes over its neighbour, and it covered the tooltip
+ *    too — and the fixed site header hid any that opened upwards. Below the tabs all the same;
  *  - **the notice on the first switch to Community** — not an explanation but a heads-up that
  *    nobody has checked those quizzes.
  */
@@ -147,7 +150,9 @@ export function CatalogueScopeSwitch({
                   Picked
                 </span>
               </TooltipTrigger>
-              <TooltipContent side="bottom">{PICKED_MEANS}</TooltipContent>
+              <TooltipPortal>
+                <TooltipContent side="bottom">{PICKED_MEANS}</TooltipContent>
+              </TooltipPortal>
             </Tooltip>
           </TabsTrigger>
           <TabsTrigger value="community" activeClassName="rounded-lg" className="h-9 rounded-lg px-4 py-0 sm:px-5">
@@ -158,7 +163,9 @@ export function CatalogueScopeSwitch({
                   Community
                 </span>
               </TooltipTrigger>
-              <TooltipContent side="bottom">{COMMUNITY_MEANS}</TooltipContent>
+              <TooltipPortal>
+                <TooltipContent side="bottom">{COMMUNITY_MEANS}</TooltipContent>
+              </TooltipPortal>
             </Tooltip>
           </TabsTrigger>
         </TabsList>
