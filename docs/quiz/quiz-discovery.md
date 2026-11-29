@@ -32,6 +32,15 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
    active one), right of the title from `sm`, full width under it on a phone (2026-11-29). It chooses
    which catalogue you're in, a level above every filter, so it sits with the title rather than
    among the filters, where it was one more grey segmented control.
+
+   **What the two are** is said on the page itself (2026-11-29, `catalogue-scope-switch.tsx`): a
+   popover pointing at the tabs on the first visit — *Two catalogues*: Picked, made or checked by
+   our team; Community, published by players, not reviewed yet — with *Got it*. It isn't modal and
+   takes no focus; *Got it* or any click elsewhere dismisses it, remembered per browser
+   (`oxygen.catalogueTabsTipSeen`). In development it shows on every load, so whoever works on the
+   page sees it. After that each tab has a tooltip with the same sentence (pointer devices only —
+   Radix tooltips don't open on touch). The first switch to Community still shows its own notice:
+   a heads-up about unchecked content, not an explanation.
 2. **The filter bar**, pinned to the top of the scroll container as one block
    (`sticky top-[calc(-1*var(--header-height))]`: the header hides on scrolling down and the bar
    takes the very top; scrolling up, the header slides back in over it):
