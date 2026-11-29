@@ -1567,3 +1567,20 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
   changes. _Before reopening it to players:_ enough packs, each large enough that two quizzes on it
   differ — and a pack's size shown before building. → `docs/quiz/fact-quizzes.md`,
   `OxygenBackend/QuizAPI/Controllers/Quizzes/FactQuizController.cs`
+
+## What-happens-next questions (2026-11-29 — accepted, not built)
+
+The decisions are in [`../proposals/what-happens-next-questions.md`](../proposals/what-happens-next-questions.md).
+Deferred on purpose:
+
+- **P3 — Solo only.** A lobby refuses a quiz containing one, because videos buffer differently on
+  each device. _To lift it:_ a "wait until every player's video is ready" step before each such
+  round in the Classic match loop.
+- **P3 — Authoring is Admin, SuperAdmin and Teacher only.** _To open it to every user:_ a per-role
+  cap on what-happens-next questions, more with a subscription — depends on
+  [`../proposals/paid-plans-and-payments.md`](../proposals/paid-plans-and-payments.md).
+- **P3 — No AI help.** A later idea: the model suggests the three wrong options from the correct one
+  the author typed (ADR 0003 — it proposes, the author decides). It can't watch the video, so it
+  would work from the text only.
+- **P3 — The panel colours are a first try.** Four shades of the primary colour with A–D labels;
+  if that looks flat in use, a deliberate exception to the colour rule for this one screen.

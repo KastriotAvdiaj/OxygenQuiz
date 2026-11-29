@@ -77,6 +77,39 @@ _Avoid_: quiz page, quiz view, analytics page (fine in prose for what the page s
 The dialog a catalogue card opens to read a quiz before playing it (`quiz-start-modal.tsx`).
 _Avoid_: quiz preview (a link preview is the card a chat app draws), quiz details dialog
 
+## What-happens-next questions
+
+Decided in [`../proposals/what-happens-next-questions.md`](../proposals/what-happens-next-questions.md);
+a term here is decided, the behaviour is not built yet.
+
+**What-happens-next question**:
+A Classic question (`QuestionType.WhatHappensNext`) whose prompt is a short video that stops, and
+whose four options say what happens next. See
+[ADR 0048](../adr/0048-a-what-happens-next-question-is-a-question-type-not-a-format.md).
+_Avoid_: clip question ("clip" is any audio or video attachment), video question (a question that
+merely has a video attached), quiz type, clip quiz
+
+**Source video**:
+The video an author uploads to make a What-happens-next question from. Never played; only cut.
+_Avoid_: original, raw video, upload (fine in prose for the act)
+
+**Lead-up**:
+The part of the video played before the answer — from the author's start to the Stop point.
+_Avoid_: clip, prompt video, intro
+
+**Stop point**:
+The moment the Lead-up ends and the video freezes for the player to guess.
+_Avoid_: pause point, cue, cut
+
+**Stop frame**:
+The still image of the Stop point, shown behind the options.
+_Avoid_: thumbnail (fine for its use in the editor), poster, freeze frame
+
+**Reveal**:
+The part of the video played after the answer — from the Stop point to the reveal end. It shows
+the answer, so it is served like the answer key.
+_Avoid_: payoff, answer video, outro
+
 ## Associations
 
 **Board**:
