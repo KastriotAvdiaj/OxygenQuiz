@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Check, Users, X } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
 import { PickHand } from "@/components/icons/solid-icons";
@@ -71,7 +71,10 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
  * What the two are is said three ways, each for a different moment:
  *  - **a pointer at the tabs on the first visit** (a popover, "Got it" — `CATALOGUE_TIP_KEY`);
  *  - **a tooltip on each tab** afterwards, the same sentence, for whoever dismissed the pointer
- *    (pointer devices; Radix tooltips don't open on touch, so on a phone the pointer is it);
+ *    (pointer devices; Radix tooltips don't open on touch, so on a phone the pointer is it). On the
+ *    tab's label, not the tab: as `asChild` on the trigger it overwrote the tab's own
+ *    `data-state="active"` with its own `closed`, and the active tab lost its white text. Below
+ *    the tabs, because the fixed site header sits above the page's layer and hid one above;
  *  - **the notice on the first switch to Community** — not an explanation but a heads-up that
  *    nobody has checked those quizzes.
  */
@@ -84,6 +87,16 @@ export function CatalogueScopeSwitch({
 }) {
   const [asking, setAsking] = useState(false);
   const [showTip, setShowTip] = useState(() => !tipSeen());
+  // The pointer opens once the page's entrance has settled (catalogue-motion.ts, ~0.3s): during it
+  // the heading row is mid-transform, its own stacking context, and the tabs couldn't rise above
+  // the backdrop below. It is also easier to notice once the page has stopped moving.
+  const [tipReady, setTipReady] = useState(false);
+  useEffect(() => {
+    if (!showTip) return;
+    const timer = window.setTimeout(() => setTipReady(true), 600);
+    return () => window.clearTimeout(timer);
+  }, [showTip]);
+  const tipOpen = showTip && tipReady;
 
   const dismissTip = () => {
     rememberTip();
@@ -106,37 +119,48 @@ export function CatalogueScopeSwitch({
 
   return (
     <>
-      <Popover open={showTip} onOpenChange={(open) => !open && dismissTip()}>
+      {/* While the pointer is open, the page behind dims and blurs and the tabs stand above it —
+          a spotlight, so the pointer is the one thing to read. Fixed in the page's own layer (not
+          portalled): the site header stays above it, sharp, and the tabs' z-50 counts against
+          it. A click on it is a click away from the pointer — dismissed. */}
+      {tipOpen && (
+        <div
+          aria-hidden="true"
+          onClick={dismissTip}
+          className="fixed inset-0 z-40 bg-background/60 backdrop-blur-sm animate-in fade-in-0 duration-300"
+        />
+      )}
+      <Popover open={tipOpen} onOpenChange={(open) => !open && dismissTip()}>
       <PopoverAnchor asChild>
-      <div>
+      <div className={tipOpen ? "relative z-50" : undefined}>
       <TooltipProvider>
       <Tabs value={value} onValueChange={(next) => choose(next as CatalogueChoice)}>
         {/* h-auto, and triggers of a set height: with the list's own fixed h-12 (or the h-11 set
             here first) the triggers were taller than the space inside it, and the active pill
             spilled over its border (2026-11-29). The pill takes the trigger's corner. */}
         <TabsList aria-label="Catalogue" className="h-auto w-full gap-1 rounded-xl p-1 shadow-sm sm:w-auto">
-          <Tooltip delayDuration={400}>
-            <TooltipTrigger asChild>
-              <TabsTrigger value="picked" activeClassName="rounded-lg" className="h-9 rounded-lg px-4 py-0 sm:px-5">
+          <TabsTrigger value="picked" activeClassName="rounded-lg" className="h-9 rounded-lg px-4 py-0 sm:px-5">
+            <Tooltip delayDuration={400}>
+              <TooltipTrigger asChild>
                 <span className="inline-flex items-center gap-2">
                   <PickHand size={15} aria-hidden="true" />
                   Picked
                 </span>
-              </TabsTrigger>
-            </TooltipTrigger>
-            <TooltipContent>{PICKED_MEANS}</TooltipContent>
-          </Tooltip>
-          <Tooltip delayDuration={400}>
-            <TooltipTrigger asChild>
-              <TabsTrigger value="community" activeClassName="rounded-lg" className="h-9 rounded-lg px-4 py-0 sm:px-5">
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{PICKED_MEANS}</TooltipContent>
+            </Tooltip>
+          </TabsTrigger>
+          <TabsTrigger value="community" activeClassName="rounded-lg" className="h-9 rounded-lg px-4 py-0 sm:px-5">
+            <Tooltip delayDuration={400}>
+              <TooltipTrigger asChild>
                 <span className="inline-flex items-center gap-2">
                   <Users className="h-4 w-4" aria-hidden="true" />
                   Community
                 </span>
-              </TabsTrigger>
-            </TooltipTrigger>
-            <TooltipContent>{COMMUNITY_MEANS}</TooltipContent>
-          </Tooltip>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{COMMUNITY_MEANS}</TooltipContent>
+            </Tooltip>
+          </TabsTrigger>
         </TabsList>
       </Tabs>
       </TooltipProvider>
