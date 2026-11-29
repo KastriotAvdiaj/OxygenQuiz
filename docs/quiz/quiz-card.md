@@ -51,7 +51,8 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
 ```
 
 - **Neutral everywhere.** `bg-card`, a hairline `border-border` (`dark:border-foreground/15`),
-  `rounded-xl`. No category colour anywhere on the card. The primary appears only on hover (the
+  `rounded-xl`, and a faint resting shadow (2026-11-29) so the card keeps its edge on the shelves'
+  muted panels. No category colour anywhere on the card. The primary appears only on hover (the
   border tints to `primary/40`, the card rises a pixel with a soft shadow) and on keyboard focus
   (a `ring-primary`).
 - **The cover.** `aspect-[16/10]`, `object-cover`, lazy-loaded except the first two rows (`eager`).

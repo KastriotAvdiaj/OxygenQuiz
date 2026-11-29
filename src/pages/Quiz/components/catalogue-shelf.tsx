@@ -16,9 +16,10 @@ const SHELF_SIZE = 8;
  * edge fades and hover arrows instead of a scrollbar (horizontal-scroller.tsx).
  *
  * Each shelf sits in its own panel (2026-11-29), so the two read as separate blocks and both as
- * apart from the grid below: the app's `rounded-xl`, a hairline border, and a soft gradient — a
- * wash of the primary from the top-left corner into the muted surface and out to the page at the
- * far corner. The primary at 10% and less: a tint, not a colour block.
+ * apart from the grid below: the app's `rounded-xl`, a hairline border, and a flat muted surface
+ * (`bg-muted/60`). The cards on it are white (`bg-card`) with a resting shadow, so they stand off
+ * the panel. A gradient here for an evening (2026-11-29) blended into the cards' own colour at the
+ * light corner, and the cards lost their edges.
  */
 function Shelf({
   id,
@@ -38,7 +39,7 @@ function Shelf({
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="relative mb-6 overflow-hidden rounded-xl border border-border bg-[linear-gradient(135deg,hsl(var(--primary)/0.10)_0%,hsl(var(--muted)/0.55)_45%,hsl(var(--background))_100%)] p-4 dark:border-foreground/10 dark:bg-[linear-gradient(135deg,hsl(var(--primary)/0.14)_0%,hsl(var(--muted)/0.6)_45%,hsl(var(--background))_100%)] sm:mb-8 sm:p-5"
+      className="relative mb-6 overflow-hidden rounded-xl border border-border bg-muted/60 p-4 dark:border-foreground/10 dark:bg-muted/50 sm:mb-8 sm:p-5"
     >
       <div className="mb-3 flex items-end gap-3">
         <div className="min-w-0">

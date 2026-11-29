@@ -21,8 +21,9 @@ function sizeText(quiz: QuizSummaryDTO): string {
 /**
  * The interactive frame: a real `<button>`, so the card is keyboard-reachable and gets a focus
  * ring, and the whole card is one target (NN/g's card rule). Flat since 2026-11-23: a hairline
- * border on the card surface, no coloured edge. Hover raises it a pixel, gives the border a tint
- * of the primary and a soft shadow; the primary ring is for keyboard focus only.
+ * border on the card surface, no coloured edge, and (2026-11-29) a faint resting shadow so the card
+ * keeps its edge on a muted panel as well as on the page. Hover raises it a pixel, gives the border
+ * a tint of the primary and a deeper shadow; the primary ring is for keyboard focus only.
  *
  * The hover transform is CSS on this element — the grid's framer-motion wrapper sits outside, so
  * its inline transform can't override it.
@@ -44,6 +45,7 @@ export function QuizCardFrame({
       className={cn(
         "group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl text-left font-app",
         "border border-border bg-card dark:border-foreground/15",
+        "shadow-[0_1px_2px_hsl(var(--foreground)/0.05),0_2px_8px_-3px_hsl(var(--foreground)/0.10)]",
         "transition-[transform,box-shadow,border-color] duration-200 motion-reduce:transition-none",
         "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_6px_20px_-8px_hsl(var(--foreground)/0.18)]",
         "active:translate-y-0 active:shadow-none",
