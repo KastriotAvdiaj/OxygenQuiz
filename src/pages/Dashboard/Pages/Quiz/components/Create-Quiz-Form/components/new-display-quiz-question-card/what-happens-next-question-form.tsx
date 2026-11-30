@@ -27,7 +27,7 @@ export const WhatHappensNextFormCard: React.FC<WhatHappensNextFormCardProps> = (
   const [explanation, setExplanation] = useState(question.explanation ?? "");
   const [video, setVideo] = useState<VideoCutSelection | null>(question.video);
   const [answerOptions, setAnswerOptions] = useState<NewAnswerOption[]>(question.answerOptions);
-  const { updateQuestion, getQuestionErrors, questionErrors } = useQuiz();
+  const { updateQuestion, patchDraft, getQuestionErrors, questionErrors } = useQuiz();
   const { hasErrors, getFieldError, getAnswerOptionError, getGeneralErrors } =
     useFormValidation(question.id, questionErrors, getQuestionErrors);
 
@@ -54,6 +54,14 @@ export const WhatHappensNextFormCard: React.FC<WhatHappensNextFormCardProps> = (
     });
   }, [debounced, question.id, question.type, updateQuestion]);
 
+  // The video goes to the builder at once, not after the debounce: a cut can finish after this
+  // card has gone (the author opened another question — video-cut-sessions.ts), and a debounced
+  // write from an unmounted card never happens.
+  const changeVideo = (next: VideoCutSelection | null) => {
+    setVideo(next);
+    patchDraft(question.id, { video: next });
+  };
+
   const setText = (index: number, text: string) =>
     setAnswerOptions((options) => options.map((o, i) => (i === index ? { ...o, text } : o)));
 
@@ -78,7 +86,7 @@ export const WhatHappensNextFormCard: React.FC<WhatHappensNextFormCardProps> = (
       explanationError={getFieldError("explanation")}
     >
       <div className="space-y-4">
-        <VideoCutEditor value={video} onChange={setVideo} error={videoError} />
+        <VideoCutEditor sessionKey={question.id} value={video} onChange={changeVideo} error={videoError} />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {answerOptions.map((option, index) => {

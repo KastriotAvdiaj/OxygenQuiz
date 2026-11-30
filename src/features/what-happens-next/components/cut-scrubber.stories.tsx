@@ -50,3 +50,9 @@ function SeekableScrubber(args: React.ComponentProps<typeof CutScrubber>) {
     </div>
   );
 }
+
+/** The walkthrough, step 1: the first and last handle bracket the whole clip that is kept. */
+export const GuideWholeClip: Story = { args: { guide: "whole" } };
+
+/** Step 2: the middle handle splits the clip — what plays to the player, and the reveal. */
+export const GuideTwoParts: Story = { args: { guide: "parts" } };

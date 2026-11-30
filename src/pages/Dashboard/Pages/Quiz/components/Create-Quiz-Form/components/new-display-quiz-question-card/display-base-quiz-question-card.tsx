@@ -52,7 +52,10 @@ export const BaseQuestionFormCard: React.FC<BaseQuestionFormCardProps> = ({
 
   return (
     <Card
-      className={`bg-background border border-l-[3px] ${borderColor} dark:bg-muted/30 ${backgroundColor} relative overflow-hidden`}
+      // shrink-0: the card is a flex item of the builder's scrolling panel, and with overflow-hidden
+      // its minimum height is 0 — a tall card (a video question) was squeezed to the panel and
+      // its answers clipped, instead of the panel scrolling.
+      className={`bg-background border border-l-[3px] ${borderColor} dark:bg-muted/30 ${backgroundColor} relative shrink-0 overflow-hidden`}
       style={
         {
           ...(fieldAccent ? { "--field-accent": fieldAccent } : {}),

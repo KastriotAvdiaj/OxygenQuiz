@@ -4,6 +4,7 @@ import React, {
   useContext,
   ReactNode,
   useCallback,
+  useEffect,
   useRef,
 } from "react";
 import {
@@ -27,6 +28,7 @@ import {
   type RemovedQuestion,
 } from "./question-history";
 import { isDraftShape, isSavedShape, toEditableCopy, toInPlaceDraft } from "./edit-copy";
+import { clearVideoCutSessions } from "@/features/what-happens-next/video-cut-sessions";
 import {
   useQuestionEditability,
   type QuestionEditability,
@@ -140,6 +142,12 @@ interface QuizContextType {
 
   // Function to update ("NEW") questions
   updateQuestion: (questionId: number, updatedQuestion: QuizQuestion) => void;
+  /**
+   * Sets a few fields of a draft, merged into its latest state — for writes that may land after
+   * the question's editor has gone (a what-happens-next video cut finishing in the background).
+   * Saved questions are left alone.
+   */
+  patchDraft: (questionId: number, fields: Partial<NewAnyQuestion>) => void;
 
   // Validation functions
   validateQuestion: (question: NewAnyQuestion) => QuestionValidationResult;
@@ -182,6 +190,10 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
   const [addedQuestions, setAddedQuestions] = useState<QuizQuestion[]>(
     () => initialQuestions?.map(({ question }) => question) ?? []
   );
+
+  // What-happens-next videos being edited outlive their question's editor while the builder is
+  // open (video-cut-sessions.ts); they go with it — the store holds files and preview URLs.
+  useEffect(() => clearVideoCutSessions, []);
 
   // Display Question (edit mode opens on the quiz's first question)
   const [displayQuestion, setDisplayQuestion] = useState<QuizQuestion | null>(
@@ -710,6 +722,13 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
     ]
   );
 
+  const patchDraft = useCallback((questionId: number, fields: Partial<NewAnyQuestion>) => {
+    const merge = (q: QuizQuestion) =>
+      q.id === questionId && isDraftShape(q) ? ({ ...q, ...fields } as QuizQuestion) : q;
+    setAddedQuestions((prev) => prev.map(merge));
+    setDisplayQuestion((prev) => (prev ? merge(prev) : prev));
+  }, []);
+
   // Question Settings Functions (unchanged)
   const updateQuestionSetting = useCallback(
     (questionId: number, key: keyof QuestionSettings, value: any) => {
@@ -847,6 +866,7 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
 
     // Method for updating "NEW" question
     updateQuestion,
+    patchDraft,
 
     // Validation
     validateQuestion,

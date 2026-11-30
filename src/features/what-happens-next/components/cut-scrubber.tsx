@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/utils/cn";
 import { formatMs, moveHandle, type CutTimes } from "../cut-rules";
 
@@ -14,7 +15,21 @@ interface CutScrubberProps {
    */
   onSeek?: (ms: number) => void;
   disabled?: boolean;
+  /**
+   * The walkthrough's step (`CutGuide`), drawn on the track itself: **whole** brackets the first
+   * and last handle — the clip that is kept; **parts** brackets the two spans the middle handle
+   * splits it into. The handles a step is about are ringed, the others fade.
+   */
+  guide?: CutGuideStep | null;
 }
+
+export type CutGuideStep = "whole" | "parts";
+
+/** Per step: which handles it is about (ringed) and which it isn't (faded). */
+const GUIDE_FOCUS: Record<CutGuideStep, Record<keyof CutTimes, "on" | "off" | "plain">> = {
+  whole: { startMs: "on", stopMs: "off", endMs: "on" },
+  parts: { startMs: "plain", stopMs: "on", endMs: "plain" },
+};
 
 const HANDLES: { key: keyof CutTimes; label: string; thumb: string }[] = [
   { key: "startMs", label: "Start", thumb: "bg-background border-foreground" },
@@ -46,7 +61,7 @@ const keyTarget = (e: React.KeyboardEvent, from: number, durationMs: number) => 
  * Each thumb is a `role="slider"`, the playhead included: arrows move it by 0.1 s, Shift+arrows by
  * 1 s, Home/End to the limits — the keyboard reaches everything the pointer does.
  */
-export function CutScrubber({ durationMs, value, onChange, playheadMs, onSeek, disabled = false }: CutScrubberProps) {
+export function CutScrubber({ durationMs, value, onChange, playheadMs, onSeek, disabled = false, guide = null }: CutScrubberProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const pct = (ms: number) => `${(ms / Math.max(1, durationMs)) * 100}%`;
 
@@ -100,17 +115,33 @@ export function CutScrubber({ durationMs, value, onChange, playheadMs, onSeek, d
 
   const leadUp = { left: pct(value.startMs), width: pct(value.stopMs - value.startMs) };
   const reveal = { left: pct(value.stopMs), width: pct(value.endMs - value.stopMs) };
+  const whole = { left: pct(value.startMs), width: pct(value.endMs - value.startMs) };
 
   return (
     <div className="space-y-1">
-      {/* What each span of the cut is, over the span itself. */}
-      <div className="relative h-4 text-[11px] font-medium leading-4" aria-hidden="true">
-        <span className="absolute truncate text-center text-primary" style={leadUp}>
-          Plays first
-        </span>
-        <span className="absolute truncate text-center text-foreground/70" style={reveal}>
-          Reveal
-        </span>
+      {/* What each span of the cut is, over the span itself — bracketed during the walkthrough. */}
+      <div className="relative h-8 text-[11px] font-medium leading-4" aria-hidden="true">
+        <AnimatePresence initial={false} mode="popLayout">
+          {guide === "whole" ? (
+            <motion.div key="whole" {...FADE} className="absolute inset-0">
+              <Bracket style={whole} label="The whole clip" tone="whole" />
+            </motion.div>
+          ) : guide === "parts" ? (
+            <motion.div key="parts" {...FADE} className="absolute inset-0">
+              <Bracket style={leadUp} label="Plays to the player" tone="leadUp" />
+              <Bracket style={reveal} label="The reveal" tone="reveal" />
+            </motion.div>
+          ) : (
+            <motion.div key="labels" {...FADE} className="absolute inset-0">
+              <span className="absolute bottom-0 truncate text-center text-primary" style={leadUp}>
+                Plays first
+              </span>
+              <span className="absolute bottom-0 truncate text-center text-foreground/70" style={reveal}>
+                Reveal
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
       <div
         ref={trackRef}
@@ -156,8 +187,11 @@ export function CutScrubber({ durationMs, value, onChange, playheadMs, onSeek, d
             onKeyDown={keyboard(key)}
             className={cn(
               "absolute top-1/2 z-10 h-6 w-3.5 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize rounded-sm border-2 shadow-sm",
+              "transition-[opacity,box-shadow] duration-200",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               "disabled:cursor-not-allowed disabled:opacity-50",
+              guide && GUIDE_FOCUS[guide][key] === "on" && "ring-4 ring-primary/40 ring-offset-2 ring-offset-background",
+              guide && GUIDE_FOCUS[guide][key] === "off" && "opacity-30",
               thumb,
             )}
             style={{ left: pct(value[key]) }}
@@ -172,6 +206,30 @@ export function CutScrubber({ durationMs, value, onChange, playheadMs, onSeek, d
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+const FADE = {
+  initial: { opacity: 0, y: 4 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0 },
+  transition: { duration: 0.2 },
+} as const;
+
+const BRACKET_TONE = {
+  whole: { line: "border-foreground/60", text: "text-foreground" },
+  leadUp: { line: "border-primary", text: "text-primary" },
+  reveal: { line: "border-foreground/50", text: "text-foreground/70" },
+} as const;
+
+/** A label over a span, with a bracket down to the track at both of its ends. */
+function Bracket({ style, label, tone }: { style: React.CSSProperties; label: string; tone: keyof typeof BRACKET_TONE }) {
+  const { line, text } = BRACKET_TONE[tone];
+  return (
+    <div className="absolute inset-y-0 flex flex-col px-0.5" style={style}>
+      <span className={cn("truncate text-center", text)}>{label}</span>
+      <span className={cn("mt-0.5 flex-1 rounded-t-md border-x-2 border-t-2", line)} />
     </div>
   );
 }

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   Check,
-  ChevronDown,
   Clapperboard,
   Film,
+  HelpCircle,
   Loader2,
   Pause,
   Play,
@@ -16,30 +16,50 @@ import {
 import { LiftedButton } from "@/common/LiftedButton";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/utils/cn";
+import { useVideoCut, type VideoCutSelection } from "../api/video-cuts";
+import { formatMs, precheckVideo, validateCut } from "../cut-rules";
 import {
-  toCutSelection,
-  useRequestCut,
-  useUploadSourceVideo,
-  useVideoCut,
-  type VideoCutSelection,
-  type VideoSource,
-} from "../api/video-cuts";
-import { defaultCut, formatMs, MAX_SOURCE_SECONDS, precheckVideo, validateCut, type CutTimes } from "../cut-rules";
-import { apiMessage } from "../api/video-cuts";
-import { CutScrubber } from "./cut-scrubber";
+  chooseVideo,
+  cut,
+  enterEditor,
+  leave,
+  registerEditor,
+  removeVideo,
+  setCutTimes,
+  useVideoCutSession,
+  videoMetadataLoaded,
+  type SessionKey,
+} from "../video-cut-sessions";
+import { CutScrubber, type CutGuideStep } from "./cut-scrubber";
+import { CutGuide } from "./cut-guide";
 
 interface VideoCutEditorProps {
   value: VideoCutSelection | null;
+  /**
+   * The question's video changed. May be called after the editor has unmounted — a cut made
+   * because the author left the question (video-cut-sessions.ts) — so it must write somewhere
+   * that outlives the editor (the builder's `patchDraft`).
+   */
   onChange: (value: VideoCutSelection | null) => void;
   /** The field's error from the form, shown under the editor. */
   error?: string;
+  /**
+   * Which question this is, so its video work survives the editor unmounting (the builder shows
+   * one question at a time). Without one the work lasts as long as the editor.
+   */
+  sessionKey?: SessionKey;
 }
 
-/**
- * The chosen file and the object URL the preview plays it from. Never changed once made — only
- * replaced — because the URL is revoked when this object goes (see the Effect below).
- */
-type Local = { file: File; url: string };
+/** Set once the author has been through the walkthrough; it then opens only when asked. */
+const GUIDE_SEEN_KEY = "oxygenquiz.what-happens-next.cut-guide-seen";
+
+const guideSeen = () => {
+  try {
+    return localStorage.getItem(GUIDE_SEEN_KEY) === "1";
+  } catch {
+    return false; // storage blocked: show it, it's only a walkthrough
+  }
+};
 
 /**
  * A what-happens-next question's video (docs/quiz/what-happens-next-questions.md, "Authoring"):
@@ -48,49 +68,39 @@ type Local = { file: File; url: string };
  * file from your own disk the whole time: the uploaded source is never served back, because it
  * holds the answer.
  *
+ * The work itself — file, handles, upload, cut request — lives in `video-cut-sessions.ts`, keyed
+ * by question, so opening another question loses none of it, and leaving uses the cut as it is.
+ * This component is the view: the preview (click to play or pause; the track moves it anywhere),
+ * the scrubber, the two-step walkthrough of the handles, and the cut's status.
+ *
  * The cut is made on the server in the background. The question can be saved while it is still
  * processing; it waits and is attached when the cut is ready (the author is notified).
- *
- * The chosen video can be changed or removed at any point; the preview plays and pauses on a
- * click, and pressing the track moves it anywhere without touching the cut.
  */
-export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) {
-  const [local, setLocal] = useState<Local | null>(null);
-  const [localDurationMs, setLocalDurationMs] = useState<number | null>(null);
-  const [source, setSource] = useState<VideoSource | null>(null);
-  const [times, setTimes] = useState<CutTimes | null>(null);
-  const [progress, setProgress] = useState(0);
+export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutEditorProps) {
+  const ownKey = useId();
+  const key = sessionKey ?? ownKey;
+  const session = useVideoCutSession(key);
   const [problem, setProblem] = useState<string | null>(null);
   const [playhead, setPlayhead] = useState<number | null>(null);
   const [previewUntil, setPreviewUntil] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [showHowTo, setShowHowTo] = useState(true);
+  const [guide, setGuide] = useState<CutGuideStep | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  /** The file whose upload counts; an upload of a file since changed or removed is ignored. */
-  const currentFile = useRef<File | null>(null);
-  const upload = useUploadSourceVideo();
-  const requestCut = useRequestCut();
-  const cut = useVideoCut(value?.cutId);
+  const cutStatus = useVideoCut(value?.cutId);
 
-  // The object URL is a browser resource: release it when the file is replaced or the editor goes.
-  // Keyed on the URL alone. It was once keyed on an object that also held the duration, so storing
-  // the duration revoked the URL the preview was still reading: the browser played what it had
-  // already buffered — a few seconds — and stopped there for good.
-  const localUrl = local?.url;
-  useEffect(() => () => { if (localUrl) URL.revokeObjectURL(localUrl); }, [localUrl]);
+  // The session store is outside React: tell it which question's editor is showing, what that
+  // question's cut is and where a new one goes — and, when this editor goes, that it was left.
+  useEffect(() => {
+    registerEditor(key, value, onChange);
+  });
+  useEffect(() => {
+    enterEditor(key);
+    return () => leave(key);
+  }, [key]);
 
-  /** Back to "Upload a video": the file, its upload, the handles and the cut all go. */
-  const clear = () => {
-    currentFile.current = null;
-    setLocal(null);
-    setLocalDurationMs(null);
-    setSource(null);
-    setTimes(null);
-    setProgress(0);
-    setPlayhead(null);
-    setPreviewUntil(null);
-    setPlaying(false);
-  };
+  const times = session?.times ?? null;
+  const durationMs = session?.source?.durationMs ?? session?.durationMs ?? 0;
+  const cutProblem = useMemo(() => (times && durationMs ? validateCut(times, durationMs) : null), [times, durationMs]);
 
   const choose = (file: File | undefined) => {
     if (!file) return;
@@ -100,37 +110,45 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
       return;
     }
     if (value) onChange(null); // the cut chosen so far was of the other video
-    clear();
     setProblem(null);
-    currentFile.current = file;
-    setLocal({ file, url: URL.createObjectURL(file) });
+    setPlayhead(null);
+    setPreviewUntil(null);
+    setPlaying(false);
+    chooseVideo(key, file);
+  };
+
+  const remove = () => {
+    onChange(null);
+    removeVideo(key);
+    setProblem(null);
+    setPlayhead(null);
+    setPreviewUntil(null);
+    setPlaying(false);
   };
 
   const handleMetadata = () => {
     const video = videoRef.current;
-    if (!video || !local) return;
-    const durationMs = Math.round(video.duration * 1000);
-    if (!Number.isFinite(durationMs) || durationMs > MAX_SOURCE_SECONDS * 1000) {
-      setProblem(`That video is longer than ${MAX_SOURCE_SECONDS / 60} minutes. Trim it, then upload it.`);
-      clear();
+    if (!video) return;
+    const firstTime = session?.durationMs == null;
+    const reason = videoMetadataLoaded(key, Math.round(video.duration * 1000));
+    if (reason) {
+      setProblem(reason);
       return;
     }
-    setLocalDurationMs(durationMs);
-    setTimes(defaultCut(durationMs));
-    setPlayhead(0);
-    // Upload while the author places the handles; it is usually done before they are.
-    const file = local.file;
-    upload.mutate(
-      { file, onProgress: (f) => currentFile.current === file && setProgress(f) },
-      {
-        onSuccess: (s) => currentFile.current === file && setSource(s),
-        onError: (e) => currentFile.current === file && setProblem(apiMessage(e, "The video couldn't be uploaded. Try again.")),
-      },
-    );
+    setPlayhead(Math.round(video.currentTime * 1000));
+    if (firstTime && !guideSeen()) setGuide("whole");
   };
 
-  const durationMs = source?.durationMs ?? localDurationMs ?? 0;
-  const cutProblem = useMemo(() => (times && durationMs ? validateCut(times, durationMs) : null), [times, durationMs]);
+  const changeGuide = (step: CutGuideStep | null) => {
+    setGuide(step);
+    if (step === null) {
+      try {
+        localStorage.setItem(GUIDE_SEEN_KEY, "1");
+      } catch {
+        // storage blocked: it shows again next time, which is harmless
+      }
+    }
+  };
 
   const preview = (from: number, to: number) => {
     const video = videoRef.current;
@@ -171,30 +189,14 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
     }
   };
 
-  const useThisCut = () => {
-    if (!source || !times || cutProblem) return;
-    requestCut.mutate(
-      { sourceAssetId: source.assetId, ...times },
-      {
-        onSuccess: (c) => onChange(toCutSelection(c)),
-        onError: (e) => setProblem(apiMessage(e, "The cut couldn't be made. Try again.")),
-      },
-    );
-  };
-
-  const startOver = () => {
-    onChange(null);
-    clear();
-    setProblem(null);
-  };
-
-  const status = cut.data?.status ?? (value ? "Processing" : null);
+  const status = cutStatus.data?.status ?? (value ? "Processing" : null);
   const cutChanged =
     !!value && !!times && (value.startMs !== times.startMs || value.stopMs !== times.stopMs || value.endMs !== times.endMs);
+  const shownProblem = problem ?? session?.problem ?? error;
 
   return (
     <div className="space-y-3">
-      {!local && !value && (
+      {!session && !value && (
         <label
           className={cn(
             "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/30 px-4 py-8 text-center transition-colors hover:border-primary/50",
@@ -217,12 +219,12 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
         </label>
       )}
 
-      {local && (
+      {session && (
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm">
             <Film className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-foreground" title={local.file.name}>
-              {local.file.name}
+            <span className="min-w-0 flex-1 truncate text-foreground" title={session.file.name}>
+              {session.file.name}
             </span>
             <label
               className={cn(
@@ -245,7 +247,7 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
             </label>
             <button
               type="button"
-              onClick={startOver}
+              onClick={remove}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-red-600"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -255,7 +257,7 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
           <div className="relative">
             <video
               ref={videoRef}
-              src={local.url}
+              src={session.url}
               playsInline
               onLoadedMetadata={handleMetadata}
               onTimeUpdate={handleTimeUpdate}
@@ -281,16 +283,34 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
               </button>
             )}
           </div>
-          {upload.isPending && (
+          {session.uploading && (
             <div className="space-y-1">
-              <Progress value={progress * 100} aria-label="Uploading the video" />
-              <p className="text-xs text-muted-foreground">Uploading… {Math.round(progress * 100)}%</p>
+              <Progress value={session.progress * 100} aria-label="Uploading the video" />
+              <p className="text-xs text-muted-foreground">Uploading… {Math.round(session.progress * 100)}%</p>
             </div>
           )}
           {times && durationMs > 0 && (
             <>
-              <HowToCut open={showHowTo} onToggle={() => setShowHowTo((v) => !v)} />
-              <CutScrubber durationMs={durationMs} value={times} onChange={setTimes} playheadMs={playhead} onSeek={seek} />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => changeGuide(guide ? null : "whole")}
+                  aria-expanded={guide !== null}
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-primary"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  How the handles work
+                </button>
+              </div>
+              <CutScrubber
+                durationMs={durationMs}
+                value={times}
+                onChange={(next) => setCutTimes(key, next)}
+                playheadMs={playhead}
+                onSeek={seek}
+                guide={guide}
+              />
+              <CutGuide step={guide} onStep={changeGuide} />
               <div className="flex flex-wrap justify-center gap-2">
                 <LiftedButton
                   type="button"
@@ -312,11 +332,11 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
                 </LiftedButton>
                 <LiftedButton
                   type="button"
-                  onClick={useThisCut}
-                  disabled={!source || !!cutProblem || requestCut.isPending || (!!value && !cutChanged)}
+                  onClick={() => void cut(key)}
+                  disabled={!session.source || !!cutProblem || session.requesting || (!!value && !cutChanged)}
                   className="flex items-center gap-2 px-3 py-1 text-sm"
                 >
-                  {requestCut.isPending ? (
+                  {session.requesting ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                   ) : (
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -325,6 +345,11 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
                 </LiftedButton>
               </div>
               {cutProblem && <p className="text-center text-xs text-red-600">{cutProblem}</p>}
+              {!value && !cutProblem && (
+                <p className="text-center text-xs text-muted-foreground">
+                  Opening another question uses the cut as it is.
+                </p>
+              )}
             </>
           )}
         </div>
@@ -341,8 +366,8 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
             className="overflow-hidden"
           >
             <div className="flex items-center gap-3 rounded-lg border bg-background p-3" role="status">
-              {(cut.data?.stopFrameUrl ?? value.stopFrameUrl) ? (
-                <img src={cut.data?.stopFrameUrl ?? value.stopFrameUrl!} alt="Where the video stops" className="h-14 w-24 shrink-0 rounded object-cover" />
+              {(cutStatus.data?.stopFrameUrl ?? value.stopFrameUrl) ? (
+                <img src={cutStatus.data?.stopFrameUrl ?? value.stopFrameUrl!} alt="Where the video stops" className="h-14 w-24 shrink-0 rounded object-cover" />
               ) : (
                 <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded bg-muted">
                   <Clapperboard className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
@@ -361,7 +386,7 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
                 )}
                 {status === "Failed" && (
                   <p className="flex items-center gap-1.5 font-medium text-red-600">
-                    <AlertCircle className="h-4 w-4" aria-hidden="true" /> {cut.data?.error ?? "The video couldn't be prepared."}
+                    <AlertCircle className="h-4 w-4" aria-hidden="true" /> {cutStatus.data?.error ?? "The video couldn't be prepared."}
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
@@ -371,7 +396,7 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
               </div>
               <button
                 type="button"
-                onClick={startOver}
+                onClick={remove}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-primary"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -382,67 +407,7 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
         )}
       </AnimatePresence>
 
-      {(problem || error) && <p className="text-sm text-red-600">{problem ?? error}</p>}
-    </div>
-  );
-}
-
-/**
- * How the three handles make the two parts — the stop point is shared by both. Open until the
- * author folds it away; the colours are the scrubber's own spans.
- */
-function HowToCut({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  return (
-    <div className="rounded-lg border bg-muted/30 text-sm">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left font-medium text-foreground"
-      >
-        <ChevronDown
-          className={cn("h-4 w-4 text-muted-foreground transition-transform duration-200", !open && "-rotate-90")}
-          aria-hidden="true"
-        />
-        How cutting works
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            key="how"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-          >
-            <ol className="space-y-2 px-3 pb-3 text-muted-foreground">
-              <li className="flex gap-2">
-                <span className="mt-1.5 h-2 w-6 shrink-0 rounded-full bg-primary/40" aria-hidden="true" />
-                <span>
-                  <strong className="text-foreground">Start → Stop point</strong> plays first. The video then freezes on
-                  the stop point&apos;s frame while the four options show — stop a moment <em>before</em> the thing to
-                  guess.
-                </span>
-              </li>
-              <li className="flex gap-2">
-                <span className="mt-1.5 h-2 w-6 shrink-0 rounded-full bg-foreground/40" aria-hidden="true" />
-                <span>
-                  <strong className="text-foreground">Stop point → Reveal end</strong> is the reveal: it plays after the
-                  player answers, showing what really happened.
-                </span>
-              </li>
-              <li className="flex gap-2">
-                <span className="mt-1.5 h-2 w-6 shrink-0" aria-hidden="true" />
-                <span>
-                  Only Start → Reveal end is kept — at most 25 seconds. Click the video to play or pause, and click
-                  the track to jump anywhere; that never moves a handle.
-                </span>
-              </li>
-            </ol>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {shownProblem && <p className="text-sm text-red-600">{shownProblem}</p>}
     </div>
   );
 }
