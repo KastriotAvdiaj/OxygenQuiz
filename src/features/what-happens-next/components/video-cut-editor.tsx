@@ -32,6 +32,8 @@ import {
 } from "../video-cut-sessions";
 import { CutScrubber, type CutGuideStep } from "./cut-scrubber";
 import { CutGuide } from "./cut-guide";
+import { cutGuideFlag } from "../cut-guide-flag";
+import { PageSpotlight } from "@/common/page-spotlight";
 
 interface VideoCutEditorProps {
   value: VideoCutSelection | null;
@@ -50,17 +52,6 @@ interface VideoCutEditorProps {
   sessionKey?: SessionKey;
 }
 
-/** Set once the author has been through the walkthrough; it then opens only when asked. */
-const GUIDE_SEEN_KEY = "oxygenquiz.what-happens-next.cut-guide-seen";
-
-const guideSeen = () => {
-  try {
-    return localStorage.getItem(GUIDE_SEEN_KEY) === "1";
-  } catch {
-    return false; // storage blocked: show it, it's only a walkthrough
-  }
-};
-
 /**
  * A what-happens-next question's video (docs/quiz/what-happens-next-questions.md, "Authoring"):
  * upload a video from your device, drag the three handles — start, stop point, reveal end — and
@@ -71,7 +62,8 @@ const guideSeen = () => {
  * The work itself — file, handles, upload, cut request — lives in `video-cut-sessions.ts`, keyed
  * by question, so opening another question loses none of it, and leaving uses the cut as it is.
  * This component is the view: the preview (click to play or pause; the track moves it anywhere),
- * the scrubber, the two-step walkthrough of the handles, and the cut's status.
+ * the scrubber, the two-step walkthrough of the handles — the page blurred round the scrubber,
+ * once per browser and every time in development — and the cut's status.
  *
  * The cut is made on the server in the background. The question can be saved while it is still
  * processing; it waits and is attached when the cut is ready (the author is notified).
@@ -86,6 +78,8 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   const [playing, setPlaying] = useState(false);
   const [guide, setGuide] = useState<CutGuideStep | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  /** What the walkthrough keeps sharp: the scrubber. */
+  const spotRef = useRef<HTMLDivElement>(null);
   const cutStatus = useVideoCut(value?.cutId);
 
   // The session store is outside React: tell it which question's editor is showing, what that
@@ -136,18 +130,12 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
       return;
     }
     setPlayhead(Math.round(video.currentTime * 1000));
-    if (firstTime && !guideSeen()) setGuide("whole");
+    if (firstTime && !cutGuideFlag.seen()) setGuide("whole");
   };
 
   const changeGuide = (step: CutGuideStep | null) => {
     setGuide(step);
-    if (step === null) {
-      try {
-        localStorage.setItem(GUIDE_SEEN_KEY, "1");
-      } catch {
-        // storage blocked: it shows again next time, which is harmless
-      }
-    }
+    if (step === null) cutGuideFlag.markSeen();
   };
 
   const preview = (from: number, to: number) => {
@@ -294,23 +282,26 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => changeGuide(guide ? null : "whole")}
-                  aria-expanded={guide !== null}
+                  onClick={() => changeGuide("whole")}
                   className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-primary"
                 >
                   <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                   How the handles work
                 </button>
               </div>
-              <CutScrubber
-                durationMs={durationMs}
-                value={times}
-                onChange={(next) => setCutTimes(key, next)}
-                playheadMs={playhead}
-                onSeek={seek}
-                guide={guide}
-              />
-              <CutGuide step={guide} onStep={changeGuide} />
+              <div ref={spotRef}>
+                <CutScrubber
+                  durationMs={durationMs}
+                  value={times}
+                  onChange={(next) => setCutTimes(key, next)}
+                  playheadMs={playhead}
+                  onSeek={seek}
+                  guide={guide}
+                />
+              </div>
+              <PageSpotlight open={guide !== null} target={spotRef} onClose={() => changeGuide(null)}>
+                {guide && <CutGuide step={guide} onStep={changeGuide} />}
+              </PageSpotlight>
               <div className="flex flex-wrap justify-center gap-2">
                 <LiftedButton
                   type="button"

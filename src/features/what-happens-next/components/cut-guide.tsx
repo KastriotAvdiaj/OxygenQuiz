@@ -39,71 +39,64 @@ const COPY: Record<CutGuideStep, { title: string; body: React.ReactNode }> = {
 };
 
 interface CutGuideProps {
-  step: CutGuideStep | null;
+  step: CutGuideStep;
   onStep: (step: CutGuideStep | null) => void;
 }
 
 /**
- * The two-step walkthrough of the handles, shown under the scrubber while the scrubber draws the
- * same step on the track (`CutScrubber`'s `guide`). Opens by itself the first time an author
- * picks a video; *How the handles work* brings it back.
+ * The note of the two-step walkthrough of the handles. The editor shows it in a `PageSpotlight`
+ * round the scrubber, which draws the same step on the track (`CutScrubber`'s `guide`): brackets
+ * over the spans, rings on the handles the step is about.
  */
 export function CutGuide({ step, onStep }: CutGuideProps) {
-  const index = step ? CUT_GUIDE_STEPS.indexOf(step) : -1;
+  const index = CUT_GUIDE_STEPS.indexOf(step);
   const last = index === CUT_GUIDE_STEPS.length - 1;
 
   return (
-    <AnimatePresence initial={false}>
-      {step && (
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cut-guide-title"
+      className="rounded-lg border border-foreground bg-popover p-4 text-sm text-popover-foreground shadow-lg"
+    >
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key="guide"
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          exit={{ opacity: 0, height: 0 }}
-          transition={{ duration: 0.2 }}
-          className="overflow-hidden"
+          key={step}
+          initial={{ opacity: 0, x: 8 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -8 }}
+          transition={{ duration: 0.15 }}
         >
-          <section
-            aria-label="How the handles work"
-            className="rounded-lg border border-primary/40 bg-background p-3 text-sm shadow-sm"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={step}
-                initial={{ opacity: 0, x: 8 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -8 }}
-                transition={{ duration: 0.15 }}
-              >
-                <p className="text-xs font-medium text-muted-foreground">
-                  Step {index + 1} of {CUT_GUIDE_STEPS.length}
-                </p>
-                <h3 className="mt-0.5 font-semibold text-foreground">{COPY[step].title}</h3>
-                <div className="mt-1 text-muted-foreground">{COPY[step].body}</div>
-              </motion.div>
-            </AnimatePresence>
-            <div className="mt-3 flex justify-end gap-2">
-              <LiftedButton
-                type="button"
-                onClick={() => onStep(index > 0 ? CUT_GUIDE_STEPS[index - 1] : null)}
-                className="flex items-center gap-2 border border-foreground/30 bg-background px-3 py-1 text-sm text-foreground"
-                liftColor="muted"
-              >
-                {index > 0 ? <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
-                {index > 0 ? "Back" : "Skip"}
-              </LiftedButton>
-              <LiftedButton
-                type="button"
-                onClick={() => onStep(last ? null : CUT_GUIDE_STEPS[index + 1])}
-                className="flex items-center gap-2 px-3 py-1 text-sm"
-              >
-                {last ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
-                {last ? "Got it" : "Next"}
-              </LiftedButton>
-            </div>
-          </section>
+          <p className="text-xs font-medium text-muted-foreground">
+            Step {index + 1} of {CUT_GUIDE_STEPS.length}
+          </p>
+          <h3 id="cut-guide-title" className="mt-0.5 font-semibold text-foreground">
+            {COPY[step].title}
+          </h3>
+          <div className="mt-1 text-muted-foreground">{COPY[step].body}</div>
         </motion.div>
-      )}
-    </AnimatePresence>
+      </AnimatePresence>
+      <div className="mt-3 flex justify-end gap-2">
+        <LiftedButton
+          type="button"
+          onClick={() => onStep(index > 0 ? CUT_GUIDE_STEPS[index - 1] : null)}
+          className="flex items-center gap-2 border border-foreground/30 bg-background px-3 py-1 text-sm text-foreground"
+          liftColor="muted"
+        >
+          {index > 0 ? <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
+          {index > 0 ? "Back" : "Skip"}
+        </LiftedButton>
+        <LiftedButton
+          type="button"
+          autoFocus
+          key={step /* focus follows the step */}
+          onClick={() => onStep(last ? null : CUT_GUIDE_STEPS[index + 1])}
+          className="flex items-center gap-2 px-3 py-1 text-sm"
+        >
+          {last ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+          {last ? "Got it" : "Next"}
+        </LiftedButton>
+      </div>
+    </section>
   );
 }

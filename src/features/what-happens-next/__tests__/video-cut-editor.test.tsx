@@ -13,6 +13,8 @@ vi.mock("../api/video-cuts", async (original) => ({
   requestCut: vi.fn(),
 }));
 
+const GUIDE_SEEN = "oxygenquiz:what-happens-next:cut-guide-seen";
+
 const clip = (name: string) => new File(["x"], name, { type: "video/mp4" });
 
 /** What the browser does once it has read a file's header: says how long it is. */
@@ -45,13 +47,23 @@ describe("video cut editor", () => {
     revoke.mockClear();
     URL.createObjectURL = vi.fn(() => `blob:clip-${++urls}`);
     URL.revokeObjectURL = revoke;
-    localStorage.setItem("oxygenquiz.what-happens-next.cut-guide-seen", "1");
+    // Layout APIs jsdom doesn't have; the walkthrough measures and scrolls to the scrubber.
+    Element.prototype.scrollIntoView = vi.fn();
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+    // As in production, where the walkthrough shows once per browser; this one has seen it.
+    vi.stubEnv("DEV", false);
+    localStorage.setItem(GUIDE_SEEN, "1");
     vi.mocked(uploadSourceVideo).mockReset().mockResolvedValue(SOURCE);
     vi.mocked(requestCut).mockReset().mockImplementation(async (body) => cutOf(body));
   });
   afterEach(() => {
     clearVideoCutSessions();
     localStorage.clear();
+    vi.unstubAllEnvs();
   });
 
   it("keeps playing from the file after learning its length", async () => {
@@ -80,27 +92,46 @@ describe("video cut editor", () => {
     expect(revoke).toHaveBeenCalledWith("blob:clip-2");
   });
 
-  it("walks a first-time author through the handles in two steps", async () => {
+  it("walks a first-time author through the handles in two steps, the rest of the page out of reach", async () => {
     localStorage.clear();
-    render(editorFor());
+    const { container } = render(editorFor());
     await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
     loadMetadata(30);
 
-    expect(screen.getByRole("heading", { name: "The first and last handle: the whole clip" })).toBeInTheDocument();
+    const guide = await screen.findByRole("dialog", { name: "The first and last handle: the whole clip" });
+    expect(container.contains(guide)).toBe(false); // over the page, not inside the card
     expect(screen.getByText("The whole clip")).toBeInTheDocument(); // bracketed on the track
+    expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
 
     await userEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByRole("heading", { name: "The middle handle splits it in two" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "The middle handle splits it in two" })).toBeInTheDocument();
     expect(screen.getByText("Plays to the player")).toBeInTheDocument();
     expect(screen.getByText("The reveal")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Got it" }));
-    await waitFor(() => expect(screen.queryByRole("region", { name: "How the handles work" })).not.toBeInTheDocument());
-    expect(localStorage.getItem("oxygenquiz.what-happens-next.cut-guide-seen")).toBe("1");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(localStorage.getItem(GUIDE_SEEN)).toBe("1");
 
-    // Back whenever it's wanted.
+    // Back whenever it's wanted; Escape leaves it.
     await userEvent.click(screen.getByRole("button", { name: "How the handles work" }));
-    expect(screen.getByRole("region", { name: "How the handles work" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("doesn't walk a browser through it twice — except in development, every time", async () => {
+    const first = render(editorFor());
+    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    loadMetadata(30);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // seen (beforeEach)
+    first.unmount();
+    clearVideoCutSessions();
+
+    vi.stubEnv("DEV", true);
+    render(editorFor());
+    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    loadMetadata(30);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("keeps the video when the author opens another question and comes back", async () => {

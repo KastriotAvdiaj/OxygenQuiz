@@ -145,13 +145,25 @@ exactly as a player will see it, so a stop that gives the answer away is caught 
 exceeds 25 s or makes a part shorter than 1 s. Arrows move a handle by 0.1 s, Shift+arrows by 1 s.
 
 **The walkthrough.** The stop point is shared by the two parts, which three handles don't make
-obvious, so the first time an author picks a video a two-step walkthrough
-([`cut-guide.tsx`](../../src/features/what-happens-next/components/cut-guide.tsx)) explains them *on
-the track*: the scrubber's `guide` prop brackets the spans and rings the handles each step is about.
-Step 1 — the **first and last** handle: the whole clip that is kept, reveal included. Step 2 — the
-**middle** handle splits it: first → middle plays to the player and freezes, middle → last is the
-reveal. Finishing or skipping it sets `oxygenquiz.what-happens-next.cut-guide-seen` in
-`localStorage`; *How the handles work* brings it back. Outside the walkthrough the spans stay
+obvious, so the first time an author picks a video the rest of the page is dimmed and blurred and a
+two-step walkthrough explains the handles *on the track*
+([`cut-guide.tsx`](../../src/features/what-happens-next/components/cut-guide.tsx) in a
+[`PageSpotlight`](../../src/common/page-spotlight.tsx)):
+
+1. **The first and last handle: the whole clip** — kept, reveal included, at most 25 seconds. A
+   bracket spans them; those two handles are ringed, the middle one fades.
+2. **The middle handle splits it in two** — first → middle plays to the player and freezes while
+   they answer; middle → last is the reveal. A bracket over each part; the middle handle is ringed.
+
+The spotlight is page-wide: it renders into `document.body` (no card can clip or cover it), keeps
+one window round the scrubber sharp and usable, and blocks clicks everywhere else until *Got it*,
+*Skip* or Escape. The Associations board's coach is the other kind — it blurs only its board and
+lets clicks through, because there the step *is* a click.
+
+It shows **once per browser** — the shared `coachFlag` (`src/lib/coach-flag.ts`, key
+`oxygenquiz:what-happens-next:cut-guide-seen`), like the Associations guide: not per account, since
+forgetting only means seeing it again — and **every time in development** (`npm run dev`), so it can
+be worked on. *How the handles work* brings it back any time. Outside the walkthrough the spans stay
 labelled *Plays first* and *Reveal*.
 
 **Looking around without cutting.** Clicking the video plays or pauses it from wherever it is;
@@ -216,7 +228,7 @@ frame. **Not the reveal** — that would show the answer before it is given — 
 | `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` | The payload never names the reveal; the lead-up costs no time; the answer and a timeout bring the reveal, with and without feedback, never under a cover; the review's reveal follows the key; an unready quiz can't start; the deadline's allowance |
 | `QuizAPI.Tests/Questions/WhatHappensNextQuestionTests.cs` | Four options, one correct; the role gates; never in the bank's multiple-choice list or editor; solo-only and not-ready reads |
 | `QuizAPI.Tests/Media/VideoCutPipelineTests.cs`, `FfmpegVideoToolsTests.cs` | The video — see [`video-cuts.md`](../media/video-cuts.md) §8 |
-| `src/features/what-happens-next/__tests__/` | The phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough, keeping the work across another question and cutting on leaving (mid-upload too) |
+| `src/features/what-happens-next/__tests__/` | The phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question and cutting on leaving (mid-upload too) |
 | `…/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for the reveal, with and without feedback |
 | `e2e/what-happens-next.spec.ts` | Upload → ffmpeg cut → question → quiz → play → result → review, through the real stack |
 | Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end), `…/VideoCutEditor`, `…/CutScrubber` (*Seekable*: the playhead; *GuideWholeClip*, *GuideTwoParts*: the walkthrough's steps) |
