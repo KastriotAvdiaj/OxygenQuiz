@@ -31,3 +31,22 @@ function ScrubberWithState(args: React.ComponentProps<typeof CutScrubber>) {
 
 /** While a preview plays, the playhead runs along the track. */
 export const WithPlayhead: Story = { args: { playheadMs: 6_200 } };
+
+/**
+ * As in the editor: press or drag anywhere on the track to move the playhead (the video, there) —
+ * the handles stay where they are. The playhead is a slider too: focus it and use the arrows.
+ */
+export const Seekable: Story = {
+  args: { playheadMs: 6_200 },
+  render: (args) => <SeekableScrubber {...args} />,
+};
+
+function SeekableScrubber(args: React.ComponentProps<typeof CutScrubber>) {
+  const [value, setValue] = useState<CutTimes>(args.value);
+  const [playhead, setPlayhead] = useState(args.playheadMs ?? 0);
+  return (
+    <div className="mx-auto max-w-xl">
+      <CutScrubber {...args} value={value} onChange={setValue} playheadMs={playhead} onSeek={setPlayhead} />
+    </div>
+  );
+}

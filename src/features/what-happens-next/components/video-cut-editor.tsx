@@ -1,6 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, Check, Clapperboard, Loader2, Play, RefreshCw, Upload } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  ChevronDown,
+  Clapperboard,
+  Film,
+  Loader2,
+  Pause,
+  Play,
+  RefreshCw,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/utils/cn";
@@ -23,7 +35,11 @@ interface VideoCutEditorProps {
   error?: string;
 }
 
-type Local = { file: File; url: string; durationMs: number | null };
+/**
+ * The chosen file and the object URL the preview plays it from. Never changed once made — only
+ * replaced — because the URL is revoked when this object goes (see the Effect below).
+ */
+type Local = { file: File; url: string };
 
 /**
  * A what-happens-next question's video (docs/quiz/what-happens-next-questions.md, "Authoring"):
@@ -34,22 +50,47 @@ type Local = { file: File; url: string; durationMs: number | null };
  *
  * The cut is made on the server in the background. The question can be saved while it is still
  * processing; it waits and is attached when the cut is ready (the author is notified).
+ *
+ * The chosen video can be changed or removed at any point; the preview plays and pauses on a
+ * click, and pressing the track moves it anywhere without touching the cut.
  */
 export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) {
   const [local, setLocal] = useState<Local | null>(null);
+  const [localDurationMs, setLocalDurationMs] = useState<number | null>(null);
   const [source, setSource] = useState<VideoSource | null>(null);
   const [times, setTimes] = useState<CutTimes | null>(null);
   const [progress, setProgress] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [playhead, setPlayhead] = useState<number | null>(null);
   const [previewUntil, setPreviewUntil] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [showHowTo, setShowHowTo] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
+  /** The file whose upload counts; an upload of a file since changed or removed is ignored. */
+  const currentFile = useRef<File | null>(null);
   const upload = useUploadSourceVideo();
   const requestCut = useRequestCut();
   const cut = useVideoCut(value?.cutId);
 
-  // The object URL is a browser resource: release it when the file changes or the editor goes.
-  useEffect(() => () => { if (local) URL.revokeObjectURL(local.url); }, [local]);
+  // The object URL is a browser resource: release it when the file is replaced or the editor goes.
+  // Keyed on the URL alone. It was once keyed on an object that also held the duration, so storing
+  // the duration revoked the URL the preview was still reading: the browser played what it had
+  // already buffered — a few seconds — and stopped there for good.
+  const localUrl = local?.url;
+  useEffect(() => () => { if (localUrl) URL.revokeObjectURL(localUrl); }, [localUrl]);
+
+  /** Back to "Upload a video": the file, its upload, the handles and the cut all go. */
+  const clear = () => {
+    currentFile.current = null;
+    setLocal(null);
+    setLocalDurationMs(null);
+    setSource(null);
+    setTimes(null);
+    setProgress(0);
+    setPlayhead(null);
+    setPreviewUntil(null);
+    setPlaying(false);
+  };
 
   const choose = (file: File | undefined) => {
     if (!file) return;
@@ -58,11 +99,11 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
       setProblem(reason);
       return;
     }
+    if (value) onChange(null); // the cut chosen so far was of the other video
+    clear();
     setProblem(null);
-    setSource(null);
-    setTimes(null);
-    setProgress(0);
-    setLocal({ file, url: URL.createObjectURL(file), durationMs: null });
+    currentFile.current = file;
+    setLocal({ file, url: URL.createObjectURL(file) });
   };
 
   const handleMetadata = () => {
@@ -71,22 +112,24 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
     const durationMs = Math.round(video.duration * 1000);
     if (!Number.isFinite(durationMs) || durationMs > MAX_SOURCE_SECONDS * 1000) {
       setProblem(`That video is longer than ${MAX_SOURCE_SECONDS / 60} minutes. Trim it, then upload it.`);
-      setLocal(null);
+      clear();
       return;
     }
-    setLocal({ ...local, durationMs });
+    setLocalDurationMs(durationMs);
     setTimes(defaultCut(durationMs));
+    setPlayhead(0);
     // Upload while the author places the handles; it is usually done before they are.
+    const file = local.file;
     upload.mutate(
-      { file: local.file, onProgress: setProgress },
+      { file, onProgress: (f) => currentFile.current === file && setProgress(f) },
       {
-        onSuccess: (s) => setSource(s),
-        onError: (e) => setProblem(apiMessage(e, "The video couldn't be uploaded. Try again.")),
+        onSuccess: (s) => currentFile.current === file && setSource(s),
+        onError: (e) => currentFile.current === file && setProblem(apiMessage(e, "The video couldn't be uploaded. Try again.")),
       },
     );
   };
 
-  const durationMs = source?.durationMs ?? local?.durationMs ?? 0;
+  const durationMs = source?.durationMs ?? localDurationMs ?? 0;
   const cutProblem = useMemo(() => (times && durationMs ? validateCut(times, durationMs) : null), [times, durationMs]);
 
   const preview = (from: number, to: number) => {
@@ -95,6 +138,26 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
     video.currentTime = from / 1000;
     setPreviewUntil(to);
     void video.play();
+  };
+
+  /** Moves the video, without playing it or changing the cut. Ends a preview in progress. */
+  const seek = (ms: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = ms / 1000;
+    setPlayhead(ms);
+    setPreviewUntil(null);
+  };
+
+  const togglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      setPreviewUntil(null); // free play, from wherever the playhead is
+      void video.play();
+    } else {
+      video.pause();
+    }
   };
 
   const handleTimeUpdate = () => {
@@ -121,9 +184,7 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
 
   const startOver = () => {
     onChange(null);
-    setLocal(null);
-    setSource(null);
-    setTimes(null);
+    clear();
     setProblem(null);
   };
 
@@ -158,14 +219,68 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
 
       {local && (
         <div className="space-y-3">
-          <video
-            ref={videoRef}
-            src={local.url}
-            playsInline
-            onLoadedMetadata={handleMetadata}
-            onTimeUpdate={handleTimeUpdate}
-            className="aspect-video w-full rounded-xl border-2 border-primary/20 bg-foreground/90 object-contain"
-          />
+          <div className="flex items-center gap-2 text-sm">
+            <Film className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-foreground" title={local.file.name}>
+              {local.file.name}
+            </span>
+            <label
+              className={cn(
+                "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-primary",
+                "focus-within:ring-2 focus-within:ring-ring",
+              )}
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Change video
+              <input
+                type="file"
+                accept="video/*"
+                className="sr-only"
+                aria-label="Change video"
+                onChange={(e) => {
+                  choose(e.target.files?.[0]);
+                  e.target.value = ""; // so choosing the same file again still counts
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={startOver}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-red-600"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Remove video
+            </button>
+          </div>
+          <div className="relative">
+            <video
+              ref={videoRef}
+              src={local.url}
+              playsInline
+              onLoadedMetadata={handleMetadata}
+              onTimeUpdate={handleTimeUpdate}
+              onSeeked={handleTimeUpdate}
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onEnded={() => setPlaying(false)}
+              onClick={togglePlay}
+              className="aspect-video w-full cursor-pointer rounded-xl border-2 border-primary/20 bg-foreground/90 object-contain"
+            />
+            {times && (
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={playing ? "Pause" : "Play"}
+                className={cn(
+                  "absolute bottom-3 left-3 flex h-9 w-9 items-center justify-center rounded-full bg-background/90 text-foreground shadow transition-opacity duration-200",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  playing ? "opacity-60 hover:opacity-100" : "opacity-100",
+                )}
+              >
+                {playing ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            )}
+          </div>
           {upload.isPending && (
             <div className="space-y-1">
               <Progress value={progress * 100} aria-label="Uploading the video" />
@@ -174,7 +289,8 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
           )}
           {times && durationMs > 0 && (
             <>
-              <CutScrubber durationMs={durationMs} value={times} onChange={setTimes} playheadMs={playhead} />
+              <HowToCut open={showHowTo} onToggle={() => setShowHowTo((v) => !v)} />
+              <CutScrubber durationMs={durationMs} value={times} onChange={setTimes} playheadMs={playhead} onSeek={seek} />
               <div className="flex flex-wrap justify-center gap-2">
                 <LiftedButton
                   type="button"
@@ -209,9 +325,6 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
                 </LiftedButton>
               </div>
               {cutProblem && <p className="text-center text-xs text-red-600">{cutProblem}</p>}
-              <p className="text-center text-xs text-muted-foreground">
-                Stop a moment before the thing to guess — the player sees the frame the video stops on.
-              </p>
             </>
           )}
         </div>
@@ -270,6 +383,66 @@ export function VideoCutEditor({ value, onChange, error }: VideoCutEditorProps) 
       </AnimatePresence>
 
       {(problem || error) && <p className="text-sm text-red-600">{problem ?? error}</p>}
+    </div>
+  );
+}
+
+/**
+ * How the three handles make the two parts — the stop point is shared by both. Open until the
+ * author folds it away; the colours are the scrubber's own spans.
+ */
+function HowToCut({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <div className="rounded-lg border bg-muted/30 text-sm">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2 px-3 py-2 text-left font-medium text-foreground"
+      >
+        <ChevronDown
+          className={cn("h-4 w-4 text-muted-foreground transition-transform duration-200", !open && "-rotate-90")}
+          aria-hidden="true"
+        />
+        How cutting works
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="how"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <ol className="space-y-2 px-3 pb-3 text-muted-foreground">
+              <li className="flex gap-2">
+                <span className="mt-1.5 h-2 w-6 shrink-0 rounded-full bg-primary/40" aria-hidden="true" />
+                <span>
+                  <strong className="text-foreground">Start → Stop point</strong> plays first. The video then freezes on
+                  the stop point&apos;s frame while the four options show — stop a moment <em>before</em> the thing to
+                  guess.
+                </span>
+              </li>
+              <li className="flex gap-2">
+                <span className="mt-1.5 h-2 w-6 shrink-0 rounded-full bg-foreground/40" aria-hidden="true" />
+                <span>
+                  <strong className="text-foreground">Stop point → Reveal end</strong> is the reveal: it plays after the
+                  player answers, showing what really happened.
+                </span>
+              </li>
+              <li className="flex gap-2">
+                <span className="mt-1.5 h-2 w-6 shrink-0" aria-hidden="true" />
+                <span>
+                  Only Start → Reveal end is kept — at most 25 seconds. Click the video to play or pause, and click
+                  the track to jump anywhere; that never moves a handle.
+                </span>
+              </li>
+            </ol>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -48,3 +48,38 @@ describe("choosing a video", () => {
     expect(precheckVideo(new File(["x"], "clip.mov", { type: "video/quicktime" }))).toBeNull();
   });
 });
+
+describe("moving around the video", () => {
+  const Seekable = ({ onSeek }: { onSeek: (ms: number) => void }) => (
+    <CutScrubber
+      durationMs={30_000}
+      value={{ startMs: 0, stopMs: 8_000, endMs: 12_000 }}
+      onChange={() => {}}
+      playheadMs={3_000}
+      onSeek={onSeek}
+    />
+  );
+
+  it("labels the two parts the handles make", () => {
+    render(<Seekable onSeek={() => {}} />);
+    expect(screen.getByText("Plays first")).toBeInTheDocument();
+    expect(screen.getByText("Reveal")).toBeInTheDocument();
+  });
+
+  it("the playhead moves by keyboard, and moving it never touches the cut", () => {
+    const onSeek = vi.fn();
+    render(<Seekable onSeek={onSeek} />);
+    const playhead = screen.getByRole("slider", { name: "Playhead" });
+    expect(playhead).toHaveAttribute("aria-valuetext", "0:03.0");
+    fireEvent.keyDown(playhead, { key: "ArrowRight", shiftKey: true });
+    expect(onSeek).toHaveBeenLastCalledWith(4_000);
+    expect(screen.getByRole("slider", { name: "Start" })).toHaveAttribute("aria-valuenow", "0");
+  });
+
+  it("dragging a handle doesn't also move the playhead", () => {
+    const onSeek = vi.fn();
+    render(<Seekable onSeek={onSeek} />);
+    fireEvent.pointerDown(screen.getByRole("slider", { name: "Stop point" }), { button: 0, clientX: 10 });
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+});
