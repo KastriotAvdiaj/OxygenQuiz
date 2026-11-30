@@ -33,7 +33,7 @@
     // "on" closes the whole site behind a "Coming back soon" page (worker/maintenance.js). Only
     // works together with `run_worker_first: true` below. Set it here, not in the dashboard: every
     // deploy replaces dashboard vars with these. docs/deployment/frontend-worker.md, "Maintenance mode".
-    "MAINTENANCE": "off"
+    "MAINTENANCE": "on"
   },
   "assets": {
     "directory": "./dist",
@@ -44,6 +44,6 @@
     // Opt-in per path. A path not listed here is a static-asset request, which costs nothing and
     // doesn't count against the Workers request quota. In maintenance mode this is `true`, so the
     // script answers every path; put the list back when switching maintenance off.
-    "run_worker_first": ["/play/shared/*", "/q/*", "/sitemap.xml"]
+    "run_worker_first": true
   }
 }
