@@ -83,8 +83,13 @@ npx wrangler deploy    # ships dist/ live to oxygenquiz.com
 Then hard-refresh `oxygenquiz.com` (Ctrl+Shift+R) — stale look = browser cache, not a failed deploy.
 
 The deploy also ships a small Worker script (`worker/index.js`) that runs **only** on
-`/play/shared/*`, for link previews; everything else is plain static files. What it does, the
-`_headers`/`robots.txt` files and how to test it locally: [`frontend-worker.md`](frontend-worker.md).
+`/play/shared/*` (link previews), `/q/*` (quiz listings) and `/sitemap.xml`; everything else is plain
+static files. What it does, the `_headers`/`robots.txt` files and how to test it locally:
+[`frontend-worker.md`](frontend-worker.md).
+
+**Closing the site** ("Coming back soon" on every page, e.g. while the server is down for billing):
+`MAINTENANCE: "on"` plus `run_worker_first: true` in `wrangler.jsonc`, pushed to `main`; reopen by
+reverting that commit — [`frontend-worker.md`, "Maintenance mode"](frontend-worker.md#maintenance-mode).
 
 ⚠️ Backend rebuild does NOT deploy frontend changes, and vice-versa — a push to `main` deploys only the frontend; the API still needs the VPS `git pull` + rebuild. A manual `wrangler deploy` ships whatever is already in `dist/` — always `npm run build` first. Every deploy replaces the whole site with one build, so deploy from `main` (with everything merged), never from a feature branch. A failed Cloudflare build shows only in the Cloudflare dashboard — the site just keeps the last good build — so CI runs the same `npm run build` (`tests.yml`, *Production build*); a red check there means the push won't go live.
 

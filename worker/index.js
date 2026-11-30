@@ -16,6 +16,10 @@
  *   ineligible id and a 301 for a stale slug (ADR 0028, docs/quiz/quiz-listing.md).
  * - **`/sitemap.xml`**: every listing, built from the API.
  *
+ * And a fourth, outside those routes: **maintenance mode** (`MAINTENANCE: "on"`, with
+ * `run_worker_first: true` so the script sees every path) answers every request with a
+ * "Coming back soon" page — worker/maintenance.js.
+ *
  * All of it fails open: if the API is slow or down, the page is served as the plain SPA shell (and a
  * listing is marked `noindex` for that response). Decoration must never delay or break a page.
  *
@@ -23,6 +27,7 @@
  */
 import { SHARED_PATH, escapeAttribute, previewFor } from "./preview.js";
 import { isIndexable, listingBody, resolveListing, sitemapXml } from "./listing.js";
+import { isMaintenanceOn, maintenanceResponse } from "./maintenance.js";
 
 /** How long a preview card is reused at the edge before the API is asked again. */
 const CARD_TTL_SECONDS = 300;
@@ -52,9 +57,15 @@ const SECURITY_HEADERS = {
 export default {
   /**
    * @param {Request} request
-   * @param {{ ASSETS: { fetch: (r: Request) => Promise<Response> }, API_ORIGIN: string }} env
+   * @param {{ ASSETS: { fetch: (r: Request) => Promise<Response> }, API_ORIGIN: string, MAINTENANCE?: string }} env
    */
   async fetch(request, env) {
+    // Maintenance mode answers before anything else (worker/maintenance.js).
+    if (isMaintenanceOn(env)) {
+      const closed = maintenanceResponse(request, SECURITY_HEADERS);
+      if (closed) return closed;
+    }
+
     const url = new URL(request.url);
     if (url.pathname === "/sitemap.xml") return sitemap(env.API_ORIGIN);
     if (url.pathname.startsWith("/q/")) return listingPage(request, url, env);

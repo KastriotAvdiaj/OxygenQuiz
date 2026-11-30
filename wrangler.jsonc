@@ -29,7 +29,11 @@
   "vars": {
     // Where the Worker reads a shared link's preview card, a listing and the sitemap's quiz list.
     // Through Cloudflare, like any visitor.
-    "API_ORIGIN": "https://api.oxygenquiz.com"
+    "API_ORIGIN": "https://api.oxygenquiz.com",
+    // "on" closes the whole site behind a "Coming back soon" page (worker/maintenance.js). Only
+    // works together with `run_worker_first: true` below. Set it here, not in the dashboard: every
+    // deploy replaces dashboard vars with these. docs/deployment/frontend-worker.md, "Maintenance mode".
+    "MAINTENANCE": "off"
   },
   "assets": {
     "directory": "./dist",
@@ -38,7 +42,8 @@
     // Serve index.html for unknown routes so client-side (react-router) routing works.
     "not_found_handling": "single-page-application",
     // Opt-in per path. A path not listed here is a static-asset request, which costs nothing and
-    // doesn't count against the Workers request quota.
+    // doesn't count against the Workers request quota. In maintenance mode this is `true`, so the
+    // script answers every path; put the list back when switching maintenance off.
     "run_worker_first": ["/play/shared/*", "/q/*", "/sitemap.xml"]
   }
 }

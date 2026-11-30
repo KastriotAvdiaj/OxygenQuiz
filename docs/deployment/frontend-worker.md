@@ -1,4 +1,4 @@
-# The frontend Worker — link previews, quiz listings, sitemap, headers, robots
+# The frontend Worker — link previews, quiz listings, sitemap, headers, robots, maintenance mode
 
 How `oxygenquiz.com` is served **today**, beyond "Cloudflare serves `dist/`". The deploy itself
 (push to `main` → Workers Builds → `wrangler deploy`) is in [`cheatsheet.md`](cheatsheet.md) and
@@ -12,6 +12,9 @@ How `oxygenquiz.com` is served **today**, beyond "Cloudflare serves `dist/`". Th
 | `/play/shared/*` | `worker/index.js` first (`assets.run_worker_first` in `wrangler.jsonc`) | One Worker request, plus one API call per 5 minutes per link (cached) |
 | `/q/*` | `worker/index.js` — the quiz listing | One Worker request, plus one API call per 5 minutes per quiz (cached) |
 | `/sitemap.xml` | `worker/index.js` | One Worker request, plus one API call an hour (cached) |
+
+In **maintenance mode** the table doesn't apply: every path is a Worker request answered with the
+"Coming back soon" page ([below](#maintenance-mode)).
 
 The script is opt-in per path. Adding a path to `run_worker_first` makes every request to it a
 Worker request — keep the list to routes that need it.
@@ -144,6 +147,38 @@ Keeps crawlers out of `/dashboard`, `/my-dashboard`, `/settings`, the play and r
 or are mid-game. The home page, the catalogue and the quiz listings (`/q/`) stay crawlable, and the
 file names the sitemap (`Sitemap: https://oxygenquiz.com/sitemap.xml`). A listing's Play link goes
 to `/quiz/` or `/associations/`, so crawlers don't follow it into a game.
+
+## Maintenance mode
+
+Closes the whole site behind a self-contained **"Coming back soon"** page — for when the server is
+down on purpose and the SPA would only show errors (first used 2026-11-30, while the hosting bill
+was being settled). Every path — the SPA, `/q/`, `/play/shared/`, `/sitemap.xml`, `robots.txt`,
+the `/_app/` bundle — gets a `503` with `Retry-After: 3600`, `Cache-Control: no-store` and
+`X-Robots-Tag: noindex`. The 503 is what keeps search rankings: crawlers read it as "temporarily
+down" and keep the indexed pages, where a 200 page would replace them. Only `/favicon.svg` and
+`/apple-touch-icon.png` still come from assets, because the page shows the logo.
+
+It takes **both** of these in `wrangler.jsonc`:
+
+| Setting | Normal | Maintenance |
+|---|---|---|
+| `vars.MAINTENANCE` | `"off"` | `"on"` |
+| `assets.run_worker_first` | `["/play/shared/*", "/q/*", "/sitemap.xml"]` | `true` |
+
+`MAINTENANCE` alone closes only the three Worker routes; `run_worker_first: true` alone runs the
+script for every request (each one counts against the Workers quota) and changes nothing visible.
+
+**Switching it on or off** is a commit to `main`, which deploys like any other. Switching on was a
+single commit (`Maintenance mode: on`), so switching off is `git revert` of it and a push. Don't
+flip the variable in the Cloudflare dashboard: the next deploy replaces dashboard vars with the
+file's, and `run_worker_first` can't be changed there at all.
+
+Check it after the deploy: `curl -sI https://oxygenquiz.com/anything` shows `503` and
+`retry-after`. A visitor's browser may still have the SPA open in a tab; its next navigation
+reaches the page, and its API calls fail as they would with the server down.
+
+The page is `worker/maintenance.js` (`MAINTENANCE_PAGE`), unit-tested in
+`worker/__tests__/maintenance.test.js`.
 
 ## Testing it locally
 
