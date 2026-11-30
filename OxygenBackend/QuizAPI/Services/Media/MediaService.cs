@@ -151,6 +151,18 @@ namespace QuizAPI.Services.Media
                     throw new AppValidationException("This video was removed by moderators and can't be used.");
                 if (existing.FirstAttachedAt is null) existing.CreatedAt = now;
                 existing.UnreferencedSince = null;
+                // The record outlived its file (storage moved or cleared): these are its bytes, so
+                // store them again rather than hand out a part that loads nothing.
+                if (await storage.GetSizeAsync(existing.StorageKey, ct) is null)
+                    await WritePartAsync(existing, bytes, kind, new List<string>(), ct);
+                // Parts stored on disk before Media:Disk:PublicBaseUrl was required got relative
+                // URLs ("/uploads/media/…"), which never load from the SPA (DiskMediaStorage.UrlFor).
+                // The same bytes cut again are the moment to give them a real one.
+                else if (!existing.Url.StartsWith("http", StringComparison.Ordinal))
+                {
+                    existing.Url = storage.UrlFor(existing.StorageKey);
+                    if (existing.ThumbKey is not null) existing.ThumbUrl = storage.UrlFor(existing.ThumbKey);
+                }
                 await media.SaveChangesAsync(ct);
                 return existing;
             }
@@ -159,31 +171,8 @@ namespace QuizAPI.Services.Media
             var written = new List<string>();
             try
             {
-                if (kind == MediaKind.Image)
-                {
-                    var image = MediaProcessor.ProcessImage(bytes, _o);
-                    asset.StorageKey = $"images/{hash}.webp";
-                    asset.ThumbKey = $"images/{hash}_{_o.ThumbEdge}.webp";
-                    asset.ContentType = MediaProcessor.ImageContentType;
-                    asset.ByteSize = image.Main.Length;
-                    asset.Width = image.Width;
-                    asset.Height = image.Height;
-                    await storage.PutAsync(asset.StorageKey, image.Main, asset.ContentType, ct);
-                    written.Add(asset.StorageKey);
-                    await storage.PutAsync(asset.ThumbKey, image.Thumb, asset.ContentType, ct);
-                    written.Add(asset.ThumbKey);
-                    asset.ThumbUrl = storage.UrlFor(asset.ThumbKey);
-                }
-                else
-                {
-                    asset.StorageKey = $"videos/{hash}.mp4";
-                    asset.ContentType = VideoContentType;
-                    asset.ByteSize = bytes.Length;
-                    asset.DurationMs = durationMs;
-                    await storage.PutAsync(asset.StorageKey, bytes, asset.ContentType, ct);
-                    written.Add(asset.StorageKey);
-                }
-                asset.Url = storage.UrlFor(asset.StorageKey);
+                asset.DurationMs = durationMs;
+                await WritePartAsync(asset, bytes, kind, written, ct);
                 await media.AddAsync(asset, ct);
                 await media.SaveChangesAsync(ct);
                 return asset;
@@ -200,6 +189,38 @@ namespace QuizAPI.Services.Media
                 await DeleteQuietly(written);
                 throw;
             }
+        }
+
+        /// <summary>A cut part's files, written and recorded on <paramref name="asset"/>: an image is
+        /// processed into its WebP and thumbnail, a video stored as cut. Each written key is added to
+        /// <paramref name="written"/>, for the caller to remove if what follows fails.</summary>
+        private async Task WritePartAsync(MediaAsset asset, byte[] bytes, MediaKind kind, List<string> written, CancellationToken ct)
+        {
+            var hash = asset.ContentHash;
+            if (kind == MediaKind.Image)
+            {
+                var image = MediaProcessor.ProcessImage(bytes, _o);
+                asset.StorageKey = $"images/{hash}.webp";
+                asset.ThumbKey = $"images/{hash}_{_o.ThumbEdge}.webp";
+                asset.ContentType = MediaProcessor.ImageContentType;
+                asset.ByteSize = image.Main.Length;
+                asset.Width = image.Width;
+                asset.Height = image.Height;
+                await storage.PutAsync(asset.StorageKey, image.Main, asset.ContentType, ct);
+                written.Add(asset.StorageKey);
+                await storage.PutAsync(asset.ThumbKey, image.Thumb, asset.ContentType, ct);
+                written.Add(asset.ThumbKey);
+                asset.ThumbUrl = storage.UrlFor(asset.ThumbKey);
+            }
+            else
+            {
+                asset.StorageKey = $"videos/{hash}.mp4";
+                asset.ContentType = VideoContentType;
+                asset.ByteSize = bytes.Length;
+                await storage.PutAsync(asset.StorageKey, bytes, asset.ContentType, ct);
+                written.Add(asset.StorageKey);
+            }
+            asset.Url = storage.UrlFor(asset.StorageKey);
         }
 
         /// <summary>What every stored video part is served as.</summary>

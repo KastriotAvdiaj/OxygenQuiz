@@ -85,7 +85,10 @@ tapToStart ─tap─▶ leadUp ─ended─▶ split ─done─▶ answering ─a
 **A video that can't play doesn't block the question.** An `error` on the video element counts as
 the part having played — the player goes on to the frame and the options, or to the result. A
 missing codec (Playwright's Chromium has no H.264) or a removed file then costs the player the
-video, not the question.
+video, not the question — and the player is told: *This video couldn't be played here — answer from
+the options* under the stage, and a stop frame that won't load is left out rather than drawn as a
+broken image. Silent, a question with no video before its options looked simply broken (2026-11-30:
+the cause then was relative disk URLs — [`video-cuts.md`](../media/video-cuts.md) §4).
 
 ### The colours
 
@@ -248,5 +251,5 @@ frame. **Not the reveal** — that would show the answer before it is given — 
 | `QuizAPI.Tests/Media/VideoCutPipelineTests.cs`, `FfmpegVideoToolsTests.cs` | The video — see [`video-cuts.md`](../media/video-cuts.md) §8 |
 | `src/features/what-happens-next/__tests__/` | The phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`) and which frame a handle shows (`frameAt`) |
 | `…/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for the reveal, with and without feedback |
-| `e2e/what-happens-next.spec.ts` | Upload → ffmpeg cut → question → quiz → play → result → review, through the real stack |
+| `e2e/what-happens-next.spec.ts` | Upload → ffmpeg cut → question → quiz → play → result → review, through the real stack; the clip and stop frame the payload names really load |
 | Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end), `…/VideoCutEditor`, `…/CutScrubber` (*Seekable*: the playhead; *GuideWholeClip*, *GuideTwoParts*: the walkthrough's steps) |

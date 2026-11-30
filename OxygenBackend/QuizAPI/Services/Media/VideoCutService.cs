@@ -126,11 +126,23 @@ namespace QuizAPI.Services.Media
                 if (existing is not null)
                 {
                     // The same file uploaded again — by this author or another. One copy is enough.
-                    await storage.DeleteAsync(key, ct);
                     if (existing.RemovedAt is not null)
+                    {
+                        await storage.DeleteAsync(key, ct);
                         throw new AppValidationException("This video was removed by moderators and can't be used.");
+                    }
                     if (existing.Kind != MediaKind.Video || !existing.StorageKey.StartsWith(VideoStorageKeys.SourcePrefix))
+                    {
+                        await storage.DeleteAsync(key, ct);
                         throw new AppValidationException("That file isn't a video we can read. Try an MP4, MOV or WebM.");
+                    }
+                    // The record outlived its file (storage moved or cleared): this upload is the file
+                    // now. Keeping the record and dropping the upload would hand back a source every
+                    // cut fails on — "expired" — for as long as the record stays.
+                    if (await storage.GetSizeAsync(existing.StorageKey, ct) is null)
+                        existing.StorageKey = key;
+                    else
+                        await storage.DeleteAsync(key, ct);
                     // Someone is about to cut it: restart its 24 hours.
                     existing.CreatedAt = now;
                     await media.SaveChangesAsync(ct);

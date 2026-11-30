@@ -10,7 +10,8 @@ import { uniqueSuffix, type WhatHappensNextSpec } from "./support/api";
  *
  * Playwright's Chromium has no H.264 decoder, so the clips can't play here: the player takes a
  * video it can't play as one that has played (WhatHappensNextQuestion, `onError`), which is the
- * path this run goes down. Playback itself is the unit tests' and the stories'.
+ * path this run goes down. So that the files are checked anyway, the test fetches the clip and the
+ * stop frame the payload names. Playback itself is the unit tests' and the stories'.
  */
 const question: WhatHappensNextSpec = {
   text: "The test pattern rolls on. What happens next?",
@@ -39,11 +40,30 @@ test("a player watches a clip stop, picks what happens next, and the clip plays 
   await page.goto(`/quiz/${quiz.id}/play`);
   await expect(page.getByRole("heading", { level: 2, name: question.text })).toBeVisible();
 
+  // The clip and its stop frame are real files where the payload says — not, say, the SPA's own
+  // fallback page. Playback can't show it here (above), so it is fetched. It once wasn't so on disk
+  // storage: a cut is made outside any request, its URLs came out relative ("/uploads/…"), and the
+  // SPA's origin answered them with index.html — the player skipped straight to the options.
+  await expect.poll(() => served.length).toBeGreaterThan(0);
+  const payload = served.join("\n");
+  for (const [field, type] of [["mediaUrl", /^video\/mp4/], ["stopFrameUrl", /^image\//]] as const) {
+    const url = payload.match(new RegExp(`"${field}":"([^"]+)"`))?.[1];
+    expect(url, `the play payload's ${field}`).toMatch(/^https?:\/\//);
+    const file = await page.request.get(url!);
+    expect(file.ok(), `${field} loads`).toBe(true);
+    expect(file.headers()["content-type"], `${field} is the file`).toMatch(type);
+  }
+
   // The split: four options over the stopped frame. A page opened by URL has had no gesture, so
-  // the browser may refuse to autoplay before it finds it can't decode the clip at all; either
-  // order ends here, without a tap (this test caught the order that once stuck at Tap to start).
+  // the browser may refuse to autoplay and ask for a tap — which the player gives, as a real one
+  // would. Then this browser finds it can't decode the clip and goes on to the split; without the
+  // refusal it finds that straight away. (The clip may also give way while the tap is on screen:
+  // either order ends at the options — this test caught the order that once stuck at Tap to start.)
   // Pick, then tap the pick again to lock it in.
   const answer = page.getByRole("button", { name: /It turns into colour bars/ });
+  const tapToStart = page.getByRole("button", { name: "Tap to start" });
+  await expect(answer.or(tapToStart)).toBeVisible({ timeout: 15_000 });
+  if (await tapToStart.isVisible()) await tapToStart.click({ timeout: 2_000 }).catch(() => {}); // gone first: fine
   await expect(answer).toBeEnabled({ timeout: 15_000 });
   await answer.click();
   await answer.click();

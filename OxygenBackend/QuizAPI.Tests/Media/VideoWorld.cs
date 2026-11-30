@@ -149,6 +149,9 @@ internal sealed class FakeVideoTools : IVideoTools
 {
     public VideoProbe? NextProbe { get; set; } = new(20_000, 1280, 720, true);
     public bool FailCut { get; set; }
+    /// <summary>Every cut makes the same three files, as ffmpeg does for the same source and times —
+    /// to reach what happens when a part's bytes are already stored.</summary>
+    public bool SameBytesEachCut { get; set; }
     public int Cuts { get; private set; }
 
     public Task<VideoProbe?> ProbeAsync(string path, CancellationToken ct = default) => Task.FromResult(NextProbe);
@@ -157,13 +160,13 @@ internal sealed class FakeVideoTools : IVideoTools
     {
         Cuts++;
         if (FailCut) throw new VideoToolException("ffmpeg could not cut lead-up.");
-        var tag = $"{sourcePath.GetHashCode()}-{startMs}-{stopMs}-{endMs}-{Cuts}";
+        var tag = SameBytesEachCut ? $"{startMs}-{stopMs}-{endMs}" : $"{sourcePath.GetHashCode()}-{startMs}-{stopMs}-{endMs}-{Cuts}";
         var leadUp = Path.Combine(workDir, "lead-up.mp4");
         var reveal = Path.Combine(workDir, "reveal.mp4");
         var frame = Path.Combine(workDir, "stop-frame.png");
         await File.WriteAllTextAsync(leadUp, $"lead-up {tag}", ct);
         await File.WriteAllTextAsync(reveal, $"reveal {tag}", ct);
-        await File.WriteAllBytesAsync(frame, MediaProcessorTests.Png(16 + Cuts, 9), ct);
+        await File.WriteAllBytesAsync(frame, MediaProcessorTests.Png(SameBytesEachCut ? 16 : 16 + Cuts, 9), ct);
         return new VideoCutFiles(leadUp, reveal, frame, stopMs - startMs);
     }
 }

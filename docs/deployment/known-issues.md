@@ -1650,4 +1650,17 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
   ordinary multiple-choice question of it, so the export leaves them out.
 - **P3 — Playback is untested in a real browser by the E2E suite.** Playwright's Chromium has no
   H.264 decoder, so the E2E journey runs the player's can't-play path; playback itself is covered
-  by the unit tests and the stories. _If it matters:_ run that spec on the `chrome` channel.
+  by the unit tests and the stories. The journey does fetch the clip and the stop frame the payload
+  names (since 2026-11-30, when relative disk URLs had made both load nothing while it still
+  passed). _If it matters:_ run that spec on the `chrome` channel.
+- **P2 — A second author's upload of the same video can't be cut for a day** (found 2026-11-30).
+  Sources are content-addressed and one record per file, and only its uploader may cut a source —
+  so when another author uploads the identical file within the first one's 24 hours, they get the
+  first one's source back and every cut is refused (*no longer available*). Likely with a popular
+  clip. _To fix:_ record who has uploaded a source's bytes (a holders table), and let any of them
+  cut it.
+- **P2 — The quiz page can stay blank under load** (seen 2026-11-30 in the E2E stack at four
+  workers, on this spec and the Classic ones): the first question is in the page, but it and the
+  loader are both stuck at opacity 0 between AnimatePresence's exit and enter in
+  `quiz-interface.tsx`. It fails about one run in five there; not yet seen by hand. _Next:_
+  reproduce with CPU throttling, and check the `first-question` presence's exit.

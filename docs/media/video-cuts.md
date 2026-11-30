@@ -117,6 +117,29 @@ should start the moment the editor asks, while the author is still there. A cut 
 process stops is left Processing and re-queued at start-up (`VideoCutWorker`); its source is still
 in storage for 24 hours. A cut whose source has gone fails with *upload it again*.
 
+### Where the files are served from
+
+A cut's parts are stored by the worker, **outside any request**. On R2 that changes nothing — a
+URL is the bucket's public domain plus the key. On disk it did: `DiskMediaStorage.UrlFor` took the
+API's origin from the request being served, and with none it wrote a relative
+`/uploads/media/…`. The browser resolves that against the SPA's origin (localhost:5173 in
+development, oxygenquiz.com in production), which answers with its own page — so the lead-up and
+the stop frame never loaded, and the player went straight to the options. Found 2026-11-30.
+
+So **disk storage now needs `Media:Disk:PublicBaseUrl`** for anything stored outside a request, and
+refuses (an `InvalidOperationException`, which fails the cut and logs why) rather than write a
+relative URL. It is set wherever disk storage runs: `appsettings.Development.json`
+(`https://localhost:7153/uploads/media`), the E2E stack (`e2e/support/stack.ts`), the local Docker
+compose (port 5000) and production's compose (`https://api.oxygenquiz.com/uploads/media`, for as long
+as production is on disk).
+
+**Parts stored before that heal when cut again.** Parts are content-addressed, so cutting the same
+source at the same times finds the old record; `StoreCutPartAsync` then gives a relative URL a real
+one, and **stores the bytes again when the record outlived its file** (storage moved or cleared). The
+source upload does the same: the same file uploaded again, whose stored copy has gone, becomes the
+stored copy rather than a source every cut fails on with *expired*. A question already saved with a
+relative URL keeps it until its video is cut again — in development, moving a handle does that.
+
 ## 5. Attaching
 
 `MediaAttachmentService.ApplyVideoCutAsync` is the only writer of a What happens next? question's
@@ -157,5 +180,6 @@ questions (`AttachPartsAsync` refuses it), and the same source uploaded again is
 
 | File | Covers |
 |---|---|
-| `Media/VideoCutPipelineTests.cs` (`VideoWorld`, fake ffmpeg) | Signed URL vs through-API; 200 MB and the fourth waiting source refused, a used source freeing a slot; not-a-video refused and deleted; 3 minutes; recorded without a URL; dedup; someone else's upload; every cut rule; the worker's three assets; a question saved while processing attached later and its author notified; failure notified; an expired source; one charge for three files; whose cut; video refused as loose media; the sweep keeps a saved question's parts and drops its source; an abandoned cut gone after a day |
+| `Media/VideoCutPipelineTests.cs` (`VideoWorld`, fake ffmpeg) | Signed URL vs through-API; 200 MB and the fourth waiting source refused, a used source freeing a slot; not-a-video refused and deleted; 3 minutes; recorded without a URL; dedup, and dedup onto a record whose file went (source and parts); a part's relative URL healed; someone else's upload; every cut rule; the worker's three assets; a question saved while processing attached later and its author notified; failure notified; an expired source; one charge for three files; whose cut; video refused as loose media; the sweep keeps a saved question's parts and drops its source; an abandoned cut gone after a day |
+| `Media/DiskMediaStorageTests.cs` | A disk file's URL: the configured base, else the request's origin, else a refusal — never a relative URL |
 | `Media/FfmpegVideoToolsTests.cs` (real ffmpeg; skipped where it isn't installed) | ffprobe's length, size and sound; HTML named `.mp4` and audio-only refused; a frame-accurate cut scaled to 720p with the source's title gone; the stop frame's size; portrait keeps its short side at 720; no upscaling |

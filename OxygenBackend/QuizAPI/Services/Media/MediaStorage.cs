@@ -101,12 +101,23 @@ namespace QuizAPI.Services.Media
             await content.CopyToAsync(target, ct);
         }
 
+        /// <summary>
+        /// <c>Media:Disk:PublicBaseUrl</c>, or else this API's origin from the request being
+        /// served. A file stored outside any request — a video cut, made by the background worker —
+        /// has no request to ask, and must not be given a relative "/uploads/media/…" URL: the
+        /// browser resolves it against the SPA's origin, which answers with its own page. That is
+        /// how cuts once played nothing in development (docs/media/video-cuts.md, "Where the files
+        /// are served from"). So without a base and without a request this refuses, loudly.
+        /// </summary>
         public string UrlFor(string key)
         {
             if (_publicBase.Length > 0) return $"{_publicBase}/{key}";
-            var request = _http.HttpContext?.Request;
-            var origin = request is null ? "" : $"{request.Scheme}://{request.Host}";
-            return $"{origin}/uploads/media/{key}";
+            var request = _http.HttpContext?.Request
+                ?? throw new InvalidOperationException(
+                    "Media:Disk:PublicBaseUrl is not set, and a file stored outside a request (a video cut) " +
+                    "can't take this API's origin from one. Set it to where this API serves /uploads/media, " +
+                    "e.g. https://localhost:7153/uploads/media.");
+            return $"{request.Scheme}://{request.Host}/uploads/media/{key}";
         }
 
         /// <summary>Keys are built by us from a hex hash, but the path is still checked to stay

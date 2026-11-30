@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Play } from "lucide-react";
+import { AlertCircle, Play } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
 import { QuestionMedia } from "@/common/QuestionMedia";
 import { ReportButton } from "@/features/reports/components/report-dialog";
@@ -53,6 +53,9 @@ export function WhatHappensNextQuestion({
   const [isTimedOut, setIsTimedOut] = useState(false);
   const [splitElapsed, setSplitElapsed] = useState(startAt && startAt !== "split" ? SPLIT_MS : 0);
   const videoRef = useRef<HTMLVideoElement>(null);
+  /** A part this browser couldn't play (or load): the player goes on without it, and is told. */
+  const [unplayable, setUnplayable] = useState(false);
+  const [frameBroken, setFrameBroken] = useState(false);
 
   // The answer coming back is a fact about the server, not about this component, so the phase
   // moves the moment the prop arrives — during render, not one effect later.
@@ -76,7 +79,7 @@ export function WhatHappensNextQuestion({
       if (error?.name === "NotAllowedError") dispatch({ type: "autoplayBlocked" });
       // Anything else — no decoder for the codec, a file that's gone — means this part will never
       // play; the media element reports it as `error` too, but not always before or after this.
-      else partOver();
+      else couldntPlay();
     });
     // partOver is recreated each render; the phase and source are what this effect follows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,6 +117,12 @@ export function WhatHappensNextQuestion({
     setIsTimedOut(true);
     dispatch({ type: "answered" });
     onSubmit(null, undefined, true);
+  };
+
+  /** The part on screen can't be played here — a codec this browser lacks, a file that won't load. */
+  const couldntPlay = () => {
+    setUnplayable(true);
+    partOver();
   };
 
   /** The part on screen has finished — played to its end, or found unplayable. */
@@ -177,17 +186,18 @@ export function WhatHappensNextQuestion({
             // A video this browser can't play — a codec it lacks, a file gone — must not leave
             // the player stuck in front of it: it goes on to the frame and the options (or the
             // result) exactly as if the part had played.
-            onError={partOver}
+            onError={couldntPlay}
             className="absolute inset-0 h-full w-full object-contain"
             aria-label={phase === "reveal" ? "What really happened" : "The video"}
           />
         )}
         <AnimatePresence>
-          {frozen && question.stopFrameUrl && (
+          {frozen && question.stopFrameUrl && !frameBroken && (
             <motion.img
               key="frame"
               src={question.stopFrameUrl}
               alt=""
+              onError={() => setFrameBroken(true)} // no broken-image icon over the panels
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -229,6 +239,23 @@ export function WhatHappensNextQuestion({
           )}
         </AnimatePresence>
       </div>
+
+      <AnimatePresence initial={false}>
+        {unplayable && (
+          <motion.p
+            key="unplayable"
+            role="status"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="flex items-center justify-center gap-1.5 overflow-hidden text-sm text-muted-foreground"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            This video couldn&apos;t be played here — answer from the options.
+          </motion.p>
+        )}
+      </AnimatePresence>
 
       {question.questionId != null && (
         <div className="flex justify-end">

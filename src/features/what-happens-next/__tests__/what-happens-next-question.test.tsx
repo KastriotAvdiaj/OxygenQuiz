@@ -138,13 +138,16 @@ describe("What happens next? — playing", () => {
     expect(screen.getByRole("button", { name: /He trips/ })).toContainElement(screen.getByLabelText("Your pick"));
   });
 
-  it("a video this browser can't play doesn't leave the player stuck", async () => {
+  it("a video this browser can't play doesn't leave the player stuck — and says so", async () => {
     const { container } = renderPlayer();
+    expect(screen.queryByText(/couldn't be played/)).not.toBeInTheDocument();
 
     fireEvent.error(video(container));
     await act(async () => { vi.advanceTimersByTime(SPLIT_MS + 50); });
 
     expect(screen.getByRole("button", { name: /He trips/ })).toBeEnabled();
+    // Not silently: options with no video before them read as a broken question.
+    expect(screen.getByText("This video couldn't be played here — answer from the options.")).toBeInTheDocument();
   });
 
   it("a video refused autoplay and then found unplayable doesn't leave the player at Tap to start", async () => {

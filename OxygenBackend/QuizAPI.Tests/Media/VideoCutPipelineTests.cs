@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using QuizAPI.DTOs.Media;
 using QuizAPI.Exceptions;
 using QuizAPI.Models;
@@ -130,6 +131,68 @@ public class VideoCutPipelineTests
 
         Assert.Equal(first, second);
         Assert.Single(w.Media.Storage.Objects.Keys, k => k.StartsWith(VideoStorageKeys.SourcePrefix));
+    }
+
+    [Fact]
+    public async Task The_same_file_again_after_its_stored_copy_went_is_stored_anew_and_cuts()
+    {
+        var w = new VideoWorld();
+        var first = await w.UploadSource(VideoWorld.Author, seed: 7);
+        foreach (var k in w.Media.Storage.Objects.Keys.Where(k => k.StartsWith(VideoStorageKeys.SourcePrefix)).ToList())
+            w.Media.Storage.Objects.Remove(k); // the record stayed, the file didn't
+
+        var second = await w.UploadSource(VideoWorld.Author, seed: 7);
+        var cut = await w.RequestCut(VideoWorld.Author, second);
+        await w.Runner().RunAsync(cut.Id);
+
+        Assert.Equal(first, second);
+        Assert.Single(w.Media.Storage.Objects.Keys, k => k.StartsWith(VideoStorageKeys.SourcePrefix));
+        await using var ctx = w.Context();
+        Assert.Equal(VideoCutStatus.Ready, (await ctx.VideoCuts.SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task A_part_stored_with_a_relative_url_gets_a_real_one_when_cut_again()
+    {
+        // Disk storage once gave the worker's files "/uploads/media/…" URLs (DiskMediaStorageTests):
+        // they loaded from nowhere, and the same bytes cut again kept handing them out.
+        var w = new VideoWorld();
+        w.Tools.SameBytesEachCut = true;
+        var source = await w.UploadSource(VideoWorld.Author);
+        var first = await w.RequestCut(VideoWorld.Author, source);
+        await w.Runner().RunAsync(first.Id);
+        await using (var ctx = w.Context())
+        {
+            foreach (var part in ctx.MediaAssets.Where(a => a.StorageKey.StartsWith("videos/") || a.StorageKey.StartsWith("images/")))
+                part.Url = "/uploads/media/" + part.StorageKey;
+            await ctx.SaveChangesAsync();
+        }
+
+        var again = await w.RequestCut(VideoWorld.Author, source);
+        await w.Runner().RunAsync(again.Id);
+
+        await using var check = w.Context();
+        var cut = await check.VideoCuts.SingleAsync(c => c.Id == again.Id);
+        Assert.Equal((await check.VideoCuts.SingleAsync(c => c.Id == first.Id)).LeadUpAssetId, cut.LeadUpAssetId); // the same part
+        var leadUp = await check.MediaAssets.SingleAsync(a => a.Id == cut.LeadUpAssetId);
+        Assert.Equal($"https://media.test/{leadUp.StorageKey}", leadUp.Url);
+    }
+
+    [Fact]
+    public async Task A_part_whose_file_went_is_stored_again_when_cut_again()
+    {
+        var w = new VideoWorld();
+        w.Tools.SameBytesEachCut = true;
+        var source = await w.UploadSource(VideoWorld.Author);
+        var first = await w.RequestCut(VideoWorld.Author, source);
+        await w.Runner().RunAsync(first.Id);
+        var parts = w.Media.Storage.Objects.Keys.Where(k => k.StartsWith("videos/") || k.StartsWith("images/")).ToList();
+        foreach (var k in parts) w.Media.Storage.Objects.Remove(k); // the records stayed, the files didn't
+
+        var again = await w.RequestCut(VideoWorld.Author, source);
+        await w.Runner().RunAsync(again.Id);
+
+        Assert.All(parts, k => Assert.True(w.Media.Storage.Objects.ContainsKey(k), $"{k} is stored again"));
     }
 
     [Fact]

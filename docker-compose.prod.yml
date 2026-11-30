@@ -47,6 +47,9 @@ services:
       #  Commons without a token, no Pexels. MEDIA_STORAGE=R2 needs all four R2_* secrets, or the API
       #  refuses to start.
       - Media__Storage=${MEDIA_STORAGE:-Disk}
+      # With Disk, files are served by this API. Said outright: video cuts are stored by a
+      # background worker, outside any request whose host it could use (docs/media/video-cuts.md).
+      - Media__Disk__PublicBaseUrl=https://api.oxygenquiz.com/uploads/media
       - Media__R2__AccountId=${R2_ACCOUNT_ID:-}
       - Media__R2__AccessKeyId=${R2_ACCESS_KEY_ID:-}
       - Media__R2__SecretAccessKey=${R2_SECRET_ACCESS_KEY:-}

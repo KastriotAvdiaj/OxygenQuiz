@@ -19,6 +19,9 @@ services:
       # The containerised frontend is served over plain http on 5173, not the https dev server
       # that appsettings.Development.json allows.
       - Cors__AllowedOrigins__0=http://localhost:5173
+      # Media is served by this container on 5000, not the dev server's 7153 that
+      # appsettings.Development.json names (docs/media/video-cuts.md).
+      - Media__Disk__PublicBaseUrl=http://localhost:5000/uploads/media
 
   frontend:
     build:
