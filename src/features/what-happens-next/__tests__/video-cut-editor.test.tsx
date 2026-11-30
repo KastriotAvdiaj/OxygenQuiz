@@ -1,11 +1,11 @@
 import "@testing-library/jest-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VideoCutEditor } from "../components/video-cut-editor";
 import { requestCut, uploadSourceVideo, type VideoCut } from "../api/video-cuts";
-import { clearVideoCutSessions } from "../video-cut-sessions";
+import { AUTO_CUT_DELAY_MS, clearVideoCutSessions } from "../video-cut-sessions";
 
 vi.mock("../api/video-cuts", async (original) => ({
   ...(await original<typeof import("../api/video-cuts")>()),
@@ -32,6 +32,9 @@ const cutOf = (body: { startMs: number; stopMs: number; endMs: number }): VideoC
 });
 
 /** The builder's card, as far as the editor is concerned: one question, its video, its key. */
+/** Uploads finish at once from here on. */
+const uploaded = () => vi.mocked(uploadSourceVideo).mockResolvedValue(SOURCE);
+
 const editorFor = (onChange = vi.fn()) => (
   <QueryClientProvider client={new QueryClient()}>
     <VideoCutEditor sessionKey={7} value={null} onChange={onChange} />
@@ -49,6 +52,9 @@ describe("video cut editor", () => {
     URL.revokeObjectURL = revoke;
     // Layout APIs jsdom doesn't have; the walkthrough measures and scrolls to the scrubber.
     Element.prototype.scrollIntoView = vi.fn();
+    // jsdom can't play media; the editor only needs pause/play to be callable.
+    HTMLMediaElement.prototype.pause = vi.fn();
+    HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve());
     globalThis.ResizeObserver ??= class {
       observe() {}
       unobserve() {}
@@ -57,10 +63,12 @@ describe("video cut editor", () => {
     // As in production, where the walkthrough shows once per browser; this one has seen it.
     vi.stubEnv("DEV", false);
     localStorage.setItem(GUIDE_SEEN, "1");
-    vi.mocked(uploadSourceVideo).mockReset().mockResolvedValue(SOURCE);
+    // Uploads hang unless a test finishes them (`uploaded()`), so nothing lands after a test ends.
+    vi.mocked(uploadSourceVideo).mockReset().mockReturnValue(new Promise(() => {}));
     vi.mocked(requestCut).mockReset().mockImplementation(async (body) => cutOf(body));
   });
   afterEach(() => {
+    cleanup(); // unmount first: clearing the store re-renders whatever still shows it
     clearVideoCutSessions();
     localStorage.clear();
     vi.unstubAllEnvs();
@@ -151,17 +159,71 @@ describe("video cut editor", () => {
     expect(revoke).not.toHaveBeenCalled();
   });
 
-  it("leaving the question uses the cut as it is", async () => {
+  it("saves the cut by itself — once uploaded, and again when the handles rest", async () => {
+    uploaded();
+    const onChange = vi.fn();
+    render(editorFor(onChange));
+    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    loadMetadata(30);
+    expect(screen.queryByRole("button", { name: /Use this cut/ })).not.toBeInTheDocument();
+
+    // Uploaded: the handles as they are become the question's cut.
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ cutId: "cut-1" })));
+    expect(requestCut).toHaveBeenLastCalledWith({ sourceAssetId: "source-1", startMs: 0, stopMs: 18_750, endMs: 25_000 });
+
+    // Moved: saved again once they have rested, not on every step.
+    const stop = screen.getByRole("slider", { name: "Stop point" });
+    fireEvent.keyDown(stop, { key: "ArrowLeft", shiftKey: true });
+    fireEvent.keyDown(stop, { key: "ArrowLeft", shiftKey: true });
+    expect(screen.getByRole("status")).toHaveTextContent("Saving the cut…");
+    expect(requestCut).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(requestCut).toHaveBeenCalledTimes(2), { timeout: AUTO_CUT_DELAY_MS + 1000 });
+    expect(requestCut).toHaveBeenLastCalledWith({ sourceAssetId: "source-1", startMs: 0, stopMs: 16_750, endMs: 25_000 });
+  });
+
+  it("leaving the question saves a cut that was still waiting for the handles to rest", async () => {
+    uploaded();
     const onChange = vi.fn();
     const editor = render(editorFor(onChange));
     await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
     loadMetadata(30);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Use this cut" })).toBeEnabled()); // uploaded
+    await waitFor(() => expect(requestCut).toHaveBeenCalledTimes(1));
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Stop point" }), { key: "Home" });
 
-    editor.unmount(); // the author clicked another question without pressing Use this cut
+    editor.unmount(); // straight to another question
 
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ cutId: "cut-1" })));
-    expect(requestCut).toHaveBeenCalledWith({ sourceAssetId: "source-1", startMs: 0, stopMs: 18_750, endMs: 25_000 });
+    await waitFor(() => expect(requestCut).toHaveBeenCalledTimes(2), { timeout: AUTO_CUT_DELAY_MS / 2 });
+    expect(requestCut).toHaveBeenLastCalledWith(expect.objectContaining({ stopMs: 1_000 }));
+  });
+
+  it("moving the stop point shows its frame — a frame at a time if needed", async () => {
+    uploaded();
+    render(editorFor());
+    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    loadMetadata(30);
+    await waitFor(() => expect(requestCut).toHaveBeenCalled()); // its first save, out of the way
+    const video = document.querySelector("video")!;
+
+    await userEvent.click(screen.getByRole("button", { name: "Stop point: one frame on" }));
+    expect(screen.getByRole("slider", { name: "Stop point" })).toHaveAttribute("aria-valuenow", String(18_750 + 33));
+    expect(video.currentTime).toBeCloseTo((18_750 + 33 - 1) / 1000); // the lead-up's last frame
+    expect(video.pause).toHaveBeenCalled();
+  });
+
+  it("plays at 1×, 2× or 4×, with Play and Pause in the main row", async () => {
+    render(editorFor());
+    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    loadMetadata(30);
+    const video = document.querySelector("video")!;
+
+    await userEvent.click(screen.getByRole("button", { name: "4× speed" }));
+    expect(screen.getByRole("button", { name: "4× speed" })).toHaveAttribute("aria-pressed", "true");
+    expect(video.playbackRate).toBe(4);
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Play" })[0]);
+    expect(video.play).toHaveBeenCalled();
+    fireEvent.play(video);
+    expect(screen.getAllByRole("button", { name: "Pause" }).length).toBeGreaterThan(0);
   });
 
   it("leaving while it still uploads cuts it once the upload is done", async () => {

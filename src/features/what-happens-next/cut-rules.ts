@@ -76,3 +76,30 @@ export function precheckVideo(file: File): string | null {
   if (file.size > MAX_SOURCE_BYTES) return "That video is larger than 200 MB. Trim it, then upload it.";
   return null;
 }
+
+// ── Previewing a cut in the editor ──────────────────────────────────────────────────────────
+
+/**
+ * One frame, for stepping the stop point. The browser doesn't say the video's frame rate; 30 fps
+ * is the common phone rate, and at 25 or 24 fps a step still lands on the next frame or the one
+ * after — which the preview then shows.
+ */
+export const FRAME_MS = Math.round(1000 / 30);
+
+/**
+ * Within this of a limit counts as parked on it: Play from the stop point plays the reveal rather
+ * than stopping again at once.
+ */
+export const PARK_MS = 60;
+
+/**
+ * Where to put the preview to show the frame at a handle. The cut's lead-up ends *before* the stop
+ * point, so its last frame — the one the player's video freezes on — is the one showing just
+ * before it, not at it. Same for the reveal's end.
+ */
+export const frameAt = (handle: keyof CutTimes, times: CutTimes) =>
+  handle === "startMs" ? times.startMs : Math.max(0, times[handle] - 1);
+
+/** Where a play from `atMs` stops: at the stop point from before it, at the reveal end from in it. */
+export const limitFrom = (atMs: number, times: CutTimes): "stopMs" | "endMs" | null =>
+  atMs < times.stopMs - PARK_MS ? "stopMs" : atMs < times.endMs - PARK_MS ? "endMs" : null;

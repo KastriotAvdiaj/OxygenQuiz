@@ -138,9 +138,7 @@ is the card: the question text, the video, four options with one *Happens* switc
 choose a video from your device; it plays from your own disk the whole time (the uploaded source is
 never served back — it holds the answer) and uploads in the background while you set the three
 handles of [`cut-scrubber.tsx`](../../src/features/what-happens-next/components/cut-scrubber.tsx):
-**start**, **stop point**, **reveal end**. *Play to the stop* and *Play the reveal* preview each part
-exactly as a player will see it, so a stop that gives the answer away is caught before saving.
-*Use this cut* asks the server for the cut. The handles obey the API's rules as you drag
+**start**, **stop point**, **reveal end**. The handles obey the API's rules as you drag
 (`cut-rules.ts`, `moveHandle`): the one being dragged wins, the others are pushed, and the cut never
 exceeds 25 s or makes a part shorter than 1 s. Arrows move a handle by 0.1 s, Shift+arrows by 1 s.
 
@@ -166,9 +164,30 @@ forgetting only means seeing it again — and **every time in development** (`np
 be worked on. *How the handles work* brings it back any time. Outside the walkthrough the spans stay
 labelled *Plays first* and *Reveal*.
 
-**Looking around without cutting.** Clicking the video plays or pauses it from wherever it is;
-pressing or dragging anywhere on the track that isn't a handle moves the playhead there (it is a
-slider too, for the keyboard). Neither moves a handle.
+**The cut saves itself — there is no confirm button.** Once the source is uploaded, the handles as
+they are become the question's cut, and again 1.5 s (`AUTO_CUT_DELAY_MS`) after each time the author
+stops moving them; *Saving the cut…* shows meanwhile. Each save is one cut on the server. That is
+free to the author — a cut's parts don't count as unsaved uploads, and the sweep drops a cut no
+question kept after a day ([`video-cuts.md`](../media/video-cuts.md)) — but it is a job in the
+one-at-a-time ffmpeg queue, which is why saving waits for the handles to rest instead of following
+every drag. Requests never overlap: a save asked for while one is answering runs after it.
+
+**Previewing.** The main row has **Play / Pause**, *From the start*, *Play the reveal* and a
+**1× / 2× / 4×** speed switch; clicking the video plays or pauses too. **A play from anywhere before
+the stop point stops at the stop point**, and one from the stop point plays the reveal and stops at
+its end (`limitFrom`) — the way a player sees it, wherever the author started. The stop is checked
+on every animation frame, not on `timeupdate` (every ~250 ms — a second of video at 4×, which
+stopped late and showed a frame past the stop point).
+
+**Picking a clean stop frame.** Moving a handle pauses the preview *on that handle's frame*, so the
+stop point is chosen by looking at it; the stop point also steps one frame at a time (‹ › beside its
+time, 1/30 s — the browser doesn't say a video's frame rate). Paused on a handle, the preview shows
+the frame just *before* it (`frameAt`), because that is the lead-up's last frame — the exact picture
+the server freezes the player's video on ([`video-cuts.md`](../media/video-cuts.md): the stop frame
+is read from the lead-up itself). What you see paused is what the player gets.
+
+**Looking around without cutting.** Pressing or dragging anywhere on the track that isn't a handle
+moves the playhead there (it is a slider too, for the keyboard). It never moves a handle.
 
 **Change video** and **Remove video** sit over the preview from the moment a file is chosen, so a
 wrong file is never a dead end. Either drops the cut chosen so far; an upload still running for the
@@ -179,12 +198,11 @@ unmounts whenever the author clicks another; the work lives in
 [`video-cut-sessions.ts`](../../src/features/what-happens-next/video-cut-sessions.ts) instead, one
 session per question id: the file and its preview URL, the handles, the upload and the cut request,
 which finish with nobody watching. Coming back finds the same file and the handles where they were.
-**Leaving uses the cut as it is**: if the handles don't match the question's cut (or it has none),
-the cut is requested on leaving — or as soon as the upload finishes — and given to the question
-through the builder's `patchDraft`, which, unlike the cards' debounced write, works after the card
-has gone. The editor says so under *Use this cut*. Sessions go when the builder does
-(`clearVideoCutSessions`). They live in memory only: a reload loses an unconfirmed video, as it
-would any file the browser was holding.
+**Leaving saves at once** a cut still waiting for the handles to rest; a cut still uploading is
+saved when the upload finishes. Either way it reaches the question through the builder's
+`patchDraft`, which, unlike the cards' debounced write, works after the card has gone. Sessions go
+when the builder does (`clearVideoCutSessions`). They live in memory only: a reload loses the
+preview (the file is the browser's), though not a cut already saved to the question.
 
 *The preview once froze a few seconds in* (fixed before release): the Effect that revokes the
 preview's object URL was keyed on an object that also held the video's length, so storing the length
@@ -228,7 +246,7 @@ frame. **Not the reveal** — that would show the answer before it is given — 
 | `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` | The payload never names the reveal; the lead-up costs no time; the answer and a timeout bring the reveal, with and without feedback, never under a cover; the review's reveal follows the key; an unready quiz can't start; the deadline's allowance |
 | `QuizAPI.Tests/Questions/WhatHappensNextQuestionTests.cs` | Four options, one correct; the role gates; never in the bank's multiple-choice list or editor; solo-only and not-ready reads |
 | `QuizAPI.Tests/Media/VideoCutPipelineTests.cs`, `FfmpegVideoToolsTests.cs` | The video — see [`video-cuts.md`](../media/video-cuts.md) §8 |
-| `src/features/what-happens-next/__tests__/` | The phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question and cutting on leaving (mid-upload too) |
+| `src/features/what-happens-next/__tests__/` | The phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`) and which frame a handle shows (`frameAt`) |
 | `…/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for the reveal, with and without feedback |
 | `e2e/what-happens-next.spec.ts` | Upload → ffmpeg cut → question → quiz → play → result → review, through the real stack |
 | Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end), `…/VideoCutEditor`, `…/CutScrubber` (*Seekable*: the playhead; *GuideWholeClip*, *GuideTwoParts*: the walkthrough's steps) |

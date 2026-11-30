@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { formatMs, moveHandle, type CutTimes } from "../cut-rules";
 
@@ -14,6 +15,11 @@ interface CutScrubberProps {
    * keys. Only moves where the video *is*; it never changes the cut. Without it the track is inert.
    */
   onSeek?: (ms: number) => void;
+  /**
+   * Steps the stop point by whole frames (−1 / +1), for the frame the player's video freezes on —
+   * dragging lands wherever the pointer lets go. Without it there are no step buttons.
+   */
+  onStepStop?: (frames: number) => void;
   disabled?: boolean;
   /**
    * The walkthrough's step (`CutGuide`), drawn on the track itself: **whole** brackets the first
@@ -61,7 +67,16 @@ const keyTarget = (e: React.KeyboardEvent, from: number, durationMs: number) => 
  * Each thumb is a `role="slider"`, the playhead included: arrows move it by 0.1 s, Shift+arrows by
  * 1 s, Home/End to the limits — the keyboard reaches everything the pointer does.
  */
-export function CutScrubber({ durationMs, value, onChange, playheadMs, onSeek, disabled = false, guide = null }: CutScrubberProps) {
+export function CutScrubber({
+  durationMs,
+  value,
+  onChange,
+  playheadMs,
+  onSeek,
+  onStepStop,
+  disabled = false,
+  guide = null,
+}: CutScrubberProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const pct = (ms: number) => `${(ms / Math.max(1, durationMs)) * 100}%`;
 
@@ -202,7 +217,19 @@ export function CutScrubber({ durationMs, value, onChange, playheadMs, onSeek, d
         {HANDLES.map(({ key, label }) => (
           <div key={key} className="flex flex-col items-center">
             <dt>{label}</dt>
-            <dd className="font-mono text-sm text-foreground">{formatMs(value[key])}</dd>
+            <dd className="flex items-center gap-1 font-mono text-sm text-foreground">
+              {key === "stopMs" && onStepStop && (
+                <FrameStep label="Stop point: one frame back" onClick={() => onStepStop(-1)} disabled={disabled}>
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                </FrameStep>
+              )}
+              {formatMs(value[key])}
+              {key === "stopMs" && onStepStop && (
+                <FrameStep label="Stop point: one frame on" onClick={() => onStepStop(1)} disabled={disabled}>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </FrameStep>
+              )}
+            </dd>
           </div>
         ))}
       </dl>
@@ -231,5 +258,21 @@ function Bracket({ style, label, tone }: { style: React.CSSProperties; label: st
       <span className={cn("truncate text-center", text)}>{label}</span>
       <span className={cn("mt-0.5 flex-1 rounded-t-md border-x-2 border-t-2", line)} />
     </div>
+  );
+}
+
+/** A small icon button beside the stop point's time — dense tooling, so flat (CLAUDE.md). */
+function FrameStep({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+      className="rounded p-0.5 text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+    >
+      {children}
+    </button>
   );
 }

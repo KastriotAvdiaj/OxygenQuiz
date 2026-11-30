@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultCut, formatMs, MAX_CUT_MS, moveHandle, validateCut, type CutTimes } from "../cut-rules";
+import { defaultCut, formatMs, frameAt, limitFrom, MAX_CUT_MS, moveHandle, validateCut, type CutTimes } from "../cut-rules";
 
 /**
  * The editor's handles obey the API's cut rules (VideoCutRules.Validate) — the same table as
@@ -46,5 +46,30 @@ describe("cut rules", () => {
   it("reads times the way the handles label them", () => {
     expect(formatMs(7_400)).toBe("0:07.4");
     expect(formatMs(83_060)).toBe("1:23.1");
+  });
+});
+
+describe("previewing a cut", () => {
+  const cut = { startMs: 2_000, stopMs: 10_000, endMs: 14_000 };
+
+  it("a play from anywhere before the stop point stops at the stop point", () => {
+    expect(limitFrom(0, cut)).toBe("stopMs");
+    expect(limitFrom(2_000, cut)).toBe("stopMs");
+    expect(limitFrom(9_900, cut)).toBe("stopMs");
+  });
+
+  it("from the stop point (or just short of it, where a stop parks) it plays the reveal to its end", () => {
+    expect(limitFrom(frameAt("stopMs", cut), cut)).toBe("endMs");
+    expect(limitFrom(10_000, cut)).toBe("endMs");
+    expect(limitFrom(12_000, cut)).toBe("endMs");
+  });
+
+  it("past the reveal it plays on", () => {
+    expect(limitFrom(14_000, cut)).toBeNull();
+  });
+
+  it("shows the stop point's frame as the lead-up's last — just before it, not at it", () => {
+    expect(frameAt("stopMs", cut)).toBe(9_999);
+    expect(frameAt("startMs", cut)).toBe(2_000);
   });
 });

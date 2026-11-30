@@ -4,12 +4,14 @@ import {
   AlertCircle,
   Check,
   Clapperboard,
+  Eye,
   Film,
   HelpCircle,
   Loader2,
   Pause,
   Play,
   RefreshCw,
+  SkipBack,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -17,10 +19,18 @@ import { LiftedButton } from "@/common/LiftedButton";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/utils/cn";
 import { useVideoCut, type VideoCutSelection } from "../api/video-cuts";
-import { formatMs, precheckVideo, validateCut } from "../cut-rules";
+import {
+  FRAME_MS,
+  formatMs,
+  frameAt,
+  limitFrom,
+  moveHandle,
+  precheckVideo,
+  validateCut,
+  type CutTimes,
+} from "../cut-rules";
 import {
   chooseVideo,
-  cut,
   enterEditor,
   leave,
   registerEditor,
@@ -59,23 +69,38 @@ interface VideoCutEditorProps {
  * file from your own disk the whole time: the uploaded source is never served back, because it
  * holds the answer.
  *
- * The work itself — file, handles, upload, cut request — lives in `video-cut-sessions.ts`, keyed
- * by question, so opening another question loses none of it, and leaving uses the cut as it is.
- * This component is the view: the preview (click to play or pause; the track moves it anywhere),
- * the scrubber, the two-step walkthrough of the handles — the page blurred round the scrubber,
- * once per browser and every time in development — and the cut's status.
+ * The work itself — file, handles, upload, cut requests — lives in `video-cut-sessions.ts`, keyed
+ * by question, so opening another question loses none of it. There is no confirm button: the cut
+ * saves itself once the handles rest.
+ *
+ * This component is the view:
+ * - **the preview**, played and paused from the main row (or a click on the video), at 1×, 2× or
+ *   4×. Playing from before the stop point always **stops at the stop point**; from there, at the
+ *   reveal end — the way a player will see it, wherever the author started.
+ * - **the scrubber**: moving a handle shows its frame, so the stop point is picked by looking at
+ *   it; the stop point also steps a frame at a time. Paused on the stop point, the preview shows
+ *   the exact picture the player's video freezes on (`frameAt`).
+ * - the two-step **walkthrough** of the handles, the page blurred round the scrubber — once per
+ *   browser, every time in development;
+ * - the cut's **status**.
  *
  * The cut is made on the server in the background. The question can be saved while it is still
  * processing; it waits and is attached when the cut is ready (the author is notified).
  */
+/** Speeds the preview offers — faster to scrub through a long source. */
+const RATES = [1, 2, 4] as const;
+type Rate = (typeof RATES)[number];
+
 export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutEditorProps) {
   const ownKey = useId();
   const key = sessionKey ?? ownKey;
   const session = useVideoCutSession(key);
   const [problem, setProblem] = useState<string | null>(null);
   const [playhead, setPlayhead] = useState<number | null>(null);
-  const [previewUntil, setPreviewUntil] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  /** Which handle the playing preview stops at — decided when it starts playing. */
+  const [playUntil, setPlayUntil] = useState<"stopMs" | "endMs" | null>(null);
+  const [rate, setRate] = useState<Rate>(1);
   const [guide, setGuide] = useState<CutGuideStep | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   /** What the walkthrough keeps sharp: the scrubber. */
@@ -96,6 +121,25 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   const durationMs = session?.source?.durationMs ?? session?.durationMs ?? 0;
   const cutProblem = useMemo(() => (times && durationMs ? validateCut(times, durationMs) : null), [times, durationMs]);
 
+  // Stops the playing preview on its limit to the frame. timeupdate comes only every ~250 ms (and
+  // at 4× that is a second of video), so it would stop late and show a frame past the stop point;
+  // the browser's frame clock is the external system checked here.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!playing || !playUntil || !video || !times) return;
+    const limit = times[playUntil];
+    let frame = requestAnimationFrame(function check() {
+      if (video.currentTime * 1000 >= limit) {
+        video.pause();
+        video.currentTime = frameAt(playUntil, times) / 1000;
+        setPlayhead(limit);
+        return;
+      }
+      frame = requestAnimationFrame(check);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [playing, playUntil, times]);
+
   const choose = (file: File | undefined) => {
     if (!file) return;
     const reason = precheckVideo(file);
@@ -106,7 +150,6 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
     if (value) onChange(null); // the cut chosen so far was of the other video
     setProblem(null);
     setPlayhead(null);
-    setPreviewUntil(null);
     setPlaying(false);
     chooseVideo(key, file);
   };
@@ -116,7 +159,6 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
     removeVideo(key);
     setProblem(null);
     setPlayhead(null);
-    setPreviewUntil(null);
     setPlaying(false);
   };
 
@@ -129,6 +171,7 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
       setProblem(reason);
       return;
     }
+    video.playbackRate = rate; // a new element (the question was opened again) starts at 1×
     setPlayhead(Math.round(video.currentTime * 1000));
     if (firstTime && !cutGuideFlag.seen()) setGuide("whole");
   };
@@ -138,48 +181,54 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
     if (step === null) cutGuideFlag.markSeen();
   };
 
-  const preview = (from: number, to: number) => {
+  /** Plays from `fromMs` (or where the preview is), stopping at the next limit — `limitFrom`. */
+  const play = (fromMs?: number) => {
     const video = videoRef.current;
-    if (!video) return;
-    video.currentTime = from / 1000;
-    setPreviewUntil(to);
+    if (!video || !times) return;
+    if (fromMs !== undefined) video.currentTime = fromMs / 1000;
+    setPlayUntil(limitFrom(video.currentTime * 1000, times));
+    video.playbackRate = rate;
     void video.play();
   };
 
-  /** Moves the video, without playing it or changing the cut. Ends a preview in progress. */
+  const pause = () => videoRef.current?.pause();
+  const togglePlay = () => (playing ? pause() : play());
+
+  /** Moves the video, without changing the cut. Playing, it then stops at the next limit from there. */
   const seek = (ms: number) => {
     const video = videoRef.current;
     if (!video) return;
     video.currentTime = ms / 1000;
     setPlayhead(ms);
-    setPreviewUntil(null);
+    if (times && !video.paused) setPlayUntil(limitFrom(ms, times));
   };
 
-  const togglePlay = () => {
+  /** A handle moved: the preview pauses on its frame, so the author sees what they are picking. */
+  const changeTimes = (next: CutTimes) => {
+    const moved = (["startMs", "stopMs", "endMs"] as const).find((h) => next[h] !== times?.[h]);
+    setCutTimes(key, next);
     const video = videoRef.current;
-    if (!video) return;
-    if (video.paused) {
-      setPreviewUntil(null); // free play, from wherever the playhead is
-      void video.play();
-    } else {
-      video.pause();
-    }
+    if (!moved || !video) return;
+    video.pause();
+    video.currentTime = frameAt(moved, next) / 1000;
+    setPlayhead(next[moved]);
+  };
+
+  const stepStop = (frames: number) => {
+    if (times) changeTimes(moveHandle(times, "stopMs", times.stopMs + frames * FRAME_MS, durationMs));
+  };
+
+  const changeRate = (next: Rate) => {
+    setRate(next);
+    if (videoRef.current) videoRef.current.playbackRate = next;
   };
 
   const handleTimeUpdate = () => {
     const video = videoRef.current;
-    if (!video) return;
-    const now = video.currentTime * 1000;
-    setPlayhead(now);
-    if (previewUntil != null && now >= previewUntil) {
-      video.pause();
-      setPreviewUntil(null);
-    }
+    if (video) setPlayhead(video.currentTime * 1000);
   };
 
   const status = cutStatus.data?.status ?? (value ? "Processing" : null);
-  const cutChanged =
-    !!value && !!times && (value.startMs !== times.startMs || value.stopMs !== times.stopMs || value.endMs !== times.endMs);
   const shownProblem = problem ?? session?.problem ?? error;
 
   return (
@@ -251,7 +300,10 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
               onTimeUpdate={handleTimeUpdate}
               onSeeked={handleTimeUpdate}
               onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
+              onPause={() => {
+                setPlaying(false);
+                setPlayUntil(null);
+              }}
               onEnded={() => setPlaying(false)}
               onClick={togglePlay}
               className="aspect-video w-full cursor-pointer rounded-xl border-2 border-primary/20 bg-foreground/90 object-contain"
@@ -293,7 +345,8 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
                 <CutScrubber
                   durationMs={durationMs}
                   value={times}
-                  onChange={(next) => setCutTimes(key, next)}
+                  onChange={changeTimes}
+                  onStepStop={stepStop}
                   playheadMs={playhead}
                   onSeek={seek}
                   guide={guide}
@@ -302,44 +355,65 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
               <PageSpotlight open={guide !== null} target={spotRef} onClose={() => changeGuide(null)}>
                 {guide && <CutGuide step={guide} onStep={changeGuide} />}
               </PageSpotlight>
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <LiftedButton
                   type="button"
-                  onClick={() => preview(times.startMs, times.stopMs)}
-                  className="flex items-center gap-2 bg-muted px-3 py-1 text-sm text-foreground"
-                  liftColor="muted-foreground"
+                  onClick={togglePlay}
+                  outerClassName="w-28"
+                  className="flex w-full items-center justify-center gap-2 px-3 py-1 text-sm"
                 >
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  Play to the stop
+                  {playing ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {playing ? "Pause" : "Play"}
                 </LiftedButton>
                 <LiftedButton
                   type="button"
-                  onClick={() => preview(times.stopMs, times.endMs)}
+                  onClick={() => play(times.startMs)}
                   className="flex items-center gap-2 bg-muted px-3 py-1 text-sm text-foreground"
                   liftColor="muted-foreground"
                 >
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+                  From the start
+                </LiftedButton>
+                <LiftedButton
+                  type="button"
+                  onClick={() => play(times.stopMs)}
+                  className="flex items-center gap-2 bg-muted px-3 py-1 text-sm text-foreground"
+                  liftColor="muted-foreground"
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                   Play the reveal
                 </LiftedButton>
-                <LiftedButton
-                  type="button"
-                  onClick={() => void cut(key)}
-                  disabled={!session.source || !!cutProblem || session.requesting || (!!value && !cutChanged)}
-                  className="flex items-center gap-2 px-3 py-1 text-sm"
-                >
-                  {session.requesting ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  {value ? "Use these times instead" : "Use this cut"}
-                </LiftedButton>
+                <div role="group" aria-label="Playback speed" className="flex items-center rounded-md border border-foreground/20 p-0.5">
+                  {RATES.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      aria-pressed={rate === r}
+                      aria-label={`${r}× speed`}
+                      onClick={() => changeRate(r)}
+                      className={cn(
+                        "rounded px-2 py-0.5 font-mono text-xs transition-colors duration-150",
+                        rate === r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {r}×
+                    </button>
+                  ))}
+                </div>
               </div>
-              {cutProblem && <p className="text-center text-xs text-red-600">{cutProblem}</p>}
-              {!value && !cutProblem && (
-                <p className="text-center text-xs text-muted-foreground">
-                  Opening another question uses the cut as it is.
-                </p>
+              <p className="text-center text-xs text-muted-foreground">
+                Playing stops at the stop point, then at the reveal end — as a player sees it.
+              </p>
+              {cutProblem ? (
+                <p className="text-center text-xs text-red-600">{cutProblem}</p>
+              ) : (
+                (session.requesting || session.unsaved) &&
+                session.source && (
+                  <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground" role="status">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    Saving the cut…
+                  </p>
+                )
               )}
             </>
           )}

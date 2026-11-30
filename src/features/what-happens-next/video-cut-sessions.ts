@@ -13,15 +13,19 @@ import { defaultCut, MAX_SOURCE_SECONDS, validateCut, type CutTimes } from "./cu
  * A question's video editing, kept apart from the editor that shows it
  * (docs/quiz/what-happens-next-questions.md, "Authoring").
  *
- * The builder shows one question at a time, so the editor unmounts the moment the author clicks
- * another one. Its work did too: the chosen file, the handles, an upload half done, a cut on its
- * way — the video was simply gone from the question. Here it outlives the editor:
+ * **The cut saves itself.** There is no button to confirm it: once the source is uploaded, the
+ * handles as they are become the question's cut, and again `AUTO_CUT_DELAY_MS` after each time
+ * the author stops moving them. Each save is one cut on the server — a queued ffmpeg job, free to
+ * the author (a cut's parts don't count as unsaved uploads, and the sweep drops the ones no
+ * question kept after a day), which is why it waits for the handles to settle rather than
+ * following every drag.
  *
- * - the **upload** and the **cut request** run here, so they finish with nobody watching;
- * - coming back to the question finds the same file playing and the handles where they were;
- * - **leaving uses the cut as it is** (`leave`): a video whose handles were never confirmed with
- *   *Use this cut* is cut anyway and given to the question through `onCommit`, which writes to the
- *   builder directly — there may be no editor left to tell.
+ * **It outlives the editor.** The builder shows one question at a time, so the editor unmounts
+ * the moment the author clicks another one. The upload and the cut run here and finish with
+ * nobody watching; leaving saves a cut that was still waiting for its delay at once (`leave`);
+ * coming back finds the same file playing and the handles where they were. A new cut reaches the
+ * question through `onCommit`, which writes to the builder directly — there may be no editor
+ * left to tell.
  *
  * It also owns the preview's object URL, revoked when its file is replaced or removed. One session
  * per question id; `clearVideoCutSessions` drops them all when the builder goes.
@@ -36,10 +40,11 @@ export type VideoCutSession = {
   progress: number;
   uploading: boolean;
   source: VideoSource | null;
+  /** A cut is being asked for. */
   requesting: boolean;
+  /** The handles moved since the question's cut, and a save is due. */
+  unsaved: boolean;
   problem: string | null;
-  /** Leave was called while the upload ran: cut as soon as it is done. */
-  cutWhenUploaded: boolean;
 };
 
 export type SessionKey = string | number;
@@ -47,10 +52,14 @@ export type SessionKey = string | number;
 /** Where a cut made for a question goes: the question's own video. */
 export type CommitCut = (cut: VideoCutSelection) => void;
 
+/** How long the handles must rest before their cut is saved. */
+export const AUTO_CUT_DELAY_MS = 1500;
+
 const sessions = new Map<SessionKey, VideoCutSession>();
-/** The cut each question has right now, as its editor last said — what `leave` compares against. */
+/** The cut each question has right now, as its editor last said — what a save compares against. */
 const committedTimes = new Map<SessionKey, CutTimes | null>();
 const commits = new Map<SessionKey, CommitCut>();
+const saveTimers = new Map<SessionKey, ReturnType<typeof setTimeout>>();
 const listeners = new Set<() => void>();
 
 const emit = () => listeners.forEach((l) => l());
@@ -67,6 +76,9 @@ const update = (key: SessionKey, file: File, fields: Partial<VideoCutSession>) =
   sessions.set(key, { ...current, ...fields });
   emit();
 };
+
+const sameTimes = (a: CutTimes | null | undefined, b: CutTimes | null | undefined) =>
+  !!a && !!b && a.startMs === b.startMs && a.stopMs === b.stopMs && a.endMs === b.endMs;
 
 export const getVideoCutSession = (key: SessionKey) => sessions.get(key) ?? null;
 
@@ -85,14 +97,16 @@ export function chooseVideo(key: SessionKey, file: File) {
     uploading: false,
     source: null,
     requesting: false,
+    unsaved: false,
     problem: null,
-    cutWhenUploaded: false,
   });
   emit();
 }
 
-/** Back to nothing chosen; the preview URL is released. */
+/** Back to nothing chosen; the preview URL is released and a pending save dropped. */
 export function removeVideo(key: SessionKey) {
+  clearTimeout(saveTimers.get(key));
+  saveTimers.delete(key);
   const session = sessions.get(key);
   if (!session) return;
   URL.revokeObjectURL(session.url);
@@ -102,8 +116,8 @@ export function removeVideo(key: SessionKey) {
 
 /**
  * The browser has read the file's header. Too long → the session ends with the reason (returned,
- * for the editor to show); otherwise the handles get their defaults and the upload starts — it is
- * usually done before the author has placed them.
+ * for the editor to show); otherwise the handles get their defaults and the upload starts. When
+ * it is done, the handles as they are by then are saved.
  */
 export function videoMetadataLoaded(key: SessionKey, durationMs: number): string | null {
   const session = sessions.get(key);
@@ -115,11 +129,11 @@ export function videoMetadataLoaded(key: SessionKey, durationMs: number): string
   if (session.durationMs !== null) return null; // metadata again for the same file (remount)
 
   const { file } = session;
-  update(key, file, { durationMs, times: defaultCut(durationMs), uploading: true });
+  update(key, file, { durationMs, times: defaultCut(durationMs), uploading: true, unsaved: true });
   uploadSourceVideo(file, (progress) => update(key, file, { progress })).then(
     (source) => {
       update(key, file, { source, uploading: false });
-      if (sessions.get(key)?.cutWhenUploaded) cut(key);
+      if (!saveTimers.has(key)) saveNow(key); // otherwise the handles are moving: their timer saves
     },
     (error) =>
       update(key, file, { uploading: false, problem: apiMessage(error, "The video couldn't be uploaded. Try again.") }),
@@ -127,39 +141,54 @@ export function videoMetadataLoaded(key: SessionKey, durationMs: number): string
   return null;
 }
 
+/** The author moved a handle. Its cut is saved once the handles have rested. */
 export function setCutTimes(key: SessionKey, times: CutTimes) {
   const session = sessions.get(key);
-  if (session) update(key, session.file, { times });
+  if (!session) return;
+  update(key, session.file, { times, unsaved: !sameTimes(times, committedTimes.get(key)) });
+  clearTimeout(saveTimers.get(key));
+  saveTimers.set(
+    key,
+    setTimeout(() => {
+      saveTimers.delete(key);
+      saveNow(key);
+    }, AUTO_CUT_DELAY_MS),
+  );
 }
 
 /**
- * Asks the server for the session's cut and gives it to the question. Called by *Use this cut*,
- * and by `leave` for a cut nobody confirmed. Resolves when the request is answered.
+ * Saves the handles as the question's cut, if they differ from it and can be cut — not before the
+ * upload is done (its completion calls this), and never two requests at once: a save asked for
+ * while one is answering runs when it has been answered.
  */
-export async function cut(key: SessionKey): Promise<VideoCutSelection | null> {
+function saveNow(key: SessionKey) {
   const session = sessions.get(key);
-  if (!session?.source || !session.times || !session.durationMs) return null;
-  if (validateCut(session.times, session.durationMs)) return null;
+  if (!session?.source || !session.times || !session.durationMs || session.requesting) return;
+  if (sameTimes(session.times, committedTimes.get(key))) {
+    if (session.unsaved) update(key, session.file, { unsaved: false });
+    return;
+  }
+  if (validateCut(session.times, session.durationMs)) return;
+  void cut(key, session.file, session.source, session.times);
+}
 
-  const { file, times } = session;
-  update(key, file, { requesting: true, problem: null, cutWhenUploaded: false });
+async function cut(key: SessionKey, file: File, source: VideoSource, times: CutTimes) {
+  update(key, file, { requesting: true, problem: null });
   try {
-    const selection = toCutSelection(await requestCut({ sourceAssetId: session.source.assetId, ...times }));
-    update(key, file, { requesting: false });
-    if (sessions.get(key)?.file === file) {
-      committedTimes.set(key, times);
-      commits.get(key)?.(selection);
-    }
-    return selection;
+    const selection = toCutSelection(await requestCut({ sourceAssetId: source.assetId, ...times }));
+    if (sessions.get(key)?.file !== file) return; // the video was changed or removed meanwhile
+    committedTimes.set(key, times);
+    commits.get(key)?.(selection);
+    update(key, file, { requesting: false, unsaved: !sameTimes(sessions.get(key)?.times, times) });
+    if (!saveTimers.has(key)) saveNow(key); // moved again while this one was answering
   } catch (error) {
-    update(key, file, { requesting: false, problem: apiMessage(error, "The cut couldn't be made. Try again.") });
-    return null;
+    update(key, file, { requesting: false, problem: apiMessage(error, "The cut couldn't be saved. Try again.") });
   }
 }
 
 /**
  * The editor showing this question says where the question's video is and how to give it a new
- * one. Called on every render that changes either; cheap.
+ * one. Called after every render; cheap.
  */
 export function registerEditor(key: SessionKey, value: CutTimes | null, commit: CommitCut) {
   committedTimes.set(key, value);
@@ -178,10 +207,9 @@ export function enterEditor(key: SessionKey) {
 }
 
 /**
- * The editor is going (the author opened another question). If the handles don't match the
- * question's cut — or it has none — the cut is made as they are now: at once, or when the upload
- * is done. Checked a tick later, so StrictMode's unmount-and-remount in development (or the same
- * question shown again straight away) isn't taken for leaving.
+ * The editor is going (the author opened another question): a save still waiting for the handles
+ * to rest happens now. Checked a tick later, so StrictMode's unmount-and-remount in development
+ * (or the same question shown again straight away) isn't taken for leaving.
  */
 export function leave(key: SessionKey) {
   const left = Math.max(0, (mounted.get(key) ?? 1) - 1);
@@ -192,29 +220,19 @@ export function leave(key: SessionKey) {
     key,
     setTimeout(() => {
       pendingLeaves.delete(key);
-      if (!mounted.get(key)) cutIfUnconfirmed(key);
+      if (mounted.get(key) || !saveTimers.has(key)) return;
+      clearTimeout(saveTimers.get(key));
+      saveTimers.delete(key);
+      saveNow(key);
     }, 0),
   );
 }
 
-function cutIfUnconfirmed(key: SessionKey) {
-  const session = sessions.get(key);
-  if (!session?.times || session.requesting) return;
-  const committed = committedTimes.get(key);
-  const same =
-    !!committed &&
-    committed.startMs === session.times.startMs &&
-    committed.stopMs === session.times.stopMs &&
-    committed.endMs === session.times.endMs;
-  if (same) return;
-  if (session.uploading) update(key, session.file, { cutWhenUploaded: true });
-  else if (session.source) void cut(key);
-}
-
 /** Drops every session and releases their preview URLs — the builder is closing. */
 export function clearVideoCutSessions() {
-  pendingLeaves.forEach((t) => clearTimeout(t));
+  [...pendingLeaves.values(), ...saveTimers.values()].forEach((t) => clearTimeout(t));
   pendingLeaves.clear();
+  saveTimers.clear();
   mounted.clear();
   sessions.forEach((s) => URL.revokeObjectURL(s.url));
   sessions.clear();
