@@ -58,9 +58,11 @@ export function nextPhase(phase: PlayPhase, event: PlayEvent): PlayPhase {
 /** Whether the options can be picked. */
 export const canAnswer = (phase: PlayPhase) => phase === "answering";
 
-/** Whether the options are on screen: from the split to the answer, and back for the result. */
-export const optionsVisible = (phase: PlayPhase) =>
-  phase === "split" || phase === "answering" || phase === "awaitingResult" || phase === "result";
+/**
+ * Whether the options are on screen: from the split until the answer — they fade out the moment
+ * it is given, so the frame (and then the reveal) has the screen — and back for the result.
+ */
+export const optionsVisible = (phase: PlayPhase) => phase === "split" || phase === "answering" || phase === "result";
 
 /** Whether the screen has finished with this question — the reveal has played, or there was none. */
 export const isPresentationDone = (phase: PlayPhase) => phase === "result";

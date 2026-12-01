@@ -13,8 +13,9 @@ import stopFrame from "../__fixtures__/stop-frame.png";
 
 /**
  * A What happens next? question being played (docs/quiz/what-happens-next-questions.md): the video
- * plays and stops, the screen splits into four options over its last frame, and after the answer
- * the video plays on. The clips are ffmpeg test patterns (`__fixtures__/README.md`).
+ * plays and stops, four options pop up over its last frame one by one with the clock where they
+ * meet, and after the answer they fade out and the video plays on. The *FullScreen* stories are a
+ * quiz of clips alone, where the video is the page. The clips are ffmpeg test patterns (`__fixtures__/README.md`).
  *
  * **Interactive** is the one to try end to end: watch, pick (tap twice), and the reveal plays —
  * its answer comes back after a short pause, as from the server.
@@ -69,7 +70,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The whole question: lead-up → split → pick → reveal → result. */
+/** The whole question: lead-up → options → pick → reveal → result. */
 export const Interactive: Story = { render: (args) => <InteractivePlayer {...args} /> };
 
 function InteractivePlayer(args: React.ComponentProps<typeof WhatHappensNextQuestion>) {
@@ -86,10 +87,10 @@ function InteractivePlayer(args: React.ComponentProps<typeof WhatHappensNextQues
   );
 }
 
-/** The lead-up playing: no options, no clock yet — the clock starts when the fourth panel lands. */
+/** The lead-up playing: no options, no clock yet — the clock starts when the last option lands. */
 export const LeadUp: Story = {};
 
-/** The four panels over the frozen frame, the timer running. */
+/** The four panels over the frozen frame, the clock where they meet. */
 export const Answering: Story = { args: { startAt: "answering" } };
 
 /** After the video: a wrong pick, the real answer marked, the explanation below. */
@@ -106,4 +107,33 @@ export const TapToStart: Story = { args: { startAt: "tapToStart" } };
 /** Media under a moderation cover: the options on a plain stage, Show anyway above. */
 export const HiddenVideo: Story = {
   args: { question: { ...question, mediaUrl: null, stopFrameUrl: null, mediaHidden: true }, startAt: "answering" },
+};
+
+/** A quiz of clips alone: the video is the page, the question a title over it (`fullScreen`). */
+const fullPage = (Story: () => JSX.Element) => (
+  <div className="fixed inset-0">
+    <Story />
+  </div>
+);
+
+/** Full-screen, end to end — tap the pick twice to lock it in; there is no Submit button. */
+export const FullScreen: Story = {
+  args: { fullScreen: true },
+  parameters: { layout: "fullscreen" },
+  decorators: [fullPage],
+  render: (args) => <InteractivePlayer {...args} />,
+};
+
+/** Full-screen, answering: the four see-through panels edge to edge, the number in the middle. */
+export const FullScreenAnswering: Story = {
+  args: { fullScreen: true, startAt: "answering" },
+  parameters: { layout: "fullscreen" },
+  decorators: [fullPage],
+};
+
+/** Full-screen, after the reveal: the right answer ringed, the verdict where the panels meet. */
+export const FullScreenResult: Story = {
+  args: { fullScreen: true, startAt: "result", answerResult: { ...wrong, revealUrl: null } },
+  parameters: { layout: "fullscreen" },
+  decorators: [fullPage],
 };

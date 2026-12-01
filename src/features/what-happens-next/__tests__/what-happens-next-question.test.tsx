@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { WhatHappensNextQuestion } from "../components/what-happens-next-question";
 import { QuestionType } from "@/types/question-types";
 import { AnswerStatus, type CurrentQuestion, type InstantFeedbackAnswerResult } from "@/types/quiz-session-types";
-import { SPLIT_MS } from "../timing";
+import { POP_STEP_MS, SPLIT_MS } from "../timing";
 
 vi.mock("@/lib/audio", () => ({ audio: { play: vi.fn(), playMusic: vi.fn(), stopMusic: vi.fn() } }));
 
@@ -103,6 +103,53 @@ describe("What happens next? — playing", () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith(11);
+  });
+
+  it("the options pop up one at a time, A to D, then the clock shows where they meet", async () => {
+    const { container } = renderPlayer();
+    const shown = () => ["He trips", "The dog takes", "He drops", "The cake slides"].filter((t) => screen.queryByRole("button", { name: new RegExp(t) }));
+
+    fireEvent.ended(video(container));
+    await act(async () => { vi.advanceTimersByTime(10); });
+    expect(shown()).toEqual(["He trips"]);
+    await act(async () => { vi.advanceTimersByTime(POP_STEP_MS); });
+    expect(shown()).toEqual(["He trips", "The dog takes"]);
+    await act(async () => { vi.advanceTimersByTime(2 * POP_STEP_MS + 50); }); // the split runs on frames
+    expect(shown()).toHaveLength(4);
+    expect(screen.queryByRole("timer")).toBeNull(); // not before the clock starts
+
+    await act(async () => { vi.advanceTimersByTime(SPLIT_MS); });
+    expect(screen.getByRole("timer")).toHaveTextContent("10"); // just the number
+  });
+
+  it("the options fade out the moment the answer is given", async () => {
+    const { container } = renderPlayer();
+    await watchToTheStop(container);
+    fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
+    expect(screen.getByRole("button", { name: /He trips/ })).toHaveTextContent("Tap again to lock in");
+    fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
+    await act(async () => { vi.advanceTimersByTime(300); }); // the fade
+
+    // No answer back from the server yet, and already gone: the frame has the screen, then the reveal.
+    expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull();
+  });
+
+  it("full-screen: the question is a title over the video, no Submit button, the verdict where the panels meet", async () => {
+    const { container, rerender } = renderPlayer({ instantFeedback: true, fullScreen: true });
+    expect(screen.getByRole("heading", { level: 2, name: question.questionText })).toBeInTheDocument();
+    await watchToTheStop(container);
+    expect(screen.queryByRole("button", { name: /Submit/ })).toBeNull(); // tap the pick again instead
+
+    fireEvent.click(screen.getByRole("button", { name: /The dog takes/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The dog takes/ }));
+    rerender({
+      instantFeedback: true, fullScreen: true,
+      answerResult: { status: AnswerStatus.Correct, scoreAwarded: 120, isQuizComplete: false, timeSpentInSeconds: 2, correctOptionId: 11, revealUrl: REVEAL },
+    });
+    fireEvent.ended(video(container));
+
+    expect(screen.getByText("Correct!")).toBeInTheDocument();
+    expect(screen.getByText("+120 points")).toBeInTheDocument();
   });
 
   it("can't be answered while the video is still playing", () => {

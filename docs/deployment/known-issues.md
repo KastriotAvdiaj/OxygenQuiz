@@ -1638,8 +1638,6 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
 - **P3 — No AI help.** A later idea: the model suggests the three wrong options from the correct one
   the author typed (ADR 0003 — it proposes, the author decides). It can't watch the video, so it
   would work from the text only.
-- **P3 — The panel colours are a first try.** Four shades of the primary colour with A–D letters;
-  if that looks flat in use, a deliberate exception to the colour rule for this one screen.
 - **P3 — No reveal behind a moderation cover.** *Show anyway* uncovers the lead-up and the stop
   frame but not the reveal: the endpoint is reachable before the answer. _If it matters:_ a reveal
   read that checks the caller has answered that question in a session.
@@ -1662,5 +1660,8 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
 - **P2 — The quiz page can stay blank under load** (seen 2026-11-30 in the E2E stack at four
   workers, on this spec and the Classic ones): the first question is in the page, but it and the
   loader are both stuck at opacity 0 between AnimatePresence's exit and enter in
-  `quiz-interface.tsx`. It fails about one run in five there; not yet seen by hand. _Next:_
-  reproduce with CPU throttling, and check the `first-question` presence's exit.
+  `quiz-interface.tsx`. It fails about one run in five there; not yet seen by hand. Seen again
+  2026-12-01 one step earlier — the page still on *Loading your quiz* after 10 s, the session not
+  yet back — while the API was cutting the other workers' videos; at one worker it passes every
+  time. _Next:_ time the session start under that load, reproduce with CPU throttling, and check
+  the `first-question` presence's exit.

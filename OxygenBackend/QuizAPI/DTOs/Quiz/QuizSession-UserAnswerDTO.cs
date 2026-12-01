@@ -128,6 +128,11 @@ namespace QuizAPI.DTOs.Quiz
             public DateTime? AbandonedAt { get; set; }
 
             public bool HasInstantFeedback { get; set; }
+            /// <summary>Every question in the played version is a What happens next? clip: the
+            /// player shows the quiz full-screen. A mixed quiz keeps the usual card layout, so its
+            /// flow doesn't jump between the two (docs/quiz/what-happens-next-questions.md,
+            /// "Full-screen").</summary>
+            public bool AllWhatHappensNext { get; set; }
             public int TotalQuestions { get; set; }
             public string? QuizDescription { get; set; }
             public string? Category{ get; set; }

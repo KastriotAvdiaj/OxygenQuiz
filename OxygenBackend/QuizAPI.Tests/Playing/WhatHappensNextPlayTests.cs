@@ -262,6 +262,54 @@ public class WhatHappensNextPlayTests
 
     // ── Starting a quiz ──────────────────────────────────────────────────────
 
+    private static QuizSessionDto ProjectedSession(string db, Guid id)
+    {
+        using var ctx = NewContext(db);
+        return ctx.QuizSessions.Where(s => s.Id == id).Select(QuizSessionMappers.ProjectSession).Single();
+    }
+
+    /// <summary>Adds a multiple-choice question to the seeded quiz, in <paramref name="version"/>
+    /// and — when <paramref name="removedIn"/> is set — retired again in that one.</summary>
+    private static void AddMultipleChoice(string db, int version = 1, int? removedIn = null)
+    {
+        using var ctx = NewContext(db);
+        var question = new MultipleChoiceQuestion { Id = 2, Text = "Which year?", CategoryId = 1, Visibility = QuestionVisibility.Public };
+        ctx.Add(question);
+        ctx.Add(new QuizQuestion
+        {
+            Id = 2, QuizId = 1, QuestionId = 2, OrderInQuiz = 2, TimeLimitInSeconds = 10,
+            CreatedInVersion = version, RemovedInVersion = removedIn,
+        });
+        ctx.SaveChanges();
+    }
+
+    [Fact]
+    public void A_quiz_of_clips_only_is_played_full_screen()
+    {
+        var db = Guid.NewGuid().ToString();
+        var sessionId = Seed(db);
+        Assert.True(ProjectedSession(db, sessionId).AllWhatHappensNext);
+    }
+
+    [Fact]
+    public void A_quiz_that_mixes_in_another_type_is_not()
+    {
+        var db = Guid.NewGuid().ToString();
+        var sessionId = Seed(db);
+        AddMultipleChoice(db);
+        Assert.False(ProjectedSession(db, sessionId).AllWhatHappensNext);
+    }
+
+    [Fact]
+    public void Only_the_played_version_counts()
+    {
+        // A question added after the session started, or retired before it, isn't in what it plays.
+        var db = Guid.NewGuid().ToString();
+        var sessionId = Seed(db);
+        AddMultipleChoice(db, version: 2);
+        Assert.True(ProjectedSession(db, sessionId).AllWhatHappensNext);
+    }
+
     private static QuizSessionService Sessions(ApplicationDbContext ctx) => new(
         ctx, NullLogger<QuizSessionService>.Instance, new Mock<ISessionAbandonmentService>().Object,
         new Mock<IAnswerGradingService>().Object, new Mock<ISubmitAnswerService>().Object,

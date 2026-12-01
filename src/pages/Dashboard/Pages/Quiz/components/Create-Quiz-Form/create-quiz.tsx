@@ -58,6 +58,7 @@ import { DraftSavedIndicator, LeaveUnfinishedQuizDialog } from "../draft-notices
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 import { AddQuestionMenu } from "./components/add-question-menu";
 import { PasteQuestions } from "./components/paste-questions/paste-questions";
+import { MixedQuestionsNotice } from "./components/mixed-questions-notice";
 import { QuizDetailsFields } from "./components/quiz-details-fields";
 import { selectionFrom } from "@/features/media/api/upload-media";
 import { QuizOverview } from "./components/overview/quiz-overview";
@@ -977,6 +978,7 @@ const CreateQuizForm = ({
               onCancel={cancelNavigation}
               draftSaved={draftSavedAt !== null}
             />
+            <MixedQuestionsNotice />
 
             {pickedNotice}
 

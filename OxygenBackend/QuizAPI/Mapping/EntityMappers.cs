@@ -801,6 +801,15 @@ namespace QuizAPI.Mapping
                 TotalQuestions = s.Quiz.QuizQuestions.Count(qq =>
                     qq.CreatedInVersion <= s.QuizVersion
                     && (qq.RemovedInVersion == null || qq.RemovedInVersion > s.QuizVersion)),
+                // The same version's rows, every one a clip — and at least one (All of nothing is true).
+                AllWhatHappensNext = s.Quiz.QuizQuestions.Any(qq =>
+                        qq.CreatedInVersion <= s.QuizVersion
+                        && (qq.RemovedInVersion == null || qq.RemovedInVersion > s.QuizVersion))
+                    && s.Quiz.QuizQuestions
+                        .Where(qq =>
+                            qq.CreatedInVersion <= s.QuizVersion
+                            && (qq.RemovedInVersion == null || qq.RemovedInVersion > s.QuizVersion))
+                        .All(qq => qq.Question != null && qq.Question.Type == QuestionType.WhatHappensNext),
                 // The live clock, for the "Session In Progress" screen's local replay of the
                 // resume catch-up (docs/quiz/session-resume-screen.md). Only an unfinished session
                 // has one; a completed session's remaining set is empty by definition, so the

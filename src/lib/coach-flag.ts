@@ -8,11 +8,14 @@
  * `localStorage` throws in some privacy modes; any failure reads as "not seen" and writes nothing.
  * In development (`npm run dev`) every guide reads as not seen, so it shows each time and can be
  * worked on without clearing storage. Vite replaces the flag at build time; production never sees it.
+ *
+ * A notice with a "Don't show this again" box passes `showInDevelopment: false`: ticking the box
+ * has to mean it, or the box looks broken.
  */
-export function coachFlag(key: string) {
+export function coachFlag(key: string, { showInDevelopment = true }: { showInDevelopment?: boolean } = {}) {
   return {
     seen(): boolean {
-      if (import.meta.env.DEV) return false;
+      if (import.meta.env.DEV && showInDevelopment) return false;
       try {
         return window.localStorage.getItem(key) === "1";
       } catch {

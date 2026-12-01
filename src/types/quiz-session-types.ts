@@ -185,6 +185,11 @@ export interface QuizSession {
   abandonedAt?: string | null; // ISO date string
 
   hasInstantFeedback: boolean;
+  /**
+   * Every question is a What happens next? clip: the quiz plays full-screen. A mixed quiz keeps
+   * the usual card layout (docs/quiz/what-happens-next-questions.md, "Full-screen").
+   */
+  allWhatHappensNext?: boolean;
   totalQuestions: number;
   quizDescription?: string;
   category: string;

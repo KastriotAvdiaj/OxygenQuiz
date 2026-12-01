@@ -23,6 +23,13 @@ describe("coachFlag", () => {
     expect(flag.seen()).toBe(false);
   });
 
+  it("a dismissable notice stays dismissed in development too", () => {
+    vi.stubEnv("DEV", true);
+    const flag = coachFlag("test:notice", { showInDevelopment: false });
+    flag.markSeen();
+    expect(flag.seen()).toBe(true);
+  });
+
   it("reads storage that throws as not seen", () => {
     vi.stubEnv("DEV", false);
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {

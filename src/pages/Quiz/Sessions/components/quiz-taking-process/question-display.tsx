@@ -28,6 +28,8 @@ interface QuestionDisplayProps {
   answerResult?: InstantFeedbackAnswerResult | null;
   /** What-happens-next: its reveal has played, so the page may move on. */
   onRevealEnded?: () => void;
+  /** What-happens-next: the quiz is all clips and plays full-screen. */
+  fullScreen?: boolean;
 }
 
 export function QuestionDisplay(props: QuestionDisplayProps) {
@@ -43,6 +45,7 @@ export function QuestionDisplay(props: QuestionDisplayProps) {
         instantFeedback={props.instantFeedback}
         answerResult={props.answerResult}
         onRevealEnded={props.onRevealEnded}
+        fullScreen={props.fullScreen}
       />
     );
   }

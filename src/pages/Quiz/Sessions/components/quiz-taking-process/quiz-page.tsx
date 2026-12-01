@@ -186,6 +186,7 @@ export function QuizPage({ quizId, userId, shareToken }: QuizPageProps) {
       completedAnswers={completedAnswers}
       onLeave={handleLeave}
       isFetchingNextQuestion={isFetchingNextQuestion}
+      fullScreen={quizSession.allWhatHappensNext ?? false}
     />
   );
 }

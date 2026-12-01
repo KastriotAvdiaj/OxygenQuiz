@@ -32,6 +32,7 @@ describe("play phases", () => {
 
   it("the options leave while the reveal plays and come back for the result", () => {
     expect(optionsVisible("answering")).toBe(true);
+    expect(optionsVisible("awaitingResult")).toBe(false); // gone as soon as the answer is given
     expect(optionsVisible("reveal")).toBe(false);
     expect(optionsVisible("result")).toBe(true);
   });

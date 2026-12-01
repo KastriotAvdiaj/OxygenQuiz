@@ -29,6 +29,7 @@ import {
 } from "./question-history";
 import { isDraftShape, isSavedShape, toEditableCopy, toInPlaceDraft } from "./edit-copy";
 import { clearVideoCutSessions } from "@/features/what-happens-next/video-cut-sessions";
+import { becomesMixed, mixedNoticeFlag } from "./mixed-questions";
 import {
   useQuestionEditability,
   type QuestionEditability,
@@ -148,6 +149,13 @@ interface QuizContextType {
    * Saved questions are left alone.
    */
   patchDraft: (questionId: number, fields: Partial<NewAnyQuestion>) => void;
+  /**
+   * Set when an add made the quiz mix What happens next? clips with other question types — the
+   * ids just added — until the author answers the notice (`MixedQuestionsNotice`). Never set once
+   * they have ticked "Don't show this again" (mixed-questions.ts).
+   */
+  mixNotice: { addedIds: number[] } | null;
+  closeMixNotice: () => void;
 
   // Validation functions
   validateQuestion: (question: NewAnyQuestion) => QuestionValidationResult;
@@ -459,10 +467,20 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
   // a restored draft (quiz-draft-persistence.md) has been in front of its author before.
   const [pastedIds, setPastedIds] = useState<ReadonlySet<number>>(() => new Set());
 
+  // Clips mixed with other types: said once, at the add that does it — not by an Effect watching
+  // the list, which would also fire for a draft restored already mixed.
+  const [mixNotice, setMixNotice] = useState<{ addedIds: number[] } | null>(null);
+  const noteIfMixes = (added: QuizQuestion[]) => {
+    if (!mixedNoticeFlag.seen() && becomesMixed(addedQuestions, added))
+      setMixNotice({ addedIds: added.map((q) => q.id) });
+  };
+  const closeMixNotice = useCallback(() => setMixNotice(null), []);
+
   const addPastedQuestions = (
     items: Array<{ question: QuizQuestion; settings: QuestionSettings }>
   ): void => {
     if (items.length === 0) return;
+    noteIfMixes(items.map((i) => i.question));
     const start = addedQuestions.length;
     setAddedQuestions((prev) => [...prev, ...items.map((i) => i.question)]);
     setQuestionSettings((prev) => {
@@ -479,6 +497,7 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
 
   // Permanent quiz selection functions
   const addQuestionToQuiz = (questionObject: QuizQuestion): void => {
+    if (!addedQuestions.some((q) => q.id === questionObject.id)) noteIfMixes([questionObject]);
     setAddedQuestions((prevSelected) => {
       if (!prevSelected.find((q) => q.id === questionObject.id)) {
         const newQuestions = [...prevSelected, questionObject];
@@ -650,6 +669,7 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
   };
 
   const commitTempSelection = (): void => {
+    noteIfMixes(tempSelectedQuestions.filter((t) => !addedQuestions.some((q) => q.id === t.id)));
     setActiveTab("questions");
     setAddedQuestions((prevSelected) => {
       setDisplayQuestion(tempSelectedQuestions[0]);
@@ -867,6 +887,8 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
     // Method for updating "NEW" question
     updateQuestion,
     patchDraft,
+    mixNotice,
+    closeMixNotice,
 
     // Validation
     validateQuestion,

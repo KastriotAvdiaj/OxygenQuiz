@@ -1,8 +1,8 @@
 # What happens next? questions — a video stops, the player guesses, the video plays on
 
 A player starts a Classic quiz. A short video plays: a man carries a cake up the stairs towards a
-sleeping dog. It freezes on the top step. The screen splits into four options over the frozen
-frame — *he trips*, *the dog takes the cake*, … The player picks one, the options leave, the video
+sleeping dog. It freezes on the top step. Four options pop up over the frozen frame —
+*he trips*, *the dog takes the cake*, … The player picks one, the options fade out, the video
 plays on and shows what really happened, and only then do they see whether they were right. The
 fun is that these clips are unpredictable. This doc is how the question type behaves and why; the
 video behind it — upload, cut, storage — is [`../media/video-cuts.md`](../media/video-cuts.md),
@@ -68,14 +68,20 @@ tapToStart ─tap─▶ leadUp ─ended─▶ split ─done─▶ answering ─a
    shown only when the browser needs it, instead of on every quiz.
 3. **It freezes on the stop frame** — an image the server cut at the lead-up's last frame, laid over
    the video so every browser stops on the same picture.
-4. **The split** ([`split-panels.tsx`](../../src/features/what-happens-next/components/split-panels.tsx)):
-   two panels, then three, then the fourth (`timing.ts`, 0 / 500 / 1200 ms), each gliding into
-   place. No music, no beat. Under reduced motion they appear without travelling.
-5. **The clock starts as the fourth panel lands** (§4). Pick, then tap the pick again or press
-   Submit — the same select-then-lock-in as every multiple-choice question.
-6. **After the answer** (or the timeout) the options leave and **the reveal** plays from the stop
-   point. Then the options come back over the last frame: with instant feedback the right one green
-   and a wrong pick red, with the explanation below; without it, just the pick.
+4. **The options pop up one at a time**, A to D
+   ([`split-panels.tsx`](../../src/features/what-happens-next/components/split-panels.tsx)): A B over
+   C D, **edge to edge with no gaps**, so together they cover the whole picture. Each pops in where it
+   stays (`timing.ts`: one every 300 ms, a 250 ms pop) — no gliding, no reflow, so a panel is read
+   where it landed. (It was a split — two panels, three, four, each gliding — until 2026-12-01: the
+   panels kept moving while being read.) Under reduced motion the pop is a fade.
+5. **The clock starts as the last one lands** (§4) — **just the number, where the four panels
+   meet** (`QuizTimer display="number"`), not a ring above the question. Pick, then tap the pick
+   again (it says *Tap again to lock in*), or press Submit in the card layout.
+6. **After the answer** (or the timeout) **the options fade out at once** — not when the server
+   answers — and **the reveal** plays from the stop point, for as long as its author made it (the
+   *Reveal end* handle: 1 to 24 s; the editor's default is about a quarter of the cut). Then the
+   options fade back in over the last frame: with instant feedback the correct one ringed white with
+   a ✓ and a wrong pick marked ✕; without it, just the pick.
 7. **The quiz waits for the reveal.** `quiz-interface.tsx` shows no Next button and runs no
    countdown until the video reports it has ended; without instant feedback it moves on by itself
    then. Both session hooks keep the result while a reveal is due (`revealUrl` on the answer).
@@ -92,10 +98,44 @@ the cause then was relative disk URLs — [`video-cuts.md`](../media/video-cuts.
 
 ### The colours
 
-Four shades of the primary colour and black (`bg-primary/90`, `/70`, `/50`, `bg-foreground/75`),
-told apart by shade and an A–D letter: the app's black, white and primary rule holds. The result
-is the loud state — green and red, as everywhere. *A first try* (known-issues): if it looks flat in
-use, a deliberate exception for this one screen.
+**Red, green, yellow and blue**, A to D, each see-through (`/55`) so the frozen frame shows under
+the panels, the result included. This screen's deliberate exception to the app's black, white and
+primary rule (chosen 2026-12-01): four shades of one colour read as one block over a picture, four
+hues as four choices.
+
+Because a panel may already be green or red, **the result isn't green-for-right, red-for-wrong**:
+every panel keeps its colour, the correct one gets a white ring and a ✓ badge, a wrong pick a ✕
+badge, and the rest fade back.
+
+### Full-screen
+
+**A quiz made only of clips plays full-screen**: the video is the whole page; *Leave* sits over its
+top-left corner; the question is a title over the top of the picture; the clock and then the verdict
+(*Correct!*, the points, the explanation) sit where the panels meet; Next floats over the foot of the
+picture. There is no Submit button — tapping the pick again locks it in. The session says so
+(`QuizSession.allWhatHappensNext`: every row of the played version is a clip), and `QuizInterface`
+lays the page out for it (`fullScreen`).
+
+**A quiz that mixes clips with other questions keeps the card layout throughout** — the clip in a
+card-width box, with everything above but the size — so its flow doesn't jump between a full-screen
+clip and a card. The letterbox behind a clip is black in either theme (the stage's one raw colour).
+
+### Mixing clips with other questions
+
+Allowed, but the builder says what it costs **at the add that mixes them**, once
+([`mixed-questions-notice.tsx`](../../src/pages/Dashboard/Pages/Quiz/components/Create-Quiz-Form/components/mixed-questions-notice.tsx),
+`becomesMixed`), from any add path — a new question, pool picks, Paste:
+
+- **It can only be played solo** (§7) — one clip makes the whole quiz unhostable for a class.
+- **It won't play full-screen** — only a quiz of clips does.
+- **Its pace jumps** — a clip's lead-up plays before its clock and its reveal after, so it runs
+  longer than the text questions around it.
+
+*Keep it* or *Remove it* (takes back that add). *Don't show this again* is per browser and, unlike
+the walkthroughs, holds in development too (`coachFlag(..., { showInDevelopment: false })`) — a box
+that doesn't stay ticked looks broken. A notice, not a refusal: these are trade-offs an author may
+want (a clip round in a general-knowledge quiz), and none of them is visible from the builder
+otherwise — the first would surface only when hosting fails.
 
 ## 4. When the clock starts
 
@@ -262,7 +302,9 @@ frame. **Not the reveal** — that would show the answer before it is given — 
 | `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` | The payload never names the reveal; the lead-up costs no time; the answer and a timeout bring the reveal, with and without feedback, never under a cover; the review's reveal follows the key; an unready quiz can't start; the deadline's allowance |
 | `QuizAPI.Tests/Questions/WhatHappensNextQuestionTests.cs` | Four options, one correct; the role gates; never in the bank's multiple-choice list or editor; solo-only and not-ready reads |
 | `QuizAPI.Tests/Media/VideoCutPipelineTests.cs`, `FfmpegVideoToolsTests.cs` | The video — see [`video-cuts.md`](../media/video-cuts.md) §8 |
-| `src/features/what-happens-next/__tests__/` | The phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`), which frame a handle shows (`frameAt`) and where ⏮ / ⏭ go (`skipBackTo`, `skipForwardTo`); the controls inside the video; the status as one line beside the preview, the card only without one |
+| `src/features/what-happens-next/__tests__/` | The options popping up one by one, the number clock where they meet, the fade-out on answering, full-screen (title, no Submit, the verdict in the middle); the phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`), which frame a handle shows (`frameAt`) and where ⏮ / ⏭ go (`skipBackTo`, `skipForwardTo`); the controls inside the video; the status as one line beside the preview, the card only without one |
 | `…/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for the reveal, with and without feedback |
+| `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` (full-screen) | `allWhatHappensNext`: clips alone yes, mixed no, only the played version counts |
+| `Create-Quiz-Form/__tests__/mixed-questions*.test.*` | When a quiz becomes mixed; the notice through the builder's own add path — keep, remove, once per mix, "Don't show this again", quiet for clips alone |
 | `e2e/what-happens-next.spec.ts` | Upload → ffmpeg cut → question → quiz → play → result → review, through the real stack; the clip and stop frame the payload names really load |
-| Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end), `…/VideoCutEditor`, `…/CutScrubber` (*Seekable*: the playhead; *GuideWholeClip*, *GuideTwoParts*: the walkthrough's steps), `…/PreviewControls` (*BeforeTheStop*, *InTheReveal*) |
+| Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end; *FullScreen*, *FullScreenAnswering*, *FullScreenResult*), `…/VideoCutEditor`, `…/CutScrubber` (*Seekable*: the playhead; *GuideWholeClip*, *GuideTwoParts*: the walkthrough's steps), `…/PreviewControls` (*BeforeTheStop*, *InTheReveal*) |
