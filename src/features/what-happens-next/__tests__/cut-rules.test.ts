@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultCut, formatMs, frameAt, limitFrom, MAX_CUT_MS, moveHandle, validateCut, type CutTimes } from "../cut-rules";
+import { defaultCut, formatMs, frameAt, limitFrom, MAX_CUT_MS, moveHandle, skipBackTo, skipForwardTo, validateCut, type CutTimes } from "../cut-rules";
 
 /**
  * The editor's handles obey the API's cut rules (VideoCutRules.Validate) — the same table as
@@ -71,5 +71,23 @@ describe("previewing a cut", () => {
   it("shows the stop point's frame as the lead-up's last — just before it, not at it", () => {
     expect(frameAt("stopMs", cut)).toBe(9_999);
     expect(frameAt("startMs", cut)).toBe(2_000);
+  });
+});
+
+describe("⏮ and ⏭", () => {
+  const cut = { startMs: 2_000, stopMs: 10_000, endMs: 14_000 };
+
+  it("⏭ goes to the stop point first, then to the reveal end", () => {
+    expect(skipForwardTo(4_000, cut)).toBe("stopMs");
+    expect(skipForwardTo(frameAt("stopMs", cut), cut)).toBe("endMs"); // parked on the stop point
+    expect(skipForwardTo(12_000, cut)).toBe("endMs");
+    expect(skipForwardTo(0, cut)).toBe("startMs"); // before the cut: to where it starts
+  });
+
+  it("⏮ from the reveal goes back to the stop point; from before it, to the start", () => {
+    expect(skipBackTo(12_000, cut)).toBe("stopMs");
+    expect(skipBackTo(14_000, cut)).toBe("stopMs");
+    expect(skipBackTo(6_000, cut)).toBe("startMs");
+    expect(skipBackTo(frameAt("stopMs", cut), cut)).toBe("startMs"); // parked on the stop point
   });
 });

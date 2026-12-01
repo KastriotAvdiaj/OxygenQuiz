@@ -103,3 +103,23 @@ export const frameAt = (handle: keyof CutTimes, times: CutTimes) =>
 /** Where a play from `atMs` stops: at the stop point from before it, at the reveal end from in it. */
 export const limitFrom = (atMs: number, times: CutTimes): "stopMs" | "endMs" | null =>
   atMs < times.stopMs - PARK_MS ? "stopMs" : atMs < times.endMs - PARK_MS ? "endMs" : null;
+
+/** What −5 / +5 move the preview by. */
+export const NUDGE_MS = 5_000;
+
+const LANDMARKS = ["startMs", "stopMs", "endMs"] as const;
+
+/**
+ * Where ⏭ takes the preview from `atMs`: the next handle ahead — the stop point from anywhere
+ * before it, so a first press lands on the frame the player freezes on, and the reveal end from
+ * there. Past the reveal end it stays there.
+ */
+export const skipForwardTo = (atMs: number, times: CutTimes): keyof CutTimes =>
+  LANDMARKS.find((h) => times[h] > atMs + PARK_MS) ?? "endMs";
+
+/**
+ * Where ⏮ takes it: the previous handle behind — from inside the reveal, back to the stop point;
+ * from between the start and the stop point (or parked on it), back to the start.
+ */
+export const skipBackTo = (atMs: number, times: CutTimes): keyof CutTimes =>
+  [...LANDMARKS].reverse().find((h) => times[h] < atMs - PARK_MS) ?? "startMs";

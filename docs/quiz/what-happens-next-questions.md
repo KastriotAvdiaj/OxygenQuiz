@@ -175,12 +175,25 @@ question kept after a day ([`video-cuts.md`](../media/video-cuts.md)) — but it
 one-at-a-time ffmpeg queue, which is why saving waits for the handles to rest instead of following
 every drag. Requests never overlap: a save asked for while one is answering runs after it.
 
-**Previewing.** The main row has **Play / Pause**, *From the start*, *Play the reveal* and a
-**1× / 2× / 4×** speed switch; clicking the video plays or pauses too. **A play from anywhere before
-the stop point stops at the stop point**, and one from the stop point plays the reveal and stops at
-its end (`limitFrom`) — the way a player sees it, wherever the author started. The stop is checked
-on every animation frame, not on `timeupdate` (every ~250 ms — a second of video at 4×, which
-stopped late and showed a frame past the stop point).
+**Previewing.** The controls sit **inside the video**, in its bottom sixth, like a player's own
+([`preview-controls.tsx`](../../src/features/what-happens-next/components/preview-controls.tsx)) —
+the editor is tall enough without a row of buttons under it. Icons only, each named (and
+tooltipped) by what it does: **⏮ / ⏭** go to the previous / next handle (`skipBackTo`,
+`skipForwardTo`) — ⏭ to the stop point first and the reveal end on a second press; ⏮ from inside the
+reveal back to the stop point, from before it to the start — and their names say where, so a hover
+tells. **−5 / +5** seconds, **play / pause** (a click on the video too), and **1× / 2× / 4×**; the
+time sits on the left. White on a black fade, the editor's one use of raw black and white: the bar
+is over a picture of any colour in either theme, and no theme token stays dark in dark mode.
+**A play from anywhere before the stop point stops at the stop point**, and one from the stop point
+plays the reveal and stops at its end (`limitFrom`) — the way a player sees it, wherever the author
+started. The stop is checked on every animation frame, not on `timeupdate` (every ~250 ms — a
+second of video at 4×, which stopped late and showed a frame past the stop point).
+
+**The status is one line** under the scrubber while the preview is on screen — *Saving the cut…*,
+*Preparing the video*, *Saved · plays 0:17.7, then stops · reveal 0:03.8*. The card with the stop
+frame's picture and *Replace video* is only for when there is no preview: a saved question opened
+again (its file isn't in the browser any more). Beside the preview the picture would repeat the
+video above it, and *Replace* would repeat *Change video*.
 
 **Picking a clean stop frame.** Moving a handle pauses the preview *on that handle's frame*, so the
 stop point is chosen by looking at it; the stop point also steps one frame at a time (‹ › beside its
@@ -249,7 +262,7 @@ frame. **Not the reveal** — that would show the answer before it is given — 
 | `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` | The payload never names the reveal; the lead-up costs no time; the answer and a timeout bring the reveal, with and without feedback, never under a cover; the review's reveal follows the key; an unready quiz can't start; the deadline's allowance |
 | `QuizAPI.Tests/Questions/WhatHappensNextQuestionTests.cs` | Four options, one correct; the role gates; never in the bank's multiple-choice list or editor; solo-only and not-ready reads |
 | `QuizAPI.Tests/Media/VideoCutPipelineTests.cs`, `FfmpegVideoToolsTests.cs` | The video — see [`video-cuts.md`](../media/video-cuts.md) §8 |
-| `src/features/what-happens-next/__tests__/` | The phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`) and which frame a handle shows (`frameAt`) |
+| `src/features/what-happens-next/__tests__/` | The phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`), which frame a handle shows (`frameAt`) and where ⏮ / ⏭ go (`skipBackTo`, `skipForwardTo`); the controls inside the video; the status as one line beside the preview, the card only without one |
 | `…/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for the reveal, with and without feedback |
 | `e2e/what-happens-next.spec.ts` | Upload → ffmpeg cut → question → quiz → play → result → review, through the real stack; the clip and stop frame the payload names really load |
-| Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end), `…/VideoCutEditor`, `…/CutScrubber` (*Seekable*: the playhead; *GuideWholeClip*, *GuideTwoParts*: the walkthrough's steps) |
+| Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end), `…/VideoCutEditor`, `…/CutScrubber` (*Seekable*: the playhead; *GuideWholeClip*, *GuideTwoParts*: the walkthrough's steps), `…/PreviewControls` (*BeforeTheStop*, *InTheReveal*) |

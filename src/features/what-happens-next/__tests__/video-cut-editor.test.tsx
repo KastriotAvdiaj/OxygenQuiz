@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VideoCutEditor } from "../components/video-cut-editor";
@@ -11,6 +11,8 @@ vi.mock("../api/video-cuts", async (original) => ({
   ...(await original<typeof import("../api/video-cuts")>()),
   uploadSourceVideo: vi.fn(),
   requestCut: vi.fn(),
+  // The cut's status as the server reports it: not asked here — a cut the editor has is Processing.
+  useVideoCut: () => ({ data: undefined }),
 }));
 
 const GUIDE_SEEN = "oxygenquiz:what-happens-next:cut-guide-seen";
@@ -210,20 +212,67 @@ describe("video cut editor", () => {
     expect(video.pause).toHaveBeenCalled();
   });
 
-  it("plays at 1×, 2× or 4×, with Play and Pause in the main row", async () => {
+  it("has its controls inside the video: play and pause, 1×, 2× or 4×", async () => {
     render(editorFor());
     await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
     loadMetadata(30);
     const video = document.querySelector("video")!;
+    const controls = within(screen.getByRole("group", { name: "Preview controls" }));
 
-    await userEvent.click(screen.getByRole("button", { name: "4× speed" }));
-    expect(screen.getByRole("button", { name: "4× speed" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(controls.getByRole("button", { name: "4× speed" }));
+    expect(controls.getByRole("button", { name: "4× speed" })).toHaveAttribute("aria-pressed", "true");
     expect(video.playbackRate).toBe(4);
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Play" })[0]);
+    await userEvent.click(controls.getByRole("button", { name: "Play" }));
     expect(video.play).toHaveBeenCalled();
     fireEvent.play(video);
-    expect(screen.getAllByRole("button", { name: "Pause" }).length).toBeGreaterThan(0);
+    expect(controls.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+  });
+
+  it("⏭ lands on the stop point's frame, then the reveal end; ⏮ back; ±5 seconds", async () => {
+    render(editorFor());
+    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    loadMetadata(30); // the cut: 0 → 18.75 s → 25 s
+    const video = document.querySelector("video")!;
+    const controls = within(screen.getByRole("group", { name: "Preview controls" }));
+
+    await userEvent.click(controls.getByRole("button", { name: "On to the stop point" }));
+    expect(video.currentTime).toBeCloseTo(18.749); // the frame the player freezes on
+    await userEvent.click(controls.getByRole("button", { name: "On to the reveal end" }));
+    expect(video.currentTime).toBeCloseTo(24.999);
+
+    await userEvent.click(controls.getByRole("button", { name: "Back to the stop point" }));
+    expect(video.currentTime).toBeCloseTo(18.749);
+    await userEvent.click(controls.getByRole("button", { name: "Back 5 seconds" }));
+    expect(video.currentTime).toBeCloseTo(13.749);
+    await userEvent.click(controls.getByRole("button", { name: "Back to the start" }));
+    expect(video.currentTime).toBe(0);
+    await userEvent.click(controls.getByRole("button", { name: "On 5 seconds" }));
+    expect(video.currentTime).toBe(5);
+  });
+
+  it("says where the cut is in one line while the preview shows; the card is for when it can't", async () => {
+    const cut = { cutId: "cut-1", startMs: 0, stopMs: 7_400, endMs: 11_000, stopFrameUrl: "https://media.test/f.webp" };
+    const withValue = (value: typeof cut | null) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <VideoCutEditor sessionKey={8} value={value} onChange={vi.fn()} />
+      </QueryClientProvider>
+    );
+
+    // A saved question opened again: no file to play, so the card — its picture and Replace video.
+    const saved = render(withValue(cut));
+    expect(screen.getByRole("img", { name: "Where the video stops" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Replace video" })).toBeInTheDocument();
+    saved.unmount();
+
+    // Being edited, the preview above: no second picture, no second Replace (Change video is there).
+    const editing = render(withValue(null));
+    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    loadMetadata(30);
+    editing.rerender(withValue(cut));
+    expect(screen.queryByRole("img", { name: "Where the video stops" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Replace video" })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("plays 0:07.4, then stops · reveal 0:03.6");
   });
 
   it("leaving while it still uploads cuts it once the upload is done", async () => {
