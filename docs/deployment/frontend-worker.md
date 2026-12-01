@@ -156,7 +156,9 @@ was being settled). Every path — the SPA, `/q/`, `/play/shared/`, `/sitemap.xm
 the `/_app/` bundle — gets a `503` with `Retry-After: 3600`, `Cache-Control: no-store` and
 `X-Robots-Tag: noindex`. The 503 is what keeps search rankings: crawlers read it as "temporarily
 down" and keep the indexed pages, where a 200 page would replace them. Only `/favicon.svg` and
-`/apple-touch-icon.png` still come from assets, because the page shows the logo.
+`/apple-touch-icon.png` still come from assets, because the page shows the logo. The page loads
+DynaPuff from Google Fonts like the app does (falling back to a rounded system face), and its
+maintenance illustration is inline SVG, so nothing else needs to get through.
 
 It takes **both** of these in `wrangler.jsonc`:
 
