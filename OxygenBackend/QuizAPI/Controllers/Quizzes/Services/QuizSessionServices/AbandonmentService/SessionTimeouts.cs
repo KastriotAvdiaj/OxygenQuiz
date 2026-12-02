@@ -37,9 +37,9 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.AbandonmentSe
 
         /// <summary>The most a question's video can take outside its limit: the 3-2-1
         /// (<see cref="WhatHappensNextRules.CountdownMs"/>), the lead-up and the reveal together at
-        /// most 25 s (<c>Media:Video:MaxCutMs</c>), the options' entrance 2.6 s
+        /// most 25 s (<c>Media:Video:MaxCutMs</c>), the options' entrance 4.2 s
         /// (<see cref="WhatHappensNextRules.SplitAnimationMs"/>) and the 3 s replayed before the
-        /// reveal (REWIND_MS, play-phase.ts) — 33.6 s — plus a margin. Generous on purpose — ADR
+        /// reveal (REWIND_MS, play-phase.ts) — 35.2 s — plus a margin. Generous on purpose — ADR
         /// 0008's direction. (30 before the replay; 35 before the countdown and the question's
         /// entrance.)</summary>
         public const int VideoAllowanceSeconds = 40;

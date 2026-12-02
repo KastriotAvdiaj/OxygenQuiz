@@ -73,6 +73,8 @@ export function QuizInterface({
   onLeave,
   isFetchingNextQuestion = false,
   fullScreen = false,
+  currentQuestionNumber,
+  totalQuestions,
 }: QuizInterfaceProps) {
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [autoAdvanceCounter, setAutoAdvanceCounter] = React.useState(DEFAULT_ADVANCE_SECONDS);
@@ -270,6 +272,8 @@ export function QuizInterface({
                   instantFeedback={showInstantFeedback}
                   answerResult={lastAnswerResult}
                   onRevealEnded={handleRevealEnded}
+                  questionNumber={currentQuestionNumber}
+                  totalQuestions={totalQuestions}
                   fullScreen
                 />
                 {nextControls && (
@@ -354,6 +358,8 @@ export function QuizInterface({
                   instantFeedback={showInstantFeedback}
                   answerResult={lastAnswerResult}
                   onRevealEnded={handleRevealEnded}
+                  questionNumber={currentQuestionNumber}
+                  totalQuestions={totalQuestions}
                 />
 
                 {nextControls}

@@ -6,11 +6,11 @@
  * 1. **The countdown** — 3, 2, 1 over the clip's first frame — then the lead-up plays.
  * 2. **From the stop point to the clock** (`SPLIT_MS`):
  *
- *      0 ─ the freeze: a flash and a ⏸, with a snap if sound effects are on
- *    400 ─ the question pops up in the middle
- *   1200 ─ it shrinks and floats up to where it stays
- *   1600 ─ the options pop up, A to D, one every POP_STEP_MS
- *   2600 ─ the last has landed: the clock starts
+ *      0 ─ the freeze: a flash and a ⏸ in the middle, with a snap if sound effects are on
+ *    500 ─ the ⏸ moves up and the question pops up in the middle, under it
+ *   1800 ─ the ⏸ fades; the question shrinks and floats up to where it stays (800 ms)
+ *   2600 ─ the options pop up, A to D, one every POP_STEP_MS
+ *   4200 ─ the last has landed: the clock starts
  *
  * `COUNTDOWN_MS` and `SPLIT_MS` mirror `WhatHappensNextRules.CountdownMs` and `SplitAnimationMs` on
  * the API. If they drift apart, the player either loses time to the show or gains it — so the
@@ -18,24 +18,24 @@
  */
 export const COUNTDOWN_MS = 3000;
 
-/** The flash and the ⏸ at the stop point. */
-export const FREEZE_MS = 400;
+/** The flash and the ⏸ alone in the middle, before the question comes in under it. */
+export const FREEZE_MS = 500;
 
 /** The question in the middle, from its pop until it starts to float up. */
 export const QUESTION_AT_MS = FREEZE_MS;
-export const QUESTION_FLOATS_AT_MS = 1200;
+export const QUESTION_FLOATS_AT_MS = 1800;
 
 /** Its float to the top. */
-export const QUESTION_FLOAT_MS = 400;
+export const QUESTION_FLOAT_MS = 800;
 
 /** When the first option pops up. */
 export const OPTIONS_AT_MS = QUESTION_FLOATS_AT_MS + QUESTION_FLOAT_MS;
 
 /** Between one option popping up and the next. */
-export const POP_STEP_MS = 250;
+export const POP_STEP_MS = 400;
 
 /** One option's pop. */
-export const POP_MS = 250;
+export const POP_MS = 400;
 
 /** From the stop point to the clock: the last option lands. */
 export const SPLIT_MS = OPTIONS_AT_MS + 3 * POP_STEP_MS + POP_MS;

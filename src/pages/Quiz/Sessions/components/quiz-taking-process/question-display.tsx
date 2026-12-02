@@ -30,6 +30,9 @@ interface QuestionDisplayProps {
   onRevealEnded?: () => void;
   /** What-happens-next: the quiz is all clips and plays full-screen. */
   fullScreen?: boolean;
+  /** What-happens-next: said over its countdown ("Question 2 of 5"). */
+  questionNumber?: number;
+  totalQuestions?: number;
 }
 
 export function QuestionDisplay(props: QuestionDisplayProps) {
@@ -46,6 +49,8 @@ export function QuestionDisplay(props: QuestionDisplayProps) {
         answerResult={props.answerResult}
         onRevealEnded={props.onRevealEnded}
         fullScreen={props.fullScreen}
+        questionNumber={props.questionNumber}
+        totalQuestions={props.totalQuestions}
       />
     );
   }

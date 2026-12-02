@@ -128,7 +128,7 @@ describe("What happens next? — playing", () => {
     expect(onSubmit).toHaveBeenCalledWith(11);
   });
 
-  it("at the stop: a snap and a ⏸, the question in the middle, then up to the top", async () => {
+  it("at the stop: a snap and a ⏸, the question in the middle under it, then up to the top", async () => {
     const { container } = renderPlayer({ fullScreen: true });
     await countDown();
     vi.mocked(audio.play).mockClear();
@@ -137,16 +137,25 @@ describe("What happens next? — playing", () => {
     await act(async () => { vi.advanceTimersByTime(20); });
     expect(audio.play).toHaveBeenCalledWith("freeze");
     expect(screen.getByLabelText("Paused")).toBeInTheDocument();
+    expect(screen.queryByText(question.questionText, { selector: "p" })).toBeNull(); // the ⏸ alone first
 
     await act(async () => { vi.advanceTimersByTime(QUESTION_AT_MS + 50); });
-    expect(screen.queryByLabelText("Paused")).toBeNull();
-    expect(screen.getByText(question.questionText, { selector: "p" })).toBeInTheDocument(); // in the middle
+    expect(screen.getByLabelText("Paused")).toBeInTheDocument(); // still there, moved up for it
+    const inTheMiddle = screen.getByText(question.questionText, { selector: "p" });
     expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull(); // the options wait for it
 
     await act(async () => { vi.advanceTimersByTime(QUESTION_FLOATS_AT_MS - QUESTION_AT_MS); });
-    await act(async () => { vi.advanceTimersByTime(50); }); // its exit, a frame on
-    expect(screen.queryByText(question.questionText, { selector: "p" })).toBeNull();
-    expect(screen.getByRole("heading", { level: 2, name: question.questionText })).toBeInTheDocument(); // at the top
+    await act(async () => { vi.advanceTimersByTime(50); }); // the ⏸'s exit, a frame on
+    expect(screen.queryByLabelText("Paused")).toBeNull();
+    // The same element, floated up — never swapped for another (that swap drew it oversized).
+    expect(screen.getByText(question.questionText, { selector: "p" })).toBe(inTheMiddle);
+    expect(screen.getByRole("heading", { level: 2, name: question.questionText })).toBeInTheDocument();
+  });
+
+  it("says which question is starting over the countdown", () => {
+    renderPlayer({ questionNumber: 1, totalQuestions: 5 });
+    expect(screen.getByRole("timer", { name: "Question 1 starts in 3" })).toHaveTextContent("First question");
+    expect(screen.getByRole("timer")).toHaveTextContent("1 of 5");
   });
 
   it("the options pop up one at a time, A to D, then the clock shows where they meet", async () => {
@@ -233,7 +242,7 @@ describe("What happens next? — playing", () => {
     fireEvent.ended(video(container));
     expect(video(container)).toHaveAttribute("src", REVEAL);
     const answer = screen.getByRole("status");
-    expect(answer).toHaveTextContent("You got it wrong — the correct answer was:");
+    expect(answer).toHaveTextContent("You got it wrong, the correct answer was:");
     expect(answer).toHaveTextContent("The dog takes the cake");
     // The correct option's own panel — B's green, see-through as it was — now in the middle.
     const panel = within(answer).getByText("The dog takes the cake").parentElement!;
@@ -244,6 +253,25 @@ describe("What happens next? — playing", () => {
     fireEvent.ended(video(container));
     expect(onRevealEnded).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status")).toHaveTextContent("The dog takes the cake"); // and it stays
+  });
+
+  it("a right answer shows its panel in the middle too, though it comes back without the key", async () => {
+    const { container, rerender } = renderPlayer({ instantFeedback: true });
+    await watchToTheStop(container);
+    fireEvent.click(screen.getByRole("button", { name: /The dog takes the cake/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The dog takes the cake/ }));
+    await act(async () => { vi.advanceTimersByTime(300); });
+
+    // As the API sends it: no correctOptionId on a right answer.
+    rerender({ instantFeedback: true, answerResult: {
+      status: AnswerStatus.Correct, scoreAwarded: 900, isQuizComplete: false, timeSpentInSeconds: 2, revealUrl: REVEAL,
+    } });
+    fireEvent.ended(video(container));
+
+    const answer = screen.getByRole("status");
+    expect(answer).toHaveTextContent("You got it!");
+    const panel = within(answer).getByText("The dog takes the cake").parentElement!;
+    expect(panel).toHaveClass("bg-green-500/55", "left-1/4", "top-1/4");
   });
 
   it("an answer slower than the replay: the frame holds, then the reveal and the answer", async () => {

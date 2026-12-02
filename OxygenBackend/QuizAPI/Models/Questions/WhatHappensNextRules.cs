@@ -18,13 +18,14 @@ namespace QuizAPI.Models
         public const int CountdownMs = 3000;
 
         /// <summary>
-        /// From the stop point to the clock: the freeze, the question popping up in the middle and
-        /// floating to the top, then the four options popping up one by one. Mirrored by
+        /// From the stop point to the clock: the freeze (a ⏸), the question popping up in the middle
+        /// under it and floating to the top, then the four options popping up one by one. Mirrored by
         /// <c>SPLIT_MS</c> in <c>src/features/what-happens-next/timing.ts</c>, which plays it; the
         /// server uses it so the timer starts when the last option has landed, not before.
-        /// (1200 until 2026-12-02, when the question's entrance was added.)
+        /// (1200 until 2026-12-02, when the question's entrance was added; 2600 for the rest of that
+        /// day, until the entrance was slowed down.)
         /// </summary>
-        public const int SplitAnimationMs = 2600;
+        public const int SplitAnimationMs = 4200;
 
         /// <summary>Why a quiz with an unready video can't be published or played.</summary>
         public const string NotReadyMessage =

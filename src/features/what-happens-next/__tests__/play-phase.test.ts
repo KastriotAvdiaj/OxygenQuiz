@@ -92,10 +92,10 @@ describe("play phases", () => {
 });
 
 describe("the timeline the server waits out", () => {
-  it("mirrors WhatHappensNextRules — CountdownMs 3000, SplitAnimationMs 2600", () => {
+  it("mirrors WhatHappensNextRules — CountdownMs 3000, SplitAnimationMs 4200", () => {
     // If these move, move the API's with them: the server starts the clock after both.
     expect(COUNTDOWN_MS).toBe(3000);
-    expect(SPLIT_MS).toBe(2600);
+    expect(SPLIT_MS).toBe(4200);
   });
 
   it("fits every step of the stop inside SPLIT_MS: the last option lands as the clock starts", () => {

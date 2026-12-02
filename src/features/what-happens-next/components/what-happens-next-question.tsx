@@ -55,6 +55,9 @@ export interface WhatHappensNextQuestionProps {
    * card-width box, so a mixed quiz doesn't jump between layouts.
    */
   fullScreen?: boolean;
+  /** Which question this is, and of how many — said over the countdown ("Question 2 of 5"). */
+  questionNumber?: number;
+  totalQuestions?: number;
 }
 
 /**
@@ -63,7 +66,7 @@ export interface WhatHappensNextQuestionProps {
  * one with the clock where they meet. After the answer the options fade out, the clip goes back
  * three seconds and plays on — and the moment it crosses the stop point into the reveal, the
  * correct answer appears in the middle, in its own colour, with the video still playing behind:
- * *You got it!*, or *You got it wrong — the correct answer was:*. The reveal is the punchline.
+ * *You got it!*, or *You got it wrong, the correct answer was:*. The reveal is the punchline.
  *
  * The phases are `play-phase.ts`; this component is the browser's side of them: the video
  * element, the split's clock, and the panels.
@@ -77,6 +80,8 @@ export function WhatHappensNextQuestion({
   onRevealEnded,
   startAt,
   fullScreen = false,
+  questionNumber,
+  totalQuestions,
 }: WhatHappensNextQuestionProps) {
   const leadUpUrl = question.mediaHidden ? null : question.mediaUrl;
   const [phase, dispatch] = useReducer(
@@ -210,12 +215,18 @@ export function WhatHappensNextQuestion({
 
   const frozen = showsStopFrame(phase);
   const at = phase === "split" ? splitElapsed : SPLIT_MS;
-  const freezing = phase === "split" && !!leadUpUrl && at < FREEZE_MS;
-  /** The question, big in the middle, between its pop and its float to the top. */
-  const questionCentred = phase === "split" && at >= QUESTION_AT_MS && at < QUESTION_FLOATS_AT_MS;
-  /** It has floated up and stays — full-screen, it is the title from here on. */
-  const questionUp = !questionCentred && !(phase === "split" && at < QUESTION_AT_MS) &&
-    phase !== "countdown" && phase !== "tapToStart" && phase !== "leadUp";
+  /** The ⏸ at the stop point: alone in the middle, then moved up over the question, gone as it floats. */
+  const paused = phase === "split" && !!leadUpUrl && at < QUESTION_FLOATS_AT_MS;
+  const pauseMovedUp = at >= FREEZE_MS;
+  /** Where the question is: not yet (the clip plays clean), big in the middle, or up top for good. */
+  const questionAt: "none" | "centre" | "top" =
+    phase === "countdown" || phase === "tapToStart" || phase === "leadUp" || (phase === "split" && at < QUESTION_AT_MS)
+      ? "none"
+      : phase === "split" && at < QUESTION_FLOATS_AT_MS
+        ? "centre"
+        : "top";
+  const questionCentred = questionAt === "centre";
+  const questionUp = questionAt === "top";
   const center =
     phase === "answering" ? (
       <QuizTimer
@@ -283,8 +294,21 @@ export function WhatHappensNextQuestion({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             role="timer"
-            aria-label={`Starting in ${count}`}
+            aria-label={`${questionNumber ? `Question ${questionNumber} starts` : "Starting"} in ${count}`}
           >
+            {questionNumber != null && (
+              <p
+                className="absolute inset-x-0 top-[22%] text-center font-quiz text-xl font-bold text-white [text-shadow:0_2px_8px_rgb(0_0_0/0.7)] sm:text-3xl"
+                aria-hidden="true"
+              >
+                {questionNumber === 1 ? "First question" : totalQuestions === questionNumber ? "Last question" : `Question ${questionNumber}`}
+                {totalQuestions != null && totalQuestions > 1 && (
+                  <span className="mt-1 block text-sm font-semibold opacity-80 sm:text-base">
+                    {questionNumber} of {totalQuestions}
+                  </span>
+                )}
+              </p>
+            )}
             <AnimatePresence mode="popLayout">
               <motion.span
                 key={count}
@@ -301,16 +325,17 @@ export function WhatHappensNextQuestion({
         )}
       </AnimatePresence>
 
-      {/* The freeze: a flash and a ⏸, so the stop reads as meant. */}
+      {/* The freeze: a flash and a ⏸ in the middle, so the stop reads as meant. When the question
+          comes in, the ⏸ moves up to make room for it; it fades as the question floats away. */}
       <AnimatePresence>
-        {freezing && (
+        {paused && (
           <motion.div
             key="freeze"
             className="pointer-events-none absolute inset-0"
             initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: QUESTION_FLOAT_MS / 2000 }}
           >
             <motion.div
               className="absolute inset-0 bg-white"
@@ -318,46 +343,76 @@ export function WhatHappensNextQuestion({
               animate={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
             />
-            <motion.div
-              className="absolute inset-0 flex items-center justify-center"
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.2, ease: [0.34, 1.56, 0.64, 1] }}
-            >
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/60 text-white sm:h-20 sm:w-20">
+            <div className="absolute inset-0 flex items-center justify-center">
+              <motion.span
+                className="flex h-16 w-16 items-center justify-center rounded-full bg-black/60 text-white sm:h-20 sm:w-20"
+                initial={{ opacity: 0, scale: 0.5, y: "0%" }}
+                animate={{ opacity: 1, scale: 1, y: pauseMovedUp ? "-170%" : "0%" }}
+                transition={{
+                  opacity: { duration: 0.2 },
+                  scale: { duration: 0.25, ease: [0.34, 1.56, 0.64, 1] },
+                  y: { duration: 0.35, ease: [0.4, 0, 0.2, 1] },
+                }}
+              >
                 <Pause className="h-8 w-8 fill-white sm:h-10 sm:w-10" aria-label="Paused" />
-              </span>
-            </motion.div>
+              </motion.span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* The question pops up in the middle, then shrinks and floats to the top — full-screen to
-          the title (a shared layout, so it travels there), otherwise up and out towards the card
-          above the stage, which already holds it. */}
-      <AnimatePresence>
-        {questionCentred && (
-          <motion.div
-            key="question-centre"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center px-8"
-            initial={{ opacity: 1 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={fullScreen ? { opacity: 1 } : { opacity: 0, y: "-40%", scale: 0.6 }}
-            transition={{ duration: QUESTION_FLOAT_MS / 1000, ease: [0.4, 0, 0.2, 1] }}
-          >
+      {/* The question pops up in the middle, under the ⏸, then shrinks and floats to the top.
+          Full-screen it is one element the whole way — moved and scaled, never swapped for the
+          title (a shared-layout swap between two font sizes flashed oversized while it travelled).
+          In the card layout it goes up and out towards the question card above the stage. */}
+      {fullScreen ? (
+        <AnimatePresence>
+          {questionAt !== "none" && (
             <motion.p
-              layoutId={fullScreen ? "whn-question" : undefined}
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1], layout: { duration: QUESTION_FLOAT_MS / 1000 } }}
-              className="text-center font-quiz text-3xl font-bold leading-tight text-white [text-shadow:0_2px_10px_rgb(0_0_0/0.7)] sm:text-5xl"
+              key="question"
+              initial={questionCentred ? { opacity: 0, scale: 0.6, top: "50%", y: "-50%" } : false}
+              animate={
+                questionCentred
+                  ? { opacity: 1, scale: 1, top: "50%", y: "-50%" }
+                  : { opacity: 1, scale: 0.55, top: "0%", y: "0%" }
+              }
+              exit={{ opacity: 0 }}
+              transition={
+                questionCentred
+                  ? { duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }
+                  : { duration: QUESTION_FLOAT_MS / 1000, ease: [0.45, 0, 0.2, 1] }
+              }
+              className="pointer-events-none absolute inset-x-0 z-[1] px-8 pt-2 text-center font-quiz text-3xl font-bold leading-tight text-white [text-shadow:0_2px_10px_rgb(0_0_0/0.7)] sm:text-5xl"
               aria-hidden="true"
             >
               {question.questionText}
             </motion.p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
+      ) : (
+        <AnimatePresence>
+          {questionCentred && (
+            <motion.div
+              key="question-centre"
+              className="pointer-events-none absolute inset-0 flex items-center justify-center px-8"
+              initial={{ opacity: 1 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: "-40%", scale: 0.6 }}
+              transition={{ duration: QUESTION_FLOAT_MS / 1000, ease: [0.45, 0, 0.2, 1] }}
+            >
+              <motion.p
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
+                className="text-center font-quiz text-3xl font-bold leading-tight text-white [text-shadow:0_2px_10px_rgb(0_0_0/0.7)] sm:text-5xl"
+                aria-hidden="true"
+              >
+                {question.questionText}
+              </motion.p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
 
       {/* The options pop up one by one and fade out the moment the answer is given. */}
       <AnimatePresence>
@@ -401,33 +456,21 @@ export function WhatHappensNextQuestion({
 
       {fullScreen && (
         <>
-          {/* The question, as a title over the picture — from when it floats up at the stop point;
-              the clip plays clean before that. Always in the page for screen readers. The quiz's
-              Leave sits in the top-left corner over this, so the title keeps clear of both. */}
+          {/* The title's shade, from when the question floats up — the question itself is the one
+              element above, moved there. The heading is always in the page for screen readers. The
+              quiz's Leave sits in the top-left corner over this, so the title keeps clear of both. */}
           <div
             className={cn(
-              "pointer-events-none absolute inset-x-0 top-0 px-16 pb-10 pt-4 transition-colors duration-300 sm:px-24",
-              questionUp ? "bg-gradient-to-b from-black/70 to-transparent" : "",
+              "pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 to-transparent transition-opacity duration-500 sm:h-32",
+              questionUp ? "opacity-100" : "opacity-0",
             )}
-          >
-            <h2 className={cn(!questionUp && "sr-only")}>
-              {questionUp ? (
-                <motion.span
-                  layoutId="whn-question"
-                  transition={{ layout: { duration: QUESTION_FLOAT_MS / 1000, ease: [0.4, 0, 0.2, 1] } }}
-                  className="block text-center font-quiz text-lg font-bold leading-tight text-white [text-shadow:0_1px_4px_rgb(0_0_0/0.6)] sm:text-2xl"
-                >
-                  {question.questionText}
-                </motion.span>
-              ) : (
-                question.questionText
-              )}
-            </h2>
-          </div>
+          />
+          <h2 className="sr-only">{question.questionText}</h2>
           {question.questionId != null && (
-            <div className="absolute right-3 top-3 rounded-md bg-black/40 text-white">
-              <ReportButton questionId={question.questionId} />
-            </div>
+            <ReportButton
+              questionId={question.questionId}
+              className="absolute right-3 top-3 z-10 gap-1.5 rounded-md bg-black/50 px-2.5 py-1.5 text-xs text-white/90 hover:bg-black/70 hover:text-white"
+            />
           )}
         </>
       )}
@@ -530,7 +573,7 @@ function UnplayableNotice({ show, overlay = false }: { show: boolean; overlay?: 
  * (docs/quiz/what-happens-next-questions.md, "After the answer"): **the correct option's own
  * panel** — the same size (a quarter of the picture), the same see-through colour, the same letter
  * and text — slid from its corner to the middle. The same whether the player was right or not;
- * the words above it say how it went: *You got it!*, or *You got it wrong — the correct answer
+ * the words above it say how it went: *You got it!*, or *You got it wrong, the correct answer
  * was:*. Without instant feedback the verdict is held, so it is the player's own pick.
  */
 function AnswerReveal({
@@ -548,7 +591,9 @@ function AnswerReveal({
   fullScreen: boolean;
 }) {
   const correctIds = result?.correctOptionIds ?? (result?.correctOptionId != null ? [result.correctOptionId] : []);
-  const shownId = result ? correctIds[0] : pickedId;
+  // A right answer comes back without the key (the API sends it only on a miss) — but then the
+  // player's own pick is the correct option.
+  const shownId = result ? (result.status === "Correct" ? (pickedId ?? correctIds[0]) : correctIds[0]) : pickedId;
   const index = options.findIndex((o) => o.id === shownId);
   const option = index >= 0 ? options[index] : null;
 
@@ -556,8 +601,8 @@ function AnswerReveal({
     ? result.status === "Correct"
       ? "You got it!"
       : result.status === "TimedOut" || timedOut
-        ? "Time's up — the correct answer was:"
-        : "You got it wrong — the correct answer was:"
+        ? "Time's up, the correct answer was:"
+        : "You got it wrong, the correct answer was:"
     : option
       ? "Your answer:"
       : "Time's up";

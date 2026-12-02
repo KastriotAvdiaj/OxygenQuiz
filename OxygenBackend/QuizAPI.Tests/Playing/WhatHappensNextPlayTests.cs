@@ -155,11 +155,11 @@ public class WhatHappensNextPlayTests
     [Fact]
     public async Task Watching_the_lead_up_costs_the_player_none_of_their_time()
     {
-        // Served 14 s ago on a 5-second question: a 3 s countdown, 8 s of lead-up and 2.6 s of the
-        // options' entrance, so the options have been up for 0.4 s. Without the lead-in this
+        // Served 16 s ago on a 5-second question: a 3 s countdown, 8 s of lead-up and 4.2 s of the
+        // options' entrance, so the options have been up for 0.8 s. Without the lead-in this
         // answer would have timed out.
         var db = Guid.NewGuid().ToString();
-        var sessionId = Seed(db, servedSecondsAgo: 14, timeLimit: 5);
+        var sessionId = Seed(db, servedSecondsAgo: 16, timeLimit: 5);
         await using var ctx = NewContext(db);
 
         var result = (await Submit(ctx).SubmitAnswerAsync(new UserAnswerCM
