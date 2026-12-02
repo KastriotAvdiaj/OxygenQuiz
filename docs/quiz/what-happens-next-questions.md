@@ -78,15 +78,36 @@ tapToStart ─tap─▶ leadUp ─ended─▶ split ─done─▶ answering ─a
    meet** (`QuizTimer display="number"`), not a ring above the question. Pick, then tap the pick
    again (it says *Tap again to lock in*), or press Submit in the card layout.
 6. **After the answer** (or the timeout) **the options fade out at once** — not when the server
-   answers — and **the reveal** plays from the stop point, for as long as its author made it (the
-   *Reveal end* handle: 1 to 24 s; the editor's default is about a quarter of the cut). Then the
-   options fade back in over the last frame: with instant feedback the correct one ringed white with
-   a ✓ and a wrong pick marked ✕; without it, just the pick.
-7. **The quiz waits for the reveal.** `quiz-interface.tsx` shows no Next button and runs no
+   answers — and **the clip goes back three seconds** (`REWIND_MS`) before the stop point and plays
+   up to it again, so the reveal lands in context. (A lead-up that couldn't play, or a hidden one,
+   skips this.)
+7. **The moment it crosses the stop point**, the reveal plays on and **the correct answer appears in
+   the middle** (`AnswerReveal`), in its own option colour — the same whether the player was right
+   or not — with the video still playing behind it. Above it: *You got it!*, *You got it wrong — the
+   correct answer was:*, or *Time's up — the correct answer was:*; below it the points, and the
+   explanation (in the card full-screen, under the stage otherwise). It stays after the reveal ends.
+   The answer usually comes back during the replay; it waits for the stop point. If it is slower,
+   the frame holds (`awaitingResult`) until it comes. Without instant feedback the verdict is held,
+   so the card shows the player's own pick (*Your answer:*). Before 2026-12-02 the options faded back
+   in after the reveal with the right one marked; the answer alone, over the reveal, is the
+   punchline.
+8. **The quiz waits for the reveal.** `quiz-interface.tsx` shows no Next button and runs no
    countdown until the video reports it has ended; without instant feedback it moves on by itself
    then. Both session hooks keep the result while a reveal is due (`revealUrl` on the answer).
-8. **The results review** ([`review-video.tsx`](../../src/features/what-happens-next/components/review-video.tsx))
-   shows the stop frame and *Watch the whole clip*: the lead-up and the reveal back to back.
+9. **The results review** ([`review-video.tsx`](../../src/features/what-happens-next/components/review-video.tsx))
+   plays **one clip**: the lead-up and the reveal on a single timeline, with its own bar —
+   play/pause, the time, a seek bar across both (blue up to the stop point, then the reveal, a
+   white tick between), and sound. They are two files on the server (the reveal is served like the
+   answer key), so it is two video elements behind one set of controls: the lead-up's end hands over
+   to the reveal, and a seek lands in whichever holds that moment. Until the session reveals its
+   answers it is the lead-up alone. (It was two separate players, 16 s and then 5 s, with no way
+   back from the second, until 2026-12-02.)
+
+**Sound is the player's to set** — a mute button over the stage's bottom-right corner, with a slider
+beside it on hover or focus ([`volume-control.tsx`](../../src/features/what-happens-next/components/volume-control.tsx)).
+The review clip has the same. One setting for every clip, remembered per browser
+([`clip-volume.ts`](../../src/features/what-happens-next/clip-volume.ts)) — separate from the app's
+sound effects.
 
 **A video that can't play doesn't block the question.** An `error` on the video element counts as
 the part having played — the player goes on to the frame and the options, or to the result. A
@@ -104,14 +125,14 @@ primary rule (chosen 2026-12-01): four shades of one colour read as one block ov
 hues as four choices.
 
 Because a panel may already be green or red, **the result isn't green-for-right, red-for-wrong**:
-every panel keeps its colour, the correct one gets a white ring and a ✓ badge, a wrong pick a ✕
-badge, and the rest fade back.
+the correct answer comes back alone, in its own colour (nearly solid, to read over the moving
+reveal — `option-colours.ts`), and the words above it say how it went.
 
 ### Full-screen
 
 **A quiz made only of clips plays full-screen**: the video is the whole page; *Leave* sits over its
-top-left corner; the question is a title over the top of the picture; the clock and then the verdict
-(*Correct!*, the points, the explanation) sit where the panels meet; Next floats over the foot of the
+top-left corner; the question is a title over the top of the picture; the clock and then the answer
+(the verdict, the correct option, the points, the explanation) sit in the middle; Next floats over the foot of the
 picture. There is no Submit button — tapping the pick again locks it in. The session says so
 (`QuizSession.allWhatHappensNext`: every row of the played version is a clip), and `QuizInterface`
 lays the page out for it (`fullScreen`).
@@ -147,9 +168,10 @@ on the player's time. Three places clamp what a future start would otherwise giv
 
 - **time remaining** is clamped to the limit (state poll, resume on the current question);
 - **elapsed** is clamped at zero in `SubmitAnswerService`, so an answer can't be faster than instant;
-- **the session's deadline** gives each such question `SessionTimeouts.VideoAllowanceSeconds` (30 s:
-  the 25-second cut, the split, a margin) on top of its limit, because the lead-up and the reveal
-  play while the session's clock runs — ADR 0008's direction, generous rather than tight.
+- **the session's deadline** gives each such question `SessionTimeouts.VideoAllowanceSeconds` (35 s:
+  the 25-second cut, the options' entrance, the 3-second replay before the reveal, a margin) on top
+  of its limit, because the lead-up, the replay and the reveal play while the session's clock runs —
+  ADR 0008's direction, generous rather than tight. (30 s until the replay came, 2026-12-02.)
 
 **Why not start the clock from the client** ("the options are up, start now"): the client's clock
 is the one the server already trusts only so far (`QuizTiming`, ADR 0042). The lead-up's length is
@@ -302,9 +324,9 @@ frame. **Not the reveal** — that would show the answer before it is given — 
 | `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` | The payload never names the reveal; the lead-up costs no time; the answer and a timeout bring the reveal, with and without feedback, never under a cover; the review's reveal follows the key; an unready quiz can't start; the deadline's allowance |
 | `QuizAPI.Tests/Questions/WhatHappensNextQuestionTests.cs` | Four options, one correct; the role gates; never in the bank's multiple-choice list or editor; solo-only and not-ready reads |
 | `QuizAPI.Tests/Media/VideoCutPipelineTests.cs`, `FfmpegVideoToolsTests.cs` | The video — see [`video-cuts.md`](../media/video-cuts.md) §8 |
-| `src/features/what-happens-next/__tests__/` | The options popping up one by one, the number clock where they meet, the fade-out on answering, full-screen (title, no Submit, the verdict in the middle); the phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`), which frame a handle shows (`frameAt`) and where ⏮ / ⏭ go (`skipBackTo`, `skipForwardTo`); the controls inside the video; the status as one line beside the preview, the card only without one |
+| `src/features/what-happens-next/__tests__/` | The options popping up one by one, the number clock where they meet, the fade-out on answering, the 3-second replay and the answer appearing at the reveal's first frame (and waiting for a slow answer), the sound control, full-screen (title, no Submit, the answer in the middle); the review clip as one timeline; the phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`), which frame a handle shows (`frameAt`) and where ⏮ / ⏭ go (`skipBackTo`, `skipForwardTo`); the controls inside the video; the status as one line beside the preview, the card only without one |
 | `…/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for the reveal, with and without feedback |
 | `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` (full-screen) | `allWhatHappensNext`: clips alone yes, mixed no, only the played version counts |
 | `Create-Quiz-Form/__tests__/mixed-questions*.test.*` | When a quiz becomes mixed; the notice through the builder's own add path — keep, remove, once per mix, "Don't show this again", quiet for clips alone |
 | `e2e/what-happens-next.spec.ts` | Upload → ffmpeg cut → question → quiz → play → result → review, through the real stack; the clip and stop frame the payload names really load |
-| Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end; *FullScreen*, *FullScreenAnswering*, *FullScreenResult*), `…/VideoCutEditor`, `…/CutScrubber` (*Seekable*: the playhead; *GuideWholeClip*, *GuideTwoParts*: the walkthrough's steps), `…/PreviewControls` (*BeforeTheStop*, *InTheReveal*) |
+| Stories | `Quiz/WhatHappensNext/Player` (every phase; *Interactive* end to end; *Reveal*, *ResultRight*; *FullScreen*, *FullScreenAnswering*, *FullScreenResult*), `…/ReviewClip`, `…/VideoCutEditor`, `…/CutScrubber` (*Seekable*: the playhead; *GuideWholeClip*, *GuideTwoParts*: the walkthrough's steps), `…/PreviewControls` (*BeforeTheStop*, *InTheReveal*) |

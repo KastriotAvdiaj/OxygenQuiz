@@ -190,7 +190,7 @@ phrase *change* — a single-entry `words` array renders a board that never move
 
 ---
 
-## 3c. Why the results page centres with `m-auto`
+## 3c. The results page is anchored to the top, not centred
 
 Both results wrappers used to open with `<div className="h-64 pt-[4rem]">`. `h-64` is a
 **fixed 16rem**, so `QuizResults`' own `flex-1` had no flex parent to grow inside and no
@@ -201,15 +201,16 @@ rest of the screen was dead background. That is the empty half of the screenshot
 The wrappers are now `flex flex-1 flex-col pt-[var(--header-height,4rem)]` — a real column
 in the shell's viewport (the padding clears the OVERLAY header these routes use, read from
 the shell's own variable rather than a hard-coded 4rem). `QuizResults` is `flex flex-1
-w-full`, and its inner container centres with **`m-auto`, not `justify-center`**:
+w-full`, and its inner container is **anchored to the top, a fixed way down**: `mx-auto`
+with `sm:pt-[12vh]`.
 
-- Short content (the Overview tab) — auto margins absorb the free space on both axes, so the
-  card sits in the middle of the screen.
-- Tall content (Question Review with a dozen questions) — the free space is negative, auto
-  margins resolve to 0, the content starts under the header and scrolls normally.
-
-`justify-center` / `items-center` get the first case right and **clip the top** of the
-second, which is why they are not used here.
+It was centred with `m-auto` until 2026-12-02. That put the Overview mid-screen, but the
+title and the tabs then moved with the length of whichever tab was open: switching to
+Question Review (taller) jumped them up, out from under the pointer of someone about to
+switch back. Now they stay put and each tab's content runs on below them; 12vh puts them a
+little above the middle of a short tab — where Question Review already put them. Don't
+centre this page on either axis again: `justify-center` / `items-center` also clip the top
+of a tall tab.
 
 ---
 

@@ -68,8 +68,8 @@ test("a player watches a clip stop, picks what happens next, and the clip plays 
   await answer.click();
   await answer.click();
 
-  // The reveal came back with the answer, and the result follows it.
-  await expect(page.getByText(/^Correct!/)).toBeVisible();
+  // The reveal came back with the answer, and with it the answer itself: the verdict above it.
+  await expect(page.getByText("You got it!")).toBeVisible();
   expect(revealUrl, "the answer's response carries the reveal").toMatch(/\/videos\/[0-9a-f]{64}\.mp4$/);
   expect(served.length).toBeGreaterThan(0);
   for (const body of served) expect(body).not.toContain(revealUrl!);

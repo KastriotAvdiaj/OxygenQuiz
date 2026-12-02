@@ -36,9 +36,11 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.AbandonmentSe
                 + (q.PlaysVideo ? VideoAllowanceSeconds : 0));
 
         /// <summary>The most a question's video can play outside its limit: the lead-up and the
-        /// reveal together are at most 25 s (<c>Media:Video:MaxCutMs</c>), plus the split and a
-        /// margin. Generous on purpose — ADR 0008's direction.</summary>
-        public const int VideoAllowanceSeconds = 30;
+        /// reveal together are at most 25 s (<c>Media:Video:MaxCutMs</c>), the options' entrance
+        /// 1.2 s, and the 3 s the player replays before the reveal (REWIND_MS, play-phase.ts) —
+        /// 29.2 s — plus a margin. Generous on purpose — ADR 0008's direction. (It was 30 before
+        /// the replay, which left 0.8 s.)</summary>
+        public const int VideoAllowanceSeconds = 35;
 
         public static (TimeSpan TotalTimeout, TimeSpan ActivityTimeout) Calculate(
             IReadOnlyCollection<TimedQuestion> questions, bool instantFeedback, QuizSessionOptions options)

@@ -281,22 +281,10 @@ export const useQuizSession = ({
    */
   const activateSession = useCallback(
     (sessionData: QuizSession, answeredCount: number = 0) => {
-      const session: QuizSession = {
-        quizId: sessionData.quizId,
-        userId: sessionData.userId,
-        startTime: sessionData.startTime,
-        endTime: sessionData.endTime,
-        totalScore: sessionData.totalScore,
-        isCompleted: sessionData.isCompleted,
-        resultsRevealed: sessionData.resultsRevealed,
-        userAnswers: sessionData.userAnswers,
-        id: sessionData.id,
-        quizTitle: sessionData.quizTitle,
-        format: sessionData.format,
-        totalQuestions: sessionData.totalQuestions,
-        hasInstantFeedback: sessionData.hasInstantFeedback,
-        category: sessionData.category,
-      };
+      // The session as the server sent it — whole. It used to be copied field by field, and a
+      // field added later (allWhatHappensNext, the full-screen flag) was silently left out: a
+      // quiz of clips played full-screen when resumed but in a card after Try Again.
+      const session: QuizSession = { ...sessionData };
 
       setQuizSession(session);
       rememberPlayingSession(session.id);

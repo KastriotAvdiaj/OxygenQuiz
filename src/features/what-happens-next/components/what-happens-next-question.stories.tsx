@@ -14,7 +14,8 @@ import stopFrame from "../__fixtures__/stop-frame.png";
 /**
  * A What happens next? question being played (docs/quiz/what-happens-next-questions.md): the video
  * plays and stops, four options pop up over its last frame one by one with the clock where they
- * meet, and after the answer they fade out and the video plays on. The *FullScreen* stories are a
+ * meet; after the answer they fade out, the clip goes back three seconds and plays on, and the
+ * correct answer appears in the middle the moment the reveal starts. The *FullScreen* stories are a
  * quiz of clips alone, where the video is the page. The clips are ffmpeg test patterns (`__fixtures__/README.md`).
  *
  * **Interactive** is the one to try end to end: watch, pick (tap twice), and the reveal plays —
@@ -70,7 +71,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The whole question: lead-up → options → pick → reveal → result. */
+/** The whole question: lead-up → options → pick → the last 3 s again → the reveal, with the answer over it. */
 export const Interactive: Story = { render: (args) => <InteractivePlayer {...args} /> };
 
 function InteractivePlayer(args: React.ComponentProps<typeof WhatHappensNextQuestion>) {
@@ -93,10 +94,18 @@ export const LeadUp: Story = {};
 /** The four panels over the frozen frame, the clock where they meet. */
 export const Answering: Story = { args: { startAt: "answering" } };
 
-/** After the video: a wrong pick, the real answer marked, the explanation below. */
+/** The reveal playing, the correct answer over it in its own colour — a wrong pick. */
+export const Reveal: Story = { args: { startAt: "reveal", answerResult: wrong } };
+
+/** After the video: the correct answer stays, the explanation below. */
 export const ResultWrong: Story = { args: { startAt: "result", answerResult: { ...wrong, revealUrl: null } } };
 
-/** A quiz holding its results until the end: the reveal still played, the pick shown, no verdict. */
+/** A right answer: "You got it!" over the reveal. */
+export const ResultRight: Story = {
+  args: { startAt: "result", answerResult: { ...wrong, status: AnswerStatus.Correct, scoreAwarded: 1150, revealUrl: null } },
+};
+
+/** A quiz holding its results until the end: the reveal still played, no verdict (here no pick either). */
 export const ResultWithoutFeedback: Story = {
   args: { startAt: "result", instantFeedback: false, answerResult: { ...wrong, status: AnswerStatus.Pending, correctOptionId: undefined, revealUrl: null } },
 };
@@ -131,7 +140,7 @@ export const FullScreenAnswering: Story = {
   decorators: [fullPage],
 };
 
-/** Full-screen, after the reveal: the right answer ringed, the verdict where the panels meet. */
+/** Full-screen, after the reveal: the correct answer in the middle, the explanation under it. */
 export const FullScreenResult: Story = {
   args: { fullScreen: true, startAt: "result", answerResult: { ...wrong, revealUrl: null } },
   parameters: { layout: "fullscreen" },

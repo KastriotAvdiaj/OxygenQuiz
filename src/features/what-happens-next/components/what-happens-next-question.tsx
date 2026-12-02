@@ -1,6 +1,9 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, Play } from "lucide-react";
+import { applyClipVolume, useClipVolume } from "../clip-volume";
+import { OPTION_COLOURS, OPTION_LETTERS } from "../option-colours";
+import { VolumeControl } from "./volume-control";
 import { cn } from "@/utils/cn";
 import { ExplanationNote } from "@/common/QuestionExplanation";
 import { LiftedButton } from "@/common/LiftedButton";
@@ -10,8 +13,17 @@ import type { CurrentQuestion, InstantFeedbackAnswerResult } from "@/types/quiz-
 import { QuestionCard } from "@/pages/Quiz/Sessions/components/quiz-taking-process/question-card";
 import { QuizTimer } from "@/pages/Quiz/Sessions/components/quiz-taking-process/quiz-timer";
 import { QuizSubmitButton } from "@/pages/Quiz/Sessions/components/quiz-taking-process/quiz-submit-button";
-import { FeedbackDisplay } from "@/pages/Quiz/Sessions/components/quiz-taking-process/feedback-display";
-import { canAnswer, initialPhase, nextPhase, optionsVisible, type PlayEvent, type PlayPhase } from "../play-phase";
+import {
+  answerShown,
+  canAnswer,
+  initialPhase,
+  nextPhase,
+  optionsVisible,
+  REWIND_MS,
+  videoPlaying,
+  type PlayEvent,
+  type PlayPhase,
+} from "../play-phase";
 import { SPLIT_MS } from "../timing";
 import { SplitPanels, type PanelState } from "./split-panels";
 
@@ -38,8 +50,10 @@ export interface WhatHappensNextQuestionProps {
 /**
  * A what-happens-next question being played (docs/quiz/what-happens-next-questions.md, ADR 0048):
  * the lead-up plays with its sound, freezes on the stop frame, four options pop up over it one by
- * one with the clock where they meet, and after the answer the options fade out and the reveal
- * plays on. Only then does the result fade in — the reveal is the punchline.
+ * one with the clock where they meet. After the answer the options fade out, the clip goes back
+ * three seconds and plays on — and the moment it crosses the stop point into the reveal, the
+ * correct answer appears in the middle, in its own colour, with the video still playing behind:
+ * *You got it!*, or *You got it wrong — the correct answer was:*. The reveal is the punchline.
  *
  * The phases are `play-phase.ts`; this component is the browser's side of them: the video
  * element, the split's clock, and the panels.
@@ -62,7 +76,8 @@ export function WhatHappensNextQuestion({
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [isTimedOut, setIsTimedOut] = useState(false);
   const [splitElapsed, setSplitElapsed] = useState(startAt && startAt !== "split" ? SPLIT_MS : 0);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const volume = useClipVolume();
   /** A part this browser couldn't play (or load): the player goes on without it, and is told. */
   const [unplayable, setUnplayable] = useState(false);
   const [frameBroken, setFrameBroken] = useState(false);
@@ -83,8 +98,14 @@ export function WhatHappensNextQuestion({
   // then the browser refuses — the player taps once and it is allowed for the rest of the page.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || (phase !== "leadUp" && phase !== "reveal")) return;
-    video.currentTime = 0;
+    if (!video || (phase !== "leadUp" && phase !== "reveal" && phase !== "rewind")) return;
+    if (phase === "rewind") {
+      // Back REWIND_MS from the stop point — the lead-up's end — and play up to it again.
+      const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : (question.leadUpDurationMs ?? 0);
+      video.currentTime = Math.max(0, durationMs - REWIND_MS) / 1000;
+    } else {
+      video.currentTime = 0;
+    }
     video.play()?.catch((error: DOMException) => {
       if (error?.name === "NotAllowedError") dispatch({ type: "autoplayBlocked" });
       // Anything else — no decoder for the codec, a file that's gone — means this part will never
@@ -109,9 +130,12 @@ export function WhatHappensNextQuestion({
     return () => cancelAnimationFrame(frame);
   }, [phase]);
 
+  /** The last seconds can be played again: there is a lead-up, and this browser could play it. */
+  const canRewind = !!leadUpUrl && !unplayable;
+
   const submit = (optionId: number | null) => {
     if (!canAnswer(phase)) return;
-    dispatch({ type: "answered" });
+    dispatch({ type: "answered", rewind: canRewind });
     onSubmit(optionId);
   };
 
@@ -125,7 +149,7 @@ export function WhatHappensNextQuestion({
   const handleTimeUp = () => {
     if (!canAnswer(phase)) return;
     setIsTimedOut(true);
-    dispatch({ type: "answered" });
+    dispatch({ type: "answered", rewind: canRewind });
     onSubmit(null, undefined, true);
   };
 
@@ -138,28 +162,17 @@ export function WhatHappensNextQuestion({
   /** The part on screen has finished — played to its end, or found unplayable. */
   const partOver = () => {
     if (phase === "leadUp" || phase === "tapToStart") dispatch({ type: "leadUpEnded" });
+    else if (phase === "rewind")
+      dispatch({ type: "rewindEnded", result: answerResult ? { revealUrl: answerResult.revealUrl } : null });
     else if (phase === "reveal") {
       dispatch({ type: "revealEnded" });
       onRevealEnded?.();
     }
   };
 
-  const correctIds = answerResult?.correctOptionIds ??
-    (answerResult?.correctOptionId != null ? [answerResult.correctOptionId] : []);
+  const stateOf = (optionId: number): PanelState => (selectedId === optionId ? "selected" : "idle");
 
-  const stateOf = (optionId: number): PanelState => {
-    if (phase !== "result") return selectedId === optionId ? "selected" : "idle";
-    // The verdict only with instant feedback; otherwise the player's pick is all there is to show.
-    if (!instantFeedback || !answerResult) return selectedId === optionId ? "selected" : "dimmed";
-    if (answerResult.status === "Correct") return selectedId === optionId ? "correct" : "dimmed";
-    if (correctIds.includes(optionId)) return "correct";
-    if (selectedId === optionId && !isTimedOut) return "incorrect";
-    return "dimmed";
-  };
-
-  const frozen = phase !== "leadUp" && phase !== "reveal" && phase !== "tapToStart";
-  const showVerdict = fullScreen && phase === "result" && instantFeedback && !!answerResult;
-
+  const frozen = !videoPlaying(phase);
   const center =
     phase === "answering" ? (
       <QuizTimer
@@ -168,8 +181,6 @@ export function WhatHappensNextQuestion({
         onTimeUp={handleTimeUp}
         display="number"
       />
-    ) : showVerdict ? (
-      <Verdict result={answerResult!} />
     ) : null;
 
   // The stage. Black, not a theme colour: it is the video's letterbox, which stays black in
@@ -183,7 +194,12 @@ export function WhatHappensNextQuestion({
     >
       {videoSrc && (
         <video
-          ref={videoRef}
+          ref={(el) => {
+            videoRef.current = el;
+            // The player's own sound setting, on whichever part is playing. A new function each
+            // render, so React calls it again after every render — and a changed volume applies.
+            applyClipVolume(el, volume);
+          }}
           key={videoSrc}
           src={videoSrc}
           playsInline
@@ -213,17 +229,16 @@ export function WhatHappensNextQuestion({
         )}
       </AnimatePresence>
 
-      {/* The options pop up one by one, fade out the moment the answer is given, and the
-          whole grid fades back in for the result, after the reveal. */}
+      {/* The options pop up one by one and fade out the moment the answer is given. */}
       <AnimatePresence>
         {optionsVisible(phase) && (
           <motion.div
-            key={phase === "result" ? "result" : "panels"}
+            key="panels"
             className="absolute inset-0"
-            initial={{ opacity: phase === "result" ? 0 : 1 }}
+            initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: phase === "result" ? 0.35 : 0.25 }}
+            transition={{ duration: 0.25 }}
           >
             <SplitPanels
               options={question.options}
@@ -232,11 +247,27 @@ export function WhatHappensNextQuestion({
               onPick={handlePick}
               disabled={!canAnswer(phase)}
               center={center}
-              popIn={phase !== "result"}
             />
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* The answer, from the first frame of the reveal — over it as it plays, and after. */}
+      <AnimatePresence>
+        {answerShown(phase) && (
+          <AnswerReveal
+            key="answer"
+            options={question.options}
+            result={instantFeedback ? answerResult : null}
+            pickedId={selectedId}
+            timedOut={isTimedOut}
+            fullScreen={fullScreen}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Sound, whenever there is something to hear — over the bottom-right corner. */}
+      {!question.mediaHidden && <VolumeControl className="absolute bottom-3 right-3 z-10" />}
 
       {fullScreen && (
         <>
@@ -308,10 +339,12 @@ export function WhatHappensNextQuestion({
         />
       )}
 
+      {/* The why, when the author wrote one — under the card-size stage, where it has room (the
+          full-screen layout puts it in the answer card). */}
       <AnimatePresence>
-        {phase === "result" && instantFeedback && answerResult && (
-          <motion.div key="feedback" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-            <FeedbackDisplay result={answerResult} />
+        {answerShown(phase) && instantFeedback && answerResult?.explanation && (
+          <motion.div key="why" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+            <ExplanationNote explanation={answerResult.explanation} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -347,22 +380,82 @@ function UnplayableNotice({ show, overlay = false }: { show: boolean; overlay?: 
 }
 
 /**
- * The verdict where the panels meet, full-screen — the card layout shows `FeedbackDisplay` under
- * the stage instead. The panels around it already show which answer was right; this says how it
- * went and, when the author wrote one, why.
+ * The answer, in the middle of the picture from the moment the reveal starts, with the video still
+ * playing behind it — the correct option in its own panel colour, whatever the player picked
+ * (docs/quiz/what-happens-next-questions.md, "After the answer"). Above it, how it went: *You got
+ * it!*, or *You got it wrong — the correct answer was:*. Without instant feedback the verdict is
+ * held until the end, so it shows the pick instead.
  */
-function Verdict({ result }: { result: InstantFeedbackAnswerResult }) {
-  const heading = result.status === "Correct" ? "Correct!" : result.status === "TimedOut" ? "Time's up" : "Not quite";
+function AnswerReveal({
+  options,
+  result,
+  pickedId,
+  timedOut,
+  fullScreen,
+}: {
+  options: { id: number; text: string }[];
+  /** Null without instant feedback — the verdict is held. */
+  result: InstantFeedbackAnswerResult | null;
+  pickedId: number | null;
+  timedOut: boolean;
+  fullScreen: boolean;
+}) {
+  const correctIds = result?.correctOptionIds ?? (result?.correctOptionId != null ? [result.correctOptionId] : []);
+  const shownId = result ? correctIds[0] : pickedId;
+  const index = options.findIndex((o) => o.id === shownId);
+  const option = index >= 0 ? options[index] : null;
+
+  const heading = result
+    ? result.status === "Correct"
+      ? "You got it!"
+      : result.status === "TimedOut" || timedOut
+        ? "Time's up — the correct answer was:"
+        : "You got it wrong — the correct answer was:"
+    : option
+      ? "Your answer:"
+      : "Time's up";
+
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.25, delay: 0.2 }}
-      className="pointer-events-auto flex max-w-sm flex-col items-center gap-2 rounded-xl bg-background/95 px-5 py-3 text-center text-foreground shadow-lg"
+      className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      role="status"
     >
-      <p className="text-2xl font-bold">{heading}</p>
-      {result.scoreAwarded > 0 && <p className="text-sm font-semibold text-primary">+{result.scoreAwarded} points</p>}
-      {result.explanation && <ExplanationNote explanation={result.explanation} />}
+      <p
+        className={cn(
+          "text-center font-bold text-white [text-shadow:0_2px_8px_rgb(0_0_0/0.7)]",
+          fullScreen ? "text-2xl sm:text-3xl" : "text-lg sm:text-2xl",
+        )}
+      >
+        {heading}
+      </p>
+      {option && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
+          className={cn(
+            "flex max-w-[80%] flex-col items-center gap-1 rounded-xl px-6 py-4 text-center text-white shadow-2xl sm:px-10 sm:py-6",
+            OPTION_COLOURS[index].card,
+          )}
+        >
+          <span className="text-xs font-bold opacity-90 sm:text-sm">{OPTION_LETTERS[index]}</span>
+          <span className="font-quiz text-lg font-semibold leading-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.5)] sm:text-3xl">
+            {option.text}
+          </span>
+        </motion.div>
+      )}
+      {result && result.scoreAwarded > 0 && (
+        <p className="rounded-full bg-black/50 px-3 py-1 text-sm font-semibold text-white">+{result.scoreAwarded} points</p>
+      )}
+      {fullScreen && result?.explanation && (
+        <div className="pointer-events-auto mt-1 max-w-md rounded-xl bg-background/95 p-3 text-left text-foreground shadow-lg">
+          <ExplanationNote explanation={result.explanation} />
+        </div>
+      )}
     </motion.div>
   );
 }

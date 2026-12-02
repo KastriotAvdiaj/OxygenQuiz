@@ -134,7 +134,7 @@ describe("What happens next? — playing", () => {
     expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull();
   });
 
-  it("full-screen: the question is a title over the video, no Submit button, the verdict where the panels meet", async () => {
+  it("full-screen: the question is a title over the video, no Submit button, the answer in the middle", async () => {
     const { container, rerender } = renderPlayer({ instantFeedback: true, fullScreen: true });
     expect(screen.getByRole("heading", { level: 2, name: question.questionText })).toBeInTheDocument();
     await watchToTheStop(container);
@@ -146,9 +146,10 @@ describe("What happens next? — playing", () => {
       instantFeedback: true, fullScreen: true,
       answerResult: { status: AnswerStatus.Correct, scoreAwarded: 120, isQuizComplete: false, timeSpentInSeconds: 2, correctOptionId: 11, revealUrl: REVEAL },
     });
-    fireEvent.ended(video(container));
+    fireEvent.ended(video(container)); // the replayed seconds reach the stop point
 
-    expect(screen.getByText("Correct!")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("You got it!");
+    expect(screen.getByRole("status")).toHaveTextContent("The dog takes the cake");
     expect(screen.getByText("+120 points")).toBeInTheDocument();
   });
 
@@ -159,30 +160,65 @@ describe("What happens next? — playing", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("after the answer, plays the reveal, then shows what really happened", async () => {
+  it("after the answer, goes back 3 s and plays on; the answer shows the moment the reveal starts", async () => {
     const { container, onSubmit, onRevealEnded, rerender } = renderPlayer({ instantFeedback: true });
     await watchToTheStop(container);
     fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
     fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
     expect(onSubmit).toHaveBeenCalledWith(10);
 
+    // The options leave; the lead-up plays its last three seconds again (8 s long here).
+    await act(async () => { vi.advanceTimersByTime(300); });
+    expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull();
+    expect(video(container)).toHaveAttribute("src", LEAD_UP);
+    expect(video(container).currentTime).toBe(5);
+    expect(play).toHaveBeenCalled();
+
+    // The answer comes back meanwhile — and waits for the stop point.
     const result: InstantFeedbackAnswerResult = {
       status: AnswerStatus.Incorrect, scoreAwarded: 0, isQuizComplete: false, timeSpentInSeconds: 2,
       correctOptionId: 11, revealUrl: REVEAL,
     };
     rerender({ instantFeedback: true, answerResult: result });
-    await act(async () => { vi.advanceTimersByTime(500); });
+    expect(screen.queryByRole("status")).toBeNull();
 
-    // The options leave and the video plays on.
+    // The stop point: on into the reveal, and the right answer up over it as it plays.
+    fireEvent.ended(video(container));
     expect(video(container)).toHaveAttribute("src", REVEAL);
-    expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull();
+    const answer = screen.getByRole("status");
+    expect(answer).toHaveTextContent("You got it wrong — the correct answer was:");
+    expect(answer).toHaveTextContent("The dog takes the cake");
+    expect(answer).not.toHaveTextContent("He trips"); // the answer, not the pick
     expect(onRevealEnded).not.toHaveBeenCalled();
 
     fireEvent.ended(video(container));
-
     expect(onRevealEnded).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: /The dog takes the cake/ })).toContainElement(screen.getByLabelText("Correct"));
-    expect(screen.getByRole("button", { name: /He trips/ })).toContainElement(screen.getByLabelText("Your pick"));
+    expect(screen.getByRole("status")).toHaveTextContent("The dog takes the cake"); // and it stays
+  });
+
+  it("an answer slower than the replay: the frame holds, then the reveal and the answer", async () => {
+    const { container, rerender } = renderPlayer({ instantFeedback: true });
+    await watchToTheStop(container);
+    fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
+    fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
+    fireEvent.ended(video(container)); // replayed to the stop point, nothing back yet
+    expect(screen.queryByRole("status")).toBeNull();
+
+    rerender({
+      instantFeedback: true,
+      answerResult: { status: AnswerStatus.Correct, scoreAwarded: 90, isQuizComplete: false, timeSpentInSeconds: 2, correctOptionId: 10, revealUrl: REVEAL },
+    });
+    expect(video(container)).toHaveAttribute("src", REVEAL);
+    expect(screen.getByRole("status")).toHaveTextContent("You got it!");
+  });
+
+  it("has its own sound control, remembered for the next clip", async () => {
+    const { container } = renderPlayer();
+    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+    expect(video(container).muted).toBe(true);
+    expect(localStorage.getItem("oxygenquiz:clip-volume")).toContain('"muted":true');
+    fireEvent.click(screen.getByRole("button", { name: "Unmute" }));
+    expect(video(container).muted).toBe(false);
   });
 
   it("a video this browser can't play doesn't leave the player stuck — and says so", async () => {
