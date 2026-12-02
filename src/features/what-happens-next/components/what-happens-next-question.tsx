@@ -35,7 +35,7 @@ import {
   QUESTION_FLOATS_AT_MS,
   SPLIT_MS,
 } from "../timing";
-import { SplitPanels, type PanelState } from "./split-panels";
+import { PANEL_TEXT, SplitPanels, type PanelState } from "./split-panels";
 
 export interface WhatHappensNextQuestionProps {
   question: CurrentQuestion;
@@ -432,6 +432,7 @@ export function WhatHappensNextQuestion({
               onPick={handlePick}
               disabled={!canAnswer(phase)}
               center={center}
+              fullScreen={fullScreen}
             />
           </motion.div>
         )}
@@ -642,10 +643,10 @@ function AnswerReveal({
             OPTION_COLOURS[index].panel,
           )}
         >
-          <span className="text-xs font-bold opacity-90 [text-shadow:0_1px_2px_rgb(0_0_0/0.5)] sm:text-sm">
+          <span className={cn(PANEL_TEXT[fullScreen ? "fullScreen" : "card"].letter, "font-bold opacity-90 [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]")}>
             {OPTION_LETTERS[index]}
           </span>
-          <span className="font-quiz text-sm font-semibold leading-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.7)] sm:text-xl">
+          <span className={cn(PANEL_TEXT[fullScreen ? "fullScreen" : "card"].text, "break-words font-quiz font-semibold leading-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.7)]")}>
             {option.text}
           </span>
         </motion.div>

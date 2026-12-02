@@ -19,6 +19,8 @@ interface SplitPanelsProps {
   disabled?: boolean;
   /** Shown where the four panels meet — the clock. */
   center?: React.ReactNode;
+  /** The stage is the whole page, so the text can be larger (`PANEL_TEXT`). */
+  fullScreen?: boolean;
 }
 
 /**
@@ -46,13 +48,24 @@ const POP = {
   transition: { duration: POP_MS / 1000, ease: [0.34, 1.56, 0.64, 1] },
 } as const;
 
-export function SplitPanels({ options, elapsedMs, stateOf, onPick, disabled = false, center }: SplitPanelsProps) {
+/**
+ * The panels' type, by layout: each panel is a quarter of the stage, so the text grows with it —
+ * the card-size box (a mixed quiz) tops out sooner than a full-screen stage. Shared with the answer
+ * reveal, which is one of these panels moved to the middle. Complete literals (Tailwind JIT).
+ */
+export const PANEL_TEXT = {
+  card: { letter: "text-xs sm:text-sm", text: "text-base sm:text-2xl" },
+  fullScreen: { letter: "text-sm sm:text-base lg:text-lg", text: "text-lg sm:text-3xl lg:text-4xl" },
+} as const;
+
+export function SplitPanels({ options, elapsedMs, stateOf, onPick, disabled = false, center, fullScreen = false }: SplitPanelsProps) {
   const shown = panelsAt(elapsedMs);
 
   return (
     <div className="absolute inset-0 grid grid-cols-2 grid-rows-2">
       {options.slice(0, 4).map((option, i) => {
         const state = stateOf(option.id);
+        const size = fullScreen ? "fullScreen" : "card";
         // Every cell is always there, so a panel that hasn't popped yet leaves its quarter of the
         // frame showing, and none moves when the next arrives.
         return (
@@ -74,14 +87,14 @@ export function SplitPanels({ options, elapsedMs, stateOf, onPick, disabled = fa
                     STATE_CLASS[state],
                   )}
                 >
-                  <span className="text-xs font-bold opacity-90 [text-shadow:0_1px_2px_rgb(0_0_0/0.5)] sm:text-sm" aria-hidden="true">
+                  <span className={cn(PANEL_TEXT[size].letter, "font-bold opacity-90 [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]")} aria-hidden="true">
                     {OPTION_LETTERS[i]}
                   </span>
-                  <span className="font-quiz text-sm font-semibold leading-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.7)] sm:text-xl">
+                  <span className={cn(PANEL_TEXT[size].text, "break-words font-quiz font-semibold leading-tight [text-shadow:0_1px_3px_rgb(0_0_0/0.7)]")}>
                     {option.text}
                   </span>
                   {state === "selected" && (
-                    <span className="text-[11px] font-medium opacity-90 sm:text-xs">Tap again to lock in</span>
+                    <span className="text-xs font-medium opacity-90 sm:text-sm">Tap again to lock in</span>
                   )}
                 </motion.button>
               )}
