@@ -9,6 +9,7 @@ import {
   type PlayEvent,
   type PlayPhase,
 } from "../play-phase";
+import { COUNTDOWN_MS, OPTIONS_AT_MS, panelsAt, POP_MS, POP_STEP_MS, SPLIT_MS } from "../timing";
 
 const run = (start: PlayPhase, ...events: PlayEvent[]) => events.reduce(nextPhase, start);
 const REVEAL = "https://media.test/reveal.mp4";
@@ -18,10 +19,11 @@ const REVEAL = "https://media.test/reveal.mp4";
  * (docs/quiz/what-happens-next-questions.md, "Playing") — every path through it, without a browser.
  */
 describe("play phases", () => {
-  it("plays the lead-up, the options, the answer; goes back 3 s, plays into the reveal; then the result", () => {
+  it("counts down, plays the lead-up, the options, the answer; goes back 3 s, plays into the reveal; then the result", () => {
     const phases: PlayPhase[] = [];
     let p = initialPhase(true);
     for (const e of [
+      { type: "countdownDone" },
       { type: "leadUpEnded" },
       { type: "splitDone" },
       { type: "answered", rewind: true },
@@ -33,7 +35,7 @@ describe("play phases", () => {
       p = nextPhase(p, e);
     }
     phases.push(p);
-    expect(phases).toEqual(["leadUp", "split", "answering", "rewind", "rewind", "reveal", "result"]);
+    expect(phases).toEqual(["countdown", "leadUp", "split", "answering", "rewind", "rewind", "reveal", "result"]);
   });
 
   it("an answer slower than the replay waits on the stop frame, then the reveal plays", () => {
@@ -74,11 +76,31 @@ describe("play phases", () => {
     expect(isPresentationDone(run("awaitingResult", { type: "result", revealUrl: null }))).toBe(true);
   });
 
+  it("the clip doesn't start before its countdown is done", () => {
+    expect(run("countdown", { type: "leadUpEnded" })).toBe("countdown");
+    expect(run("countdown", { type: "autoplayBlocked" })).toBe("countdown");
+    expect(run("countdown", { type: "countdownDone" })).toBe("leadUp");
+  });
+
   it("events out of order change nothing", () => {
     expect(run("leadUp", { type: "answered", rewind: true })).toBe("leadUp");
     expect(run("answering", { type: "revealEnded" })).toBe("answering");
     expect(run("answering", { type: "rewindEnded", result: null })).toBe("answering");
     // A late result can't restart a reveal that has played.
     expect(run("result", { type: "result", revealUrl: "x" })).toBe("result");
+  });
+});
+
+describe("the timeline the server waits out", () => {
+  it("mirrors WhatHappensNextRules — CountdownMs 3000, SplitAnimationMs 2600", () => {
+    // If these move, move the API's with them: the server starts the clock after both.
+    expect(COUNTDOWN_MS).toBe(3000);
+    expect(SPLIT_MS).toBe(2600);
+  });
+
+  it("fits every step of the stop inside SPLIT_MS: the last option lands as the clock starts", () => {
+    expect(OPTIONS_AT_MS + 3 * POP_STEP_MS + POP_MS).toBe(SPLIT_MS);
+    expect(panelsAt(-1)).toBe(0);
+    expect(panelsAt(SPLIT_MS - OPTIONS_AT_MS)).toBe(4);
   });
 });

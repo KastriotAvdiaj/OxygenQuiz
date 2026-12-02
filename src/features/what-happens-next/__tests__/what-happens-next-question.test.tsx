@@ -1,13 +1,14 @@
 import "@testing-library/jest-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MotionGlobalConfig } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { WhatHappensNextQuestion } from "../components/what-happens-next-question";
 import { QuestionType } from "@/types/question-types";
 import { AnswerStatus, type CurrentQuestion, type InstantFeedbackAnswerResult } from "@/types/quiz-session-types";
-import { POP_STEP_MS, SPLIT_MS } from "../timing";
+import { COUNTDOWN_MS, OPTIONS_AT_MS, POP_STEP_MS, QUESTION_AT_MS, QUESTION_FLOATS_AT_MS, SPLIT_MS } from "../timing";
+import { audio } from "@/lib/audio";
 
 vi.mock("@/lib/audio", () => ({ audio: { play: vi.fn(), playMusic: vi.fn(), stopMusic: vi.fn() } }));
 
@@ -63,8 +64,14 @@ const renderPlayer = (props: Partial<React.ComponentProps<typeof WhatHappensNext
 
 const video = (container: HTMLElement) => container.querySelector("video")!;
 
-/** The lead-up plays to its end, and the screen splits into its four panels. */
+/** 3, 2, 1 — then the clip starts. */
+const countDown = async () => {
+  await act(async () => { vi.advanceTimersByTime(COUNTDOWN_MS + 50); });
+};
+
+/** The countdown, the lead-up to its end, and the four options up. */
 const watchToTheStop = async (container: HTMLElement) => {
+  await countDown();
   fireEvent.ended(video(container));
   await act(async () => { vi.advanceTimersByTime(SPLIT_MS + 50); });
 };
@@ -75,8 +82,24 @@ const watchToTheStop = async (container: HTMLElement) => {
  * call the server gets.
  */
 describe("What happens next? — playing", () => {
-  it("plays the lead-up first, with no options and no clock", () => {
+  it("counts down 3, 2, 1 — a tick each — before the clip starts", async () => {
+    renderPlayer();
+    expect(screen.getByRole("timer", { name: "Starting in 3" })).toHaveTextContent("3");
+    expect(play).not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(1050); });
+    expect(screen.getByRole("timer", { name: "Starting in 2" })).toBeInTheDocument();
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    expect(screen.getByRole("timer", { name: "Starting in 1" })).toBeInTheDocument();
+    expect(vi.mocked(audio.play).mock.calls.filter(([s]) => s === "tick")).toHaveLength(3);
+
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    expect(play).toHaveBeenCalled();
+    expect(screen.queryByRole("timer", { name: /Starting in/ })).toBeNull();
+  });
+
+  it("plays the lead-up first, with no options and no clock", async () => {
     const { container } = renderPlayer();
+    await countDown();
 
     expect(video(container)).toHaveAttribute("src", LEAD_UP);
     expect(play).toHaveBeenCalled();
@@ -105,12 +128,36 @@ describe("What happens next? — playing", () => {
     expect(onSubmit).toHaveBeenCalledWith(11);
   });
 
+  it("at the stop: a snap and a ⏸, the question in the middle, then up to the top", async () => {
+    const { container } = renderPlayer({ fullScreen: true });
+    await countDown();
+    vi.mocked(audio.play).mockClear();
+
+    fireEvent.ended(video(container));
+    await act(async () => { vi.advanceTimersByTime(20); });
+    expect(audio.play).toHaveBeenCalledWith("freeze");
+    expect(screen.getByLabelText("Paused")).toBeInTheDocument();
+
+    await act(async () => { vi.advanceTimersByTime(QUESTION_AT_MS + 50); });
+    expect(screen.queryByLabelText("Paused")).toBeNull();
+    expect(screen.getByText(question.questionText, { selector: "p" })).toBeInTheDocument(); // in the middle
+    expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull(); // the options wait for it
+
+    await act(async () => { vi.advanceTimersByTime(QUESTION_FLOATS_AT_MS - QUESTION_AT_MS); });
+    await act(async () => { vi.advanceTimersByTime(50); }); // its exit, a frame on
+    expect(screen.queryByText(question.questionText, { selector: "p" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: question.questionText })).toBeInTheDocument(); // at the top
+  });
+
   it("the options pop up one at a time, A to D, then the clock shows where they meet", async () => {
     const { container } = renderPlayer();
     const shown = () => ["He trips", "The dog takes", "He drops", "The cake slides"].filter((t) => screen.queryByRole("button", { name: new RegExp(t) }));
 
+    await countDown();
     fireEvent.ended(video(container));
-    await act(async () => { vi.advanceTimersByTime(10); });
+    await act(async () => { vi.advanceTimersByTime(OPTIONS_AT_MS - 50); });
+    expect(shown()).toEqual([]); // the question's entrance comes first
+    await act(async () => { vi.advanceTimersByTime(70); });
     expect(shown()).toEqual(["He trips"]);
     await act(async () => { vi.advanceTimersByTime(POP_STEP_MS); });
     expect(shown()).toEqual(["He trips", "The dog takes"]);
@@ -188,6 +235,9 @@ describe("What happens next? — playing", () => {
     const answer = screen.getByRole("status");
     expect(answer).toHaveTextContent("You got it wrong — the correct answer was:");
     expect(answer).toHaveTextContent("The dog takes the cake");
+    // The correct option's own panel — B's green, see-through as it was — now in the middle.
+    const panel = within(answer).getByText("The dog takes the cake").parentElement!;
+    expect(panel).toHaveClass("bg-green-500/55", "left-1/4", "top-1/4", "w-1/2", "h-1/2");
     expect(answer).not.toHaveTextContent("He trips"); // the answer, not the pick
     expect(onRevealEnded).not.toHaveBeenCalled();
 
@@ -223,6 +273,7 @@ describe("What happens next? — playing", () => {
 
   it("a video this browser can't play doesn't leave the player stuck — and says so", async () => {
     const { container } = renderPlayer();
+    await countDown();
     expect(screen.queryByText(/couldn't be played/)).not.toBeInTheDocument();
 
     fireEvent.error(video(container));
@@ -237,6 +288,7 @@ describe("What happens next? — playing", () => {
     // The order the E2E run met: no gesture, then no decoder.
     play.mockRejectedValueOnce(Object.assign(new Error("blocked"), { name: "NotAllowedError" }));
     const { container } = renderPlayer();
+    await countDown();
     await act(async () => { await Promise.resolve(); });
     expect(screen.getByRole("button", { name: /Tap to start/ })).toBeInTheDocument();
 
@@ -250,6 +302,7 @@ describe("What happens next? — playing", () => {
   it("a play() that fails for any reason but a missing gesture moves on too", async () => {
     play.mockRejectedValueOnce(Object.assign(new Error("no decoder"), { name: "NotSupportedError" }));
     renderPlayer();
+    await countDown();
     await act(async () => { await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(SPLIT_MS + 50); });
 
@@ -259,6 +312,7 @@ describe("What happens next? — playing", () => {
   it("a browser that refuses sound without a gesture asks for one tap", async () => {
     play.mockRejectedValueOnce(Object.assign(new Error("blocked"), { name: "NotAllowedError" }));
     renderPlayer();
+    await countDown();
 
     // Let the refused play() settle.
     await act(async () => { await Promise.resolve(); });

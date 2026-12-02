@@ -3,17 +3,22 @@
  * (docs/quiz/what-happens-next-questions.md, "Playing"). A pure transition function, so every
  * path — a blocked autoplay, a timeout, a hidden video, no reveal — is tested without a browser.
  *
- *   tapToStart ─tap─▶ leadUp ─ended─▶ split ─done─▶ answering ─answer/timeout─▶ rewind
- *        ▲ blocked ──┘                                                            │ ended
+ *   countdown ─3·2·1─▶ leadUp ─ended─▶ split ─done─▶ answering ─answer/timeout─▶ rewind
+ *        tapToStart ─tap─┘ ▲ blocked                                               │ ended
  *                                    result ◀─ended─ reveal ◀── (answer back) ────┤
  *                                       ▲                                         │ (not back yet)
  *                                       └──── (no reveal) ◀── awaitingResult ◀────┘
+ *
+ * **countdown**: 3, 2, 1 over the clip's first frame (`COUNTDOWN_MS`), so the clip never starts
+ * cold. **split**: from the stop point to the clock — the freeze, the question popping up in the
+ * middle and floating to the top, the options popping up (`timing.ts`).
  *
  * **rewind**: after the answer the clip goes back `REWIND_MS` before the stop point and plays up
  * to it again, so the reveal lands in context — and the answer is shown the moment the reveal
  * starts, with the video still playing. A lead-up that can't play (or isn't shown) skips it.
  */
 export type PlayPhase =
+  | "countdown"
   | "tapToStart"
   | "leadUp"
   | "split"
@@ -27,6 +32,7 @@ export type PlayPhase =
 export const REWIND_MS = 3000;
 
 export type PlayEvent =
+  | { type: "countdownDone" }
   /** The browser refused to start the video with sound until the player taps. */
   | { type: "autoplayBlocked" }
   | { type: "tapped" }
@@ -40,13 +46,16 @@ export type PlayEvent =
   | { type: "rewindEnded"; result: { revealUrl: string | null | undefined } | null }
   | { type: "revealEnded" };
 
-/** The first phase: straight to the split when there is no lead-up to play (a hidden video). */
-export const initialPhase = (hasLeadUp: boolean): PlayPhase => (hasLeadUp ? "leadUp" : "split");
+/** The first phase: the countdown — or straight to the split when there is no lead-up to play (a
+ *  hidden video). */
+export const initialPhase = (hasLeadUp: boolean): PlayPhase => (hasLeadUp ? "countdown" : "split");
 
 const afterResult = (revealUrl: string | null | undefined): PlayPhase => (revealUrl ? "reveal" : "result");
 
 export function nextPhase(phase: PlayPhase, event: PlayEvent): PlayPhase {
   switch (event.type) {
+    case "countdownDone":
+      return phase === "countdown" ? "leadUp" : phase;
     case "autoplayBlocked":
       return phase === "leadUp" ? "tapToStart" : phase;
     case "tapped":
@@ -86,9 +95,12 @@ export const optionsVisible = (phase: PlayPhase) => phase === "split" || phase =
 /** Whether the answer card is up: from the first frame of the reveal, over it as it plays, and on. */
 export const answerShown = (phase: PlayPhase) => phase === "reveal" || phase === "result";
 
-/** Whether the video is moving (not frozen on the stop frame). */
-export const videoPlaying = (phase: PlayPhase) =>
-  phase === "leadUp" || phase === "tapToStart" || phase === "rewind" || phase === "reveal";
+/** Whether the video is moving. */
+export const videoPlaying = (phase: PlayPhase) => phase === "leadUp" || phase === "rewind" || phase === "reveal";
+
+/** Whether the picture is the stop frame: from the stop point until the replay starts, and if the
+ *  answer is slow, until it comes. (Before the clip plays it is the clip's own first frame.) */
+export const showsStopFrame = (phase: PlayPhase) => phase === "split" || phase === "answering" || phase === "awaitingResult";
 
 /** Whether the screen has finished with this question — the reveal has played, or there was none. */
 export const isPresentationDone = (phase: PlayPhase) => phase === "result";

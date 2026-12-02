@@ -12,12 +12,19 @@ namespace QuizAPI.Models
         public const int OptionCount = 4;
 
         /// <summary>
-        /// How long the player's screen takes to split into its four panels once the lead-up has
-        /// stopped. Mirrored by <c>SPLIT_MS</c> in <c>src/features/what-happens-next/timing.ts</c>,
-        /// which plays the animation; the server uses it so the timer starts when the fourth panel
-        /// has landed, not before.
+        /// The 3-2-1 before the clip plays. Mirrored by <c>COUNTDOWN_MS</c> in
+        /// <c>src/features/what-happens-next/timing.ts</c>.
         /// </summary>
-        public const int SplitAnimationMs = 1200;
+        public const int CountdownMs = 3000;
+
+        /// <summary>
+        /// From the stop point to the clock: the freeze, the question popping up in the middle and
+        /// floating to the top, then the four options popping up one by one. Mirrored by
+        /// <c>SPLIT_MS</c> in <c>src/features/what-happens-next/timing.ts</c>, which plays it; the
+        /// server uses it so the timer starts when the last option has landed, not before.
+        /// (1200 until 2026-12-02, when the question's entrance was added.)
+        /// </summary>
+        public const int SplitAnimationMs = 2600;
 
         /// <summary>Why a quiz with an unready video can't be published or played.</summary>
         public const string NotReadyMessage =
@@ -40,8 +47,8 @@ namespace QuizAPI.Models
         }
 
         /// <summary>
-        /// How long after the question is served its clock starts: the lead-up plays and the screen
-        /// splits first, and neither is the player's time. Zero for every other type. The session
+        /// How long after the question is served its clock starts: the countdown, the lead-up and the
+        /// options' entrance come first, and none of them is the player's time. Zero for every other type. The session
         /// stores the question's start this far in the future (<c>CurrentQuestionStartTime</c>), so
         /// every elapsed-time calculation downstream is unchanged.
         /// </summary>
@@ -50,6 +57,6 @@ namespace QuizAPI.Models
 
         /// <summary>The same, from the stored lead-up length alone (null: not a video question).</summary>
         public static TimeSpan PromptLeadIn(int? leadUpDurationMs) =>
-            leadUpDurationMs is int ms ? TimeSpan.FromMilliseconds(ms + SplitAnimationMs) : TimeSpan.Zero;
+            leadUpDurationMs is int ms ? TimeSpan.FromMilliseconds(CountdownMs + ms + SplitAnimationMs) : TimeSpan.Zero;
     }
 }

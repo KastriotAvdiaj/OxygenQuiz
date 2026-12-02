@@ -88,8 +88,15 @@ function InteractivePlayer(args: React.ComponentProps<typeof WhatHappensNextQues
   );
 }
 
-/** The lead-up playing: no options, no clock yet — the clock starts when the last option lands. */
+/** 3, 2, 1, then the lead-up: no options, no clock yet — the clock starts when the last option lands. */
 export const LeadUp: Story = {};
+
+/** The stop point, full-screen: the freeze, the question in the middle floating to the top, the options. */
+export const FullScreenStop: Story = {
+  args: { fullScreen: true, startAt: "split" },
+  parameters: { layout: "fullscreen" },
+  decorators: [(Story) => <div className="fixed inset-0"><Story /></div>],
+};
 
 /** The four panels over the frozen frame, the clock where they meet. */
 export const Answering: Story = { args: { startAt: "answering" } };

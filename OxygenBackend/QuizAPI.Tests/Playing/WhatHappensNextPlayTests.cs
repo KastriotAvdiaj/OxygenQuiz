@@ -143,9 +143,9 @@ public class WhatHappensNextPlayTests
     }
 
     [Fact]
-    public void The_clock_waits_for_the_lead_up_and_the_split()
+    public void The_clock_waits_for_the_countdown_the_lead_up_and_the_options()
     {
-        Assert.Equal(TimeSpan.FromMilliseconds(LeadUpMs + WhatHappensNextRules.SplitAnimationMs),
+        Assert.Equal(TimeSpan.FromMilliseconds(WhatHappensNextRules.CountdownMs + LeadUpMs + WhatHappensNextRules.SplitAnimationMs),
             WhatHappensNextRules.PromptLeadIn(Question()));
         Assert.Equal(TimeSpan.Zero, WhatHappensNextRules.PromptLeadIn(new MultipleChoiceQuestion()));
     }
@@ -155,10 +155,11 @@ public class WhatHappensNextPlayTests
     [Fact]
     public async Task Watching_the_lead_up_costs_the_player_none_of_their_time()
     {
-        // Served 9.5 s ago on a 5-second question: 8 s of lead-up and 1.2 s of split, so the
-        // options have been up for 0.3 s. Without the lead-in this answer would have timed out.
+        // Served 14 s ago on a 5-second question: a 3 s countdown, 8 s of lead-up and 2.6 s of the
+        // options' entrance, so the options have been up for 0.4 s. Without the lead-in this
+        // answer would have timed out.
         var db = Guid.NewGuid().ToString();
-        var sessionId = Seed(db, servedSecondsAgo: 9.5, timeLimit: 5);
+        var sessionId = Seed(db, servedSecondsAgo: 14, timeLimit: 5);
         await using var ctx = NewContext(db);
 
         var result = (await Submit(ctx).SubmitAnswerAsync(new UserAnswerCM
