@@ -61,7 +61,8 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
 
 `--env-file` supplies **interpolation only** — it does not put variables inside the container.
 `~/OxygenQuiz/.env.prod` therefore holds just the values referenced as `${...}`
-(`POSTGRES_PASSWORD`, `JWT_KEY`, `ADMIN_PASSWORD`, and any secret you add the same way).
+(`POSTGRES_PASSWORD`, `JWT_KEY`, `ADMIN_PASSWORD`, `ADMIN_USERNAME`, `ADMIN_EMAIL`, and any secret you
+add the same way). The two `ADMIN_*` names are read only when the SuperAdmin is first seeded.
 Everything else the backend reads must be written as an explicit `- Key__Sub=value` line in the
 compose file. **Adding a variable to `.env.prod` alone does nothing** unless something in the
 compose file references it.

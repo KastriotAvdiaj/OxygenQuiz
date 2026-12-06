@@ -109,12 +109,12 @@ A quick map of the settings that matter, and which layer supplies them in prod:
 
 | Setting | Source in production | Notes |
 |---|---|---|
-| `POSTGRES_PASSWORD`, `JWT_KEY`, `ADMIN_PASSWORD` | env vars from `.env.prod` | The three real secrets. Never in Git. |
+| `POSTGRES_PASSWORD`, `JWT_KEY`, `ADMIN_PASSWORD` | env vars from `.env.prod` | The three real secrets. Never in Git. `ADMIN_USERNAME` and `ADMIN_EMAIL` sit beside them — not secret, but the email is personal and the repo is public. |
 | `Jwt:Issuer` / `Jwt:Audience` | env vars (`Jwt__Issuer`, …) | Base file's `localhost` values are overridden. |
 | `Cors:AllowedOrigins` | env vars (`Cors__AllowedOrigins__0`, …) | Overrides both `appsettings.json` and the `appsettings.Production.json` list (which now matches — see §6 B). |
 | `AllowedHosts` | env var | Base file says `"*"`; prod pins the real host. |
-| `Seed:AdminUsername` | code default `"admin"` (unless env set) | — |
-| `Seed:AdminEmail` | **code default `"admin@example.com"`** (unless `Seed__AdminEmail` set) | ⚠️ the login trap — see §6. |
+| `Seed:AdminUsername` | `ADMIN_USERNAME` in `.env.prod` → `Seed__AdminUsername` (compose falls back to `"admin"`) | Used once, when the SuperAdmin is first seeded. Rename it in the app afterwards. |
+| `Seed:AdminEmail` | `ADMIN_EMAIL` in `.env.prod` → `Seed__AdminEmail` (compose falls back to `"admin@example.com"`) | ⚠️ Login is by email, and password reset mails go here — set a real inbox before the first boot. The trap it closes: §6 A. |
 | `Authentication:Google:Enabled` / `:ClientId` | env vars (`Authentication__Google__Enabled`, `…__ClientId`) | Required for Google sign-in. **No client secret exists** — the app runs the GIS ID-token flow. `Enabled=true` with a blank `ClientId` fails startup; `Enabled=false` is silent, so omitting these ships social login switched off with no error. |
 | `Auth:SessionHintCookieDomain` | `appsettings.Production.json` (`oxygenquiz.com`) | Domain of the readable `has_session` cookie. Must cover both `api.` and the SPA's host, or every reload signs everyone out. Empty (host-only) in dev and Docker. See [`../auth/session-hint.md`](../auth/session-hint.md) §5. |
 | `Ai:ApiKey` | env var (`Ai__ApiKey`) | The fourth real secret, once AI generation is switched on. Blank with `Ai__Enabled=true` **switches the AI features off** — it does not fail startup; see the note below the table. |
@@ -179,6 +179,8 @@ docker compose -f docker-compose.prod.yml exec backend printenv ASPNETCORE_ENVIR
 `Seed__AdminEmail` env var was set — so the seeder used its code default `admin@example.com`. Logging in
 with the dev email returned 401. (And the admin is seeded **once**: changing `ADMIN_PASSWORD` later
 doesn't touch an existing account — you'd have to reset the `PasswordHash` or delete-and-reseed.)
+Fixed 2026-12-06: the prod compose file now passes `ADMIN_USERNAME` and `ADMIN_EMAIL` from
+`.env.prod` through to the seeder, so a fresh database gets a real address.
 
 **B. Stale values in `appsettings.Production.json` look scary but are inert.** (Historical: it
 used to list old AWS CORS origins; it now lists the correct `oxygenquiz.com` /

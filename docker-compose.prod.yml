@@ -19,6 +19,10 @@ services:
       - Jwt__Issuer=https://api.oxygenquiz.com
       - Jwt__Audience=https://oxygenquiz.com
       - Seed__AdminPassword=${ADMIN_PASSWORD}
+      #  The SuperAdmin is seeded ONCE, on a database without it; later changes to these do nothing.
+      #  Login is by email, so ADMIN_EMAIL must be a real inbox (password reset goes there).
+      - Seed__AdminUsername=${ADMIN_USERNAME:-admin}
+      - Seed__AdminEmail=${ADMIN_EMAIL:-admin@example.com}
       - AllowedHosts=api.oxygenquiz.com
       - Cors__AllowedOrigins__0=https://oxygenquiz.com
       - Cors__AllowedOrigins__1=https://www.oxygenquiz.com
