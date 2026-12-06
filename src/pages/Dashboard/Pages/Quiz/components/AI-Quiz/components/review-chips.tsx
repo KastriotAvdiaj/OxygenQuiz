@@ -64,7 +64,9 @@ export const ReviewChips = ({ items }: { items: ReviewChip[] }) => {
   return (
     <div role="status" className="mx-auto w-full max-w-[1600px]">
       <div className="flex flex-wrap items-center gap-2">
-        {items.map(({ id, icon: Icon, label, tone = "info" }) => {
+        {items.map(({ id, icon: Icon, label, tone: itemTone }) => {
+          // Annotated: a destructuring default widens the literal union to string.
+          const tone: keyof typeof ICON = itemTone ?? "info";
           const isOpen = id === openId;
           return (
             <button
