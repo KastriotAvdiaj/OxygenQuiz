@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { audio } from "@/lib/audio";
+import { cn } from "@/utils/cn";
 import {
   CountdownRing,
   type CountdownRingSize,
@@ -20,6 +21,11 @@ interface QuizTimerProps {
   size?: CountdownRingSize;
   /** When true, the countdown freezes at its current value. */
   isPaused?: boolean;
+  /**
+   * `ring` (default): the countdown ring. `number`: the seconds alone, white with a shadow — for a
+   * clock drawn over a picture, where the four What happens next? panels meet.
+   */
+  display?: "ring" | "number";
 }
 
 const LOW_TIME_FRACTION = 0.25;
@@ -32,6 +38,7 @@ export function QuizTimer({
   onTick,
   size = "lg",
   isPaused = false,
+  display = "ring",
 }: QuizTimerProps) {
   const total = totalTime ?? initialTime;
   const [timeLeft, setTimeLeft] = useState(initialTime);
@@ -157,6 +164,22 @@ export function QuizTimer({
   const fraction = total > 0 ? timeLeft / total : 0;
   const tone: CountdownTone =
     fraction < CRITICAL_TIME_FRACTION ? "critical" : fraction < LOW_TIME_FRACTION ? "low" : "normal";
+
+  if (display === "number") {
+    return (
+      <span
+        role="timer"
+        aria-label={`${timeLeft} seconds left`}
+        className={cn(
+          "font-mono text-4xl font-bold tabular-nums text-white transition-colors duration-200 [text-shadow:0_2px_8px_rgb(0_0_0/0.6)] sm:text-6xl",
+          tone === "low" && "text-amber-200",
+          tone === "critical" && "text-red-300 motion-safe:animate-pulse",
+        )}
+      >
+        {timeLeft}
+      </span>
+    );
+  }
 
   return <CountdownRing fraction={fraction} value={String(timeLeft)} unit="sec" tone={tone} size={size} />;
 }

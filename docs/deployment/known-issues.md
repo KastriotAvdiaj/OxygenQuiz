@@ -239,6 +239,10 @@ None open in code. The fix below is live only once the backend is rebuilt on the
   `Mapping/EntityMappers.cs` (`ProjectMultipleChoice`),
   `DTOs/Question/QuestionDTOs.cs` (`AnswerOptionDTO.IsCorrect`),
   `src/pages/Dashboard/Pages/Quiz/components/Create-Quiz-Form/components/question-select/`
+- **Proposal — screenshot import and pasted questions (accepted 2026-11-10, not built).** Admins
+  make questions from screenshots; every user pastes questions from their own AI into the
+  builder; the picker stops offering other people's private questions (it does today, through
+  query-filter rule 4). [`../proposals/screenshot-import.md`](../proposals/screenshot-import.md).
 - **Proposal — one media pipeline for quizzes and questions.** Phase 1 (pipeline, R2, uploads,
   quotas, sweep) is built — [`../media/media-pipeline.md`](../media/media-pipeline.md) — and phase 2
   (reports, moderation, picked catalogue) — [`../media/moderation.md`](../media/moderation.md) — and
@@ -386,7 +390,7 @@ timeLimit` points, i.e. ~33 pts on a 30s question but ~100 pts (10% of base) on 
   a list read (`findActiveSessionForQuiz`), and the session can be abandoned between that read and
   the button press — so it can show `0 / 8 · Session In Progress` for a session the server already
   considers finished. Both actions are now idempotent, so the first click resolves it (Resume →
-  results, Start Fresh → new attempt) rather than erroring. Making the screen itself truthful would
+  results, Start over → new attempt) rather than erroring. Making the screen itself truthful would
   need the read to be authoritative, or a re-check on mount.
   → [`../quiz/session-lifecycle.md`](../quiz/session-lifecycle.md) §4
 
@@ -923,6 +927,22 @@ timeLimit` points, i.e. ~33 pts on a 30s question but ~100 pts (10% of base) on 
   (`ppprop=disambiguation`); choosing between real articles is not. Proposed gates, source tiers
   and rejected alternatives:
   [`proposals/topic-disambiguation-and-source-tiers.md`](../proposals/topic-disambiguation-and-source-tiers.md).
+- **P2 — Broad topics are unmeasured on the real model (flow doc §2f, ADR 0045).** Built
+  2026-11-12 with unit tests only: nothing has shown how DeepSeek sorts topics into one subject or
+  many, whether its article titles resolve, or whether the questions spread across the articles.
+  _Before trusting it:_ run the eval's `en-07`, `en-08` and `sq-07`, and check that the older
+  topics are still planned as single subjects ("World War II in the Balkans" is the borderline
+  one). Switch: `Ai:Source:Broad:Enabled`.
+- **P3 — The topic plan ignores the author's extra instructions.** "General knowledge — only
+  Europe" plans for general knowledge; the instruction still reaches the quiz prompt, which can
+  only use the articles it was given. Pass it to `TopicPlanner` (and into its cache key).
+- **P3 — A broad quiz's questions don't say which article they came from.** The review lists the
+  articles once. Asking for a source marker per question and showing it on the row would let the
+  author check a question against its article in one click.
+- **P3 — No source beyond Wikipedia and Microsoft Learn for topics they cover badly** (recent
+  events, niche subjects). A search-then-quote tier — our code searches and fetches, the model
+  still only reads what it is handed — is the shape that keeps the quote check; ADR 0045 records
+  why a model-driven web search was not chosen.
 - **P3 — Fact quizzes: the Albanian forms were written without a native speaker's review.** The
   genitive and definite forms in `capitals-of-europe.json` (`forms`) were drafted on 2026-11-01;
   the less certain ones are *Moldavisë/Moldavia* (Wikidata says *Molldavi*), *Kopenhaga*,
@@ -1121,10 +1141,25 @@ are actually *in* the feature.
   Deliberately out of scope for the 2026-08-22 provider rename.
   → `OxygenBackend/QuizAPI/Models/Ai/AiGenerationUsage.cs`,
   `Controllers/Quizzes/Services/QuizServices/QuizService.cs`
-- **P3 — No streaming: the client waits blind for 10–40s.** Why `MaxQuestionsPerGeneration`
-  is capped at 15 — a bigger request risks Cloudflare's 100s proxy timeout with no progress
-  shown. Planned as slice 2.2 (NDJSON + real per-question progress); until it ships, leave
-  the cap alone. → docs/quiz/ai-quiz-generation-plan.md §6.2
+- **P3 — No per-question progress during a generation.** The wait itself is no longer blind or
+  bound to the request: since 2026-11-14 a generation is a background job with real stages and
+  a notification (docs/quiz/ai-quiz-generation-flow.md §3c), so Cloudflare's 100s proxy timeout
+  no longer applies to it. What remains of slice 2.2 is streaming the questions as they are
+  written. → docs/quiz/ai-quiz-generation-plan.md §6.2
+- **P2 — Background generation has not been tried in a browser (2026-11-14).** The server side
+  was run end to end (PostgreSQL, fake provider: start, poll, notify, collect, and the migration
+  `AiGenerationJobsAndNotificationLink` applied to an empty database). The wizard's side has
+  unit tests only: the progress card, *Keep browsing*, the notification's toast and link, and
+  rejoining a job on reopening the wizard all need a pass by hand, and with the real model.
+- **P3 — A restart loses generations in flight.** The job queue is in the API process (ADR
+  0046). An interrupted job ends as a readable failure and its quota slot is released, but the
+  author has to press Generate again. Move the queue out of process before running a second
+  instance.
+- **P3 — A job picked up on another device arrives without its form.** The questions are
+  delivered, but the topic and options live in the first browser's draft; answering a question
+  from grounding there would send an empty topic. Return the job's request with it, or refuse
+  to rejoin a `NeedsChoice` job whose draft is missing.
+- **P3 — A generation can't be cancelled.** Leaving doesn't stop it and nothing else does.
 
 ## Auth enhancements
 
@@ -1380,7 +1415,7 @@ loading-states.md §6, §6.2):
 
 - ~~**P3 — The board builder has no local draft.**~~ **Fixed 2026-10-06.** `AssociationBoardForm`
   autosaves to the `quiz-associations` slot and guards the exit, like the Classic builder
-  (docs/quiz/quiz-draft-persistence.md, ADR 0019).
+  (docs/quiz/quiz-draft-persistence.md, ADR 0044).
 - ~~**P3 — Quizzes (both formats) could only be edited from the admin dashboard.**~~ **Fixed
   2026-09-23.** The player dashboard mounts the editors at `/my-dashboard/quizzes/edit/:id` (and
   `…/board`); the shared table links within its own dashboard (`useQuizEditPath`). Only an owner
@@ -1559,6 +1594,12 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
   now the default ([ADR 0041](../adr/0041-the-app-font-defaults-to-dynapuff.md)), so this is what
   every visitor sees, not only those who picked a display face.
 
+## Quick play (2026-11-12 — set aside 2026-11-23)
+
+- **Set aside:** built on the `quick-play` branch and not merged; the direction and look were
+  dropped. The quiz selection page redesign comes first.
+  → [`../proposals/quick-play.md`](../proposals/quick-play.md)
+
 ## Fact quizzes (2026-11-08)
 
 - **P3 — Two fact packs, 64 facts.** *Capitals of Europe* (49) and *Peaks of Albania* (15) are
@@ -1567,3 +1608,60 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
   changes. _Before reopening it to players:_ enough packs, each large enough that two quizzes on it
   differ — and a pack's size shown before building. → `docs/quiz/fact-quizzes.md`,
   `OxygenBackend/QuizAPI/Controllers/Quizzes/FactQuizController.cs`
+
+## Screenshot import (2026-11-10 — built, switched off)
+
+- **Suggested answers aren't checked against a source yet.** Decided (proposal Q30: grounding via
+  ADR 0038/0039) but not built; they're only marked *Answer suggested — check*. Decide from the test
+  set in [`../quiz/screenshot-import.md`](../quiz/screenshot-import.md) whether to build it before
+  switching the feature on.
+- **The test set itself is outstanding** — ~20 real screenshots, thinking `none` vs `low`, accuracy
+  and real cost. `Ai:ScreenshotImport:Enabled` stays false until it passes.
+- **A question needing a second picture after answering isn't supported** ("what is missing from
+  this flag?"): a question has one picture. A picture-is-the-question row takes one the reviewer
+  adds (2026-11-11); this kind still has to be skipped or removed.
+- **Audit is per image, not per import** — the server never sees an "import", only images. The
+  questions saved are logged as `QuestionCreated`.
+
+## What-happens-next questions (2026-11-29 — built, preview)
+
+How they work: [`../quiz/what-happens-next-questions.md`](../quiz/what-happens-next-questions.md)
+and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
+
+- **P3 — Solo only.** A lobby refuses a quiz containing one, because videos buffer differently on
+  each device. _To lift it:_ a "wait until every player's video is ready" step before each such
+  round in the Classic match loop (`MatchOrchestrator`), and the hub's and orchestrator's refusals
+  removed.
+- **P3 — Authoring is Admin, SuperAdmin and Teacher only** (`RoleRules.VideoQuestionRoles`).
+  _To open it to every user:_ a per-role cap on What happens next? questions, more with a
+  subscription — depends on [`../proposals/paid-plans-and-payments.md`](../proposals/paid-plans-and-payments.md).
+- **P3 — No AI help.** A later idea: the model suggests the three wrong options from the correct one
+  the author typed (ADR 0003 — it proposes, the author decides). It can't watch the video, so it
+  would work from the text only.
+- **P3 — No reveal behind a moderation cover.** *Show anyway* uncovers the lead-up and the stop
+  frame but not the reveal: the endpoint is reachable before the answer. _If it matters:_ a reveal
+  read that checks the caller has answered that question in a session.
+- **P3 — The Questions page has no What happens next? tab.** They are made, edited and listed in the
+  quiz builder (and its question picker); the bank page's type tabs and its create drawer cover the
+  other three types only. The API has the typed search (`/questions/whathappensnext/search`).
+- **P3 — Not in the data export.** A row can't carry a video, and importing one back would make an
+  ordinary multiple-choice question of it, so the export leaves them out.
+- **P3 — Playback is untested in a real browser by the E2E suite.** Playwright's Chromium has no
+  H.264 decoder, so the E2E journey runs the player's can't-play path; playback itself is covered
+  by the unit tests and the stories. The journey does fetch the clip and the stop frame the payload
+  names (since 2026-11-30, when relative disk URLs had made both load nothing while it still
+  passed). _If it matters:_ run that spec on the `chrome` channel.
+- **P2 — A second author's upload of the same video can't be cut for a day** (found 2026-11-30).
+  Sources are content-addressed and one record per file, and only its uploader may cut a source —
+  so when another author uploads the identical file within the first one's 24 hours, they get the
+  first one's source back and every cut is refused (*no longer available*). Likely with a popular
+  clip. _To fix:_ record who has uploaded a source's bytes (a holders table), and let any of them
+  cut it.
+- **P2 — The quiz page can stay blank under load** (seen 2026-11-30 in the E2E stack at four
+  workers, on this spec and the Classic ones): the first question is in the page, but it and the
+  loader are both stuck at opacity 0 between AnimatePresence's exit and enter in
+  `quiz-interface.tsx`. It fails about one run in five there; not yet seen by hand. Seen again
+  2026-12-01 one step earlier — the page still on *Loading your quiz* after 10 s, the session not
+  yet back — while the API was cutting the other workers' videos; at one worker it passes every
+  time. _Next:_ time the session start under that load, reproduce with CPU throttling, and check
+  the `first-question` presence's exit.

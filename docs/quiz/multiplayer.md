@@ -189,8 +189,9 @@ pathname — only the query or hash changes — is let through, because the lobb
 the seat is not at risk. The account overlay is such a navigation (`?settings=…`). Before, opening
 Settings in a lobby raised "Leave lobby?"; confirming only let that URL change through, so the
 player was still in the lobby with the panel open, and every click inside the panel — a section,
-the close button — asked again. The rule lives in `useNavigationGuard`, so the AI quiz wizard
-gets it too.
+the close button — asked again. The rule lives in `useNavigationGuard`, so the quiz builders'
+unfinished-work guard gets it too. (The AI wizard no longer uses the guard: since 2026-11-14 a
+generation is a background job and leaving is allowed.)
 
 That has one hard requirement: *every* render branch of `MultiplayerLobbyPage` must render
 `<LeaveLobbyDialog>`. A blocked navigation with no dialog on screen is not a no-op — the blocker
@@ -289,6 +290,10 @@ to the caller.
 - **An Associations quiz is a Duel, for exactly 2 players** ([`associations.md`](./associations.md)
   §10). While the format is in preview only an admin may pick one; anyone else gets the same "You
   can't host this quiz." as for a quiz they may not host at all.
+- **A quiz with a What happens next? question can't be picked** — solo only, until a round can wait
+  for every player's video ([`what-happens-next-questions.md`](./what-happens-next-questions.md) §7).
+  The picker shows it disabled (*Solo only*), `SelectQuiz` refuses it in plain words, and
+  `MatchOrchestrator` refuses one edited to include a video after it was picked.
 - `canStartQuiz` (client) = host **and** the right number of players — ≥2, or **exactly 2** for a
   Board — **and** all ready **and** a quiz selected. One function, `startBlockedReason`
   (`Multiplayer/utils/lobby-start.ts`), gives both the button's state and the sentence under it. With a Board and three or more players the

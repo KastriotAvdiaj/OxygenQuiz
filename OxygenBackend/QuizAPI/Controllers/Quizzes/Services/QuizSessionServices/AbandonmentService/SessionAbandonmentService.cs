@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using QuizAPI.Models;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using QuizAPI.Data;
 using QuizAPI.Models.Quiz;
@@ -192,14 +193,16 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.AbandonmentSe
                 .ToList();
 
             var questions = loaded != null && loaded.All(qq => qq.Question != null)
-                ? loaded.Select(qq => new TimedQuestion(qq.TimeLimitInSeconds, qq.Question!.Explanation != null)).ToList()
+                ? loaded.Select(qq => new TimedQuestion(qq.TimeLimitInSeconds, qq.Question!.Explanation != null,
+                    qq.Question.Type == QuestionType.WhatHappensNext)).ToList()
                 : await _context.QuizQuestions
                     .IgnoreQueryFilters()
                     .AsNoTracking()
                     .Where(qq => qq.QuizId == session.QuizId
                         && qq.CreatedInVersion <= sessionVersion
                         && (qq.RemovedInVersion == null || qq.RemovedInVersion > sessionVersion))
-                    .Select(qq => new TimedQuestion(qq.TimeLimitInSeconds, qq.Question.Explanation != null))
+                    .Select(qq => new TimedQuestion(qq.TimeLimitInSeconds, qq.Question.Explanation != null,
+                        qq.Question.Type == QuestionType.WhatHappensNext))
                     .ToListAsync();
 
             var instantFeedback = session.Quiz?.ShowFeedbackImmediately

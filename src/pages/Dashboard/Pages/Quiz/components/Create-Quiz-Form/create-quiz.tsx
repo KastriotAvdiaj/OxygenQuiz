@@ -39,6 +39,12 @@ import { QuestionType } from "@/types/question-types";
 import { useCreateMultipleChoiceQuestion } from "../../../Question/api/Multiple_Choice_Question/create-multiple-choice-question";
 import { useCreateTrueFalseQuestion } from "../../../Question/api/True_False-Question/create-true_false-question";
 import { useCreateTypeTheAnswerQuestion } from "../../../Question/api/Type_The_Answer-Question/create-type-the-answer-question";
+import {
+  useCreateWhatHappensNextQuestion,
+  useUpdateWhatHappensNextQuestion,
+  type WhatHappensNextInput,
+} from "../../../Question/api/What_Happens_Next-Question/what-happens-next-question";
+import type { NewWhatHappensNextQuestion } from "./types";
 import { CreatedQuestionsPanel } from "./components/question-panel/questions-panel";
 // import ImageUpload from "@/utils/Image-Upload";
 import { useUpdateQuiz, isVersionConflictError } from "../../api/update-quiz";
@@ -51,6 +57,8 @@ import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { DraftSavedIndicator, LeaveUnfinishedQuizDialog } from "../draft-notices";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 import { AddQuestionMenu } from "./components/add-question-menu";
+import { PasteQuestions } from "./components/paste-questions/paste-questions";
+import { MixedQuestionsNotice } from "./components/mixed-questions-notice";
 import { QuizDetailsFields } from "./components/quiz-details-fields";
 import { selectionFrom } from "@/features/media/api/upload-media";
 import { QuizOverview } from "./components/overview/quiz-overview";
@@ -174,11 +182,13 @@ const CreateQuizForm = ({
   const createMultipleChoiceMutation = useCreateMultipleChoiceQuestion();
   const createTrueFalseMutation = useCreateTrueFalseQuestion();
   const createTypeTheAnswerMutation = useCreateTypeTheAnswerQuestion();
+  const createWhatHappensNextMutation = useCreateWhatHappensNextQuestion();
 
   // In-place edits of saved questions (QuestionEditRule, edit-copy.ts).
   const updateMultipleChoiceMutation = useUpdateMultipleChoiceQuestion();
   const updateTrueFalseMutation = useUpdateTrueFalseQuestion();
   const updateTypeTheAnswerMutation = useUpdateTypeTheAnswerQuestion();
+  const updateWhatHappensNextMutation = useUpdateWhatHappensNextQuestion();
 
   /**
    * A saved question edited where it is: update its row before the quiz is saved — the same
@@ -227,6 +237,13 @@ const CreateQuizForm = ({
           data: { ...common, correctAnswer: question.correctAnswer },
         });
         return;
+      case QuestionType.WhatHappensNext:
+        await updateWhatHappensNextMutation.mutateAsync({
+          questionId: question.id,
+          params,
+          data: toWhatHappensNextRequest(question),
+        });
+        return;
       case QuestionType.TypeTheAnswer:
         await updateTypeTheAnswerMutation.mutateAsync({
           questionId: question.id,
@@ -252,6 +269,23 @@ const CreateQuizForm = ({
     mediaAssetId: media?.assetId ?? null,
   });
 
+  // A what-happens-next question sends its cut, never a loose file (ADR 0048); kept option ids
+  // update their rows on an in-place edit, new ones (negative) go without.
+  const toWhatHappensNextRequest = (question: NewWhatHappensNextQuestion): WhatHappensNextInput => ({
+    text: question.text,
+    explanation: question.explanation,
+    difficultyId: question.difficultyId,
+    categoryId: question.categoryId,
+    languageId: question.languageId,
+    visibility: question.visibility,
+    videoCutId: question.video?.cutId ?? "",
+    answerOptions: question.answerOptions.map((o) => ({
+      id: o.id && o.id > 0 ? o.id : undefined,
+      text: o.text,
+      isCorrect: o.isCorrect,
+    })),
+  });
+
   // Function to create a new question based on its type
   const createNewQuestion = async (
     question: NewAnyQuestion,
@@ -274,6 +308,12 @@ const CreateQuizForm = ({
           data: toQuestionRequest(question),
         });
         return ttaResult.id;
+
+      case QuestionType.WhatHappensNext:
+        const whnResult = await createWhatHappensNextMutation.mutateAsync({
+          data: toWhatHappensNextRequest(question),
+        });
+        return whnResult.id;
     }
   };
 
@@ -490,6 +530,10 @@ const CreateQuizForm = ({
                 })),
                 allowMultipleSelections: nq.allowMultipleSelections,
               };
+            }
+            // Never in an AI import: the model can't write one (it can't watch a video).
+            if (nq.type === QuestionType.WhatHappensNext) {
+              throw new Error("A What happens next? question can't be part of an AI-written quiz.");
             }
             if (nq.type === QuestionType.TrueFalse) {
               return {
@@ -934,6 +978,7 @@ const CreateQuizForm = ({
               onCancel={cancelNavigation}
               draftSaved={draftSavedAt !== null}
             />
+            <MixedQuestionsNotice />
 
             {pickedNotice}
 
@@ -1040,8 +1085,11 @@ const CreateQuizForm = ({
               {/* Main Quiz Creator Area */}
               <Card className="bg-background border-2 border-primary/30 rounded-xl shadow-lg flex flex-col items-center w-full min-w-0 lg:h-full lg:overflow-hidden">
                 <CardHeader className="w-full relative bg-primary/10 p-3 text-center border-b border-primary/30 flex-none">
-                  <section className="flex justify-center rounded-lg">
+                  {/* Add first, Paste beside it as the muted alternative (CLAUDE.md, button
+                      rank). Paste questions: docs/quiz/pasted-questions.md. */}
+                  <section className="flex flex-wrap justify-center gap-3 rounded-lg">
                     <AddQuestionMenu />
+                    <PasteQuestions />
                   </section>
                 </CardHeader>
 

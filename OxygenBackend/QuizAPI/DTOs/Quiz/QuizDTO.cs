@@ -70,6 +70,9 @@ namespace QuizAPI.DTOs.Quiz
         public string Format { get; set; } = nameof(Models.Quiz.QuizFormat.Classic);
         public DateTime CreatedAt { get; set; }
         public int QuestionCount { get; set; }
+
+        /// <summary>Has a What happens next? question — played solo only, for now (ADR 0048).</summary>
+        public bool HasWhatHappensNext { get; set; }
         public string User { get; set; } = string.Empty;
         public string? UserProfileImageUrl { get; set; }
 
@@ -129,6 +132,9 @@ namespace QuizAPI.DTOs.Quiz
         public bool ModerationHeld { get; set; }
 
         public int QuestionCount { get; set; }
+
+        /// <summary>Has a What happens next? question — played solo only, for now (ADR 0048).</summary>
+        public bool HasWhatHappensNext { get; set; }
         /*public List<QuizQuestionDTO> Questions { get; set; } = new List<QuizQuestionDTO>();*/
     }
 
@@ -158,6 +164,9 @@ namespace QuizAPI.DTOs.Quiz
         public string Difficulty { get; set; } = string.Empty;
         public string Language { get; set; } = string.Empty;
         public int QuestionCount { get; set; }
+
+        /// <summary>Has a What happens next? question — played solo only, for now (ADR 0048).</summary>
+        public bool HasWhatHappensNext { get; set; }
         public int TimeLimitInSeconds { get; set; }
         public string Author { get; set; } = string.Empty;
         public string? ImageUrl { get; set; }

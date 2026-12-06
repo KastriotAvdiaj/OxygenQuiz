@@ -44,7 +44,7 @@ A session is one row, and its state is a combination rather than an enum:
 |---|---|---|---|
 | Active | `false` | `null` | Created, being played |
 | Finished | `true` | `null` | Last answer submitted — `SubmitAnswerService.CheckAndCompleteQuizAsync` completes it server-side; no client call is involved |
-| Abandoned | `true` | set | Timed out (see §3), or the player pressed Start Fresh (`UserInitiated`) |
+| Abandoned | `true` | set | Timed out (see §3), or the player pressed Start over (`UserInitiated`) |
 
 **Abandoned sessions are "completed".** They carry `AbandonmentReason` and `AbandonedAt` to
 distinguish them, but they share the `IsCompleted` flag with genuine finishes — which is why
@@ -103,7 +103,7 @@ The reading allowance is per question so a quiz with explanations on only some q
 exactly that much, and a quiz with none is unchanged. It is also the **longest the client will
 wait** on the feedback screen before auto-advancing: the server sends it with each result as
 `ReadingAllowanceSeconds`, so the client's wait can't outgrow the slack the deadline set aside for
-it — see [ADR 0016](../adr/0016-the-feedback-screen-cannot-outwait-the-session-deadline.md).
+it — see [ADR 0042](../adr/0042-the-feedback-screen-cannot-outwait-the-session-deadline.md).
 
 **An Associations session has no questions**, so the arithmetic above would give it a total timeout
 of zero. `GetAbandonmentDeadlineAsync` branches on the quiz's format first: a Board session's
@@ -120,7 +120,7 @@ shown when session creation reports that an active session already exists.
 the question to resume on, or `IsQuizComplete` — in which case the client navigates to the results,
 replacing history.
 
-**Start Fresh** → `POST /quizsessions/{id}/abandon-and-restart`. Abandons the old session
+**Start over** → `POST /quizsessions/{id}/abandon-and-restart`. Abandons the old session
 (`UserInitiated`) and creates a new one in the same transaction. Carries the `shareToken` through,
 because the new session is authorized from scratch and an Unlisted quiz reached by share link would
 otherwise be refused.
@@ -132,7 +132,7 @@ that:
   back `null` and returned a validation failure — the player asked "where am I in this quiz?" and
   was told the quiz did not exist. It now returns the completed result, so the client can do the
   one useful thing and show the results.
-- Start Fresh refused outright with "Existing session is already completed." An old session that is
+- Start over refused outright with "Existing session is already completed." An old session that is
   already finished is not an obstacle to starting a new one; it is the normal state of the thing
   being replaced. Abandoning is now skipped when it has already happened and the method proceeds to
   create the new session.
@@ -150,7 +150,7 @@ briefly claim a session is in progress when the server already considers it fini
 
 That disagreement is not itself preventable without making the list read authoritative. What is
 preventable is failing loudly at the user: with both endpoints idempotent, the first click resolves
-the disagreement — Resume goes to the results, Start Fresh starts the new attempt — instead of
+the disagreement — Resume goes to the results, Start over starts the new attempt — instead of
 returning an error about a state the player never chose.
 
 ## 5. Failures must be visible on this screen

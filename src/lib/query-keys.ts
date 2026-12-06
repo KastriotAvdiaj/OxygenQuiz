@@ -12,7 +12,7 @@ import type { QuestionType } from "@/types/question-types";
 export const questionKeys = {
   all: ["questions"] as const,
   search: (query: FilterQuery) => [...questionKeys.all, "search", query] as const,
-  typedSearch: (scope: "all" | "mine", type: QuestionType, query: FilterQuery) =>
+  typedSearch: (scope: "all" | "mine" | "public", type: QuestionType, query: FilterQuery) =>
     [...questionKeys.all, "typed-search", scope, type, query] as const,
   detail: (questionId: number) =>
     [...questionKeys.all, "detail", questionId] as const,
@@ -56,4 +56,10 @@ export const matchKeys = {
   all: ["matches"] as const,
   lobby: (roomCode: string) => [...matchKeys.all, "lobby", roomCode] as const,
   mine: (page: number, pageSize: number) => [...matchKeys.all, "mine", page, pageSize] as const,
+};
+
+/** What-happens-next video cuts, polled while they process (docs/media/video-cuts.md) — ["videoCuts", …]. */
+export const videoCutKeys = {
+  all: ["videoCuts"] as const,
+  detail: (id: string) => [...videoCutKeys.all, id] as const,
 };

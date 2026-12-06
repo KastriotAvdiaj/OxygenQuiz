@@ -51,7 +51,9 @@ never the file name or the browser's claimed type:
   with more than 8 KB of unreadable data after its last frame is refused — otherwise a long clip
   could hide behind one bad byte.
 - **A video is refused even in an audio container.** MP4 and M4A share the same `ftyp` box; TagLib
-  reads the streams and anything with video is turned away. Video is a later phase.
+  reads the streams and anything with video is turned away. A video is never loose question media:
+  it is only ever a What happens next? question's, uploaded and cut on its own path —
+  [`video-cuts.md`](video-cuts.md).
 
 ## 3. Stored once, immutable, swept
 
@@ -72,6 +74,10 @@ never the file name or the browser's claimed type:
 | Never saved anywhere (an upload replaced or abandoned in the editor) | **24 hours** | Long enough to finish an editing session left open |
 | Saved once, now pointed at by nothing (image replaced, question deleted) | **7 days** after the sweep first notices | A quiz still being played, a cached page, and an author's undo |
 | Pointed at by anything | forever | — |
+
+A What happens next? question's reveal and stop frame live on its video cut rather than on the
+question, and count as pointed at for as long as a question points at the cut; a source video is
+never attached and goes at 24 hours ([`video-cuts.md`](video-cuts.md) §6).
 
 A question can share its image with its builder copy (ADR 0030), so deleting a question never
 deletes a file directly; the sweep does, once nothing points at it. Rows are deleted before objects:
@@ -195,16 +201,31 @@ Unsplash. It would add overlap, not coverage (proposal §3.8).
 ## 8. AI-added images
 
 The AI wizard (both paths — generated here, or the prompt copied to your own AI) has an **Add
-pictures** switch under its options, **off by default**. On, the prompt asks the model to give an
-`imageQuery` — a short search phrase such as "Flag of Kosovo" — to **only** the questions a picture
-helps (a flag, a landmark, a painting, an animal, a person, a map), at most 10, never a URL, and
-never one that gives the answer away unless the question is about identifying the picture
-(`AiPromptBuilder`, rule and shape field). This is ADR 0003 applied to media: **the model proposes a
-phrase, our code decides the image.**
+pictures** switch under its options, **off by default**. On, the prompt lets the model write
+**picture questions**: ones the player answers by looking — *Which planet is shown here?*, *Whose
+flag is this?* — each carrying an `imageQuery`, a short search phrase such as "Flag of Kosovo" that
+names the thing shown. At most 10, never a URL (`AiPromptBuilder`, rule and shape field). This is
+ADR 0003 applied to media: **the model proposes a phrase, our code decides the image.**
+
+**A picture is what the question asks about, never decoration.** The first quizzes that came back
+with pictures (2026-11-14) had them on ordinary questions: *Which planet is closest to the Sun?*
+with a labelled picture of Mercury, which hands over the answer, and *Marie Curie was the first
+woman to win a Nobel Prize.* with her portrait, which shows the player nothing they need. The rule
+had asked for a picture "where one helps", and a line added that morning told the model to name one
+whenever a question was about something visible — which is what it did. The rule now defines the
+picture question instead, forbids a picture on a question that names its subject or can be answered
+without looking, and quotes both mistakes. It is not a quota: a quiz with nothing recognisable by
+sight gets no pictures, and the review then says *Pictures were on, but the AI wrote no question
+that asks about one* (the *No picture questions* chip, `describePictures`).
 
 1. **The parser keeps a phrase, nothing else** (`cleanImageQuery` in `parse-ai-output.ts`): 2–80
    characters, and anything that looks like a link or a file name is dropped rather than searched.
-   Only the first 10 questions with one keep it.
+   Only the first 10 questions with one keep it. And a phrase whose every word is already in the
+   question's text is dropped (`pictureIsNamedInQuestion`): the question names what the picture
+   would show, so the picture is decoration. The question stays. Two limits, both left to the
+   author in the review: code cannot tell a picture that shows the *answer* to a question which
+   never asks about it (a real picture question's phrase is its answer too), and it cannot read a
+   picture, so a labelled diagram can still spell out the answer to a fair picture question.
 2. **Our server finds the picture.** `useAutoImages` sends each phrase to
    `POST /api/media/stock/auto { query }`, which searches Commons, then Pexels, and imports the best
    result whose licence and file pass — trying the next two if one fails at import. Nobody looks at
@@ -216,7 +237,8 @@ phrase, our code decides the image.**
 3. **The review opens with the pictures in place.** Between the reply and the review a short
    "Finding pictures…" panel counts them in, with *Skip to the review*. The builder then shows each
    picture with its credit; swapping (the picker's *Search images*) or removing it is the ordinary picker.
-   A note on the review says how many were added and which questions asked and got none.
+   A chip on the review says how many were added; opened, it names the questions that asked and
+   got none (`describePictures`, `ReviewChips`).
 
 Nothing is charged until the quiz is saved, like any upload; a picture removed in the review is
 swept with the other unsaved uploads.

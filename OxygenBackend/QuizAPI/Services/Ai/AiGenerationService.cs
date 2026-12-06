@@ -63,16 +63,22 @@ namespace QuizAPI.Services.Ai
 
         /// <summary>
         /// <see cref="BuildPrompt"/>, grounded the way <see cref="GenerateAsync"/> would ground it
-        /// when the request asks for that (<see cref="AiGenerationRequest.Ground"/>). Free: a
-        /// source lookup, no model and no quota. A result that needs a choice carries no prompt.
+        /// when the request asks for that (<see cref="AiGenerationRequest.Ground"/>). A source
+        /// lookup and no quota slot; the one model call it can make is the topic plan
+        /// (<see cref="Sources.TopicPlanner"/>), small, cached and on the budget ledger. A result
+        /// that needs a choice carries no prompt.
         /// </summary>
+        public Task<(string? Prompt, GroundingResult Grounding)> BuildPromptAsync(
+            AiGenerationRequest request, CancellationToken ct = default) =>
+            BuildPromptAsync(request, userId: null, ct);
+
         public async Task<(string? Prompt, GroundingResult Grounding)> BuildPromptAsync(
-            AiGenerationRequest request, CancellationToken ct = default)
+            AiGenerationRequest request, Guid? userId, CancellationToken ct = default)
         {
             var normalised = Normalise(request);
             if (!request.Ground) return (_promptBuilder.Build(normalised), GroundingResult.Off);
 
-            var (grounded, grounding) = await GroundAsync(normalised, ct);
+            var (grounded, grounding) = await GroundAsync(normalised, userId, ct);
             return grounding.NeedsChoice ? (null, grounding) : (_promptBuilder.Build(grounded), grounding);
         }
 
@@ -108,9 +114,21 @@ namespace QuizAPI.Services.Ai
         public async Task<bool> IsSourceModeAvailableAsync(CancellationToken ct = default) =>
             _options.SourceModeEnabled && await IsAvailableAsync(ct);
 
+        public Task<AiGenerationOutcome> GenerateAsync(
+            Guid userId, AiGenerationRequest request, CancellationToken ct = default) =>
+            GenerateAsync(userId, request, onStage: null, ct);
+
         public async Task<AiGenerationOutcome> GenerateAsync(
-            Guid userId, AiGenerationRequest request, CancellationToken ct = default)
+            Guid userId, AiGenerationRequest request, Func<string, Task>? onStage, CancellationToken ct = default)
         {
+            // Progress is a courtesy: it must never be the reason a generation fails.
+            async Task Stage(string stage)
+            {
+                if (onStage is null) return;
+                try { await onStage(stage); }
+                catch (Exception ex) { _logger.LogWarning(ex, "Reporting generation stage {Stage} failed.", stage); }
+            }
+
             // ── 1. Gates. Cheapest checks first; none of them touch the provider or the quota table.
             // The two FeatureDisabled gates below are mirrored by IsAvailableAsync, which is what
             // GET /ai-quota answers with — add a third and add it there too.
@@ -150,7 +168,9 @@ namespace QuizAPI.Services.Ai
 
             // Grounding — before the reservation, so a question put to the author costs nothing,
             // and a slow or failing source costs nothing either (it degrades to ungrounded).
-            var (grounded, grounding) = await GroundAsync(normalised, ct);
+            if (_grounding is not null && normalised.Mode == AiGenerationMode.Topic)
+                await Stage(AiGenerationStages.FindingSources);
+            var (grounded, grounding) = await GroundAsync(normalised, userId, ct);
             if (grounding.NeedsChoice) return AiGenerationOutcome.NeedsChoice(grounding);
             normalised = grounded;
 
@@ -169,6 +189,7 @@ namespace QuizAPI.Services.Ai
 
             try
             {
+                await Stage(AiGenerationStages.Writing);
                 var (payload, usage) = await CallWithOneRetryAsync(prompt, ct);
 
                 if (payload is null)
@@ -267,6 +288,13 @@ namespace QuizAPI.Services.Ai
                 CategoryNames = CleanNames(request.CategoryNames),
             };
 
+            // Only a level this request itself lists, spelt as the list spells it.
+            normalised = normalised with
+            {
+                TargetDifficulty = normalised.DifficultyNames.FirstOrDefault(n =>
+                    string.Equals(n, request.TargetDifficulty?.Trim(), StringComparison.OrdinalIgnoreCase)),
+            };
+
             return normalised.Mode == AiGenerationMode.Source
                 ? PinToSourceLanguage(normalised)
                 : normalised;
@@ -284,7 +312,7 @@ namespace QuizAPI.Services.Ai
         /// is left as the instruction it already is.</para>
         /// </summary>
         private async Task<(AiGenerationRequest Request, GroundingResult Grounding)> GroundAsync(
-            AiGenerationRequest r, CancellationToken ct)
+            AiGenerationRequest r, Guid? userId, CancellationToken ct)
         {
             if (_grounding is null || r.Mode != AiGenerationMode.Topic || string.IsNullOrWhiteSpace(r.Topic))
                 return (r, GroundingResult.Off);
@@ -293,7 +321,12 @@ namespace QuizAPI.Services.Ai
                 r.Topic,
                 new GroundingAnswers(
                     r.SourceLanguage ?? r.LanguageName, r.SourceTitle, r.SourceDeclined, r.SourceAcceptFromMemory,
-                    r.SourceProvider),
+                    r.SourceProvider)
+                {
+                    // Passed, not read from the request's HttpContext: a generation also runs as
+                    // a background job, where there is no request to read it from.
+                    UserId = userId,
+                },
                 ct);
             if (grounding.Status is GroundingStatus.Off || grounding.NeedsChoice) return (r, grounding);
 
@@ -426,7 +459,10 @@ namespace QuizAPI.Services.Ai
                 r.ExtraInstructions ?? string.Empty,
                 r.Grounding?.Provider ?? string.Empty,
                 r.Grounding?.Title ?? string.Empty,
-                r.AddImages);
+                // A broad topic's title is the topic itself; its articles are what was read.
+                string.Join('|', r.Grounding?.Parts.Select(p => p.Title) ?? Array.Empty<string>()),
+                r.AddImages,
+                r.TargetDifficulty ?? string.Empty);
 
             return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(material))).ToLowerInvariant();
         }

@@ -9,6 +9,9 @@ export interface QuizLeaveButtonProps {
   onLeave: () => void;
   /** Hidden while a submission is in flight, so leaving cannot race an answer being graded. */
   disabled?: boolean;
+  /** Over a video (a full-screen What happens next? quiz): white on a dark chip, so it reads on
+   *  any picture in either theme. */
+  overMedia?: boolean;
 }
 
 /**
@@ -25,8 +28,8 @@ export interface QuizLeaveButtonProps {
  * ends a run the player is halfway through is a bad trade for one tap saved.
  *
  * <b>Leaving does not abandon the session.</b> No API call: the session stays active server-side,
- * so returning to this quiz shows the existing "Session In Progress" screen with Resume and Start
- * Fresh. That screen already existed and already handles this case, which is why the honest copy
+ * so returning to this quiz shows the resume screen ("Pick up where you left off") with Resume and
+ * Start over. That screen already existed and already handles this case, which is why the honest copy
  * here is "your progress is saved" rather than a warning about losing it. If leaving should
  * instead abandon, that is a deliberate product change and needs the abandon call plus different
  * wording — do not let the two drift apart.
@@ -34,6 +37,7 @@ export interface QuizLeaveButtonProps {
 export const QuizLeaveButton = ({
   onLeave,
   disabled = false,
+  overMedia = false,
 }: QuizLeaveButtonProps) => (
   <ConfirmationDialog
     // No icon on purpose: leaving is reversible and the session is kept, so an alert glyph would
@@ -50,7 +54,11 @@ export const QuizLeaveButton = ({
         size="sm"
         disabled={disabled}
         aria-label="Leave quiz"
-        className="gap-1.5 text-muted-foreground hover:text-foreground"
+        className={
+          overMedia
+            ? "gap-1.5 bg-black/40 text-white hover:bg-black/60 hover:text-white"
+            : "gap-1.5 text-muted-foreground hover:text-foreground"
+        }
       >
         <LogOut className="h-4 w-4" />
         <span className="hidden sm:inline">Leave</span>

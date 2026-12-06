@@ -57,7 +57,12 @@ namespace QuizAPI.Controllers.Media
             if (q is null || q.MediaHiddenAt is null || q.MediaUrl is null
                 || !await moderation.CanReachQuestionAsync(questionId, userId, ct))
                 throw new NotFoundException("Nothing hidden here.");
-            return Ok(new QuizAPI.DTOs.Moderation.HiddenMediaDTO { MediaUrl = q.MediaUrl, MediaType = q.MediaType.ToString() });
+            return Ok(new QuizAPI.DTOs.Moderation.HiddenMediaDTO
+            {
+                MediaUrl = q.MediaUrl,
+                MediaType = q.MediaType.ToString(),
+                StopFrameUrl = (q as QuizAPI.Models.WhatHappensNextQuestion)?.StopFrameUrl,
+            });
         }
 
         /// <summary>The caller's allowance: new media today and storage used, with their limits.</summary>

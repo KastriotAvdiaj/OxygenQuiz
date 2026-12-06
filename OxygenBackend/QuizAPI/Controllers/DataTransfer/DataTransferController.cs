@@ -337,7 +337,10 @@ namespace QuizAPI.Controllers.DataTransfer
             DataFormatExtensions.TryParse(format, out var fmt);
             var rows = new List<QuestionExportRow>();
 
+            // Plain multiple choice: a what-happens-next question is one in the model, but a row
+            // can't carry its video, and importing it back would make an ordinary question of it.
             var mcs = await _context.MultipleChoiceQuestions.AsNoTracking()
+                .Where(q => q.Type == QuestionType.MultipleChoice)
                 .Include(q => q.AnswerOptions)
                 .Include(q => q.Category)
                 .Include(q => q.Difficulty)
@@ -422,7 +425,7 @@ namespace QuizAPI.Controllers.DataTransfer
                                 Visibility = NormalizeVisibility(r.Visibility),
                                 Explanation = r.Explanation,
                                 CorrectAnswer = r.CorrectAnswer ?? false,
-                            }, userId);
+                            }, userId, canShare: true); // the importer is staff-only ([Authorize(Roles)] above)
                             break;
 
                         case "typetheanswer":
@@ -439,7 +442,7 @@ namespace QuizAPI.Controllers.DataTransfer
                                 AcceptableAnswers = SplitPipe(r.AcceptableAnswers),
                                 IsCaseSensitive = r.IsCaseSensitive,
                                 AllowPartialMatch = r.AllowPartialMatch,
-                            }, userId);
+                            }, userId, canShare: true); // the importer is staff-only ([Authorize(Roles)] above)
                             break;
 
                         default: // MultipleChoice (also "mc")
@@ -459,7 +462,7 @@ namespace QuizAPI.Controllers.DataTransfer
                                     Text = o,
                                     IsCorrect = correct.Contains(o, StringComparer.OrdinalIgnoreCase),
                                 }).ToList(),
-                            }, userId);
+                            }, userId, canShare: true); // the importer is staff-only ([Authorize(Roles)] above)
                             break;
                     }
                     result.Imported++;
@@ -639,9 +642,10 @@ namespace QuizAPI.Controllers.DataTransfer
             return _importer.Parse<T>(stream, format);
         }
 
-        // "Global" / "Private" — defaults to Global on anything unrecognised.
+        // "Public" / "Private" ("Global" is Public's old name) — defaults to Public on anything
+        // unrecognised: the importer is staff-only, and staff questions start public.
         private static string NormalizeVisibility(string? raw) =>
-            string.Equals(raw?.Trim(), "Private", StringComparison.OrdinalIgnoreCase) ? "Private" : "Global";
+            string.Equals(raw?.Trim(), "Private", StringComparison.OrdinalIgnoreCase) ? "Private" : "Public";
 
         // Quiz status (Draft / Unlisted / Public). Defaults to Draft on anything unrecognised so an
         // imported quiz is never accidentally published. Legacy values from older exports are mapped:

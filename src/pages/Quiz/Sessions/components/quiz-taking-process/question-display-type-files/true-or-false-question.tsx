@@ -5,6 +5,7 @@ import type {
   InstantFeedbackAnswerResult,
 } from "../../../../../../types/quiz-session-types";
 import { QuizSubmitButton } from "../quiz-submit-button";
+import { answerEntrance } from "../question-reveal";
 import {
   ANSWER_SELECTED_BACKGROUND,
   ANSWER_SELECTED_BORDER,
@@ -21,6 +22,11 @@ interface TrueOrFalseQuestionProps {
   onSelectionChange?: (optionId: number | null, textAnswer?: string) => void;
   /** First click answers — see the same prop on MultipleChoiceQuestion. */
   submitOnSelect?: boolean;
+  /**
+   * Seconds before the answers start their entrance — the question text types in first
+   * (question-reveal.ts). Singleplayer passes it; 0 (the default) is the old timing.
+   */
+  revealDelay?: number;
 }
 
 export function TrueOrFalseQuestion({
@@ -30,6 +36,7 @@ export function TrueOrFalseQuestion({
   instantFeedback = false,
   answerResult = null,
   isTimedOut = false,
+  revealDelay = 0,
   onSelectionChange,
   submitOnSelect = false,
 }: TrueOrFalseQuestionProps) {
@@ -90,20 +97,13 @@ export function TrueOrFalseQuestion({
   const renderOption = (
     option: { id: number; text: string },
     animDelay: number,
-    animX: number,
   ) => {
     const feedback = getFeedbackState(option);
     const isSelected = selectedOptionId === option.id;
 
     return (
       <motion.div
-        initial={{ opacity: 0, x: animX }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{
-          opacity: { delay: animDelay },
-          x: { delay: animDelay },
-          scale: OPTION_SCALE_TRANSITION,
-        }}
+        {...answerEntrance(revealDelay + animDelay, OPTION_SCALE_TRANSITION)}
         whileHover={{ scale: isDisabled ? 1 : 1.03 }}
         whileTap={{ scale: isDisabled ? 1 : 0.97 }}
       >
@@ -183,10 +183,10 @@ export function TrueOrFalseQuestion({
           still has to fit one viewport (docs/RESPONSIVE.md). */}
       <div className="grid grid-cols-2 gap-2.5 pt-1 sm:gap-6 sm:pt-3 max-w-2xl mx-auto">
         {/* True Option */}
-        {trueOption && renderOption(trueOption, 0.1, -20)}
+        {trueOption && renderOption(trueOption, 0)}
 
         {/* False Option */}
-        {falseOption && renderOption(falseOption, 0.2, 20)}
+        {falseOption && renderOption(falseOption, 0.06)}
       </div>
 
       {/* Submit button (shared across all question types) */}
@@ -197,7 +197,7 @@ export function TrueOrFalseQuestion({
         isSubmitting={isSubmitting}
         answered={isAnswered}
         isTimedOut={isTimedOut}
-        motionDelay={0.3}
+        motionDelay={revealDelay + 0.2}
         hint={
           selectedOptionId !== null
             ? "Click the same option again to lock in"

@@ -1,4 +1,4 @@
-import { CheckCircle, Edit3, List, type LucideIcon } from "lucide-react";
+import { CheckCircle, Clapperboard, Edit3, List, type LucideIcon } from "lucide-react";
 import { QuestionType } from "@/types/question-types";
 
 /**
@@ -89,10 +89,26 @@ const TYPE_THE_ANSWER: QuestionTypeTheme = {
   overviewBar: "bg-amber-500/25",
 };
 
+/** Violet: distinct from the other three, and from red's error state. ADR 0048. */
+const WHAT_HAPPENS_NEXT: QuestionTypeTheme = {
+  label: "What Happens Next?",
+  Icon: Clapperboard,
+  accentText: "text-violet-600 dark:text-violet-400",
+  cardBorder: "border-violet-500/30 border-l-violet-500",
+  cardSelected: "border-violet-500 border-l-violet-500 ring-1 ring-violet-500/40",
+  selectedTint: "bg-violet-500/[0.06]",
+  surface: "bg-violet-500/[0.05]",
+  previewBorder: "border-violet-500/60",
+  fieldAccent: "258 90% 66%",
+  overviewFrame: "border-violet-500",
+  overviewBar: "bg-violet-500/25",
+};
+
 const QUESTION_TYPE_THEME: Record<QuestionType, QuestionTypeTheme> = {
   [QuestionType.MultipleChoice]: MULTIPLE_CHOICE,
   [QuestionType.TrueFalse]: TRUE_FALSE,
   [QuestionType.TypeTheAnswer]: TYPE_THE_ANSWER,
+  [QuestionType.WhatHappensNext]: WHAT_HAPPENS_NEXT,
 };
 
 /**

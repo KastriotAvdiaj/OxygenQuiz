@@ -126,6 +126,10 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
         /// </summary>
         Task<Models.Quiz.QuizFormat?> GetFormatAsync(int quizId);
 
+        /// <summary>True when the quiz's current version has a what-happens-next question — it can
+        /// only be played solo for now (ADR 0048).</summary>
+        Task<bool> IsSoloOnlyAsync(int quizId);
+
         /// <summary>
         /// The publishing gate: a quiz may be Public only with a real category, language and
         /// difficulty (docs/quiz/quiz-visibility.md). Throws <c>AppValidationException</c>. Shared

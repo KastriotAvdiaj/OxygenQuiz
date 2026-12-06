@@ -11,6 +11,7 @@ import {
   useCreateTrueFalseQuestion,
 } from "../../api/True_False-Question/create-true_false-question";
 import { AddQuestionButton, QuestionTypeButton } from "../question-type-button";
+import { QuestionVisibilityField, useNewQuestionVisibility } from "../../Entities/select-visibility";
 import { useCreateAnother } from "../use-create-another";
 import { QuestionType } from "@/types/question-types";
 import { MediaPicker } from "@/features/media/components/media-picker";
@@ -37,6 +38,7 @@ export const CreateTrueFalseQuestionForm: React.FC<
   const [media, setMedia] = useState<MediaSelection | null>(null);
   // Stays open for the next question (use-create-another.ts).
   const batch = useCreateAnother(onSuccess);
+  const newVisibility = useNewQuestionVisibility();
 
   const createQuestionMutation = useCreateTrueFalseQuestion({
     mutationConfig: {
@@ -86,7 +88,7 @@ export const CreateTrueFalseQuestionForm: React.FC<
           });
         }}
         schema={createTrueFalseQuestionInputSchema}
-        defaultValues={batch.carried}
+        defaultValues={{ ...batch.carried, visibility: newVisibility }}
       >
         {({ register, formState, setValue, watch, clearErrors }) => {
           const checkCorrectAnswer = (value: boolean) => {
@@ -178,7 +180,7 @@ export const CreateTrueFalseQuestionForm: React.FC<
 
               <section className="grid grid-cols-2 gap-4 border-t pt-4 dark:border-foreground/30">
                 <CategorySelect
-                  // label="Category"
+                  label="Category"
                   categories={categories}
                   value={watch("categoryId")?.toString() || ""}
                   onChange={(selectedValue: string) =>
@@ -189,7 +191,7 @@ export const CreateTrueFalseQuestionForm: React.FC<
                   clearErrors={() => clearErrors("categoryId")}
                 />
                 <DifficultySelect
-                  // label="Difficulty"
+                  label="Difficulty"
                   difficulties={difficulties}
                   value={watch("difficultyId")?.toString() || ""}
                   onChange={(selectedValue: string) =>
@@ -200,7 +202,7 @@ export const CreateTrueFalseQuestionForm: React.FC<
                   clearErrors={() => clearErrors("difficultyId")}
                 />
                 <LanguageSelect
-                  // label="Language"
+                  label="Language"
                   languages={languages}
                   value={watch("languageId")?.toString() || ""}
                   includeAllOption={false}
@@ -209,6 +211,13 @@ export const CreateTrueFalseQuestionForm: React.FC<
                   }
                   error={formState.errors["languageId"]?.message}
                   clearErrors={() => clearErrors("languageId")}
+                />
+                <QuestionVisibilityField
+                  label="Visibility"
+                  value={watch("visibility") ?? newVisibility}
+                  onChange={(value: string) => setValue("visibility", value)}
+                  error={formState.errors["visibility"]?.message}
+                  clearErrors={() => clearErrors("visibility")}
                 />
               </section>
               {/* Optional "why" shown to players after they answer — see

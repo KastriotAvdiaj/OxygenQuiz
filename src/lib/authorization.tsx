@@ -20,6 +20,16 @@ export const HOST_ROLES: readonly ROLES[] = [ROLES.Teacher, ROLES.SuperAdmin];
 export const canHost = (roles: readonly string[] | undefined): boolean =>
   roles?.some((r) => (HOST_ROLES as readonly string[]).includes(r)) ?? false;
 
+/**
+ * Who may make What happens next? questions — upload and cut a video. Mirrors
+ * `RoleRules.VideoQuestionRoles`, the gate on the server; opening it to every user waits on a cap
+ * and paid tiers (docs/deployment/known-issues.md).
+ */
+export const VIDEO_QUESTION_ROLES: readonly ROLES[] = [ROLES.Admin, ROLES.SuperAdmin, ROLES.Teacher];
+
+export const canMakeVideoQuestions = (roles: readonly string[] | undefined): boolean =>
+  roles?.some((r) => (VIDEO_QUESTION_ROLES as readonly string[]).includes(r)) ?? false;
+
 // ── primitives ─────────────────────────────────────────────
 const hasRole = (user: User, ...roles: string[]) =>
   user.roles?.some((r) => roles.includes(r)) ?? false;

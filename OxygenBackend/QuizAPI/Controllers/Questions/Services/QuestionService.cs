@@ -101,6 +101,54 @@ namespace QuizAPI.Controllers.Questions.Services
                 throw new AppValidationException("Pick a language for this question — \"Unspecified\" isn't allowed.");
         }
 
+        // ── Public questions (docs/quiz/question-bank.md) ───────────────────────────────
+        // A Public question is readable by every caller, guests included (the QuestionBase query
+        // filter's rule 3), so putting one there is a staff decision. Anything unrecognised —
+        // a missing value, "Public", a stray number — lands Private: the safe side of a
+        // privacy default is the one that shows nobody. Until 2026-11-08 two of the three
+        // creates fell back to Public (then called Global) instead.
+
+        internal const string SharedBankForbidden =
+            "Only admins can make a question public.";
+
+        private static bool TryParseVisibility(string? raw, out QuestionVisibility visibility)
+        {
+            // "Global" is the value's name until 2026-11-10 — older clients and import files.
+            if (string.Equals(raw?.Trim(), "Global", StringComparison.OrdinalIgnoreCase))
+            {
+                visibility = QuestionVisibility.Public;
+                return true;
+            }
+            return Enum.TryParse(raw?.Trim(), true, out visibility)
+                && Enum.IsDefined(visibility)
+                && !int.TryParse(raw, out _);
+        }
+
+        private static QuestionVisibility ResolveNewVisibility(string? requested, bool canShare)
+        {
+            if (!TryParseVisibility(requested, out var visibility))
+                return QuestionVisibility.Private;
+
+            if (visibility == QuestionVisibility.Public && !canShare)
+                throw new ForbiddenException(SharedBankForbidden);
+
+            return visibility;
+        }
+
+        // An edit may take a question out of the bank, or leave it where it is; only staff may
+        // put one in. Leaving an already-Global question Global is not a change, so an older
+        // question a user shared before this rule existed stays editable by its owner.
+        private static void ApplyVisibilityChange(QuestionBase question, string? requested, bool canShare)
+        {
+            if (!TryParseVisibility(requested, out var visibility) || visibility == question.Visibility)
+                return;
+
+            if (visibility == QuestionVisibility.Public && !canShare)
+                throw new ForbiddenException(SharedBankForbidden);
+
+            question.Visibility = visibility;
+        }
+
         // Cleans the alternative answers and enforces the cap. Cleaning runs first so a blank row
         // the author never filled in, or a duplicate of the correct answer, doesn't count against
         // their budget — only the answers we'd actually store do.
@@ -149,12 +197,10 @@ namespace QuizAPI.Controllers.Questions.Services
         /// client's filters, so a caller can never widen their scope via query params.
         /// </summary>
         public async Task<PagedResponse<QuestionBaseDTO>> SearchQuestionsAsync(
-            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default)
+            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
+            Guid? ownOrPublicFor = null, bool publicOnly = false)
         {
-            IQueryable<QuestionBase> q = _questions.Query();
-
-            if (restrictToUserId is { } uid)
-                q = q.Where(x => x.UserId == uid);
+            IQueryable<QuestionBase> q = Clamp(_questions.Query(), restrictToUserId, ownOrPublicFor, publicOnly);
 
             q = FilterEngine.Apply(q, query, QuestionFilterFields.Fields);
 
@@ -166,19 +212,44 @@ namespace QuizAPI.Controllers.Questions.Services
         // Typed variants of the search above — same framework, but they return the rich
         // per-type DTOs (answer options, correct answer, …) the type-tabbed UI renders.
         public Task<PagedResponse<MultipleChoiceQuestionDTO>> SearchMultipleChoiceQuestionsAsync(
-            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default) =>
+            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
+            Guid? ownOrPublicFor = null, bool publicOnly = false) =>
             SearchTypedAsync(
-                _questions.QueryMultipleChoice(), QuestionMappers.ProjectMultipleChoice, query, restrictToUserId, ct);
+                _questions.QueryMultipleChoice(), QuestionMappers.ProjectMultipleChoice, query, restrictToUserId, ct, ownOrPublicFor, publicOnly);
+
+        public Task<PagedResponse<WhatHappensNextQuestionDTO>> SearchWhatHappensNextQuestionsAsync(
+            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
+            Guid? ownOrPublicFor = null, bool publicOnly = false) =>
+            SearchTypedAsync(
+                _questions.QueryWhatHappensNext(), QuestionMappers.ProjectWhatHappensNext, query, restrictToUserId, ct, ownOrPublicFor, publicOnly);
 
         public Task<PagedResponse<TrueFalseQuestionDTO>> SearchTrueFalseQuestionsAsync(
-            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default) =>
+            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
+            Guid? ownOrPublicFor = null, bool publicOnly = false) =>
             SearchTypedAsync(
-                _questions.QueryTrueFalse(), QuestionMappers.ProjectTrueFalse, query, restrictToUserId, ct);
+                _questions.QueryTrueFalse(), QuestionMappers.ProjectTrueFalse, query, restrictToUserId, ct, ownOrPublicFor, publicOnly);
 
         public Task<PagedResponse<TypeTheAnswerQuestionDTO>> SearchTypeTheAnswerQuestionsAsync(
-            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default) =>
+            FilterQuery query, Guid? restrictToUserId = null, CancellationToken ct = default,
+            Guid? ownOrPublicFor = null, bool publicOnly = false) =>
             SearchTypedAsync(
-                _questions.QueryTypeTheAnswer(), QuestionMappers.ProjectTypeTheAnswer, query, restrictToUserId, ct);
+                _questions.QueryTypeTheAnswer(), QuestionMappers.ProjectTypeTheAnswer, query, restrictToUserId, ct, ownOrPublicFor, publicOnly);
+
+        // The server-side scope of a search (docs/quiz/question-bank.md, "Picking"). Explicit Wheres,
+        // because the QuestionBase query filter is about reading, not reuse: it shows admins
+        // everything and anyone a question inside a quiz they may play.
+        private static IQueryable<T> Clamp<T>(
+            IQueryable<T> source, Guid? ownerId, Guid? ownOrPublicFor, bool publicOnly)
+            where T : QuestionBase
+        {
+            if (ownerId is { } uid)
+                source = source.Where(x => x.UserId == uid);
+            if (ownOrPublicFor is { } viewer)
+                source = source.Where(x => x.UserId == viewer || x.Visibility == QuestionVisibility.Public);
+            if (publicOnly)
+                source = source.Where(x => x.Visibility == QuestionVisibility.Public);
+            return source;
+        }
 
         // Shared core for the typed searches: scope clamp → framework filter → project → page.
         // The repository supplies the type-specific base query (with its includes) and the caller
@@ -186,11 +257,11 @@ namespace QuizAPI.Controllers.Questions.Services
         // logic lives in exactly one place.
         private async Task<PagedResponse<TDto>> SearchTypedAsync<TEntity, TDto>(
             IQueryable<TEntity> source, Expression<Func<TEntity, TDto>> projection,
-            FilterQuery query, Guid? restrictToUserId, CancellationToken ct)
+            FilterQuery query, Guid? restrictToUserId, CancellationToken ct,
+            Guid? ownOrPublicFor, bool publicOnly)
             where TEntity : QuestionBase
         {
-            if (restrictToUserId is { } uid)
-                source = source.Where(x => x.UserId == uid);
+            source = Clamp(source, restrictToUserId, ownOrPublicFor, publicOnly);
 
             source = FilterEngine.Apply(source, query, QuestionFilterFields.For<TEntity>());
 
@@ -212,6 +283,8 @@ namespace QuizAPI.Controllers.Questions.Services
                     (await _questions.GetTrueFalseByIdAsync(id))?.ToDto(),
                 QuestionType.TypeTheAnswer =>
                     (await _questions.GetTypeTheAnswerByIdAsync(id))?.ToDto(),
+                QuestionType.WhatHappensNext =>
+                    (await _questions.GetWhatHappensNextByIdAsync(id))?.ToDto(),
                 _ => question.ToDto(),
             };
         }
@@ -247,7 +320,7 @@ namespace QuizAPI.Controllers.Questions.Services
         }
 
         // ── Creates ─────────────────────────────────────────────────────────────────
-        public async Task<MultipleChoiceQuestionDTO> CreateMultipleChoiceQuestionAsync(MultipleChoiceQuestionCM questionCM, Guid userId)
+        public async Task<MultipleChoiceQuestionDTO> CreateMultipleChoiceQuestionAsync(MultipleChoiceQuestionCM questionCM, Guid userId, bool canShare = false)
         {
             await ValidateClassificationAsync(questionCM.CategoryId, questionCM.LanguageId);
 
@@ -262,8 +335,7 @@ namespace QuizAPI.Controllers.Questions.Services
             question.UserId = userId;
             question.CreatedAt = DateTime.UtcNow;
             question.Type = QuestionType.MultipleChoice;
-            question.Visibility = Enum.TryParse(questionCM.Visibility, true, out QuestionVisibility vis)
-                ? vis : QuestionVisibility.Private;
+            question.Visibility = ResolveNewVisibility(questionCM.Visibility, canShare);
 
             await _media.ApplyToQuestionAsync(question, questionCM.MediaAssetId, userId);
 
@@ -274,7 +346,28 @@ namespace QuizAPI.Controllers.Questions.Services
             return created?.ToDto();
         }
 
-        public async Task<TrueFalseQuestionDTO> CreateTrueFalseQuestionAsync(TrueFalseQuestionCM questionCM, Guid userId)
+        public async Task<WhatHappensNextQuestionDTO> CreateWhatHappensNextQuestionAsync(WhatHappensNextQuestionCM questionCM, Guid userId, bool canShare = false)
+        {
+            await ValidateClassificationAsync(questionCM.CategoryId, questionCM.LanguageId);
+            WhatHappensNextRules.ValidateOptions(questionCM.AnswerOptions.Select(a => (a.Text, a.IsCorrect)));
+
+            var question = questionCM.ToEntity();
+            foreach (var answerOption in question.AnswerOptions)
+                answerOption.Question = question;
+
+            question.UserId = userId;
+            question.CreatedAt = DateTime.UtcNow;
+            question.Visibility = ResolveNewVisibility(questionCM.Visibility, canShare);
+
+            await _media.ApplyVideoCutAsync(question, questionCM.VideoCutId, userId);
+
+            await _questions.AddWhatHappensNextAsync(question);
+            await _questions.SaveChangesAsync();
+
+            return (await _questions.GetWhatHappensNextByIdAsync(question.Id))!.ToDto();
+        }
+
+        public async Task<TrueFalseQuestionDTO> CreateTrueFalseQuestionAsync(TrueFalseQuestionCM questionCM, Guid userId, bool canShare = false)
         {
             await ValidateClassificationAsync(questionCM.CategoryId, questionCM.LanguageId);
 
@@ -283,8 +376,7 @@ namespace QuizAPI.Controllers.Questions.Services
             question.UserId = userId;
             question.CreatedAt = DateTime.UtcNow;
             question.Type = QuestionType.TrueFalse;
-            question.Visibility = Enum.TryParse(questionCM.Visibility, true, out QuestionVisibility vis)
-                ? vis : QuestionVisibility.Global;
+            question.Visibility = ResolveNewVisibility(questionCM.Visibility, canShare);
 
             await _media.ApplyToQuestionAsync(question, questionCM.MediaAssetId, userId);
 
@@ -295,7 +387,7 @@ namespace QuizAPI.Controllers.Questions.Services
             return created?.ToDto();
         }
 
-        public async Task<TypeTheAnswerQuestionDTO> CreateTypeTheAnswerQuestionAsync(TypeTheAnswerQuestionCM questionCM, Guid userId)
+        public async Task<TypeTheAnswerQuestionDTO> CreateTypeTheAnswerQuestionAsync(TypeTheAnswerQuestionCM questionCM, Guid userId, bool canShare = false)
         {
             await ValidateClassificationAsync(questionCM.CategoryId, questionCM.LanguageId);
 
@@ -307,8 +399,7 @@ namespace QuizAPI.Controllers.Questions.Services
             question.UserId = userId;
             question.CreatedAt = DateTime.UtcNow;
             question.Type = QuestionType.TypeTheAnswer;
-            question.Visibility = Enum.TryParse(questionCM.Visibility, true, out QuestionVisibility vis)
-                ? vis : QuestionVisibility.Global;
+            question.Visibility = ResolveNewVisibility(questionCM.Visibility, canShare);
 
             await _media.ApplyToQuestionAsync(question, questionCM.MediaAssetId, userId);
 
@@ -323,7 +414,7 @@ namespace QuizAPI.Controllers.Questions.Services
         // canUpdateAny comes from the controller's permission check; when false the repository
         // clamps the lookup to the caller's own questions.
         public async Task<MultipleChoiceQuestionDTO> UpdateMultipleChoiceQuestionAsync(
-            MultipleChoiceQuestionUM questionUM, Guid userId, bool canUpdateAny)
+            MultipleChoiceQuestionUM questionUM, Guid userId, bool canUpdateAny, bool canShare = false)
         {
             // Validated after the ownership lookup so a caller can't probe lookup ids through a
             // question they aren't allowed to touch.
@@ -335,8 +426,7 @@ namespace QuizAPI.Controllers.Questions.Services
 
             questionUM.ApplyTo(existingQuestion);
 
-            if (Enum.TryParse(questionUM.Visibility, true, out QuestionVisibility vis))
-                existingQuestion.Visibility = vis;
+            ApplyVisibilityChange(existingQuestion, questionUM.Visibility, canShare);
 
             await _answerOptionService.SyncAnswerOptionsAsync(existingQuestion, questionUM.AnswerOptions);
 
@@ -349,8 +439,29 @@ namespace QuizAPI.Controllers.Questions.Services
             return updated?.ToDto();
         }
 
+        public async Task<WhatHappensNextQuestionDTO> UpdateWhatHappensNextQuestionAsync(
+            WhatHappensNextQuestionUM questionUM, Guid userId, bool canUpdateAny, bool canShare = false)
+        {
+            var existingQuestion = await _questions.GetWhatHappensNextForUpdateAsync(
+                questionUM.Id, canUpdateAny ? null : userId);
+            if (existingQuestion == null) return null;
+
+            await ValidateClassificationAsync(questionUM.CategoryId, questionUM.LanguageId);
+            WhatHappensNextRules.ValidateOptions(questionUM.AnswerOptions.Select(a => (a.Text, a.IsCorrect)));
+
+            questionUM.ApplyTo(existingQuestion);
+            ApplyVisibilityChange(existingQuestion, questionUM.Visibility, canShare);
+            await _answerOptionService.SyncAnswerOptionsAsync(existingQuestion, questionUM.AnswerOptions);
+            await _media.ApplyVideoCutAsync(existingQuestion, questionUM.VideoCutId, userId);
+
+            await _questions.SaveChangesAsync();
+            await AfterEditAsync(existingQuestion.Id, userId);
+
+            return (await _questions.GetWhatHappensNextByIdAsync(existingQuestion.Id))?.ToDto();
+        }
+
         public async Task<TrueFalseQuestionDTO> UpdateTrueFalseQuestionAsync(
-            TrueFalseQuestionUM questionUM, Guid userId, bool canUpdateAny)
+            TrueFalseQuestionUM questionUM, Guid userId, bool canUpdateAny, bool canShare = false)
         {
             var existingQuestion = await _questions.GetTrueFalseForUpdateAsync(
                 questionUM.Id, canUpdateAny ? null : userId);
@@ -360,8 +471,7 @@ namespace QuizAPI.Controllers.Questions.Services
 
             questionUM.ApplyTo(existingQuestion);
 
-            if (Enum.TryParse(questionUM.Visibility, true, out QuestionVisibility visibility))
-                existingQuestion.Visibility = visibility;
+            ApplyVisibilityChange(existingQuestion, questionUM.Visibility, canShare);
 
             await _media.ApplyToQuestionAsync(existingQuestion, questionUM.MediaAssetId, userId);
 
@@ -373,7 +483,7 @@ namespace QuizAPI.Controllers.Questions.Services
         }
 
         public async Task<TypeTheAnswerQuestionDTO> UpdateTypeTheAnswerQuestionAsync(
-            TypeTheAnswerQuestionUM questionUM, Guid userId, bool canUpdateAny)
+            TypeTheAnswerQuestionUM questionUM, Guid userId, bool canUpdateAny, bool canShare = false)
         {
             var existingQuestion = await _questions.GetTypeTheAnswerForUpdateAsync(
                 questionUM.Id, canUpdateAny ? null : userId);
@@ -388,8 +498,7 @@ namespace QuizAPI.Controllers.Questions.Services
                 existingQuestion.CorrectAnswer,
                 existingQuestion.IsCaseSensitive);
 
-            if (Enum.TryParse(questionUM.Visibility, true, out QuestionVisibility visibility))
-                existingQuestion.Visibility = visibility;
+            ApplyVisibilityChange(existingQuestion, questionUM.Visibility, canShare);
 
             await _media.ApplyToQuestionAsync(existingQuestion, questionUM.MediaAssetId, userId);
 

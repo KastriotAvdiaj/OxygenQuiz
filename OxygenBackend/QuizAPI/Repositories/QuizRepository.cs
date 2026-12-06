@@ -138,6 +138,36 @@ namespace QuizAPI.Repositories
             return existingCount == distinctIds.Count;
         }
 
+        public async Task<bool> AllQuestionsAttachableAsync(
+            IReadOnlyCollection<int> questionIds, Guid userId, CancellationToken ct = default)
+        {
+            var distinctIds = questionIds.Distinct().ToList();
+            if (distinctIds.Count == 0) return true;
+
+            // Explicit, not left to the query filter: that one lets admins see everything and
+            // anyone see a question inside a quiz they may play — neither is a licence to reuse it.
+            var attachable = await _context.Questions.CountAsync(
+                q => distinctIds.Contains(q.Id)
+                     && (q.UserId == userId || q.Visibility == QuestionVisibility.Public), ct);
+            return attachable == distinctIds.Count;
+        }
+
+        // Query filters ignored: readiness is a fact about the question, whoever is asking.
+        public Task<bool> AnyVideoNotReadyAsync(IReadOnlyCollection<int> questionIds, CancellationToken ct = default) =>
+            _context.WhatHappensNextQuestions.IgnoreQueryFilters()
+                .AnyAsync(q => questionIds.Contains(q.Id) && q.MediaAssetId == null, ct);
+
+        public Task<bool> HasWhatHappensNextAsync(int quizId, CancellationToken ct = default) =>
+            _context.QuizQuestions.IgnoreQueryFilters()
+                .AnyAsync(qq => qq.QuizId == quizId && qq.RemovedInVersion == null
+                    && qq.Question.Type == QuestionType.WhatHappensNext, ct);
+
+        public Task<bool> AnyVideoNotReadyInQuizAsync(int quizId, CancellationToken ct = default) =>
+            _context.QuizQuestions.IgnoreQueryFilters()
+                .AnyAsync(qq => qq.QuizId == quizId && qq.RemovedInVersion == null
+                    && qq.Question.Type == QuestionType.WhatHappensNext
+                    && qq.Question.MediaAssetId == null, ct);
+
         // ── Writes ────────────────────────────────────────────────────────────────
         public async Task AddAsync(Quiz quiz, CancellationToken ct = default) =>
             await _context.Quizzes.AddAsync(quiz, ct);

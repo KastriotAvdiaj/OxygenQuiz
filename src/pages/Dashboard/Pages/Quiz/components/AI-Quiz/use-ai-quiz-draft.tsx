@@ -33,8 +33,13 @@ import {
 } from "./parse-ai-output";
 import { AI_QUESTION_LIMITS, DEFAULT_QUESTION_COUNT } from "./prompt";
 import { ImportNotices } from "./components/import-notices";
-import { SourceNote } from "./components/source-note";
-import { AutoImageNotice, AutoImagesProgress } from "./components/auto-images";
+import { describeImport } from "./components/import-description";
+import { AlertTriangle, ImageIcon } from "lucide-react";
+import { describeSource } from "./components/source-description";
+import { SourceDetail } from "./components/source-note";
+import { ReviewChips, type ReviewChip } from "./components/review-chips";
+import { AutoImagesProgress, PictureDetail } from "./components/auto-images";
+import { describePictures } from "./components/picture-description";
 import { useAutoImages } from "./use-auto-images";
 import { describeDraftAge } from "../draft-notices";
 
@@ -228,20 +233,29 @@ export const useAiQuizDraft = () => {
   const { categories, difficulties, languages } = queryData;
 
   /**
-   * The quiz's overall difficulty when the user didn't pick one. Prefers a mid-weighted
-   * level over "first in the list", since the list is user-defined and its first entry
-   * carries no meaning. Per-question difficulty is chosen by the model regardless; this is
-   * the quiz's rating and the fallback for anything unrecognised.
+   * The ratings a quiz can be aimed at, easiest first — the difficulty slider's stops, and the
+   * order `difficultyNames` is sent in, which the prompt relies on when a level is aimed at.
+   *
+   * Unspecified is not a rating, so it is not a candidate. It is seeded with weight 0, which
+   * sorts it first — with a small lookup table it could win the middle outright and hand the
+   * quiz a difficulty that silently blocks publishing (`EnsurePublishableAsync`).
    */
-  const defaultDifficultyId = useMemo(() => {
-    // Unspecified is not a rating, so it is not a candidate. It is seeded with weight 0, which
-    // sorts it first — with a small lookup table it can win the median outright and hand the
-    // quiz a difficulty that silently blocks publishing (`EnsurePublishableAsync`).
-    const ratings = difficulties.filter((d) => !isUnspecifiedLookup(d.level));
-    if (ratings.length === 0) return null;
-    const sorted = [...ratings].sort((a, b) => a.weight - b.weight);
-    return sorted[Math.floor(sorted.length / 2)].id;
-  }, [difficulties]);
+  const ratings = useMemo(
+    () =>
+      difficulties
+        .filter((d) => !isUnspecifiedLookup(d.level))
+        .sort((a, b) => a.weight - b.weight),
+    [difficulties],
+  );
+  const difficultyLevels = useMemo(() => ratings.map((d) => ({ id: d.id, label: d.level })), [ratings]);
+
+  /**
+   * Where the slider starts: the middle rating, the lower one when there are two middles — an
+   * unmoved slider should not ask for the harder half. Until 2026-11-15 this (taking the upper
+   * middle) was the quiz's rating outright, with nothing aimed at it: four ratings made every
+   * generated quiz "Hard", whatever its questions were.
+   */
+  const defaultDifficultyId = ratings.length === 0 ? null : ratings[Math.floor((ratings.length - 1) / 2)].id;
 
   /** The quiz-level fields the model returned, read from the payload whichever path it came by. */
   const suggestions = useMemo(
@@ -280,7 +294,9 @@ export const useAiQuizDraft = () => {
   // state mirroring state has to be kept in sync forever and is always a render behind.
   const effectiveCategoryId = categoryId ?? suggestedCategoryId;
   const effectiveLanguageId = languageId ?? suggestedLanguageId;
-  const effectiveDifficultyId = difficultyId ?? defaultDifficultyId;
+  // A stored pick that is no longer a rating (deleted, or renamed to Unspecified) is no pick.
+  const effectiveDifficultyId =
+    difficultyId !== null && ratings.some((d) => d.id === difficultyId) ? difficultyId : defaultDifficultyId;
   const effectiveTitle = title.trim() || suggestions?.title?.trim() || topic.trim();
 
   /** Every id the questions need is known, so they can be built. */
@@ -370,7 +386,7 @@ export const useAiQuizDraft = () => {
    * picked isn't offered, so the model can't second-guess them and we don't pay for the
    * tokens.
    *
-   * Both paths build it: `POST /quiz/ai-generate` takes it as a body, `POST /quiz/ai-prompt`
+   * Both paths build it: `POST /quiz/ai-jobs` takes it as a body, `POST /quiz/ai-prompt`
    * turns it into the text you paste elsewhere. That is what keeps the two paths honest —
    * one request shape, one prompt, no second copy to drift (plan §5.1).
    */
@@ -399,9 +415,10 @@ export const useAiQuizDraft = () => {
     // Difficulty is the one lookup a *question* may legally hold as Unspecified, but the model
     // is being asked to rate difficulty — a shrug is not one of the answers, and it would cost
     // the quiz its publishability.
-    difficultyNames: difficulties
-      .filter((d) => !isUnspecifiedLookup(d.level))
-      .map((d) => d.level),
+    // Easiest first: the prompt says so when a level is aimed at.
+    difficultyNames: ratings.map((d) => d.level),
+    // The slider's level — what the questions are written for, and the quiz's own rating.
+    targetDifficulty: ratings.find((d) => d.id === effectiveDifficultyId)?.level,
     questionCount,
     allowedTypes,
     extraInstructions: extraInstructions.trim() || undefined,
@@ -413,9 +430,9 @@ export const useAiQuizDraft = () => {
    *
    * `payload` is the reason this exists. The typing is cheap to redo; a generation is not —
    * it came out of the user's quota, and losing it to a stray refresh makes them spend it
-   * twice for one quiz. The card has always told people to keep the tab open while a
-   * generation is *in flight* (`useNavigationGuard` enforces it, because there is no job id
-   * to come back to); this covers everything on either side of that moment.
+   * twice for one quiz. A generation still *in flight* is not this hook's concern: it is a job
+   * on the server, and the wizard rejoins it (docs/quiz/ai-quiz-generation-flow.md §3c). This
+   * covers the reply once it is in the browser.
    */
   const { discard: discardStoredDraft } = useDraftAutosave<AiQuizDraft>({
     slot: draftSlot,
@@ -474,6 +491,32 @@ export const useAiQuizDraft = () => {
   // ── Handoff: questions parsed, so hand the builder everything prefilled.
   // `aiImportMode` makes it submit through the atomic /quiz/ai-import endpoint
   // (docs/quiz/ai-quiz-architecture.md §7.3).
+  const source = describeSource(grounding);
+  const pictures = describePictures({
+    requested: autoImages.requested,
+    notFound: autoImages.notFound,
+    asked: addImages,
+  });
+  const importLabel = parseResult?.ok ? describeImport(parseResult) : null;
+  // What needs a look comes first and is coloured; the rest is merely so.
+  const reviewChips: ReviewChip[] = [
+    ...(importLabel && parseResult
+      ? [{ id: "import", icon: AlertTriangle, label: importLabel, tone: "problem" as const, detail: <ImportNotices result={parseResult} /> }]
+      : []),
+    ...(source
+      ? [{
+          id: "source",
+          icon: source.Icon,
+          label: source.chip,
+          tone: source.warn ? ("caution" as const) : undefined,
+          detail: <SourceDetail source={source} />,
+        }]
+      : []),
+    ...(pictures
+      ? [{ id: "pictures", icon: ImageIcon, label: pictures.chip, detail: <PictureDetail pictures={pictures} /> }]
+      : []),
+  ];
+
   const builderSlot: ReactNode =
     parseResult?.ok &&
     effectiveCategoryId !== null &&
@@ -513,10 +556,9 @@ export const useAiQuizDraft = () => {
           }}
           reviewNotices={
             <>
-              {/* Grounding: what the questions came from. First, because it frames the rest. */}
-              <SourceNote grounding={grounding} />
-              <ImportNotices result={parseResult} />
-              <AutoImageNotice requested={autoImages.requested} notFound={autoImages.notFound} />
+              {/* One line of chips, each opening on request: what the parser dropped, what the
+                  quiz was written from, the pictures. */}
+              <ReviewChips items={reviewChips} />
             </>
           }
           // The quiz exists on the server now, so the reply that produced it is no longer
@@ -564,6 +606,9 @@ export const useAiQuizDraft = () => {
     setLanguageId,
     difficultyId,
     setDifficultyId,
+    /** The difficulty slider: its stops, and where it stands (the author's pick, or the middle). */
+    difficultyLevels,
+    targetDifficultyId: effectiveDifficultyId,
     questionCount,
     setQuestionCount: handleQuestionCountChange,
     allowedTypes,

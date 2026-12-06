@@ -244,8 +244,12 @@ export const QuizSelectionDialogView = ({
                       exit={{ opacity: 0, scale: 0.95 }}
                       transition={{ duration: 0.2 }}
                       key={quiz.id}
+                      // A quiz with a What happens next? question is solo-only for now (ADR 0048):
+                      // shown, so the host isn't left wondering where it went, but not choosable.
+                      // The hub refuses it too (WhatHappensNextRules.SoloOnlyMessage).
+                      disabled={quiz.hasWhatHappensNext}
                       onClick={() => onSelectQuiz(quiz)}
-                      className={`group relative text-left p-3 sm:p-4 rounded-xl border-2 transition-all duration-200 overflow-hidden ${
+                      className={`group relative text-left p-3 sm:p-4 rounded-xl border-2 transition-all duration-200 overflow-hidden disabled:cursor-not-allowed disabled:opacity-60 ${
                         isSelected
                           ? "border-primary shadow-sm"
                           : "border-border/60 hover:border-primary/50 bg-background hover:shadow-sm"
@@ -297,6 +301,9 @@ export const QuizSelectionDialogView = ({
                               <HelpCircle className="h-3.5 w-3.5" style={{ color: primaryColor }} />
                               <span className="font-medium text-foreground">{quiz.questionCount}</span> q
                             </span>
+                            {quiz.hasWhatHappensNext && (
+                              <span className="font-medium">Solo only — has What happens next? questions</span>
+                            )}
                             {quiz.timeLimitInSeconds > 0 && (
                               <span className="flex items-center gap-1">
                                 <Clock className="h-3.5 w-3.5" style={{ color: primaryColor }} />

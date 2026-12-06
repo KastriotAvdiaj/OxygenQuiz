@@ -1,144 +1,67 @@
-import { useCallback, useMemo } from "react";
-import { PickBadge, showsPickBadge } from "@/features/reports/components/pick-badge";
-import { ArrowRight } from "lucide-react";
+import { Clapperboard } from "lucide-react";
+import { useCallback, useState } from "react";
+import { PickHand } from "@/components/icons/solid-icons";
+import { PICK_BADGE_LABEL, showsPickBadge } from "@/features/reports/components/pick-badge";
 import type { QuizSummaryDTO } from "@/types/quiz-types";
-import { DifficultyMeter, QuizCardFrame } from "./card-parts";
+import { cn } from "@/utils/cn";
+import { categoryIcon } from "../category-icon";
+import { CategoryCover } from "../cover-art";
+import { hasCategoryCover } from "../cover-art/rules";
 import { CreatorAvatar } from "../creator-avatar";
+import { DifficultyMeter, QuizCardFrame } from "./card-parts";
 import { useQuizCardModel } from "./card-model";
 
 interface QuizCardProps {
   quiz: QuizSummaryDTO;
   onClick?: (quiz: QuizSummaryDTO) => void;
+  /** Load the cover eagerly — for the cards in the first viewport. */
+  eager?: boolean;
 }
 
 /**
- * A single quiz in the picker grid.
+ * A single quiz in the catalogue (docs/quiz/quiz-card.md).
  *
- * Built like the mode cards on /choose-mode (`mode-card.tsx`) so the two pages read as one app
- * (2026-09-24): a display title, a foot row ending in an arrow, and the pushable 3D edge
- * (`card-parts.tsx`). No description — the start dialog shows it. Where a mode card has a fixed
- * accent, this one uses the quiz's own — derived from its category palette, never hardcoded
- * (`quiz-palette.ts`) — for the edge, the category label, the difficulty meter and the arrow.
+ * Redesigned 2026-11-23 after looking at how real catalogues pick (Netflix, Airbnb, Framer,
+ * Kahoot): the cover does the persuading, the text confirms, and colour is not decoration. So:
  *
- * <b>The format is told by shape, not by an icon</b> (2026-10-06). The two formats used to share
- * an accent-filled icon chip — a list or a grid in the same coloured square — which didn't tell
- * them apart at a glance. Now a Classic card opens on the *whole* palette as a dot row (however
- * many colours the category has — see `useDots`), and a board opens on a miniature of the board
- * itself (`BoardGlyph`): four columns of four tiles and the Final under them, plus its "Board"
- * label.
+ *  - **A cover on top** (16:10): the quiz's image, or — most quizzes have none — the category's
+ *    drawing (cover-art/), or for a category without one its icon, on a muted field. A board with
+ *    no image shows its miniature. Never a category colour.
+ *  - **At most one badge**, on the cover's top-left: *Oxygen Pick* on a picked community quiz.
+ *    The size chip ("12 Qs" / "Board") sits bottom-right, always in the same place.
+ *  - **Eyebrow, title, meta.** The category as icon + name in muted text, the title in the quiz
+ *    font (`font-quiz`, the face the quiz is played in, so the card previews what it opens),
+ *    then difficulty (bars + word), time limit and the creator's avatar.
+ *  - **Neutral throughout.** The primary appears on hover (border tint) and focus (ring) only —
+ *    it means "act here", so it can't also paint every card.
  *
- * The title carries the personality: `font-quiz` (DynaPuff by default, user-swappable via
- * `--font-quiz`) at display size, the same face the quiz itself is played in, so the card
- * previews the thing it opens. Everything else stays in `font-app` so the metadata reads
- * as metadata.
- *
- * Details that are easy to undo by accident:
- *  - The frame is a `<button>` (see `card-parts.tsx`), so the card is keyboard-reachable
- *    and gets a real focus ring. The arrow is therefore decorative, never a nested `<button>`.
- *  - Fully fluid (`h-full w-full`, no fixed widths) — the parent grid decides the columns
- *    and `auto-rows-fr` there keeps every card in a row the same height, which is why the
- *    stats row is pinned with `mt-auto` rather than sitting under the title.
+ * The frame is a `<button>` (card-parts.tsx); nothing inside may be interactive.
  */
-
-/**
- * Build the palette dots.
- *
- * A palette is 2–5 colours (docs/entities/category-palettes.md) and a category with a full
- * one shows all of them — this is the one place the *whole* palette is visible rather than
- * just its dominant colour, so truncating it to a fixed four would quietly make two
- * five-colour categories look identical. The cap is 5 because that is the real maximum, not
- * because the row is four dots wide.
- *
- * Short palettes are the other half: two colours render as two dots, which reads as a
- * mistake rather than as a palette, so they are padded to four with tints and shades of the
- * accent. Padding up, never trimming down.
- */
-function useDots(colors: string[]): string[] {
-  return useMemo(() => {
-    if (colors.length >= 4) return colors.slice(0, 5);
-
-    const accent = colors[0];
-    const derived = [
-      accent,
-      `color-mix(in srgb, ${accent} 65%, white)`,
-      colors[1] ?? `color-mix(in srgb, ${accent} 35%, white)`,
-      `color-mix(in srgb, ${accent} 75%, black)`,
-    ];
-    return [...colors, ...derived].slice(0, 4);
-  }, [colors]);
-}
-
-export function QuizCard({ quiz, onClick }: QuizCardProps) {
-  const { colors, accent, onAccent, sizeLabel, duration, difficultyRank } =
-    useQuizCardModel(quiz);
-  const dots = useDots(colors);
+export function QuizCard({ quiz, onClick, eager = false }: QuizCardProps) {
+  const { duration, difficultyRank } = useQuizCardModel(quiz);
   const isBoard = quiz.format === "Associations";
+  const CategoryIcon = categoryIcon(quiz.category);
 
   const handleSelect = useCallback(() => {
     onClick?.(quiz);
   }, [onClick, quiz]);
 
   return (
-    <QuizCardFrame quiz={quiz} accent={accent} onAccent={onAccent} onSelect={handleSelect}>
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className="flex shrink-0 items-center gap-3">
-          {isBoard ? (
-            <BoardGlyph accent={accent} />
-          ) : (
-            /* aria-hidden: decorative. The category name below already carries the meaning
-               the colour is standing in for. */
-            <span aria-hidden="true" className="flex items-center gap-1.5">
-              {dots.map((color, index) => (
-                <span
-                  key={`${color}-${index}`}
-                  className="h-[7px] w-[7px] rounded-full"
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-            </span>
-          )}
+    <QuizCardFrame quiz={quiz} onSelect={handleSelect}>
+      <QuizCover quiz={quiz} isBoard={isBoard} eager={eager} />
 
-          {/* Top-right corner: who made it — initials or their photo, the full name on hover —
-              with a board's "Board" label beside it. */}
-          <span className="ml-auto flex items-center gap-2">
-            {showsPickBadge(quiz) && <PickBadge />}
-            {isBoard && <BoardMark accent={accent} />}
-            <CreatorAvatar name={quiz.user} imageUrl={quiz.userProfileImageUrl} />
-          </span>
-        </div>
+      <div className="flex flex-1 flex-col gap-1.5 p-3.5 sm:p-4">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <CategoryIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{quiz.category}</span>
+        </span>
 
-        <h3 className="mt-3 font-quiz text-xl sm:mt-4 sm:text-[1.6rem] font-bold leading-[1.12] tracking-wide text-foreground line-clamp-2">
+        <h3 className="font-quiz text-lg font-bold leading-snug tracking-wide text-foreground line-clamp-2">
           {quiz.title}
         </h3>
 
-        {/* The one place the accent appears as text. It sits on the card surface rather
-            than on a fill, so it needs no contrast flip — but very pale categories can
-            go faint here, which is the trade-off this design makes for its calm. */}
-        <span
-          className="mt-2 min-w-0 truncate text-[11px] font-bold uppercase tracking-widest"
-          style={{ color: accent }}
-        >
-          {quiz.category}
-        </span>
-
-        {/* The breathing room the design is built around. Without a minimum the footer
-            rides up under a one-line title and the card loses its poster proportions;
-            `mt-auto` below then takes over on rows stretched taller by a sibling. Smaller on
-            phones: one card per row there, and a poster-tall card showed three to a screen. */}
-        <div aria-hidden="true" className="min-h-[1.25rem] flex-1 sm:min-h-[3.25rem]" />
-
         <div className="mt-auto flex items-center gap-2 pt-2 text-xs text-muted-foreground">
-          <span className="tabular-nums">
-            {sizeLabel.count !== null && (
-              <>
-                <span className="font-bold text-foreground">
-                  {sizeLabel.count}
-                </span>{" "}
-              </>
-            )}
-            {sizeLabel.label}
-          </span>
-
+          <DifficultyMeter difficulty={quiz.difficulty} rank={difficultyRank} />
           {duration && (
             <>
               <span aria-hidden="true">·</span>
@@ -147,67 +70,104 @@ export function QuizCard({ quiz, onClick }: QuizCardProps) {
               </span>
             </>
           )}
-
-          <span className="shrink-0 pl-0.5">
-            <DifficultyMeter
-              difficulty={quiz.difficulty}
-              rank={difficultyRank}
-              accent={accent}
-            />
+          <span className="ml-auto">
+            <CreatorAvatar name={quiz.user} imageUrl={quiz.userProfileImageUrl} />
           </span>
-
-          {/* Decorative: the whole card is the button. The mode cards' bare arrow, travelling
-              on hover — "this opens something". */}
-          <ArrowRight
-            aria-hidden="true"
-            className="ml-auto h-5 w-5 shrink-0 transition-transform duration-200 group-hover:translate-x-1.5"
-            style={{ color: accent }}
-          />
         </div>
       </div>
+
     </QuizCardFrame>
   );
 }
 
 /**
- * A board in miniature: four columns of four tiles, and the Final as a bar across the bottom —
- * the shape of the game the card opens, so a board reads as a different kind of thing from a
- * Classic quiz before anyone reads a word. Tiles are a tint of the accent and the Final is solid,
- * the way the game builds up to it. Tilts on hover, like the chip it replaced.
- *
- * Decorative (`aria-hidden`): the frame's `aria-label` already says "Associations board".
+ * The card's cover: the quiz's image, or its stand-in — the category's drawing, or its icon where
+ * there is no drawing, on the same muted field. All in one ink with one primary detail, so a grid
+ * of quizzes without images reads as one collection rather than a rainbow. An image that fails to
+ * load falls back to the stand-in too.
  */
-function BoardGlyph({ accent }: { accent: string }) {
+function QuizCover({ quiz, isBoard, eager }: { quiz: QuizSummaryDTO; isBoard: boolean; eager: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const showImage = Boolean(quiz.imageUrl) && !failed;
+  const CategoryIcon = categoryIcon(quiz.category);
+
   return (
-    <span
-      aria-hidden="true"
-      className="flex shrink-0 flex-col gap-[3px] transition-transform duration-200 group-hover:-rotate-6"
-    >
-      <span className="grid grid-cols-4 gap-[3px]">
-        {Array.from({ length: 16 }, (_, i) => (
-          <span
-            key={i}
-            className="h-1.5 w-1.5 rounded-[1.5px] sm:h-[7px] sm:w-[7px]"
-            style={{ backgroundColor: `color-mix(in srgb, ${accent} 40%, transparent)` }}
-          />
-        ))}
+    <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-muted dark:bg-foreground/[0.06]">
+      {showImage ? (
+        <img
+          src={quiz.imageUrl}
+          alt=""
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+        />
+      ) : (
+        <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-muted-foreground/60">
+          {isBoard ? (
+            <BoardGlyph />
+          ) : hasCategoryCover(quiz.category) ? (
+            <CategoryCover
+              category={quiz.category}
+              className="h-full w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
+            />
+          ) : (
+            <CategoryIcon
+              className="h-10 w-10 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none sm:h-12 sm:w-12"
+              strokeWidth={1.5}
+            />
+          )}
+        </span>
+      )}
+
+      {showsPickBadge(quiz) && (
+        <span
+          title="Picked by the Oxygen team for the main catalogue"
+          className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary shadow-sm backdrop-blur-sm"
+        >
+          <PickHand size={12} />
+          {PICK_BADGE_LABEL}
+        </span>
+      )}
+
+      {/* A quiz with a What happens next? question: video, and solo-only for now (ADR 0048). */}
+      {quiz.hasWhatHappensNext && (
+        <span
+          title="Has What happens next? questions — played solo for now"
+          className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-background/90 px-1.5 py-0.5 text-[11px] font-semibold text-foreground shadow-sm backdrop-blur-sm"
+        >
+          <Clapperboard className="h-3 w-3" aria-hidden="true" />
+          Video
+        </span>
+      )}
+
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute bottom-2 right-2 rounded-md bg-background/90 px-1.5 py-0.5 text-[11px] font-semibold text-foreground shadow-sm backdrop-blur-sm",
+          "tabular-nums"
+        )}
+      >
+        {isBoard ? "Board" : `${quiz.questionCount} Qs`}
       </span>
-      <span className="h-[5px] w-full rounded-[1.5px]" style={{ backgroundColor: accent }} />
-    </span>
+    </div>
   );
 }
 
 /**
- * Says "Board" on an Associations card, beside its `BoardGlyph`; the size line ("Associations
- * board") says the same in words (card-model.ts).
+ * A board in miniature — four columns of four tiles and the Final as a bar under them — the
+ * cover of a board with no image, so a board reads as a different kind of thing before anyone
+ * reads a word. In the cover's muted ink, like the category icons.
  */
-function BoardMark({ accent }: { accent: string }) {
+function BoardGlyph() {
   return (
-    <span
-      className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest"
-      style={{ borderColor: `color-mix(in srgb, ${accent} 45%, transparent)`, color: accent }}
-    >
-      Board
+    <span className="flex flex-col gap-1 transition-transform duration-300 group-hover:-rotate-3 motion-reduce:transition-none">
+      <span className="grid grid-cols-4 gap-1">
+        {Array.from({ length: 16 }, (_, i) => (
+          <span key={i} className="h-2.5 w-2.5 rounded-[2px] bg-current opacity-40 sm:h-3 sm:w-3" />
+        ))}
+      </span>
+      <span className="h-2 w-full rounded-[2px] bg-current" />
     </span>
   );
 }

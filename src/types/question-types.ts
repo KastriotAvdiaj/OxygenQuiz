@@ -38,6 +38,9 @@ export enum QuestionType {
   MultipleChoice = "MultipleChoice",
   TrueFalse = "TrueFalse",
   TypeTheAnswer = "TypeTheAnswer",
+  /** A video stops; the player picks what happens next (ADR 0048). A multiple-choice question in
+   *  the backend's model, its own type everywhere a type is shown or listed. */
+  WhatHappensNext = "WhatHappensNext",
 }
 
 /**
@@ -124,10 +127,29 @@ export interface TypeTheAnswerQuestion extends QuestionBase {
   acceptableAnswers: string[];
 }
 
+/** The authoring view (`WhatHappensNextQuestionDTO`): `mediaUrl` is the lead-up, and the reveal is
+ *  here as the options' `isCorrect` are — the play payload withholds both. ADR 0048. */
+export interface WhatHappensNextQuestion extends QuestionBase {
+  type: QuestionType.WhatHappensNext;
+  answerOptions: AnswerOption[];
+  allowMultipleSelections: false;
+  videoCutId?: string | null;
+  /** Ready means attached and playable; a quiz with a question not Ready can't be published. */
+  videoStatus: "Processing" | "Ready" | "Failed";
+  videoError?: string | null;
+  startMs: number;
+  stopMs: number;
+  endMs: number;
+  revealUrl?: string | null;
+  stopFrameUrl?: string | null;
+  leadUpDurationMs?: number | null;
+}
+
 export type AnyQuestion =
   | MultipleChoiceQuestion
   | TrueFalseQuestion
-  | TypeTheAnswerQuestion;
+  | TypeTheAnswerQuestion
+  | WhatHappensNextQuestion;
 
 export type IndividualQuestion = {
   id: number;

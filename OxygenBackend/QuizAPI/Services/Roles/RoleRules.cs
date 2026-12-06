@@ -49,6 +49,14 @@ namespace QuizAPI.Services.Roles
         /// </summary>
         public const string AiRoles = Admin + "," + SuperAdmin + "," + Teacher;
 
+        /// <summary>
+        /// Who may make what-happens-next questions — upload a source video and cut it. Today the
+        /// same people as <see cref="AiRoles"/>, but its own constant: it opens to every user once
+        /// there is a per-role cap and a paid tier (docs/deployment/known-issues.md), which the AI
+        /// gate has no reason to follow.
+        /// </summary>
+        public const string VideoQuestionRoles = Admin + "," + SuperAdmin + "," + Teacher;
+
         /// <summary>Roles that may see a quiz format still in preview (<c>QuizFormatAccess</c>).</summary>
         public static readonly HashSet<string> PreviewFormatRoles =
             new(StringComparer.OrdinalIgnoreCase) { Admin, SuperAdmin, Teacher };

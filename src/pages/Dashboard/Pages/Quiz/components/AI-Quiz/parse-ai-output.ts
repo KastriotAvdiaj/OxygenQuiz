@@ -9,7 +9,7 @@ import {
   QuestionSettings,
   DEFAULT_QUESTION_SETTINGS,
 } from "../Create-Quiz-Form/types";
-import { snapToTimeLimit } from "../Create-Quiz-Form/constants";
+import { snapToTimeLimit, TIME_LIMIT_VALUES } from "../Create-Quiz-Form/constants";
 import { AI_QUESTION_LIMITS } from "./prompt";
 import { EXPLANATION_MAX_LENGTH } from "@/common/question-explanation";
 import {
@@ -124,6 +124,42 @@ export const cleanImageQuery = (value: unknown): string | undefined => {
   if (q.length < 2 || q.length > IMAGE_QUERY_MAX_LENGTH) return undefined;
   if (/(:\/\/|^www\.|\.(jpe?g|png|gif|webp|svg)\b)/i.test(q)) return undefined;
   return q;
+};
+
+const foldWords = (value: string): string[] =>
+  value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+/** Too small or too common to say what a picture is of. */
+const PICTURE_FILLER = new Set(["the", "and", "for"]);
+
+/**
+ * True when the question's own text already names what its picture would show — every word of the
+ * search phrase is in the question. That picture is decoration: "Marie Curie was the first woman to
+ * win a Nobel Prize." with her portrait gives the player nothing to look at. A picture question
+ * points at the picture and leaves the name out ("Who is this scientist?"), so it passes.
+ *
+ * Mirrors the picture rule in `AiPromptBuilder` (the model is told not to); this is the half code
+ * can check. It cannot see the other mistake — a picture that shows the *answer* to a question
+ * which never asks about it — because a real picture question's phrase is its answer too.
+ * A bracketed qualifier is Commons disambiguation, not part of the name: "Mercury (planet)".
+ *
+ * The cost: "Is this the flag of Kosovo?" is a fair picture question that names its subject, and
+ * it loses its picture too — left pointing at nothing until the author adds one or rewords it.
+ * The prompt asks for picture questions that never name the subject, so this should be rare, and
+ * telling the two apart would mean recognising "this" in every language a quiz is written in.
+ */
+export const pictureIsNamedInQuestion = (questionText: string, imageQuery: string): boolean => {
+  const subject = foldWords(imageQuery.replace(/\([^)]*\)/g, " ")).filter(
+    (w) => w.length >= 3 && !PICTURE_FILLER.has(w)
+  );
+  if (subject.length === 0) return false;
+  const said = new Set(foldWords(questionText));
+  return subject.every((w) => said.has(w));
 };
 
 export interface DroppedQuestion {
@@ -273,10 +309,32 @@ const resolveDifficultyId = (
   return hit ? { id: hit.id, matched: true } : { id: fallbackId, matched: false };
 };
 
+/**
+ * The least time a question may be given: long enough to read it and its options, then answer.
+ *
+ * Mirrors the time rule in `AiPromptBuilder` (20 seconds or more for an ordinary question, 10–15
+ * only for a short true/false). Models gave 10–15 seconds to nearly everything until 2026-11-15,
+ * four-option questions included, and a player was still reading when the clock ran out. The
+ * model's own number stands whenever it is longer; this only raises one that is too short.
+ *
+ * About 2.5 words a second — slower than silent reading, because a player reads a question
+ * carefully and often not in their first language — plus 6 seconds to decide. Rounded *up* to a
+ * limit the builder can show.
+ */
+export const readingFloorSeconds = (type: QuestionType, words: number): number => {
+  const least = type === QuestionType.TrueFalse ? 10 : 20;
+  const wanted = Math.max(least, Math.ceil(words / 2.5) + 6);
+  return TIME_LIMIT_VALUES.find((value) => value >= wanted) ?? Math.max(...TIME_LIMIT_VALUES);
+};
+
+const countWords = (...texts: (string | undefined)[]): number =>
+  texts.reduce((sum, text) => sum + (text?.trim().split(/\s+/).filter(Boolean).length ?? 0), 0);
+
 const resolveSettings = (
   pointSystem: string | null | undefined,
   timeLimit: number | null | undefined,
-  order: number
+  order: number,
+  floorSeconds = 0
 ): QuestionSettings => {
   const ps = VALID_POINT_SYSTEMS.find(
     (p) => p.toLowerCase() === (pointSystem ?? "").trim().toLowerCase()
@@ -300,6 +358,7 @@ const resolveSettings = (
     );
     seconds = snapToTimeLimit(seconds);
   }
+  seconds = Math.max(seconds, floorSeconds);
 
   return {
     pointSystem: ps ?? DEFAULT_QUESTION_SETTINGS.pointSystem,
@@ -530,17 +589,24 @@ export const parseAiOutput = (raw: string, ctx: ParseContext): ParseResult => {
 
     if (!matched) difficultyFallbacks.push(questions.length + 1);
 
-    const imageQuery =
+    const namedQuery =
       questions.filter((q) => q.imageQuery).length < MAX_IMAGE_QUERIES
         ? cleanImageQuery(rawQuestion.imageQuery)
         : undefined;
+    // The question stays; only a picture that would be decoration goes.
+    const imageQuery =
+      namedQuery && !pictureIsNamedInQuestion(rawQuestion.text, namedQuery) ? namedQuery : undefined;
 
     questions.push({
       question: built.question,
       settings: resolveSettings(
         rawQuestion.pointSystem,
         rawQuestion.timeLimitInSeconds,
-        questions.length
+        questions.length,
+        readingFloorSeconds(
+          rawQuestion.type,
+          countWords(rawQuestion.text, ...(rawQuestion.answerOptions ?? []).map((o) => o.text))
+        )
       ),
       ...(imageQuery ? { imageQuery } : {}),
     });

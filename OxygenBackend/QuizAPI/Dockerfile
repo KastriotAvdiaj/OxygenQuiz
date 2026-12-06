@@ -33,5 +33,10 @@ COPY --from=publish /app/publish .
 # the image, so without this the volume would be root-owned and uploads would fail with EACCES.
 USER root
 RUN mkdir -p /app/keys /app/wwwroot/uploads && chown -R $APP_UID:$APP_UID /app/keys /app/wwwroot
+# ffmpeg + ffprobe cut what-happens-next videos (docs/media/video-cuts.md). Debian's build, no
+# recommended extras: the codecs we write (libx264, AAC) and read are all in the main package.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 USER $APP_UID
 ENTRYPOINT ["dotnet", "QuizAPI.dll"]

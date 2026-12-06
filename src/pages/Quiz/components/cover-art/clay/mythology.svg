@@ -1,0 +1,19 @@
+<!-- mythology cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<ellipse cx="160" cy="172" rx="52" ry="8" fill="#0b1530" opacity="0.2" filter="url(#soft)"/>
+<!-- handles behind -->
+<path d="M146,60 C124,56 116,70 124,88" fill="none" stroke="#1e40af" stroke-width="8" stroke-linecap="round"/>
+<path d="M174,60 C196,56 204,70 196,88" fill="none" stroke="#1e40af" stroke-width="8" stroke-linecap="round"/>
+<!-- amphora -->
+<path d="M144,44 L176,44 L171,54 L171,66 C198,72 206,96 202,118 C198,140 184,152 174,156 L176,166 L144,166 L146,156 C136,152 122,140 118,118 C114,96 122,72 149,66 L149,54 Z" fill="url(#blueEdge)" transform="translate(0,5)"/>
+<path d="M144,44 L176,44 L171,54 L171,66 C198,72 206,96 202,118 C198,140 184,152 174,156 L176,166 L144,166 L146,156 C136,152 122,140 118,118 C114,96 122,72 149,66 L149,54 Z" fill="url(#blue)"/>
+<rect x="140" y="38" width="40" height="10" rx="5" fill="url(#blue)"/>
+<!-- wave band, in white clay -->
+<path d="M122,104 q6,-8 13,0 t13,0 t13,0 t13,0 t13,0 t13,0" fill="none" stroke="#1e40af" stroke-width="6" stroke-linecap="round" transform="translate(0,2)"/>
+<path d="M122,104 q6,-8 13,0 t13,0 t13,0 t13,0 t13,0 t13,0" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+<path d="M123,126 Q160,134 199,126" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="138" cy="86" rx="9" ry="18" fill="#fff" opacity="0.35" filter="url(#softer)"/>
+<!-- moon -->
+<path d="M232,40 A20,20 0 1 0 246,76 A15,15 0 1 1 232,40 Z" fill="url(#whiteEdge)" transform="translate(0,3)"/>
+<path d="M232,40 A20,20 0 1 0 246,76 A15,15 0 1 1 232,40 Z" fill="url(#white)"/>
+<!-- star -->
+<path d="M86,52 l3,8 8,3 -8,3 -3,8 -3,-8 -8,-3 8,-3 Z" fill="url(#white)"/>

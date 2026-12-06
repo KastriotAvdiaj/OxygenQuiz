@@ -1,0 +1,25 @@
+<!-- pop-culture cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<ellipse cx="160" cy="168" rx="80" ry="9" fill="#0b1530" opacity="0.18" filter="url(#soft)"/>
+<!-- plinth -->
+<rect x="84" y="56" width="152" height="104" rx="16" fill="url(#whiteEdge)" transform="translate(0,7)"/>
+<rect x="84" y="56" width="152" height="104" rx="16" fill="url(#white)"/>
+<!-- record -->
+<circle cx="146" cy="108" r="44" fill="#141a2b" transform="translate(0,3)"/>
+<circle cx="146" cy="108" r="44" fill="url(#grey)"/>
+<circle cx="146" cy="108" r="44" fill="#1f2636" opacity="0.75"/>
+<circle cx="146" cy="108" r="34" fill="none" stroke="#3a4356" stroke-width="2"/>
+<circle cx="146" cy="108" r="25" fill="none" stroke="#3a4356" stroke-width="2"/>
+<path d="M118,88 A34,34 0 0 1 152,74" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+<circle cx="146" cy="108" r="14" fill="url(#blue)"/>
+<circle cx="146" cy="108" r="3" fill="#fff"/>
+<!-- tonearm -->
+<circle cx="212" cy="74" r="9" fill="url(#grey)"/>
+<path d="M212,80 L212,116 L186,134" fill="none" stroke="#7a8499" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="178" y="128" width="14" height="9" rx="2" fill="url(#blue)" transform="rotate(-34 185 132)"/>
+<!-- note -->
+<g transform="translate(232 18)">
+  <path d="M4,30 L4,6 L22,1 L22,24" fill="none" stroke="#1e40af" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,2)"/>
+  <path d="M4,30 L4,6 L22,1 L22,24" fill="none" stroke="#3b74f2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="-1" cy="31" rx="7" ry="5.5" fill="url(#blue)"/>
+  <ellipse cx="17" cy="25" rx="7" ry="5.5" fill="url(#blue)"/>
+</g>

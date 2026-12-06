@@ -498,6 +498,12 @@ namespace QuizAPI.Services.QuizSessionServices
             // Unlisted quiz's questions here.
             var quizQuestions = await quizzes.GetQuizQuestionsAsync(quizId, ignoreFilters: true);
 
+            // Solo-only for now (ADR 0048): players' videos buffer differently, and a round needs a
+            // "wait until everyone is ready" step first. SelectQuiz refuses such a quiz; this is for
+            // one edited to include a video after it was selected.
+            if (quizQuestions.Any(qq => qq.Question.Type == QuestionType.WhatHappensNext))
+                throw new InvalidOperationException(WhatHappensNextRules.SoloOnlyMessage);
+
             // Quiz.ShuffleQuestions is read here for the first time since the column was added.
             // Unfiltered for the same reason as above: no current user in this scope.
             var quiz = await quizzes.GetByIdUnfilteredAsync(quizId);

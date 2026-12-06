@@ -21,6 +21,14 @@ namespace QuizAPI.Services.Media
         Task<MediaAssetDTO> UploadAsync(byte[] bytes, Guid uploaderId, MediaImportCredit? credit = null, CancellationToken ct = default);
 
         Task<MediaQuotaStatusDTO> GetQuotaStatusAsync(Guid userId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Stores one part the video worker cut from a source video — an MP4, or the stop frame
+        /// (re-encoded like any image). Deduplicated and swept like an upload, but not counted
+        /// against the unsaved pile: the author's source video already was, and the worker must
+        /// not fail a finished cut over it. docs/media/video-cuts.md.
+        /// </summary>
+        Task<MediaAsset> StoreCutPartAsync(byte[] bytes, MediaKind kind, Guid uploaderId, int? durationMs, CancellationToken ct = default);
     }
 
     /// <summary>
@@ -129,6 +137,94 @@ namespace QuizAPI.Services.Media
                 throw;
             }
         }
+
+        public async Task<MediaAsset> StoreCutPartAsync(byte[] bytes, MediaKind kind, Guid uploaderId, int? durationMs, CancellationToken ct = default)
+        {
+            if (kind == MediaKind.Audio) throw new ArgumentException("A cut has no audio-only part.", nameof(kind));
+
+            var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+            var now = clock.GetUtcNow().UtcDateTime;
+            var existing = await media.GetByHashAsync(hash, ct);
+            if (existing is not null)
+            {
+                if (existing.RemovedAt is not null)
+                    throw new AppValidationException("This video was removed by moderators and can't be used.");
+                if (existing.FirstAttachedAt is null) existing.CreatedAt = now;
+                existing.UnreferencedSince = null;
+                // The record outlived its file (storage moved or cleared): these are its bytes, so
+                // store them again rather than hand out a part that loads nothing.
+                if (await storage.GetSizeAsync(existing.StorageKey, ct) is null)
+                    await WritePartAsync(existing, bytes, kind, new List<string>(), ct);
+                // Parts stored on disk before Media:Disk:PublicBaseUrl was required got relative
+                // URLs ("/uploads/media/…"), which never load from the SPA (DiskMediaStorage.UrlFor).
+                // The same bytes cut again are the moment to give them a real one.
+                else if (!existing.Url.StartsWith("http", StringComparison.Ordinal))
+                {
+                    existing.Url = storage.UrlFor(existing.StorageKey);
+                    if (existing.ThumbKey is not null) existing.ThumbUrl = storage.UrlFor(existing.ThumbKey);
+                }
+                await media.SaveChangesAsync(ct);
+                return existing;
+            }
+
+            var asset = new MediaAsset { Id = Guid.NewGuid(), ContentHash = hash, Kind = kind, UploadedById = uploaderId, CreatedAt = now };
+            var written = new List<string>();
+            try
+            {
+                asset.DurationMs = durationMs;
+                await WritePartAsync(asset, bytes, kind, written, ct);
+                await media.AddAsync(asset, ct);
+                await media.SaveChangesAsync(ct);
+                return asset;
+            }
+            catch (DbUpdateException)
+            {
+                var winner = await media.GetByHashAsync(hash, ct);
+                if (winner is not null) return winner;
+                await DeleteQuietly(written);
+                throw;
+            }
+            catch
+            {
+                await DeleteQuietly(written);
+                throw;
+            }
+        }
+
+        /// <summary>A cut part's files, written and recorded on <paramref name="asset"/>: an image is
+        /// processed into its WebP and thumbnail, a video stored as cut. Each written key is added to
+        /// <paramref name="written"/>, for the caller to remove if what follows fails.</summary>
+        private async Task WritePartAsync(MediaAsset asset, byte[] bytes, MediaKind kind, List<string> written, CancellationToken ct)
+        {
+            var hash = asset.ContentHash;
+            if (kind == MediaKind.Image)
+            {
+                var image = MediaProcessor.ProcessImage(bytes, _o);
+                asset.StorageKey = $"images/{hash}.webp";
+                asset.ThumbKey = $"images/{hash}_{_o.ThumbEdge}.webp";
+                asset.ContentType = MediaProcessor.ImageContentType;
+                asset.ByteSize = image.Main.Length;
+                asset.Width = image.Width;
+                asset.Height = image.Height;
+                await storage.PutAsync(asset.StorageKey, image.Main, asset.ContentType, ct);
+                written.Add(asset.StorageKey);
+                await storage.PutAsync(asset.ThumbKey, image.Thumb, asset.ContentType, ct);
+                written.Add(asset.ThumbKey);
+                asset.ThumbUrl = storage.UrlFor(asset.ThumbKey);
+            }
+            else
+            {
+                asset.StorageKey = $"videos/{hash}.mp4";
+                asset.ContentType = VideoContentType;
+                asset.ByteSize = bytes.Length;
+                await storage.PutAsync(asset.StorageKey, bytes, asset.ContentType, ct);
+                written.Add(asset.StorageKey);
+            }
+            asset.Url = storage.UrlFor(asset.StorageKey);
+        }
+
+        /// <summary>What every stored video part is served as.</summary>
+        public const string VideoContentType = "video/mp4";
 
         public async Task<MediaQuotaStatusDTO> GetQuotaStatusAsync(Guid userId, CancellationToken ct = default)
         {

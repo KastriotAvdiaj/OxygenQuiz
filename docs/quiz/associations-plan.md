@@ -170,7 +170,7 @@ because a Duel's replay needs to know who opened.
 review).** Differences from this plan, each deliberate:
 
 - **Starting while a game is running returns that game** (`resumed: true`) instead of Classic's
-  "active session" refusal and Resume / Start Fresh screen: the board clock runs regardless, so
+  "active session" refusal and Resume / Start over screen: the board clock runs regardless, so
   resuming is the useful default, and the game page offers "Start over".
 - **No `resolve-and-resume` route.** `GET /{id}` settles an expired game on read, which is all that
   resolving means for a Board; `abandon-and-restart` is `POST /{id}/restart`.

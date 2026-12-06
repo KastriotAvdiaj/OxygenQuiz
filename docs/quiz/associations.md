@@ -73,7 +73,7 @@ nothing about its format — they get the ordinary "not found or not available".
 |---|---|---|
 | `QuizSessionService.CreateSessionAsync` | Create a session with nothing to play | 400, validation failure |
 | `QuizSessionService.CreateGuestSessionAsync` | The same, for guests | 400 |
-| `QuizSessionService.AbandonAndCreateNewSessionAsync` | Start Fresh into a Classic session | 400, and the old session is left alone |
+| `QuizSessionService.AbandonAndCreateNewSessionAsync` | Start over into a Classic session | 400, and the old session is left alone |
 | `QuizSessionService.GetNextQuestionAsync` | Serve nothing, or complete the session | 400, no question clock stamped |
 | `QuizSessionService.ResolveAndResumeAsync` | Run the Classic catch-up walk over no questions | 400 |
 | `SubmitAnswerService.SubmitAnswerAsync` | Record a `UserAnswer` against no question | 400, nothing written |
@@ -716,12 +716,13 @@ middle of the side of the element that faces the note.
 Which step shows is **derived from the view** (`coachStep` in `board-model.ts`: the moves so far,
 `canOpen` / `canGuess`), never stored, so a resumed game picks up at the right step. The guide ends
 at the first Guess, right or wrong, or with its Skip / Got it button, and the page then remembers it
-in `localStorage` (`board/coach-storage.ts`). That is a per-browser convenience on purpose — the
+in `localStorage` (`board/coach-storage.ts`, on the shared `coachFlag` in `src/lib/coach-flag.ts`,
+which the video cut editor's walkthrough uses too). That is a per-browser convenience on purpose — the
 worst case of forgetting is seeing two notes again — so it is not per account and not on the
 server. **In development** (`npm run dev`, `import.meta.env.DEV`) the flag is ignored and the
 guide shows on every new game; Skip still hides it for the rest of that game. The note sits beside the target, towards the roomier side, below it in the top half of the
 board and above it in the bottom half, so it covers closed Tiles rather than the Column being
-guessed; the overlay passes clicks through, so the Tile in the ring is clicked as usual. It
+guessed; the overlay passes clicks through, so the Tile in the ring is clicked as usual.
 The blur covers **the board only** — the clock and the prompt above it stay sharp, since the clock
 is running. It is one layer with a window cut out (`clip-path`), running 12px past the board and fading out
 over that edge (a mask) so it has no hard border; on dark the arrow is `foreground`, not primary,

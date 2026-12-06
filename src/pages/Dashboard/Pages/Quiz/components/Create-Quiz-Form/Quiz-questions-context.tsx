@@ -4,6 +4,7 @@ import React, {
   useContext,
   ReactNode,
   useCallback,
+  useEffect,
   useRef,
 } from "react";
 import {
@@ -17,6 +18,7 @@ import { z } from "zod";
 import { createMultipleChoiceQuestionInputSchema } from "../../../Question/api/Multiple_Choice_Question/create-multiple-choice-question";
 import { createTrueFalseQuestionInputSchema } from "../../../Question/api/True_False-Question/create-true_false-question";
 import { createTypeTheAnswerQuestionInputSchema } from "../../../Question/api/Type_The_Answer-Question/create-type-the-answer-question";
+import { whatHappensNextSchema } from "../../../Question/api/What_Happens_Next-Question/what-happens-next-question";
 import { QuestionType, AnyQuestion } from "@/types/question-types";
 import {
   peekRemoval,
@@ -26,6 +28,8 @@ import {
   type RemovedQuestion,
 } from "./question-history";
 import { isDraftShape, isSavedShape, toEditableCopy, toInPlaceDraft } from "./edit-copy";
+import { clearVideoCutSessions } from "@/features/what-happens-next/video-cut-sessions";
+import { becomesMixed, mixedNoticeFlag } from "./mixed-questions";
 import {
   useQuestionEditability,
   type QuestionEditability,
@@ -51,6 +55,14 @@ interface QuizContextType {
   addedQuestions: QuizQuestion[];
   addedQuestionsCount: number;
   addQuestionToQuiz: (questionObject: QuizQuestion) => void;
+  /**
+   * Append several new questions with their settings at once — Paste questions
+   * (components/paste-questions). They are marked pasted until the builder is left, so each
+   * shows *Pasted — check*: nobody has looked at them in the editor yet.
+   */
+  addPastedQuestions: (items: Array<{ question: QuizQuestion; settings: QuestionSettings }>) => void;
+  /** Whether a question came in through Paste questions in this session. */
+  isPasted: (questionId: number) => boolean;
   /**
    * Removes at once, no questions asked, and records the removal for Undo. UI should call
    * `requestRemoveQuestion` instead, which confirms first.
@@ -131,6 +143,19 @@ interface QuizContextType {
 
   // Function to update ("NEW") questions
   updateQuestion: (questionId: number, updatedQuestion: QuizQuestion) => void;
+  /**
+   * Sets a few fields of a draft, merged into its latest state — for writes that may land after
+   * the question's editor has gone (a what-happens-next video cut finishing in the background).
+   * Saved questions are left alone.
+   */
+  patchDraft: (questionId: number, fields: Partial<NewAnyQuestion>) => void;
+  /**
+   * Set when an add made the quiz mix What happens next? clips with other question types — the
+   * ids just added — until the author answers the notice (`MixedQuestionsNotice`). Never set once
+   * they have ticked "Don't show this again" (mixed-questions.ts).
+   */
+  mixNotice: { addedIds: number[] } | null;
+  closeMixNotice: () => void;
 
   // Validation functions
   validateQuestion: (question: NewAnyQuestion) => QuestionValidationResult;
@@ -173,6 +198,10 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
   const [addedQuestions, setAddedQuestions] = useState<QuizQuestion[]>(
     () => initialQuestions?.map(({ question }) => question) ?? []
   );
+
+  // What-happens-next videos being edited outlive their question's editor while the builder is
+  // open (video-cut-sessions.ts); they go with it — the store holds files and preview URLs.
+  useEffect(() => clearVideoCutSessions, []);
 
   // Display Question (edit mode opens on the quiz's first question)
   const [displayQuestion, setDisplayQuestion] = useState<QuizQuestion | null>(
@@ -249,6 +278,8 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
         return createTrueFalseQuestionInputSchema;
       case QuestionType.TypeTheAnswer:
         return createTypeTheAnswerQuestionInputSchema;
+      case QuestionType.WhatHappensNext:
+        return whatHappensNextSchema;
       default:
         throw new Error(`Unknown question type: ${questionType}`);
     }
@@ -277,6 +308,10 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
           }),
           ...(question.type === QuestionType.TrueFalse && {
             correctAnswer: (question as any).correctAnswer,
+          }),
+          ...(question.type === QuestionType.WhatHappensNext && {
+            answerOptions: question.answerOptions,
+            videoCutId: question.video?.cutId,
           }),
           ...(question.type === QuestionType.TypeTheAnswer && {
             correctAnswer: (question as any).correctAnswer,
@@ -428,8 +463,41 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
     });
   }, []);
 
+  // Ids added by Paste questions. Session-only on purpose: the mark asks for a first look, and
+  // a restored draft (quiz-draft-persistence.md) has been in front of its author before.
+  const [pastedIds, setPastedIds] = useState<ReadonlySet<number>>(() => new Set());
+
+  // Clips mixed with other types: said once, at the add that does it — not by an Effect watching
+  // the list, which would also fire for a draft restored already mixed.
+  const [mixNotice, setMixNotice] = useState<{ addedIds: number[] } | null>(null);
+  const noteIfMixes = (added: QuizQuestion[]) => {
+    if (!mixedNoticeFlag.seen() && becomesMixed(addedQuestions, added))
+      setMixNotice({ addedIds: added.map((q) => q.id) });
+  };
+  const closeMixNotice = useCallback(() => setMixNotice(null), []);
+
+  const addPastedQuestions = (
+    items: Array<{ question: QuizQuestion; settings: QuestionSettings }>
+  ): void => {
+    if (items.length === 0) return;
+    noteIfMixes(items.map((i) => i.question));
+    const start = addedQuestions.length;
+    setAddedQuestions((prev) => [...prev, ...items.map((i) => i.question)]);
+    setQuestionSettings((prev) => {
+      const next = { ...prev };
+      items.forEach(({ question, settings }, i) => {
+        next[question.id] = { ...settings, orderInQuiz: start + i };
+      });
+      return next;
+    });
+    setPastedIds((prev) => new Set([...prev, ...items.map((i) => i.question.id)]));
+    setDisplayQuestion(items[0].question);
+    setActiveTab("questions");
+  };
+
   // Permanent quiz selection functions
   const addQuestionToQuiz = (questionObject: QuizQuestion): void => {
+    if (!addedQuestions.some((q) => q.id === questionObject.id)) noteIfMixes([questionObject]);
     setAddedQuestions((prevSelected) => {
       if (!prevSelected.find((q) => q.id === questionObject.id)) {
         const newQuestions = [...prevSelected, questionObject];
@@ -601,6 +669,7 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
   };
 
   const commitTempSelection = (): void => {
+    noteIfMixes(tempSelectedQuestions.filter((t) => !addedQuestions.some((q) => q.id === t.id)));
     setActiveTab("questions");
     setAddedQuestions((prevSelected) => {
       setDisplayQuestion(tempSelectedQuestions[0]);
@@ -672,6 +741,13 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
       validatedQuestions,
     ]
   );
+
+  const patchDraft = useCallback((questionId: number, fields: Partial<NewAnyQuestion>) => {
+    const merge = (q: QuizQuestion) =>
+      q.id === questionId && isDraftShape(q) ? ({ ...q, ...fields } as QuizQuestion) : q;
+    setAddedQuestions((prev) => prev.map(merge));
+    setDisplayQuestion((prev) => (prev ? merge(prev) : prev));
+  }, []);
 
   // Question Settings Functions (unchanged)
   const updateQuestionSetting = useCallback(
@@ -767,6 +843,8 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
     addedQuestions,
     addedQuestionsCount: addedQuestions.length,
     addQuestionToQuiz,
+    addPastedQuestions,
+    isPasted: (questionId: number) => pastedIds.has(questionId),
     removeQuestionFromQuiz,
     requestRemoveQuestion,
     lastRemoval: peekRemoval(removedStack),
@@ -808,6 +886,9 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
 
     // Method for updating "NEW" question
     updateQuestion,
+    patchDraft,
+    mixNotice,
+    closeMixNotice,
 
     // Validation
     validateQuestion,

@@ -11,23 +11,98 @@ that: the default first page now interleaves categories, showing the newest quiz
 
 ## Where it applies
 
-Both quiz pickers, which share `QuizToolbar` (search + sort), the faceted
-filter panel (`src/pages/Quiz/components/quiz-filters/` — multi-select
-category/difficulty/language checkboxes serialized as `in` rules), and the
-same defaults:
+Both quiz pickers, which share the facet state (`useQuizFilterState` in
+`src/pages/Quiz/components/quiz-filters/` — multi-select category/difficulty/language
+serialized as `in` rules), the sort options (`quiz-sort.ts`) and the same defaults:
 
-- **Single player** — `/choose-quiz` (`src/pages/Quiz/Quiz-Selection.tsx`);
-  the panel renders as a left sidebar on desktop and a slide-in drawer on mobile
-  (below `lg`). In the drawer the panel is `frameless` — no card; the drawer is its surface
-  (2026-10-11). The drawer's "Filters" button sits on the Back row, opposite Back, the two the
-  same chip. From `lg` up there is no Back row: Back sits at the top of the sticky sidebar, so
-  it stays on screen while the grid scrolls (2026-10-17). Below `sm` the sort menu leaves the toolbar (`hideSortOnPhones`) and appears in
-  the drawer as "Sort by" (`QuizSortSelect`, the same control), so the toolbar is one row.
+- **Single player** — `/choose-quiz` (`src/pages/Quiz/Quiz-Selection.tsx`), laid out as in
+  "The page" below. Its own filter bar (`catalogue-filter-bar.tsx`) since 2026-11-23; the
+  left sidebar and drawer (`QuizFilterPanel`) it had before are now only the lobby's and the
+  play history's.
 - **Multiplayer** — the lobby's quiz picker dialog
   (`src/pages/Quiz/Multiplayer/components/lobby/quiz-selection-dialog.tsx`);
   the panel sits behind a "Filters" toggle in its compact variant
 
-**Picked or community.** Above the grid on `/choose-quiz` a switch picks the half of the catalogue:
+## The page
+
+Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
+
+1. **The heading row** — a square Back button (to `/choose-mode`), the h1 *Quizzes*, and
+   **Picked / Community** as the app's `Tabs` (the dashboards' — the primary pill slides to the
+   active one), right of the title from `sm`, full width under it on a phone (2026-11-29). It chooses
+   which catalogue you're in, a level above every filter, so it sits with the title rather than
+   among the filters, where it was one more grey segmented control.
+
+   **What the two are** is said on the page itself (2026-11-29, `catalogue-scope-switch.tsx`): a
+   popover pointing at the tabs on the first visit — *Two catalogues*: Picked, made or checked by
+   our team; Community, published by players, not reviewed yet — with *Got it*. It opens 0.6s in,
+   once the page has settled, and spotlights the tabs: the page behind dims and blurs
+   (`bg-background/60`, `backdrop-blur-sm`) while the tabs stand above it. It takes no focus;
+   *Got it* or any click elsewhere dismisses it, remembered per browser
+   (`oxygen.catalogueTabsTipSeen`). In development it shows on every load, so whoever works on the
+   page sees it. After that each tab has a tooltip with the same sentence, below the tabs (pointer
+   devices only — Radix tooltips don't open on touch). The first switch to Community still shows its own notice:
+   a heads-up about unchecked content, not an explanation.
+2. **The filter bar**, pinned to the top of the scroll container as one block
+   (`sticky top-[calc(-1*var(--header-height))]`: the header hides on scrolling down and the bar
+   takes the very top; scrolling up, the header slides back in over it):
+   - the search — `h-11`, on the page background with a faint border and the primary ring on focus
+     (2026-11-29): the main way into the catalogue, no longer the height of a chip — then sort
+     (from `sm`), and below `lg` a *Filters* button;
+   - the categories: a round search button on the left that opens into a field (its width
+     springs from the button's to the field's; tooltip *Search categories*) and filters the chips
+     by name, accents ignored; then the chips, icon + name, multi-select, *All* clears them. The
+     search sits outside the scroller, so the chips never shift under it. Each chip takes its
+     category's colour on hover (`CATEGORY_HOVER_COLOURS` in catalogue-filter-bar.tsx — a trial,
+     2026-11-26; the chosen state stays the primary);
+   - Difficulty, Language and, for whoever can see boards, the format (*Any format* / Quizzes /
+     Boards — a segmented control until 2026-11-29) as the app's `Select` (minimal variant, as the
+     sort), one choice or *Any* (2026-11-26; they were checkbox menus), the live count ("24 quizzes", `aria-live`) and
+     *Clear filters* when the visitor has chosen anything.
+
+   **No *Unspecified*** among the categories, difficulties or languages, for anyone (2026-11-29;
+   admins used to get them): it's the seeded internal default, not something to browse by. A quiz
+   filed under it is still found by its title in the search.
+
+   Below `lg`, *Filters* opens a bottom sheet with difficulty and language as chips (one each —
+   tapping the chosen one goes back to any), format and sort, applied live, closed by *Show N
+   quizzes*. The starting English (below) is not counted as a visitor's filter: it doesn't show
+   *Clear filters* or hide the shelves.
+3. **New picks** (`catalogue-shelf.tsx`) — the eight newest picked quizzes. Each shelf is its own
+   panel (2026-11-29): `rounded-xl`, a hairline border, a flat `bg-muted/60` surface; the white
+   cards keep their edge on it with their resting shadow. (A diagonal primary gradient was tried
+   and dropped the same day: at its light corner it matched the cards and swallowed their edges.) Only on the unfiltered
+   first page of the picked catalogue in its default order, and only when there is more than one
+   page: on a catalogue that fits one page it would repeat the grid. Hidden below four quizzes.
+4. **Try Associations boards** (titled *New: Associations boards* until 2026-11-29) — up to eight picked boards with a line saying what a board is
+   and *See all boards* (sets the grid's Boards filter). Same conditions as New picks, minus the
+   page count, and only for whoever can see boards (admins while the format is in preview), so
+   releasing the format shows it to everyone. Shown with a single board.
+5. **All picked quizzes** (the heading appears when a shelf does), the grid — cards as in
+   [`quiz-card.md`](./quiz-card.md), 1 / 2 / 3 / 4 columns — then the pagination.
+
+**Sideways rows** — the category chips and both shelves — are `HorizontalScroller`
+(`horizontal-scroller.tsx`): no scrollbar, a fade only at an edge with more beyond it — a mask on
+the row itself, so whatever is behind it (the page, a shelf's panel) shows through (measured on
+scroll and resize, so a row that fits shows none), and while a row that overflows is hovered, a
+square arrow (`rounded-lg`, the app's usual corner; round until 2026-11-29) on each side that scrolls by most of a screenful — larger on the shelves (`h-11`) than
+on the chips (`h-8`). At the end of the row its arrow stays in place, dimmed and inert, and takes
+the click: when it used to disappear, the next click of someone clicking through opened the chip or
+quiz underneath (2026-11-26). The rows don't loop: a looping row hides where it ends, and an
+eight-card shelf would repeat itself. On touch there is no hover; the row is swiped and the fades
+say which way.
+
+**No results** names the filters that left nothing as removable chips, with *Clear all filters* —
+never a bare "No quizzes found". The card fills the rest of the screen, down to the page's bottom
+padding, without making the page scroll (the page is a flex column to the bottom; the card is
+`flex-1` with a 16rem floor for short screens).
+
+**Colour.** The page is `bg-background` (it was `bg-muted`, a blue tint, under tinted controls).
+Everything is neutral; the primary tint marks only what is selected — a chip, a menu with choices,
+the sheet's count — and the primary ring keyboard focus. The table is in
+[`quiz-card.md`](./quiz-card.md) §5.
+
+**Picked or community.** The tabs beside the title on `/choose-quiz` pick the half of the catalogue:
 *Picked* (the default — house quizzes and community quizzes the team chose) or *Community*, the
 first switch behind a one-time notice (`catalogue-scope-switch.tsx`, sent as `scope=` to
 `/quiz/search`). The lobby's picker shows both halves: a host chooses for people they know. See
@@ -116,8 +191,8 @@ loader, so they can't drift onto different keys (they did until 2026-10-30; see
 sort or search keeps the current cards on screen, dimmed, until the next ones arrive
 (`keepPreviousData`, §6.2 there).
 
-The page arrives with an entrance (`components/catalogue-motion.ts`): the controls drop into
-place, the sidebar slides in from the left, and the cards sweep in as a diagonal wave from the
+The page arrives with an entrance (`components/catalogue-motion.ts`): the heading and the filter
+bar drop into place, and the cards sweep in as a diagonal wave from the
 top-left — settled by ~550ms, started on the first frame because the data is already there. The
 same wave replays when the results change. When there is no data yet (a `?category=` arrival),
 the grid is skeleton cards in the cards' own shape. Timings and why:
@@ -176,6 +251,5 @@ test asserts).
 - Ordering is deterministic (deliberately, for pagination), so the first page is the
   same for everyone until new quizzes are published. If you later want rotation, add a
   seeded shuffle *within* each rank round rather than randomizing globally.
-- Category colours already differentiate the cards visually — each card shows its category's
-  full palette ([`quiz-card.md`](./quiz-card.md)) — so a "browse by category" strip above the
-  grid would build on data the page already has.
+- The category chips (2026-11-23) are the "browse by category" strip; a per-category shelf would
+  build on them once the catalogue has enough quizzes per category to fill one.

@@ -132,6 +132,42 @@ const isActiveSessionError = (error: any): boolean => {
 
 // --- The Main Hook ---
 
+/**
+ * The session this browser tab is playing (sessionStorage, so per tab and gone with it). Set when a
+ * session starts or resumes; cleared when the player leaves through the quiz's Leave button.
+ *
+ * It is what tells a reload apart from coming back (2026-11-26): a reload mid-question finds its
+ * own session still marked and carries on straight into it, where it used to land on the resume
+ * screen as if the player had walked away. Coming back after Leave, in a new tab, or after the tab
+ * was closed still shows the resume screen — those are the cases it is for
+ * (docs/quiz/session-resume-screen.md).
+ */
+const PLAYING_KEY = "oxygen.playingSession";
+
+export function rememberPlayingSession(sessionId: number | string) {
+  try {
+    window.sessionStorage.setItem(PLAYING_KEY, String(sessionId));
+  } catch {
+    /* storage blocked: a reload shows the resume screen, as before */
+  }
+}
+
+export function forgetPlayingSession() {
+  try {
+    window.sessionStorage.removeItem(PLAYING_KEY);
+  } catch {
+    /* nothing to do */
+  }
+}
+
+function isPlayingSession(sessionId: number | string) {
+  try {
+    return window.sessionStorage.getItem(PLAYING_KEY) === String(sessionId);
+  } catch {
+    return false;
+  }
+}
+
 export const useQuizSession = ({
   quizId,
   userId,
@@ -245,24 +281,13 @@ export const useQuizSession = ({
    */
   const activateSession = useCallback(
     (sessionData: QuizSession, answeredCount: number = 0) => {
-      const session: QuizSession = {
-        quizId: sessionData.quizId,
-        userId: sessionData.userId,
-        startTime: sessionData.startTime,
-        endTime: sessionData.endTime,
-        totalScore: sessionData.totalScore,
-        isCompleted: sessionData.isCompleted,
-        resultsRevealed: sessionData.resultsRevealed,
-        userAnswers: sessionData.userAnswers,
-        id: sessionData.id,
-        quizTitle: sessionData.quizTitle,
-        format: sessionData.format,
-        totalQuestions: sessionData.totalQuestions,
-        hasInstantFeedback: sessionData.hasInstantFeedback,
-        category: sessionData.category,
-      };
+      // The session as the server sent it — whole. It used to be copied field by field, and a
+      // field added later (allWhatHappensNext, the full-screen flag) was silently left out: a
+      // quiz of clips played full-screen when resumed but in a card after Try Again.
+      const session: QuizSession = { ...sessionData };
 
       setQuizSession(session);
+      rememberPlayingSession(session.id);
       setError(null);
       setExistingActiveSession(null);
       // fetchNextQuestion bumps the number when the question lands, so start one BELOW the
@@ -279,20 +304,19 @@ export const useQuizSession = ({
    * Resumes an existing active session using the backend's mathematical catch-up.
    * The backend auto-times-out expired questions and returns the correct resume point.
    */
-  const handleResumeSession = useCallback(async () => {
-    if (!existingActiveSession) return;
-
+  const resumeSession = useCallback(async (sessionId: QuizSession["id"]) => {
     try {
       setError(null);
       initializationRef.current.isInitializing = true;
 
       // Single call — backend resolves all timed-out questions and returns the correct state
       const result = await resolveAndResume({
-        sessionId: existingActiveSession.id,
+        sessionId,
         userId,
       });
 
       setQuizSession(result.session);
+      rememberPlayingSession(result.session.id);
       setExistingActiveSession(null);
       initializationRef.current.hasInitialized = true;
 
@@ -329,7 +353,11 @@ export const useQuizSession = ({
     } finally {
       initializationRef.current.isInitializing = false;
     }
-  }, [existingActiveSession, userId, navigate, fetchNextQuestion]);
+  }, [userId, navigate, fetchNextQuestion]);
+
+  const handleResumeSession = useCallback(() => {
+    if (existingActiveSession) void resumeSession(existingActiveSession.id);
+  }, [existingActiveSession, resumeSession]);
 
   /**
    * Abandons the existing session and creates a fresh one.
@@ -407,6 +435,14 @@ export const useQuizSession = ({
         try {
           const activeSummary = await findActiveSessionForQuiz({ userId, quizId });
 
+          if (activeSummary && isPlayingSession(activeSummary.id)) {
+            // This tab was playing it a moment ago: a reload, not a return. Carry straight on
+            // into it (rememberPlayingSession) — the resume screen is for coming back.
+            initializationRef.current.isInitializing = false;
+            await resumeSession(activeSummary.id);
+            return;
+          }
+
           if (activeSummary) {
             // Fetch the full session DTO (with userAnswers, instant feedback flag, etc.)
             const fullSession = await getQuizSession({ sessionId: activeSummary.id });
@@ -427,7 +463,7 @@ export const useQuizSession = ({
     } finally {
       initializationRef.current.isInitializing = false;
     }
-  }, [quizId, userId, shareToken, retryCount, createSessionMutation, activateSession]);
+  }, [quizId, userId, shareToken, retryCount, createSessionMutation, activateSession, resumeSession]);
 
   // --- Effect to Trigger Initialization ---
   useEffect(() => {
@@ -450,7 +486,9 @@ export const useQuizSession = ({
 
       setCompletedAnswers((prev) => [...prev, answerResult]);
 
-      if (hasInstantFeedback) {
+      // A what-happens-next answer brings its reveal, which plays on before the quiz moves on —
+      // with or without feedback. The interface advances when it has played (quiz-interface).
+      if (hasInstantFeedback || answerResult.revealUrl) {
         // Always show feedback first — for the last question, the "View Results"
         // button (or auto-advance) will navigate to results after the user sees it.
         setLastAnswerResult(answerResult);

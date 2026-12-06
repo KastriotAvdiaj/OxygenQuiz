@@ -1,0 +1,21 @@
+<!-- history cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<ellipse cx="160" cy="170" rx="80" ry="9" fill="#0b1530" opacity="0.18" filter="url(#soft)"/>
+<!-- steps -->
+<rect x="92" y="148" width="136" height="14" rx="4" fill="url(#whiteEdge)" transform="translate(0,5)"/>
+<rect x="92" y="148" width="136" height="14" rx="4" fill="url(#white)"/>
+<rect x="102" y="138" width="116" height="12" rx="3" fill="url(#whiteEdge)" transform="translate(0,3)"/>
+<rect x="102" y="138" width="116" height="12" rx="3" fill="url(#white)"/>
+<!-- columns -->
+<g>
+  <rect x="112" y="82" width="16" height="56" rx="3" fill="url(#white)"/><rect x="123" y="82" width="5" height="56" fill="#cfd7e4"/>
+  <rect x="139" y="82" width="16" height="56" rx="3" fill="url(#white)"/><rect x="150" y="82" width="5" height="56" fill="#cfd7e4"/>
+  <rect x="166" y="82" width="16" height="56" rx="3" fill="url(#white)"/><rect x="177" y="82" width="5" height="56" fill="#cfd7e4"/>
+  <rect x="193" y="82" width="16" height="56" rx="3" fill="url(#white)"/><rect x="204" y="82" width="5" height="56" fill="#cfd7e4"/>
+</g>
+<!-- architrave and roof in blue -->
+<rect x="102" y="72" width="116" height="12" rx="3" fill="url(#blueEdge)" transform="translate(0,4)"/>
+<rect x="102" y="72" width="116" height="12" rx="3" fill="url(#blue)"/>
+<path d="M96,70 L160,34 L224,70 Z" fill="url(#blueEdge)" stroke="#1e40af" stroke-width="6" stroke-linejoin="round" transform="translate(0,5)"/>
+<path d="M96,70 L160,34 L224,70 Z" fill="url(#blue)" stroke="#3b74f2" stroke-width="6" stroke-linejoin="round"/>
+<path d="M128,62 L160,45 L192,62 Z" fill="#1e40af" opacity="0.45"/>
+<ellipse cx="140" cy="50" rx="16" ry="4" fill="#fff" opacity="0.35" transform="rotate(-28 140 50)" filter="url(#softer)"/>

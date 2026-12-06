@@ -25,10 +25,46 @@ namespace QuizAPI.Services.Ai
         /// <c>QuestionsReturned</c> — are left at their defaults on these rows, and nothing
         /// should read them without filtering on <c>Mode</c> first.</para>
         ///
-        /// <para>Palette rows never occupy a quota slot: they are admin-only and go straight to
-        /// <see cref="AiGenerationStatus.Succeeded"/> or are released.</para>
+        /// <para>Palette rows never occupy a quota slot: the slot count reads only Topic and Source
+        /// rows (it read every Succeeded row until 2026-11-10, so a palette took one of an
+        /// Admin's two daily quiz slots).</para>
         /// </summary>
-        PaletteProposal = 2
+        PaletteProposal = 2,
+
+        /// <summary>
+        /// An admin had a screenshot's questions read (docs/quiz/screenshot-import.md). One row per
+        /// image: Succeeded counts against the per-image daily allowance, never against quiz
+        /// generation's slots.
+        /// </summary>
+        ScreenshotImport = 3,
+
+        /// <summary>
+        /// Not a quiz: the small call that says whether a topic is one subject or a selection
+        /// across many, and names the subjects (<see cref="TopicPlanner"/>,
+        /// docs/quiz/ai-quiz-generation-flow.md §2f). Here for the same reason as a palette — the
+        /// budget caps read this table — and, like one, it never takes a quota slot.
+        /// </summary>
+        TopicPlan = 4,
+    }
+
+    /// <summary>
+    /// Where a generation has got to — real steps, reported as they start, for the background
+    /// job's progress card (docs/quiz/ai-quiz-generation-flow.md §3c). Strings because they are
+    /// stored on the job row and sent to the browser as they are.
+    /// </summary>
+    public static class AiGenerationStages
+    {
+        /// <summary>Accepted; a worker hasn't picked it up yet.</summary>
+        public const string Queued = "Queued";
+
+        /// <summary>Grounding: planning a broad topic, looking articles up. Skipped when there is nothing to look up.</summary>
+        public const string FindingSources = "FindingSources";
+
+        /// <summary>The model call that writes the questions — nearly all of the wait.</summary>
+        public const string Writing = "Writing";
+
+        /// <summary>Finished, one way or another.</summary>
+        public const string Done = "Done";
     }
 
     /// <summary>Lifecycle of a quota reservation. See docs/quiz/ai-quiz-generation-flow.md §4.</summary>
@@ -177,6 +213,22 @@ namespace QuizAPI.Services.Ai
         /// the browser resolves it through our own Commons/Pexels import.
         /// </summary>
         public bool AddImages { get; init; }
+
+        /// <summary>
+        /// The level the author chose on the wizard's difficulty slider, as one of
+        /// <see cref="DifficultyNames"/> — or null, and then the model is given no level to aim at.
+        ///
+        /// <para>Until 2026-11-15 nothing was asked: the model rated each question as it pleased
+        /// and the quiz was labelled with the middle of the lookup table, whatever was in it — an
+        /// easy quiz came out labelled "Hard". With a level, the prompt aims the questions at it
+        /// and the quiz carries the same name, so the label is what was asked for
+        /// (docs/adr/0047-the-wizard-asks-how-hard.md).</para>
+        ///
+        /// <para>A name, like every other lookup at this boundary, and only one the request itself
+        /// lists: anything else is dropped in normalisation. When it is set the client sends
+        /// <see cref="DifficultyNames"/> ordered easiest to hardest, which the prompt then says.</para>
+        /// </summary>
+        public string? TargetDifficulty { get; init; }
     }
 
     /// <summary>Token counts as reported by the provider, for cost accounting.</summary>
@@ -283,8 +335,19 @@ namespace QuizAPI.Services.Ai
     /// </summary>
     public sealed class AiProviderException : Exception
     {
-        public AiProviderException(string errorCode, string message, Exception? inner = null)
-            : base(message, inner) => ErrorCode = errorCode;
+        public AiProviderException(string errorCode, string message, Exception? inner = null, int? upstreamStatus = null)
+            : base(message, inner)
+        {
+            ErrorCode = errorCode;
+            UpstreamStatus = upstreamStatus;
+        }
+
+        /// <summary>
+        /// The vendor's HTTP status when it refused the call, so a caller can tell a bad key
+        /// (401/403 — retrying never helps) from an outage. The code stays ProviderUnavailable for
+        /// both, so every existing mapping of codes is unchanged.
+        /// </summary>
+        public int? UpstreamStatus { get; }
 
         /// <summary>One of <see cref="AiErrorCodes"/>.</summary>
         public string ErrorCode { get; }

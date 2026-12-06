@@ -39,6 +39,15 @@ export const SFX = {
     ]),
   // Final-seconds countdown tick.
   tick: () => makeTone([{ freq: N.A4, dur: 0.05, wave: "sine", vol: 0.35 }]),
+  // A What happens next? clip freezes at its stop point: a shutter-click and a quick drop — the
+  // freeze-frame beat (src/features/what-happens-next, "The freeze").
+  freeze: () =>
+    makeTone([
+      { freq: 0, dur: 0.025, wave: "noise", vol: 0.3 },
+      { freq: 520, dur: 0.035, wave: "triangle", vol: 0.32 },
+      { freq: 330, dur: 0.045, wave: "triangle", vol: 0.3 },
+      { freq: 196, dur: 0.08, wave: "triangle", vol: 0.26 },
+    ]),
   // New question appears.
   whoosh: () => makeTone([{ freq: 0, dur: 0.16, wave: "noise", vol: 0.18 }]),
   // Your answer locked in.

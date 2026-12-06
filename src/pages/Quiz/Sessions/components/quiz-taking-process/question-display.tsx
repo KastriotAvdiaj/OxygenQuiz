@@ -13,9 +13,12 @@ import { QuestionCard } from "./question-card";
 import { QuestionMedia } from "@/common/QuestionMedia";
 import { creditFrom } from "@/features/media/api/upload-media";
 import { ReportButton } from "@/features/reports/components/report-dialog";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useNotifications } from "@/common/Notifications";
 import { Clock } from "lucide-react";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { answerEntrance, answersSettledAt, revealAfterTyping } from "./question-reveal";
+import { WhatHappensNextQuestion } from "@/features/what-happens-next/components/what-happens-next-question";
 
 interface QuestionDisplayProps {
   question: CurrentQuestion;
@@ -23,9 +26,38 @@ interface QuestionDisplayProps {
   isSubmitting: boolean;
   instantFeedback?: boolean;
   answerResult?: InstantFeedbackAnswerResult | null;
+  /** What-happens-next: its reveal has played, so the page may move on. */
+  onRevealEnded?: () => void;
+  /** What-happens-next: the quiz is all clips and plays full-screen. */
+  fullScreen?: boolean;
+  /** What-happens-next: said over its countdown ("Question 2 of 5"). */
+  questionNumber?: number;
+  totalQuestions?: number;
 }
 
-export function QuestionDisplay({
+export function QuestionDisplay(props: QuestionDisplayProps) {
+  // A what-happens-next question is a stage of its own — video, split, reveal — with the timer
+  // starting only once its options are up (ADR 0048). Everything below is the text-first layout.
+  if (props.question.questionType === QuestionType.WhatHappensNext) {
+    return (
+      <WhatHappensNextQuestion
+        key={props.question.quizQuestionId}
+        question={props.question}
+        onSubmit={props.onSubmit}
+        isSubmitting={props.isSubmitting}
+        instantFeedback={props.instantFeedback}
+        answerResult={props.answerResult}
+        onRevealEnded={props.onRevealEnded}
+        fullScreen={props.fullScreen}
+        questionNumber={props.questionNumber}
+        totalQuestions={props.totalQuestions}
+      />
+    );
+  }
+  return <TextQuestionDisplay {...props} />;
+}
+
+function TextQuestionDisplay({
   question,
   onSubmit,
   isSubmitting,
@@ -33,6 +65,34 @@ export function QuestionDisplay({
   answerResult = null,
 }: QuestionDisplayProps) {
   const [isTimedOut, setIsTimedOut] = useState(false);
+
+  /**
+   * How the question arrives (question-reveal.ts, docs/quiz/quiz-playing-architecture.md): the
+   * card's background, the text rising onto it word by word, then — as it settles — the media and the
+   * answers popping up. Under reduced motion the text is there at once and so is the rest.
+   */
+  const reduceMotion = usePrefersReducedMotion();
+  const reveal = reduceMotion ? 0 : revealAfterTyping(question.questionText);
+
+  /**
+   * The answers take no input until they have all settled: a click, a tap or a keypress before
+   * then could land on an answer still rising into place under the pointer. `inert` (set on the
+   * answers' wrapper below) blocks clicks, focus and typing alike. Set through the DOM because
+   * React 18 doesn't know the attribute; the timer is the outside system this effect syncs with.
+   */
+  const answersRef = useRef<HTMLDivElement>(null);
+  const settledAt = answersSettledAt(reveal, Math.max(1, question.options?.length ?? 1));
+  useEffect(() => {
+    const el = answersRef.current;
+    if (!el) return;
+    if (settledAt <= 0) {
+      el.removeAttribute("inert");
+      return;
+    }
+    el.setAttribute("inert", "");
+    const timer = window.setTimeout(() => el.removeAttribute("inert"), settledAt * 1000);
+    return () => window.clearTimeout(timer);
+  }, [question.quizQuestionId, settledAt]);
   const hasSubmittedRef = useRef(false);
 
   // Reset state when question changes
@@ -92,6 +152,7 @@ export function QuestionDisplay({
       answerResult,
       isTimedOut,
       onSelectionChange: handleSelectionChange,
+      revealDelay: reveal,
     };
 
     switch (question.questionType) {
@@ -109,18 +170,11 @@ export function QuestionDisplay({
   };
 
   return (
-    <motion.div
-      key={question.quizQuestionId}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: "easeOut" }}
-      className="space-y-3 sm:space-y-6">
+    // No entrance of its own: the swap in quiz-interface.tsx brings the whole card in, and the
+    // pieces below arrive in turn.
+    <div className="space-y-3 sm:space-y-6">
       {/* Timer — freezes once the answer is submitted or timed out */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.3 }}
-        className="flex justify-center">
+      <motion.div {...answerEntrance(0)} className="flex justify-center">
         <QuizTimer
           initialTime={question.timeRemainingInSeconds}
           totalTime={question.timeLimitInSeconds}
@@ -137,8 +191,10 @@ export function QuestionDisplay({
         transition={{ duration: 0.3 }}
         className="relative">
         {/* Shared with the multiplayer match screen — see QuestionCard. */}
-        <QuestionCard text={question.questionText} />
+        <QuestionCard text={question.questionText} typeIn />
 
+        {/* Media and the report link arrive with the answers, after the text. */}
+        <motion.div {...answerEntrance(reveal)}>
         {/* Optional question media (image/audio/video) */}
         <QuestionMedia
           mediaUrl={question.mediaUrl}
@@ -157,6 +213,7 @@ export function QuestionDisplay({
             <ReportButton questionId={question.questionId} />
           </div>
         )}
+        </motion.div>
 
         {/* Time's Up banner — only for a quiz that holds results until the end. With instant
             feedback the FeedbackDisplay below says "Time's Up!" itself, with the explanation. */}
@@ -185,24 +242,22 @@ export function QuestionDisplay({
 
         {/* Instant feedback — Correct, Incorrect or Time's Up, and the explanation */}
         {instantFeedback && answerResult && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="mt-4">
+          <motion.div {...answerEntrance(0)} className="mt-4">
             <FeedbackDisplay result={answerResult} />
           </motion.div>
         )}
       </motion.div>
 
-      {/* Question Content */}
+      {/* Question Content — its labels fade in at the reveal; each answer pops in on its own
+          (revealDelay, passed through commonProps). */}
       <motion.div
+        ref={answersRef}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.3 }}
+        transition={{ delay: reveal, duration: 0.2 }}
         className="relative z-10">
         {renderQuestionContent()}
       </motion.div>
-    </motion.div>
+    </div>
   );
 }

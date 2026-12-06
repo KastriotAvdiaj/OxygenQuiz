@@ -17,7 +17,7 @@ Code: `src/pages/Dashboard/Pages/Quiz/components/Create-Quiz-Form/components/ove
    go back** (red: back to the brief) and **Keep reviewing** (outline). Its own dialog rather than
    `ConfirmationDialog`, which has room for one action and sized its Cancel differently from it.
    It replaced a fact-check line and a *Start over* that discarded on the spot (2026-10-17).
-   Under it, any import notices (questions the parser dropped). A draft restored on arrival is
+   Under it, the review notices (below). A draft restored on arrival is
    announced once as a notification ("Picked up where you left off"), not a banner that stayed
    above the review (docs/quiz/quiz-draft-persistence.md).
 1. **Summary card** — every value under a label, with the names the details form uses: *Title*,
@@ -118,8 +118,8 @@ pointer went down, so when the dashboard's `<main>` scrolled under a held card t
 away with the content, and `Reorder` decided the new order from that stale offset. The hook places
 the dragged card from the pointer and the list's live layout each frame, keeps it inside the list
 (a card dragged past the end would grow the page and the edge loop would scroll into the room it
-made), and takes a slot once the *pointer* passes a neighbour's middle. The other cards still
-slide with framer's `layout`.
+made), and takes a slot once the *pointer* passes a neighbour's middle (one column) or enters a
+card (the masonry, below). The other cards still slide with framer's `layout`.
 
 **The held card is out of `layout`.** The first version of the hook left it in, and a card jumped
 by up to a card's height for one frame each time it took a new slot: React moved it in the DOM,
@@ -129,10 +129,25 @@ offset is a motion value re-set in a `useLayoutEffect` after each reorder (so it
 against the new DOM before paint), and the held card renders with `layout={false}` until it has
 settled back into its slot on release.
 
-**In the masonry** the same hook reads the cards left to right, top to bottom. The held card
-follows the pointer on both axes (`dragX`/`dragY`, clamped to the list), and a neighbour is passed
-once the pointer is below it, or level with it and past its horizontal middle; in a single column,
-its vertical middle as before. The arrow keys move a card one place: up or left earlier, down or
+**In the masonry** the held card follows the pointer on both axes (`dragX`/`dragY`, clamped to
+the list) and takes the slot of **the card the pointer enters** (`reorderTarget`). Over a gap, or
+beside the list, nothing moves. In a single column it is the neighbour's vertical middle, as
+before.
+
+Until 2026-11-14 the masonry used reading order: a neighbour was passed once the pointer was below
+it, or level with it and past its horizontal middle. That assumes rows, and a masonry has none —
+a card in a short column ends well above its neighbour in a tall one. With the pointer between
+them one card said "go later" and the other "go earlier" on alternate frames, so the order flipped
+every frame and the cards froze mid-slide on top of each other. Simulated on random layouts, a
+still pointer never settled in about a quarter of positions. Two things replaced it:
+
+- **Over a card, not past a row.** Where the pointer is can't contradict itself.
+- **Entering, not being over.** A move shifts every card between the two slots one column
+  along, so a different card can land under a pointer that hasn't moved. After a reorder, whatever
+  is then under the pointer is ignored until the pointer leaves it. A still pointer causes at most
+  one move.
+
+The arrow keys move a card one place: up or left earlier, down or
 right later. The hook re-places the held card after *every* render, not only a reorder — the
 masonry moves its slot in a second render. On release the card settles on both axes before layout
 takes it back; handing it back when only `y` had settled snapped the `x` (a 260px jump, found by
@@ -160,3 +175,31 @@ so with reduced motion on, things fade in place instead of moving.
 - `overview/quiz-overview.stories.tsx` — AI review hides answers and reveals one card; building
   shows them; Edit opens the dialog and Next moves on; Remove then Undo puts a question back in
   place; the grip's arrow keys move a question.
+
+## Review notices
+
+What sits between Back and the two cards on an AI review: **one line of chips** (`ReviewChips`).
+Pressing a chip opens a panel under the line with the rest, and pressing again closes it. One
+panel at a time.
+
+- **Red, first: what the parser dropped or changed** — *1 question skipped* (`describeImport`).
+  Opened, it is the import report: each skipped question with its reason (`ImportNotices`).
+- **Amber: a source was down** — *Written from memory — source was down*.
+- **Plain: what is merely so** — *12 Wikipedia articles* (opened: every article, linked — each
+  link is that article's attribution), *2 pictures added* (opened: which questions asked for one
+  and got none), *From the AI's own knowledge*.
+
+Until 2026-11-15 each of these was a full-width box. Two of them appear on nearly every generated
+quiz and say something routine, so the first screen lost a fifth of its height to "all is as
+usual". The rule is the colour schema's, applied to space: what is ordinary stays quiet, and a
+state is told apart by colour and by coming first — not by size. The panel opens in the page
+(height animated, 200ms, instant under reduced motion) rather than as a popover, because a list
+of twelve links is easier read in place.
+
+**What the import report gave up.** As a box its reasons were read without a press; as a chip the
+count is on the line and the reasons are behind it. [ADR 0005](../adr/0005-the-import-report-is-not-a-notice-you-can-turn-off.md)
+still holds — there is nothing to dismiss and no setting, and the chip stays for as long as the
+questions do.
+
+The words come from `describeSource`, `describePictures` and `describeImport`, which know nothing about how they are
+shown; stories: `Dashboard/Quiz/AiQuizWizardView` → `ReviewGrounded`.

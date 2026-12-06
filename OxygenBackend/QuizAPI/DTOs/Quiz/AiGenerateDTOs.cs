@@ -90,6 +90,13 @@ namespace QuizAPI.DTOs.Quiz
         public bool AddImages { get; set; }
 
         /// <summary>
+        /// The level the author asked for, by name — one of <see cref="DifficultyNames"/>, which
+        /// then arrive ordered from easiest to hardest. See <see cref="AiGenerationRequest.TargetDifficulty"/>.
+        /// </summary>
+        [MaxLength(100)]
+        public string? TargetDifficulty { get; set; }
+
+        /// <summary>
         /// Maps to the service contract. Returns null when <see cref="Mode"/> is not a known mode,
         /// which the controller turns into a 400.
         /// </summary>
@@ -117,8 +124,24 @@ namespace QuizAPI.DTOs.Quiz
                 SourceAcceptFromMemory = SourceAcceptFromMemory,
                 Ground = Ground,
                 AddImages = AddImages,
+                TargetDifficulty = TargetDifficulty,
             };
         }
+    }
+
+    /// <summary>
+    /// <c>POST /api/quiz/ai-jobs</c>: the same request as <see cref="AiGenerateCM"/>, run in the
+    /// background (docs/quiz/ai-quiz-generation-flow.md §3c).
+    /// </summary>
+    public class AiJobCM : AiGenerateCM
+    {
+        /// <summary>
+        /// The page the author is on — a path inside the app. The "your quiz is ready"
+        /// notification links back to it, since the wizard lives under two dashboards. Anything
+        /// that isn't an in-app path is dropped.
+        /// </summary>
+        [MaxLength(200)]
+        public string? ReturnPath { get; set; }
     }
 
     /// <summary>
@@ -161,6 +184,12 @@ namespace QuizAPI.DTOs.Quiz
                 Text = g.Source.Text,
                 Language = g.Source.Language,
                 WikidataFacts = g.Source.WikidataFacts,
+                Parts = g.Source.IsCompound
+                    ? g.Source.Parts.Select(p => new AiGroundedSourcePartDTO
+                    {
+                        Provider = p.Provider, Title = p.Title, Url = p.Url,
+                    }).ToList()
+                    : null,
             },
             Articles = g.Status == GroundingStatus.NeedsArticle
                 ? g.Candidates.Select(c => new AiSourceCandidateDTO
@@ -185,6 +214,21 @@ namespace QuizAPI.DTOs.Quiz
 
         /// <summary>How many Wikidata facts follow the article in <see cref="Text"/> — the review says so.</summary>
         public int WikidataFacts { get; set; }
+
+        /// <summary>
+        /// A broad topic's articles, in the order they appear in <see cref="Text"/> — what the
+        /// review names and links. Null for an ordinary one-article source, where
+        /// <see cref="Title"/> and <see cref="Url"/> are the article's own; here Title is the
+        /// author's topic and Url is null (docs/quiz/ai-quiz-generation-flow.md §2f).
+        /// </summary>
+        public List<AiGroundedSourcePartDTO>? Parts { get; set; }
+    }
+
+    public class AiGroundedSourcePartDTO
+    {
+        public string Provider { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string? Url { get; set; }
     }
 
     public class AiSourceCandidateDTO

@@ -55,6 +55,11 @@ export interface CurrentQuestion {
   allowMultipleSelections?: boolean; // MC questions that accept more than one correct option
   explanation?: string; // Optional explanation for the correct answer
   instantFeedback?: boolean; // Whether to show instant feedback for this question
+  /** What-happens-next: the still behind the options. The lead-up is `mediaUrl`; the reveal is
+   *  never here — it comes with the answer (`InstantFeedbackAnswerResult.revealUrl`). */
+  stopFrameUrl?: string | null;
+  /** What-happens-next: how long the lead-up plays. The server starts the clock after it. */
+  leadUpDurationMs?: number | null;
 }
 
 
@@ -73,6 +78,9 @@ export interface InstantFeedbackAnswerResult {
    * auto-advancing. It is the reading slack the session's deadline allows, so never exceed it.
    */
   readingAllowanceSeconds?: number | null;
+  /** What-happens-next: the video after its stop point. Sent with every answer to one — with or
+   *  without instant feedback, since it is the question's content, not its verdict. */
+  revealUrl?: string | null;
   timeSpentInSeconds: number;
 }
 
@@ -111,6 +119,11 @@ export interface UserAnswer {
 
   /** The author's "why". Null until results are revealed (see `resultsRevealed`), and when none was written. */
   explanation?: string | null;
+
+  /** What-happens-next: the stop frame, and the reveal — which, like the key, is null until
+   *  results are revealed. */
+  stopFrameUrl?: string | null;
+  revealUrl?: string | null;
 }
 
 /** One unanswered question, reduced to what the resume catch-up walk reads. */
@@ -172,6 +185,11 @@ export interface QuizSession {
   abandonedAt?: string | null; // ISO date string
 
   hasInstantFeedback: boolean;
+  /**
+   * Every question is a What happens next? clip: the quiz plays full-screen. A mixed quiz keeps
+   * the usual card layout (docs/quiz/what-happens-next-questions.md, "Full-screen").
+   */
+  allWhatHappensNext?: boolean;
   totalQuestions: number;
   quizDescription?: string;
   category: string;

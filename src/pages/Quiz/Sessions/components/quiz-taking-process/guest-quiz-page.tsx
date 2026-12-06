@@ -134,6 +134,7 @@ export function GuestQuizPage({ quizId, resumeSessionId }: GuestQuizPageProps) {
       completedAnswers={completedAnswers}
       onLeave={handleGoBack}
       isFetchingNextQuestion={isFetchingNextQuestion}
+      fullScreen={quizSession.allWhatHappensNext ?? false}
     />
   );
 }

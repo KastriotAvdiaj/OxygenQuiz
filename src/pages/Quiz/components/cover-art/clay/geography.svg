@@ -1,0 +1,22 @@
+<!-- geography cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<ellipse cx="160" cy="170" rx="58" ry="8" fill="#0b1530" opacity="0.18" filter="url(#soft)"/>
+<!-- stand -->
+<rect x="128" y="156" width="64" height="12" rx="6" fill="url(#whiteEdge)" transform="translate(0,4)"/>
+<rect x="128" y="156" width="64" height="12" rx="6" fill="url(#white)"/>
+<rect x="155" y="138" width="10" height="20" rx="3" fill="url(#grey)"/>
+<path d="M104,62 A66,66 0 0 0 214,140" fill="none" stroke="url(#grey)" stroke-width="7" stroke-linecap="round"/>
+<!-- globe: lifted edge, body, land, shine -->
+<circle cx="158" cy="96" r="50" fill="url(#blueEdge)" transform="translate(0,5)"/>
+<circle cx="158" cy="96" r="50" fill="url(#blue)"/>
+<clipPath id="globeClip"><circle cx="158" cy="96" r="50"/></clipPath>
+<g clip-path="url(#globeClip)">
+  <path d="M120,62 C132,50 156,54 158,68 C160,82 144,86 142,100 C140,114 124,112 120,100 C116,88 110,74 120,62 Z" fill="url(#white)"/>
+  <path d="M168,102 C182,94 200,102 198,120 C196,138 178,144 170,132 C164,122 160,110 168,102 Z" fill="url(#white)"/>
+  <path d="M176,58 C186,54 198,60 196,70 C190,74 180,72 176,66 Z" fill="url(#white)"/>
+</g>
+<ellipse cx="138" cy="72" rx="16" ry="9" fill="#ffffff" opacity="0.35" transform="rotate(-30 138 72)" filter="url(#softer)"/>
+<!-- pin -->
+<ellipse cx="196" cy="68" rx="7" ry="2.5" fill="#0b1530" opacity="0.25" filter="url(#softer)"/>
+<path d="M186,44 C186,30 206,30 206,44 C206,54 196,64 196,64 C196,64 186,54 186,44 Z" fill="url(#whiteEdge)" transform="translate(0,3)"/>
+<path d="M186,44 C186,30 206,30 206,44 C206,54 196,64 196,64 C196,64 186,54 186,44 Z" fill="url(#white)"/>
+<circle cx="196" cy="43" r="4.5" fill="url(#blue)"/>

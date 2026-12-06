@@ -56,7 +56,7 @@ lands **pre-filled in the review step**, where the human confirms or changes it:
 | Title | Model suggests it. Free text — nothing to resolve. |
 | Category | Model picks from the category **names** we send. Unmatched → blank. |
 | Language | Model picks from the language **names** we send, normally matching the language the topic was typed in, and writes the questions in it. |
-| Difficulty | The median-weighted rating. Not asked for at all; changed in the builder. |
+| Difficulty | **Asked for**, since 2026-11-15: a slider over the instance's ratings, easiest first, starting on the middle one — drawn as a stepped meter, one rising bar per rating, with what it does in an ⓘ beside the label rather than a line under it (`DifficultySlider`). The questions are written for that level and the quiz is rated with it ([ADR 0047](../adr/0047-the-wizard-asks-how-hard.md)). Still changeable in the builder. |
 | Count, types, extra instructions, Add pictures | Defaults (Add pictures off), shown in the details form under the topic box. |
 
 **The wizard asks for what the model needs, and nothing the builder already owns.** Title,
@@ -66,6 +66,16 @@ screen — so the wizard was collecting them once with no questions on screen to
 again with them. What is left is the topic, how many questions, which types, and any extra
 steer. See [ADR 0014](../adr/0014-the-wizard-asks-for-the-brief-not-the-quiz.md) for why that
 does not reopen the hidden-defaults problem ADR 0001 was written about.
+
+**Difficulty came back, because it is brief and not filing.** With nothing asked, the model had
+no level to aim at and the quiz was rated with the middle row of the difficulty table: an easy
+general-knowledge quiz was labelled *Hard* (2026-11-15). How hard to make it is something the
+model needs before it writes, like the count and the types. The slider's level travels as
+`targetDifficulty` — a name, one of `difficultyNames`, which are sent easiest first — and the
+prompt aims at it: most questions at the level, a few one step either side, with the two ends
+described by who could answer (what most adults know without studying the subject; what only
+someone who has studied it would). The rating is therefore what was **asked for**, not something
+measured: read the questions before trusting it.
 
 What remains is **visible, not hidden**. The form has been an inline accordion, a centred dialog
 and a right-hand drawer, and every version traded one problem for another: the accordion
@@ -128,6 +138,7 @@ worst case is a wrong-but-real category on a Draft quiz that a human is looking 
 | Source tiers | `Services/Ai/Sources/IQuizSourceProvider.cs`, `WikipediaSourceProvider.cs`, `MicrosoftLearnSourceProvider.cs` | Search, title check and article fetch for one source: Wikipedia (English, Albanian), Microsoft Learn (English). |
 | Source routing | `Services/Ai/Sources/SourceRouting.cs` | Every source for the language is searched at once; this picks between their answers (§2e, "More than one source"). |
 | Article choice | `Services/Ai/Sources/SourceSelection.cs`, `TitleMatch.cs` | Pure: which search hit is the topic's article, or whether to ask. §2e. |
+| Topic plan | `Services/Ai/Sources/TopicPlanner.cs` | One small model call before the article: one subject, or a selection across many — and, for that, which articles to read. Its own ledger row, cached, never fatal. §2f. |
 | Topic language | `Services/Ai/Sources/TopicLanguage.cs` | English, Albanian or unsure, from a topic's own words. §2e. |
 | Source language | `Services/Ai/SourceLanguageDetector.cs` | English, Albanian or neither, from function-word counts. Decides the questions' language and whether Source mode runs at all. §2d. |
 | Quality checks | `AI-Quiz/question-checks.ts` | Pure checks the parser runs on every question, both paths: duplicate options, contradictory key, giveaway, repeat, source quote not in the material. Plan: [`ai-question-accuracy-plan.md`](./ai-question-accuracy-plan.md). |
@@ -464,10 +475,11 @@ At most 800 characters (`Ai:Source:WikidataFacts:MaxChars`, about 200 tokens), i
 review not mentioning facts. Learn pages get none — they have no Wikidata item. Off with
 `Ai:Source:WikidataFacts:Enabled=false`.
 
-**One article per quiz.** A quiz is written from one article, so a topic spanning several
-("C# 12 *and* .NET 8", "comparing programming languages") is asked about and grounded in the one
-picked. Several articles in one prompt — some questions from Learn, some from Wikipedia — is open
-in the proposal's §6; the free tier's 6,000-character budget would have to be split between them.
+**One article per single subject.** A topic that names two things ("C# 12 *and* .NET 8",
+"comparing programming languages") is asked about and grounded in the one picked — unless the
+planner calls it a selection across subjects, in which case §2f reads several Wikipedia articles.
+Mixing sources in one prompt — some questions from Learn, some from Wikipedia — is still not
+built: §2f reads the language's first source only.
 
 **Why ask about language at all.** Ungrounded, the model infers it while writing, and never got it
 wrong in Phase 0 (0 of 116) — which is why there is no language picker. Grounding needs it first,
@@ -505,8 +517,145 @@ referring to it in any language.
 URL, and anything but a Learn documentation URL is refused unfetched), `sourceDeclined` or
 `sourceAcceptFromMemory`. A question comes back as **409 `SourceNeedsChoice`** with `grounding`
 holding the options — candidates carry `provider` and `key`; an outage carries `unreachable`; every grounded or ungrounded response carries `grounding` with the article (title,
-URL, text — the text is what the quote check needs) or the reason there is none. `ai-prompt`
+URL, text — the text is what the quote check needs; for a broad topic also `parts`, §2f) or the reason there is none. `ai-prompt`
 grounds only when the request says `ground: true` — the eval does; the own-AI page doesn't yet.
+
+## 2f. Broad topics — planned by the model, written from several articles
+
+> **Status: built 2026-11-12, on with grounding (`Ai:Source:Broad:Enabled`). Not yet measured
+> against the real model** — the planner's judgement and the questions' spread are untested
+> outside unit tests; the eval set has three broad topics for that (`en-07`, `en-08`, `sq-07`).
+> Decision: [ADR 0045](../adr/0045-a-broad-topic-is-planned-by-the-model-and-read-from-several-articles.md).
+
+§2e assumes a topic *is* a subject: it matches the topic's words against article titles and reads
+the one that fits. Two real topics broke that on 2026-11-12. **"General Knowledge"** matches the
+article *General knowledge* perfectly, so the quiz was about the concept of general knowledge.
+**"History's most significant events"** matches no title, so the author was asked to pick a
+Wikipedia page for a topic no single page answers. Neither is a search problem. Both are topics
+that ask for a *selection across* subjects, and title matching has no way to know that.
+
+**One more step, between the language and the article:**
+
+| Step | Decides | When unsure |
+|---|---|---|
+| 1. Language | as §2e | Ask, as §2e |
+| 1b. Plan (`TopicPlanner`) | One small model call: is this **one subject** or a **selection across many**? For the second, a pool of thirty article titles, of which each quiz draws ten | No plan — treated as one subject |
+| 2. Article(s) | **Single:** §2e, unchanged. **Broad:** every subtopic looked up in the language's first source; the clear, long-enough matches are read together | Single: ask, as §2e. Broad: **drop it, never ask** |
+
+**The model proposes, the code decides** ([ADR 0003](../adr/0003-the-model-proposes-the-code-decides.md)).
+The plan is a list of names. Each goes through the same `LookupAsync` and the same title rule as
+a topic an author typed, and only `Selected` — a clear title match over the stub floor — is read.
+An invented title, a misspelt one, a disambiguation page or a stub is left out. Nothing the model
+says reaches the prompt as fact.
+
+**A broad topic never asks "which article?".** That question is the picker this exists to
+remove, and the author never typed these names. So an unsure subtopic is dropped, and the quiz is
+written from the rest.
+
+**Too few is not grounded.** Under `MinSources` (3) resolved articles, the generation runs from
+memory with reason `too-few-articles`, and the review says so. Two articles under "General
+knowledge" would be a quiz about those two things under a wider title. Albanian is where this
+will happen most: sq.wikipedia has far fewer long articles (the proposal's §1).
+
+**An outage is the same question as for one article.** When more than half the lookups could not
+reach the source, the author gets `SourceUnavailable` and chooses to wait or to go from memory.
+
+### A pool, and a different draw for each quiz
+
+The first version asked for ten titles and cached the answer for twelve hours. Two General
+Knowledge quizzes made a day apart were written from the same eight articles (2026-11-14): a
+model asked for "ten subjects for general knowledge" names the same ten, and the cache replayed
+them even when it didn't.
+
+- **The model is asked for a pool** — `SubtopicsToAsk`, 60 — and told it is a pool, so it goes past
+  the first subjects everyone thinks of.
+- **The pool is what is cached**, per language and topic. A quiz is a **random draw** of
+  `SubtopicsPerQuiz` (14) from it, made by code. A model asked to "be random" isn't.
+- **An author's earlier draws are skipped.** What their quizzes on a topic drew is remembered for
+  `UsedMemoryDays` (14, in memory), so four quizzes use the whole pool before anything repeats.
+  In memory only: restarting the API forgets both the pool and what was drawn.
+- **When the pool runs low, a new one is asked for**, with what the author has had listed as
+  titles to leave out. If that call can't be made or returns nothing new, the old pool starts over.
+
+So a model call is made about once every four quizzes on a topic, not once per quiz.
+
+### Wide subjects, and a different stretch of each
+
+The pool was 30 until 2026-11-15, and it was asked for as "one concrete subject" each. That gave
+*Mount Everest*, *Photosynthesis*, *Marie Curie*, *Hamlet* — and a quiz that drew one read its
+opening, which holds the same few facts on every read. A second quiz on the subject asked what
+the first had. Three changes, together:
+
+- **The subjects are asked for wide** — "the kind of thing rather than one famous example":
+  *Mountain* rather than *Mount Everest*, *Plant* rather than *Photosynthesis*. A single person,
+  place or work is named only when the topic itself asks for those (*Famous scientists*). And
+  general knowledge is spread over a longer list of fields, with none taking more than a few.
+- **More articles, less of each** — `MaxSources` 12 (was 8) at `MaxCharsPerSource` 1,800 (was
+  2,500), so the prompt is the size it was and a ten-question quiz takes about one question from
+  each article.
+- **A different stretch each time** — `QuizGrounding.Excerpt`: the article's first paragraph, which
+  says what the subject is, then whole paragraphs from a **random place** in the rest. Never a
+  heading line and never part of a paragraph, because a `sourceQuote` has to be a whole sentence
+  of what the model was shown. The stretch is taken from what the source provider returns, which
+  is the first `MaxSourceChars` (6,000) of the article — not from the whole article.
+
+### The compound source
+
+A broad topic's articles travel as **one** `GroundedSource` with `Parts`:
+
+- `Text` is an excerpt of every article (`MaxCharsPerSource`, 1,800 — see above)
+  under a marker line — `[S1] Solar System`, `[S2] French Revolution`, …
+- `Title` is the author's topic and `Url` is null. `Parts` holds each article's provider, title
+  and URL, in the order they appear in the text.
+
+One text on purpose. The prompt is the grounded prompt of §2e — "based ONLY on it", a
+`sourceQuote` per question — and `parse-ai-output.ts` checks each quote against
+`grounding.source.text` exactly as it does for one article. Neither the parser nor the own-AI
+path needed a second code path. What the prompt adds for a compound source is the **spread rule**:
+use as many articles as possible, at most ⌈questions ÷ articles⌉ + 1 from any one, never mention
+the markers. Without it a model writes most of the quiz from the first article it reads.
+
+**The review names every article**, each linked — behind the *N Wikipedia articles* chip
+(`ReviewChips`; [`quiz-overview.md`](quiz-overview.md), "Review notices"). Same two jobs as the single link: the author sees what the quiz
+covers, and each link is that article's CC BY-SA attribution.
+
+### What the plan costs, and who pays
+
+The plan is a model call made **before** the quota reservation, so it has its own rules:
+
+- **Its own ledger row** — `AiGenerationUsage` with `Mode = TopicPlan`, like a palette proposal.
+  The spending caps read it; it never takes a quiz slot (the slot count reads Topic and Source
+  rows only).
+- **Not made when it couldn't be used** — nobody signed in, no generation left today, a spending
+  cap reached, AI off, or `Broad:Enabled` false. Otherwise every topic typed after the last slot
+  would be a small unmetered call.
+- **Cached** — the pool, by (language, topic), for `PlanCacheMinutes` (12 hours), so answering
+  grounding's question and coming back, or trying a topic again, costs no second call.
+- **Small** — `PlanMaxOutputTokens` 1,800, and its own reasoning effort (`PlanReasoningEffort`,
+  `none`), like screenshot import's read. About 800 tokens in and 600 out.
+- **Never fatal** — a provider error, a timeout or an unreadable reply is "no plan", and the topic
+  is grounded as one subject, which is what happened before this existed.
+
+**Not planned at all:** a request that already carries `sourceTitle` or `sourceDeclined`. Those
+answer a question only a single subject is ever asked, so the author is past the fork.
+
+`ai-prompt` with `ground: true` plans too (the eval uses it), so that endpoint is no longer
+model-free; it still takes no slot.
+
+### Known limits
+
+- **The planner sees only the topic**, not the author's extra instructions. "General knowledge —
+  only about Europe" plans for general knowledge. → `known-issues.md`.
+- **A question doesn't say which article it came from.** The quote identifies it, but the review
+  lists the articles once, above the questions, not per question.
+- **Wikipedia only.** Subtopics go to the language's first source; Microsoft Learn is not asked.
+- **No Wikidata facts** under a compound source — they are fetched per article and would crowd
+  eight openings.
+- **A borderline topic can be planned either way** ("World War II in the Balkans"). The prompt
+  says *if in doubt, single*; the eval is what will show how it actually falls.
+
+Settings: `Ai:Source:Broad` (`BroadTopicOptions`), listed in
+[`../deployment/configuration.md`](../deployment/configuration.md).
 
 ## 3. One request, end to end
 
@@ -616,7 +765,7 @@ always wins:
 ```
 effectiveCategoryId = userPick ?? resolve(suggestedCategoryName)
 effectiveLanguageId = userPick ?? resolve(suggestedLanguageName)
-effectiveDifficultyId = userPick ?? middle-weighted difficulty
+effectiveDifficultyId = sliderPick ?? middle rating (the lower of two middles)
 effectiveTitle        = userTitle || suggestedTitle || topic
 ```
 
@@ -714,6 +863,105 @@ Getting this wrong is easy and it shipped wrong once — one failure briefly pro
 form; pressing either marks the offending field invalid, focuses it, and says what's missing.
 A disabled button with a not-allowed cursor says "no" without saying why. The message is derived
 from current state, not stored, so it clears itself as soon as the field is filled.
+
+### 3c. Generation as a background job
+
+> **Status: built 2026-11-14.** The wizard no longer holds a request open while the model
+> writes. Decision: [ADR 0046](../adr/0046-a-generation-is-a-job-the-author-may-walk-away-from.md).
+> The server side was run end to end on 2026-11-14 — PostgreSQL, the fake provider, a job
+> started, polled, notified and collected over HTTP. The wizard's side has unit tests only: it
+> has not been tried in a browser.
+
+Everything in the diagram above still happens, in the same order — but inside a job on the
+server, not inside the request that asked for it. Until 2026-11-14 the generation *was* the
+request: the page had to stay open for 10–40 seconds, a dialog stood in the way of leaving, and
+a closed tab spent a quota slot for nothing. The author also watched a typewriter and five lines
+of status paced from a clock, because the client had no way to know what the server was doing.
+
+```
+POST /quiz/ai-jobs ──► 202 { id, status: Queued }          (the request ends here)
+        │
+        ▼  in-process queue
+   AiGenerationJobWorker ──► AiGenerationService.GenerateAsync(userId, request, onStage)
+        │                          │ FindingSources → Writing
+        ▼                          ▼
+   AiGenerationJobs row:  Stage, then ResultJson + Status
+        ▲
+GET /quiz/ai-jobs/{id}  every 1.5 s, while the card is on screen
+```
+
+**The job stores the body the synchronous endpoint would have returned** — an
+`AiGenerateResponse` on success, an `AiGenerateErrorResponse` otherwise. So a result is handled
+by the same client code whether it is polled live, picked up an hour later, or opened from a
+notification: `runAiJob` resolves and rejects with exactly what `generateAiQuiz` used to, and
+the parser, the review, the error panel and grounding's questions did not change.
+
+| Status | Means | Body |
+|---|---|---|
+| `Queued` / `Running` | Not finished. `stage` says how far: `Queued`, `FindingSources`, `Writing` | — |
+| `Succeeded` | Questions ready | `result` |
+| `NeedsChoice` | Grounding needs the author (§2e). Nothing spent | `error`, code `SourceNeedsChoice` |
+| `Failed` | Any other outcome — quota, kill switch, provider, a restart | `error` |
+
+**Stages are real.** `GenerateAsync` reports `FindingSources` before grounding (when there is
+grounding to do) and `Writing` before the model call, and the card shows them as a short list
+that ticks (`generationSteps`). Nothing on it is paced from a clock except the hint under the
+list, which stops promising "under a minute" after 45 seconds.
+
+**One job at a time per author.** A second `POST` while one is queued or running returns the
+first and starts nothing: a double press, or a second tab, spends once.
+
+#### Leaving, and coming back
+
+- **Leaving stops the watching, not the work.** *Keep browsing* on the card just navigates away;
+  so does any link. The poll loop is aborted when the wizard unmounts and the job carries on.
+- **The server works out that nobody is watching** — from the polls stopping, not from a
+  message the browser sends on its way out. A closed tab, a dead battery and a lost connection
+  never send one. When a job ends and its last poll is more than 6 seconds old, the author is
+  notified straight away. With a recent poll the result is given 25 seconds to be collected, and
+  the notification goes if it wasn't.
+- **The notification links back** to the page the job was started from (`returnPath`, sent with
+  the request and stored only if it is a path inside the app — the wizard lives under two
+  dashboards). It also raises a toast when it arrives, since a bell badge is easy to miss.
+- **The wizard picks up a job left behind.** On open it asks `GET /quiz/ai-jobs/active` once: a
+  running job brings the progress card back; a finished one delivers its outcome as if it had
+  just arrived. A finished success is not allowed to replace questions the draft already holds.
+- **Collected means done.** When the outcome reaches the page it calls
+  `POST /quiz/ai-jobs/{id}/seen`; the job is then neither offered again nor owed a notification.
+
+#### Why the queue is in this process
+
+Hangfire is already here and would survive a restart, but its PostgreSQL storage polls for work
+every fifteen seconds — a quarter of a typical generation spent waiting to start. A channel
+starts the job at once. What that gives up is a job in flight when the process stops: it is
+ended as `Failed` ("the server restarted… nothing was used"), at start-up and again by the
+recurring sweep, and the quota slot is released the same way an abandoned request's always was
+(§4). `Ai:MaxConcurrentJobs` (3) bounds how many run at once; the rest wait as `Queued`.
+
+**Every touch of the job row is its own scope.** The generation owns its scope's `DbContext` —
+it opens a transaction and takes an advisory lock to reserve the slot — so progress is written
+through a short scope of its own, never through that one.
+
+**The author is passed, not read from the request.** A job has no `HttpContext`, so
+`GenerateAsync`'s `userId` now travels to grounding (`GroundingAnswers.UserId`) and on to the
+topic plan, which used to read `ICurrentUserService`.
+
+#### What is kept, and for how long
+
+A job row holds the request, the questions and the source text they were written from. It is
+the author's own (it goes with the account), and the sweep deletes it after
+`Ai:JobRetentionDays` (7). The browser has its own copy — the draft — as soon as it collects.
+
+#### Known limits
+
+- **A restart loses jobs in flight** (above). Fine on one small server; a second instance would
+  need the queue moved out of process.
+- **Picking a job up on another device** delivers the questions, but the form there is empty —
+  the topic and options live in the first browser's draft. A question from grounding answered
+  there would be sent with an empty topic. → `known-issues.md`.
+- **No cancel.** Leaving does not stop a generation, and there is no button that does.
+- **`ai-generate` still exists** and does the same work inside the request. Nothing in the app
+  calls it now; it is kept for tools and for the tests written against it.
 
 ---
 
@@ -836,7 +1084,8 @@ and no change to it will help, so telling the client "bad request" sends it into
   "languageName": null,                  // omit to let the model choose
   "languageNames": ["English", "Albanian", "German"],
   "categoryNames": ["History", "Science", "Sport"],
-  "difficultyNames": ["Easy", "Medium", "Hard"],
+  "difficultyNames": ["Easy", "Medium", "Hard"],   // easiest first
+  "targetDifficulty": "Medium",          // the slider; must be one of difficultyNames, else ignored
   "questionCount": 10,
   "allowedTypes": ["MultipleChoice", "TrueFalse"],
   "extraInstructions": null,
@@ -855,8 +1104,9 @@ and no change to it will help, so telling the client "bad request" sends it into
 { "code": "QuotaExceeded", "message": "...", "retryAfter": "2026-08-10T00:00:00Z", "isCustomMessage": true }
 ```
 
-**With `addImages` on**, a question in the payload may carry `"imageQuery": "Flag of Kosovo"` — a
-phrase to search for, never a URL. The browser's parser keeps it only as plain text and our own
+**With `addImages` on**, a question written to be answered by looking at a picture carries
+`"imageQuery": "Flag of Kosovo"` — a phrase to search for, never a URL, and dropped by the parser
+when the question's text already names it. The browser's parser keeps it only as plain text and our own
 `POST /api/media/stock/auto` turns it into an image; see
 [`../media/media-pipeline.md`](../media/media-pipeline.md) §8. The flag is part of the request hash,
 so the same brief with and without pictures is two different requests.
@@ -875,10 +1125,31 @@ doesn't match a loaded entity yields null and the user picks.
 happens to parse, and the only thing qualified to judge it is `parse-ai-output.ts`. Deserialising
 it server-side would invite someone to start trusting it.
 
+### `POST /api/quiz/ai-jobs` and the job it returns
+
+The same request body as `ai-generate`, plus an optional `returnPath`, run in the background
+(§3c). `ai` rate-limit policy, like `ai-generate`.
+
+```jsonc
+// 202 — a new job. 200 with the same shape when the author already has one running.
+{ "id": "5b0c…", "status": "Queued", "stage": "Queued", "result": null, "error": null, "createdAt": "…" }
+```
+
+| Call | Answers |
+|---|---|
+| `GET /api/quiz/ai-jobs/{id}` | The job. `result` is an `ai-generate` 200 body once `Succeeded`; `error` is its error body once `Failed` or `NeedsChoice`. 404 for another user's id, as for one that never existed. Asking is also how the server knows the card is being watched. |
+| `GET /api/quiz/ai-jobs/active` | The author's newest job still theirs to collect — running, or finished and not yet seen, from the last 24 hours. 204 when there is none. |
+| `POST /api/quiz/ai-jobs/{id}/seen` | 204. The browser has the outcome. |
+
+The three reads and the `seen` call spend nothing and are not under the `ai` policy; a poll
+every 1.5 s sits far inside the per-user global limit.
+
 ### `POST /api/quiz/ai-prompt`
 
-Same request body, returns `{ "prompt": "..." }`. No quota, no provider call. This is what
-copy-paste mode will call once slice 2.1 retires the duplicate in `prompt.ts`.
+Same request body, returns `{ "prompt": "..." }`. No quota slot. No provider call either, with one
+exception: a request with `ground: true` may make the small topic-plan call of §2f. This is what
+copy-paste mode calls — `AiPromptBuilder.cs` is the only prompt (slice 2.1 retired the duplicate
+in `prompt.ts`).
 
 ### `GET /api/quiz/ai-quota`
 
@@ -1177,16 +1448,16 @@ that would have redirected it immediately — "it works when I'm logged in" — 
 When a bug reproduces on new data, check what's different about the *caller* before concluding it's
 the data.
 
-**12. No streaming, so the client waits blind.** At the current 15-question cap a call runs well
-inside Cloudflare's 100s proxy timeout, but the user sees nothing until it finishes. That is what
-slice 2.2 is for; until then, keep the cap where it is.
+**12. No streaming — but the client no longer waits blind (2026-11-14).** Generation is a
+background job (§3c): the wizard's request ends at once, so Cloudflare's 100s proxy timeout no
+longer bounds a generation, and the card shows the stages the server reports. What is still
+missing is per-question progress — the model's reply arrives whole — so the question cap has no
+reason left to be about the proxy; it is about cost and the model's own ceiling.
 
-`GeneratingOverlay` covers the wait as of 2026-09-10 — a blurred blocking layer over the
-wizard, with a typewriter and one line of status text — but be clear about what it is: those lines
-are paced off a clock, not off anything the server said, because there is nothing to read. It
-makes the wait legible; it does not make it observable. When streaming lands, that copy is the
-first thing that should stop being a guess. `fail-slow` above is how to watch it, and
-`useGenerationWait` is why a fast *failure* does not sit behind it — it detours
+`GeneratingOverlay` covers the wait — a blurred layer over the wizard with a short list of real
+steps and a *Keep browsing* button. Until 2026-11-14 it was a typewriter and status lines paced
+off a clock, because there was nothing to read from the server. `fail-slow` above is how to
+watch it, and `useGenerationWait` is why a fast *failure* does not sit behind it — it detours
 through `aborting`, which fades out on the working copy rather than claiming success
 on the way to an error panel. A success instead gets a floor of 3.6s, a 1.4s beat on
 the questions landing, and a 0.3s fade: at least 5.3s of overlay, which on the normal

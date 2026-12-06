@@ -145,6 +145,7 @@ builder.Services.AddScoped<IQuestionCategoryRepository, QuestionCategoryReposito
 builder.Services.AddScoped<IQuestionDifficultyRepository, QuestionDifficultyRepository>();
 builder.Services.AddScoped<IQuestionLanguageRepository, QuestionLanguageRepository>();
 builder.Services.AddScoped<ICategoryPaletteService, CategoryPaletteService>();
+builder.Services.AddScoped<QuizAPI.Services.Ai.ScreenshotImport.IScreenshotImportService, QuizAPI.Services.Ai.ScreenshotImport.ScreenshotImportService>();
 
 // Exception Handling services
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -283,6 +284,15 @@ builder.Services.AddScoped<QuizAPI.Services.Media.IMediaService, QuizAPI.Service
 builder.Services.AddScoped<QuizAPI.Services.Media.IMediaAttachmentService, QuizAPI.Services.Media.MediaAttachmentService>();
 builder.Services.AddScoped<QuizAPI.Services.Media.MediaSweeper>();
 
+// What-happens-next videos (docs/media/video-cuts.md): ffmpeg behind IVideoTools, cut by an
+// in-process worker so a cut starts the moment the editor asks for it.
+builder.Services.AddScoped<QuizAPI.Repositories.Interfaces.IVideoCutRepository, QuizAPI.Repositories.VideoCutRepository>();
+builder.Services.AddSingleton<QuizAPI.Services.Media.IVideoTools, QuizAPI.Services.Media.FfmpegVideoTools>();
+builder.Services.AddSingleton<QuizAPI.Services.Media.IVideoCutQueue, QuizAPI.Services.Media.VideoCutQueue>();
+builder.Services.AddSingleton<QuizAPI.Services.Media.VideoCutRunner>();
+builder.Services.AddScoped<QuizAPI.Services.Media.IVideoCutService, QuizAPI.Services.Media.VideoCutService>();
+builder.Services.AddHostedService<QuizAPI.Services.Media.VideoCutWorker>();
+
 // Outside image sources for the picker (docs/media/media-pipeline.md, "Outside sources"). Pexels is
 // off until Media:Stock:PexelsApiKey is set; Wikimedia needs no key. The download client follows no
 // redirects: the import only ever fetches from the provider's own image host.
@@ -384,6 +394,13 @@ builder.Services.AddScoped<IAiGenerationUsageRepository, AiGenerationUsageReposi
 builder.Services.AddScoped<QuizAPI.Services.Ai.IAiQuotaPolicy, QuizAPI.Services.Ai.ConfigAiQuotaPolicy>();
 builder.Services.AddScoped<QuizAPI.Services.Ai.IAiQuotaService, QuizAPI.Services.Ai.AiQuotaService>();
 builder.Services.AddScoped<QuizAPI.Services.Ai.IAiGenerationService, QuizAPI.Services.Ai.AiGenerationService>();
+// Generation as a background job (docs/quiz/ai-quiz-generation-flow.md §3c, ADR 0046): the queue
+// and the runner live for the process, the worker drains the queue, and each job gets its own scope.
+builder.Services.AddScoped<IAiGenerationJobRepository, AiGenerationJobRepository>();
+builder.Services.AddSingleton<QuizAPI.Services.Ai.Jobs.IAiGenerationJobQueue, QuizAPI.Services.Ai.Jobs.AiGenerationJobQueue>();
+builder.Services.AddSingleton<QuizAPI.Services.Ai.Jobs.AiGenerationJobRunner>();
+builder.Services.AddScoped<QuizAPI.Services.Ai.Jobs.IAiGenerationJobService, QuizAPI.Services.Ai.Jobs.AiGenerationJobService>();
+builder.Services.AddHostedService<QuizAPI.Services.Ai.Jobs.AiGenerationJobWorker>();
 builder.Services.AddScoped<QuizAPI.Services.Ai.ISourceFileReader, QuizAPI.Services.Ai.SourceFileReader>();
 // Grounding (docs/quiz/ai-quiz-generation-flow.md §2e). Off unless Ai:Source:Enabled; when off,
 // QuizGrounding answers "Off" without a request and generation is unchanged. Source tiers are
@@ -399,6 +416,9 @@ builder.Services.AddHttpClient<QuizAPI.Services.Ai.Sources.MicrosoftLearnSourceP
 builder.Services.AddHttpClient<QuizAPI.Services.Ai.Sources.IWikidataFacts, QuizAPI.Services.Ai.Sources.WikidataFacts>();
 builder.Services.AddScoped<QuizAPI.Services.Ai.Sources.IQuizSourceProvider>(
     sp => sp.GetRequiredService<QuizAPI.Services.Ai.Sources.MicrosoftLearnSourceProvider>());
+// Broad topics (§2f, ADR 0045): one small model call says whether a topic is one subject or a
+// selection across many. Off with Ai:Source:Broad:Enabled=false; QuizGrounding takes it optionally.
+builder.Services.AddScoped<QuizAPI.Services.Ai.Sources.ITopicPlanner, QuizAPI.Services.Ai.Sources.TopicPlanner>();
 builder.Services.AddScoped<QuizAPI.Services.Ai.Sources.IQuizGrounding, QuizAPI.Services.Ai.Sources.QuizGrounding>();
 // Fact packs (docs/quiz/fact-quizzes.md): read once from FactPacks/*.json beside the app.
 builder.Services.AddSingleton<QuizAPI.Services.Facts.IFactPackCatalog, QuizAPI.Services.Facts.FactPackCatalog>();

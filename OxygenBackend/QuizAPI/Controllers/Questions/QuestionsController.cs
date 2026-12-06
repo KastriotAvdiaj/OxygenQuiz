@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuizAPI.Services.Roles;
 using QuizAPI.Controllers.Questions.Services;
 using QuizAPI.DTOs.Question;
 using QuizAPI.Extensions;
@@ -81,21 +82,50 @@ namespace QuizAPI.Controllers.Questions
         // DTOs. Each has a "mine/…" twin whose ownership is forced server-side, so a caller's
         // filters can only ever narrow within their own questions.
 
+        // "All" means everything only to an admin (the Questions page, which is moderation). Anyone
+        // else gets their own questions plus Public ones — never someone else's private question,
+        // which the query filter alone would show when it sits in a quiz they may play.
+        // docs/quiz/question-bank.md, "Picking".
+        private Guid? OwnOrPublicUnlessAdmin =>
+            _currentUserService.IsAdmin ? null : _currentUserService.UserId ?? Guid.Empty;
+
         [HttpGet("search")]
         public async Task<IActionResult> SearchQuestions([FromQuery] FilterQuery query, CancellationToken ct)
-            => Ok(await _questionService.SearchQuestionsAsync(query, ct: ct));
+            => Ok(await _questionService.SearchQuestionsAsync(query, ct: ct, ownOrPublicFor: OwnOrPublicUnlessAdmin));
 
         [HttpGet("multiplechoice/search")]
         public async Task<IActionResult> SearchMultipleChoice([FromQuery] FilterQuery query, CancellationToken ct)
-            => Ok(await _questionService.SearchMultipleChoiceQuestionsAsync(query, ct: ct));
+            => Ok(await _questionService.SearchMultipleChoiceQuestionsAsync(query, ct: ct, ownOrPublicFor: OwnOrPublicUnlessAdmin));
+
+        [HttpGet("whathappensnext/search")]
+        public async Task<IActionResult> SearchWhatHappensNext([FromQuery] FilterQuery query, CancellationToken ct)
+            => Ok(await _questionService.SearchWhatHappensNextQuestionsAsync(query, ct: ct, ownOrPublicFor: OwnOrPublicUnlessAdmin));
 
         [HttpGet("truefalse/search")]
         public async Task<IActionResult> SearchTrueFalse([FromQuery] FilterQuery query, CancellationToken ct)
-            => Ok(await _questionService.SearchTrueFalseQuestionsAsync(query, ct: ct));
+            => Ok(await _questionService.SearchTrueFalseQuestionsAsync(query, ct: ct, ownOrPublicFor: OwnOrPublicUnlessAdmin));
 
         [HttpGet("typetheanswer/search")]
         public async Task<IActionResult> SearchTypeTheAnswer([FromQuery] FilterQuery query, CancellationToken ct)
-            => Ok(await _questionService.SearchTypeTheAnswerQuestionsAsync(query, ct: ct));
+            => Ok(await _questionService.SearchTypeTheAnswerQuestionsAsync(query, ct: ct, ownOrPublicFor: OwnOrPublicUnlessAdmin));
+
+        // The quiz builder's "Public questions" tab: Public only, for everyone, admins included —
+        // an admin building a quiz picks from the same public questions as anyone.
+        [HttpGet("public/multiplechoice/search")]
+        public async Task<IActionResult> SearchPublicMultipleChoice([FromQuery] FilterQuery query, CancellationToken ct)
+            => Ok(await _questionService.SearchMultipleChoiceQuestionsAsync(query, ct: ct, publicOnly: true));
+
+        [HttpGet("public/whathappensnext/search")]
+        public async Task<IActionResult> SearchPublicWhatHappensNext([FromQuery] FilterQuery query, CancellationToken ct)
+            => Ok(await _questionService.SearchWhatHappensNextQuestionsAsync(query, ct: ct, publicOnly: true));
+
+        [HttpGet("public/truefalse/search")]
+        public async Task<IActionResult> SearchPublicTrueFalse([FromQuery] FilterQuery query, CancellationToken ct)
+            => Ok(await _questionService.SearchTrueFalseQuestionsAsync(query, ct: ct, publicOnly: true));
+
+        [HttpGet("public/typetheanswer/search")]
+        public async Task<IActionResult> SearchPublicTypeTheAnswer([FromQuery] FilterQuery query, CancellationToken ct)
+            => Ok(await _questionService.SearchTypeTheAnswerQuestionsAsync(query, ct: ct, publicOnly: true));
 
         [HttpGet("mine/multiplechoice/search")]
         [Authorize]
@@ -104,6 +134,15 @@ namespace QuizAPI.Controllers.Questions
             var userId = _currentUserService.UserId;
             if (userId == null) return Unauthorized();
             return Ok(await _questionService.SearchMultipleChoiceQuestionsAsync(query, restrictToUserId: userId.Value, ct: ct));
+        }
+
+        [HttpGet("mine/whathappensnext/search")]
+        [Authorize]
+        public async Task<IActionResult> SearchMyWhatHappensNext([FromQuery] FilterQuery query, CancellationToken ct)
+        {
+            var userId = _currentUserService.UserId;
+            if (userId == null) return Unauthorized();
+            return Ok(await _questionService.SearchWhatHappensNextQuestionsAsync(query, restrictToUserId: userId.Value, ct: ct));
         }
 
         [HttpGet("mine/truefalse/search")]
@@ -215,10 +254,32 @@ namespace QuizAPI.Controllers.Questions
             if (!await _permissionService.HasPermissionAsync(userId.Value, "question:create"))
                 return Forbid();
 
-            var createdQuestion = await _questionService.CreateMultipleChoiceQuestionAsync(questionCM, userId.Value);
+            var createdQuestion = await _questionService.CreateMultipleChoiceQuestionAsync(questionCM, userId.Value, canShare: _currentUserService.IsAdmin);
             await _auditService.LogAsync(
                 AuditActions.QuestionCreated, "Question", createdQuestion.Id.ToString(),
                 newValue: new { createdQuestion.Id, Type = "MultipleChoice" });
+            return CreatedAtAction(nameof(GetQuestion), new { id = createdQuestion.Id }, createdQuestion);
+        }
+
+        /// <summary>
+        /// Staff and Teachers only for now (<see cref="RoleRules.VideoQuestionRoles"/>): video is the
+        /// costliest media, and opening it to everyone waits on a cap and paid tiers
+        /// (docs/deployment/known-issues.md, "What-happens-next questions").
+        /// </summary>
+        [HttpPost("whathappensnext")]
+        [Authorize(Roles = RoleRules.VideoQuestionRoles)]
+        public async Task<IActionResult> CreateWhatHappensNextQuestion(WhatHappensNextQuestionCM questionCM)
+        {
+            var userId = _currentUserService.UserId;
+            if (userId == null) return Unauthorized();
+
+            if (!await _permissionService.HasPermissionAsync(userId.Value, "question:create"))
+                return Forbid();
+
+            var createdQuestion = await _questionService.CreateWhatHappensNextQuestionAsync(questionCM, userId.Value, canShare: _currentUserService.IsAdmin);
+            await _auditService.LogAsync(
+                AuditActions.QuestionCreated, "Question", createdQuestion.Id.ToString(),
+                newValue: new { createdQuestion.Id, Type = "WhatHappensNext" });
             return CreatedAtAction(nameof(GetQuestion), new { id = createdQuestion.Id }, createdQuestion);
         }
 
@@ -232,7 +293,7 @@ namespace QuizAPI.Controllers.Questions
             if (!await _permissionService.HasPermissionAsync(userId.Value, "question:create"))
                 return Forbid();
 
-            var createdQuestion = await _questionService.CreateTrueFalseQuestionAsync(questionCM, userId.Value);
+            var createdQuestion = await _questionService.CreateTrueFalseQuestionAsync(questionCM, userId.Value, canShare: _currentUserService.IsAdmin);
             await _auditService.LogAsync(
                 AuditActions.QuestionCreated, "Question", createdQuestion.Id.ToString(),
                 newValue: new { createdQuestion.Id, Type = "TrueFalse" });
@@ -249,7 +310,7 @@ namespace QuizAPI.Controllers.Questions
             if (!await _permissionService.HasPermissionAsync(userId.Value, "question:create"))
                 return Forbid();
 
-            var createdQuestion = await _questionService.CreateTypeTheAnswerQuestionAsync(questionCM, userId.Value);
+            var createdQuestion = await _questionService.CreateTypeTheAnswerQuestionAsync(questionCM, userId.Value, canShare: _currentUserService.IsAdmin);
             await _auditService.LogAsync(
                 AuditActions.QuestionCreated, "Question", createdQuestion.Id.ToString(),
                 newValue: new { createdQuestion.Id, Type = "TypeTheAnswer" });
@@ -281,12 +342,42 @@ namespace QuizAPI.Controllers.Questions
                 await _questionService.EnsureEditableInPlaceAsync(userId.Value, id, quizId);
 
             var canUpdateAny = await _permissionService.HasPermissionAsync(userId.Value, "question:update:any");
-            var result = await _questionService.UpdateMultipleChoiceQuestionAsync(questionUM, userId.Value, canUpdateAny);
+            var result = await _questionService.UpdateMultipleChoiceQuestionAsync(questionUM, userId.Value, canUpdateAny, canShare: _currentUserService.IsAdmin);
 
             if (result == null) return NotFound();
             await _auditService.LogAsync(
                 AuditActions.QuestionUpdated, "Question", id.ToString(),
                 newValue: new { Type = "MultipleChoice", OwnerId = ownerId, ByOwner = ownerId == userId.Value });
+            return NoContent();
+        }
+
+        [HttpPut("whathappensnext/{id}")]
+        [Authorize(Roles = RoleRules.VideoQuestionRoles)]
+        public async Task<IActionResult> UpdateWhatHappensNextQuestion(int id, [FromBody] WhatHappensNextQuestionUM questionUM,
+            [FromQuery] bool fromQuizBuilder = false, [FromQuery] int? quizId = null)
+        {
+            if (id != questionUM.Id)
+                return BadRequest("ID mismatch between URL and request body.");
+
+            var userId = _currentUserService.UserId;
+            if (userId == null) return Unauthorized();
+
+            var ownerId = await _questionService.GetQuestionOwnerAsync(id);
+            if (ownerId == null) return NotFound();
+
+            if (!await _permissionService.CanActOnResourceAsync(userId.Value, ownerId.Value, "question", "update"))
+                return Forbid();
+
+            if (fromQuizBuilder)
+                await _questionService.EnsureEditableInPlaceAsync(userId.Value, id, quizId);
+
+            var canUpdateAny = await _permissionService.HasPermissionAsync(userId.Value, "question:update:any");
+            var result = await _questionService.UpdateWhatHappensNextQuestionAsync(questionUM, userId.Value, canUpdateAny, canShare: _currentUserService.IsAdmin);
+
+            if (result == null) return NotFound();
+            await _auditService.LogAsync(
+                AuditActions.QuestionUpdated, "Question", id.ToString(),
+                newValue: new { Type = "WhatHappensNext", OwnerId = ownerId, ByOwner = ownerId == userId.Value });
             return NoContent();
         }
 
@@ -313,7 +404,7 @@ namespace QuizAPI.Controllers.Questions
                 await _questionService.EnsureEditableInPlaceAsync(userId.Value, id, quizId);
 
             var canUpdateAny = await _permissionService.HasPermissionAsync(userId.Value, "question:update:any");
-            var result = await _questionService.UpdateTrueFalseQuestionAsync(questionUM, userId.Value, canUpdateAny);
+            var result = await _questionService.UpdateTrueFalseQuestionAsync(questionUM, userId.Value, canUpdateAny, canShare: _currentUserService.IsAdmin);
 
             if (result == null) return NotFound();
             await _auditService.LogAsync(
@@ -345,7 +436,7 @@ namespace QuizAPI.Controllers.Questions
                 await _questionService.EnsureEditableInPlaceAsync(userId.Value, id, quizId);
 
             var canUpdateAny = await _permissionService.HasPermissionAsync(userId.Value, "question:update:any");
-            var result = await _questionService.UpdateTypeTheAnswerQuestionAsync(questionUM, userId.Value, canUpdateAny);
+            var result = await _questionService.UpdateTypeTheAnswerQuestionAsync(questionUM, userId.Value, canUpdateAny, canShare: _currentUserService.IsAdmin);
 
             if (result == null) return NotFound();
             await _auditService.LogAsync(

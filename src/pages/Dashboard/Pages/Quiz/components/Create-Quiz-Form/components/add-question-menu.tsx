@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { ClipboardPaste, Plus } from "lucide-react";
 
 import { LiftedButton } from "@/common/LiftedButton";
 import {
@@ -19,9 +19,13 @@ import {
   DEFAULT_NEW_MULTIPLE_CHOICE,
   DEFAULT_NEW_TRUE_FALSE,
   DEFAULT_NEW_TYPE_ANSWER,
+  DEFAULT_NEW_WHAT_HAPPENS_NEXT,
 } from "../constants";
+import { useUser } from "@/lib/Auth";
+import { canMakeVideoQuestions } from "@/lib/authorization";
 import type { NewAnyQuestion } from "../types";
 import SelectQuestionComponent from "./question-select/question-select";
+import { PasteQuestions } from "./paste-questions/paste-questions";
 import { QuestionTypeButton } from "@/pages/Dashboard/Pages/Question/Components/question-type-button";
 import { QuestionType } from "@/types/question-types";
 
@@ -36,6 +40,11 @@ const newQuestionOfType = {
     ...DEFAULT_NEW_TYPE_ANSWER,
     id,
     acceptableAnswers: DEFAULT_NEW_TYPE_ANSWER.acceptableAnswers.map((a) => ({ ...a })),
+  }),
+  whatHappensNext: (id: number): NewAnyQuestion => ({
+    ...DEFAULT_NEW_WHAT_HAPPENS_NEXT,
+    id,
+    answerOptions: DEFAULT_NEW_WHAT_HAPPENS_NEXT.answerOptions.map((o) => ({ ...o })),
   }),
 };
 
@@ -54,10 +63,15 @@ export interface AddQuestionMenuProps {
    * has been added. The overview uses it to open the editor straight onto the blank question.
    */
   onCreated?: (question: NewAnyQuestion) => void;
+  /**
+   * Offer *Paste questions* in the menu too — for the overview, whose bottom bar has room for one
+   * button beside Publish. The desktop builder shows Paste as its own button instead.
+   */
+  withPaste?: boolean;
 }
 
 /**
- * "+ Add a question": a menu offering the public pool or a new question, then — for a new one —
+ * "+ Add a question": a menu offering existing questions (yours or public ones) or a new question, then — for a new one —
  * the choice of type. Lifted out of `create-quiz.tsx` so the desktop builder's header and the
  * overview's bottom bar open the same flow.
  */
@@ -66,12 +80,16 @@ export const AddQuestionMenu = ({
   side = "bottom",
   outerClassName,
   onCreated,
+  withPaste = false,
 }: AddQuestionMenuProps) => {
   const { addQuestionToQuiz } = useQuiz();
+  // Offered only to the roles the API lets make one (RoleRules.VideoQuestionRoles).
+  const canVideo = canMakeVideoQuestions(useUser().data?.roles);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // Owned here rather than inside the menu, so each survives the menu closing.
   const [isPoolOpen, setIsPoolOpen] = useState(false);
   const [isTypeChooserOpen, setIsTypeChooserOpen] = useState(false);
+  const [isPasteOpen, setIsPasteOpen] = useState(false);
 
   const create = (make: (id: number) => NewAnyQuestion) => {
     const question = make(-Date.now());
@@ -122,7 +140,7 @@ export const AddQuestionMenu = ({
             }}
           >
             <Plus className="h-3.5 w-3.5" />
-            Browse Public Pool
+            Choose questions
           </LiftedButton>
 
           <div className="flex items-center gap-3">
@@ -144,10 +162,30 @@ export const AddQuestionMenu = ({
             <Plus className="h-3.5 w-3.5" />
             Create New
           </LiftedButton>
+
+          {withPaste && (
+            <LiftedButton
+              type="button"
+              size="sm"
+              outerClassName="w-full"
+              liftColor="muted"
+              className="w-full justify-center flex items-center gap-1.5 bg-muted text-foreground border border-foreground/20"
+              onClick={() => {
+                setIsMenuOpen(false);
+                setIsPasteOpen(true);
+              }}
+            >
+              <ClipboardPaste className="h-3.5 w-3.5" />
+              Paste questions
+            </LiftedButton>
+          )}
         </PopoverContent>
       </Popover>
 
       <SelectQuestionComponent open={isPoolOpen} onOpenChange={setIsPoolOpen} />
+      {withPaste && (
+        <PasteQuestions showTrigger={false} open={isPasteOpen} onOpenChange={setIsPasteOpen} />
+      )}
 
       <Dialog open={isTypeChooserOpen} onOpenChange={setIsTypeChooserOpen}>
         <DialogContent className="bg-background p-4 rounded-md pt-8 sm:max-w-md dark:border border-foreground/30">
@@ -159,7 +197,7 @@ export const AddQuestionMenu = ({
           {/* The question bank's type cards (QuestionTypeButton), so the type dialog looks the
               same in the builder and on the Questions page. sm:max-w-md is the width that fits
               "Type The Answer" on one line inside its card. */}
-          <div className="mt-4 grid grid-cols-3 gap-3">
+          <div className={canVideo ? "mt-4 grid grid-cols-2 gap-3" : "mt-4 grid grid-cols-3 gap-3"}>
             <QuestionTypeButton
               questionType={QuestionType.MultipleChoice}
               label="Multiple Choice"
@@ -175,6 +213,13 @@ export const AddQuestionMenu = ({
               label="Type The Answer"
               onClick={() => create(newQuestionOfType.typeTheAnswer)}
             />
+            {canVideo && (
+              <QuestionTypeButton
+                questionType={QuestionType.WhatHappensNext}
+                label="What Happens Next?"
+                onClick={() => create(newQuestionOfType.whatHappensNext)}
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>

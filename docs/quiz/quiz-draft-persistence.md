@@ -47,9 +47,10 @@ one builder for one person, so a draft started behind either is offered behind b
 - **The builder rendered inside AI review.** The wizard above it already persists the payload
   those questions came from. Two snapshots of one quiz would mean two offers to restore it.
   `CreateQuizForm` disables its own draft whenever `aiImportMode` is set.
-- **A generation in flight.** There is no job id to come back to, so a refresh spends the
-  generation and returns nothing — which is what `useNavigationGuard` is armed for on that
-  screen, and the one case where the honest answer is still "keep this tab open".
+- **A generation in flight.** Not a draft's job any more: it is a job on the server, which the
+  wizard rejoins when it is opened again
+  ([`ai-quiz-generation-flow.md`](ai-quiz-generation-flow.md) §3c). Until 2026-11-14 there was
+  no job id to come back to, a refresh spent the generation, and a dialog guarded the exit.
 - **Anything untouched.** A form holding only its defaults stores nothing. See
   [ADR 0009](../adr/0009-a-restored-draft-is-announced-not-asked-about.md) for why that matters
   more than it sounds.
@@ -148,7 +149,7 @@ wizard only), and when a read finds it expired or unreadable.
 
 ## What the user sees
 
-**Manual and board builders** ([ADR 0019](../adr/0019-unfinished-builders-restore-silently-and-guard-the-exit.md)):
+**Manual and board builders** ([ADR 0044](../adr/0044-unfinished-builders-restore-silently-and-guard-the-exit.md)):
 the draft is restored silently — the half-built quiz is its own explanation — with a quiet
 "Draft saved" by the submit button. Leaving while the builder holds work worth keeping asks
 first: `useNavigationGuard` opens `LeaveUnfinishedQuizDialog` for in-app navigation, and the
@@ -159,6 +160,12 @@ when the draft is there, and "couldn't be saved … leaving now will lose it" wh
 none. One gap: a change made inside the 400ms debounce hasn't been written yet, so leaving within
 that window reads as the last successful save. The redirect after a successful create calls
 `allowNavigation()` so the guard doesn't stop it. An untouched builder never prompts.
+
+Until 2026-11-15 the in-app half of that guard was silently off whenever the builder mounted
+together with the dashboard shell — opened from the public site, or after a reload. The shell's
+account overlay held an always-on `useBlocker` that registered after the builder's, and React
+Router asks only the last one. The overlay now holds a blocker only while it is open
+(`SettingsLeaveGuard`); see `use-navigation-guard.ts`, "One blocker at a time".
 
 **AI wizard:** hydrate first, then say so, per
 [ADR 0009](../adr/0009-a-restored-draft-is-announced-not-asked-about.md). Since 2026-10-17 the

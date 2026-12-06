@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Form, FormDrawer, Input, Label } from "@/components/ui/form";
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui";
 import { LiftedButton } from "@/common/LiftedButton";
 import { AddQuestionButton, QuestionTypeButton } from "../question-type-button";
+import { QuestionVisibilityField, useNewQuestionVisibility } from "../../Entities/select-visibility";
 import { useCreateAnother } from "../use-create-another";
 import { QuestionType, QuestionCategory, QuestionDifficulty, QuestionLanguage } from "@/types/question-types";
 import { MediaPicker } from "@/features/media/components/media-picker";
@@ -43,6 +44,7 @@ export const CreateTypeAnswerQuestionForm: React.FC<
   const [media, setMedia] = useState<MediaSelection | null>(null);
   // Stays open for the next question (use-create-another.ts).
   const batch = useCreateAnother(onSuccess);
+  const newVisibility = useNewQuestionVisibility();
 
   const createQuestionMutation = useCreateTypeTheAnswerQuestion({
     mutationConfig: {
@@ -103,7 +105,7 @@ export const CreateTypeAnswerQuestionForm: React.FC<
             isCaseSensitive: false,
             allowPartialMatch: false,
             acceptableAnswers: [],
-            visibility: undefined,
+            visibility: newVisibility,
           },
         }}
       >
@@ -162,13 +164,12 @@ export const CreateTypeAnswerQuestionForm: React.FC<
                   <div className="flex space-x-2">
                     <LiftedButton
                       type="button"
-                      className="text-[12px]"
+                      className="flex items-center gap-2 py-1 text-sm"
                       disabled={addAnswerDisabled}
-                      onClick={() =>
-                        !addAnswerDisabled && append({ value: "" })
-                      }
+                      onClick={() => !addAnswerDisabled && append({ value: "" })}
                     >
-                      + Add Answer
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      Add answer
                     </LiftedButton>
                   </div>
                 </div>
@@ -198,15 +199,17 @@ export const CreateTypeAnswerQuestionForm: React.FC<
                           `acceptableAnswers.${index}.value`
                         )}
                       />
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        className="rounded-xl"
-                        onClick={() => remove(index)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <LiftedButton
+                          type="button"
+                          variant="icon"
+                          outerClassName="shrink-0"
+                          className="bg-red-600 text-white"
+                          liftColor="red-700"
+                          onClick={() => remove(index)}
+                          aria-label={`Remove alternative answer ${index + 1}`}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </LiftedButton>
                     </div>
                   ))}
                 </div>
@@ -285,7 +288,7 @@ export const CreateTypeAnswerQuestionForm: React.FC<
                 </div>
                 <section className="grid grid-cols-2 gap-4 border-t pt-4 dark:border-foreground/30">
                   <CategorySelect
-                    // label="Category"
+                    label="Category"
                     categories={categories}
                     value={watch("categoryId")?.toString() || ""}
                     onChange={(selectedValue: string) =>
@@ -296,7 +299,7 @@ export const CreateTypeAnswerQuestionForm: React.FC<
                     clearErrors={() => clearErrors("categoryId")}
                   />
                   <DifficultySelect
-                    // label="Difficulty"
+                    label="Difficulty"
                     difficulties={difficulties}
                     value={watch("difficultyId")?.toString() || ""}
                     onChange={(selectedValue: string) =>
@@ -307,7 +310,7 @@ export const CreateTypeAnswerQuestionForm: React.FC<
                     clearErrors={() => clearErrors("difficultyId")}
                   />
                   <LanguageSelect
-                    // label="Language"
+                    label="Language"
                     languages={languages}
                     value={watch("languageId")?.toString() || ""}
                     includeAllOption={false}
@@ -316,6 +319,13 @@ export const CreateTypeAnswerQuestionForm: React.FC<
                     }
                     error={formState.errors["languageId"]?.message}
                     clearErrors={() => clearErrors("languageId")}
+                  />
+                  <QuestionVisibilityField
+                    label="Visibility"
+                    value={watch("visibility") ?? newVisibility}
+                    onChange={(value: string) => setValue("visibility", value)}
+                    error={formState.errors["visibility"]?.message}
+                    clearErrors={() => clearErrors("visibility")}
                   />
                 </section>
               </div>

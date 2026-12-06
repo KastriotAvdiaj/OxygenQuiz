@@ -11,6 +11,7 @@ namespace QuizAPI.DTOs.Question
     [JsonDerivedType(typeof(MultipleChoiceQuestionDTO), typeDiscriminator: "MultipleChoice")]
     [JsonDerivedType(typeof(TrueFalseQuestionDTO), typeDiscriminator: "TrueFalse")]
     [JsonDerivedType(typeof(TypeTheAnswerQuestionDTO), typeDiscriminator: "TypeTheAnswer")]
+    [JsonDerivedType(typeof(WhatHappensNextQuestionDTO), typeDiscriminator: "WhatHappensNext")]
     public class QuestionBaseDTO
     {
         public int Id { get; set; }
@@ -38,6 +39,28 @@ namespace QuizAPI.DTOs.Question
     {
         public List<AnswerOptionDTO> AnswerOptions { get; set; } = new List<AnswerOptionDTO>();
         public bool AllowMultipleSelections { get; set; }
+    }
+
+    /// <summary>
+    /// A what-happens-next question as its editor and the bank see it. <c>MediaUrl</c> is the
+    /// lead-up; the reveal is here too, as the answer options' <c>IsCorrect</c> are — this is the
+    /// authoring view, not the play payload (which withholds both). ADR 0048.
+    /// </summary>
+    public class WhatHappensNextQuestionDTO : MultipleChoiceQuestionDTO
+    {
+        public Guid? VideoCutId { get; set; }
+
+        /// <summary><c>Processing</c>, <c>Ready</c> or <c>Failed</c> — the question plays only when Ready.</summary>
+        public string VideoStatus { get; set; } = "Processing";
+        public string? VideoError { get; set; }
+
+        public int StartMs { get; set; }
+        public int StopMs { get; set; }
+        public int EndMs { get; set; }
+
+        public string? RevealUrl { get; set; }
+        public string? StopFrameUrl { get; set; }
+        public int? LeadUpDurationMs { get; set; }
     }
 
     public class TrueFalseQuestionDTO : QuestionBaseDTO
@@ -68,13 +91,25 @@ namespace QuizAPI.DTOs.Question
         public int DifficultyId { get; set; }
         public int CategoryId { get; set; }
         public int LanguageId { get; set; }
-        public string Visibility { get; set; } = "Global";
+        /// <summary>"Public" (staff only; "Global" also accepted) or "Private"; anything else is Private. docs/quiz/question-bank.md.</summary>
+        public string? Visibility { get; set; }
     }
 
     public class MultipleChoiceQuestionCM : QuestionBaseCM
     {
         public List<AnswerOptionCM> AnswerOptions { get; set; } = new List<AnswerOptionCM>();
         public bool AllowMultipleSelections { get; set; }
+    }
+
+    /// <summary>
+    /// Four options, one correct, and a video cut from <c>POST /api/media/video-cuts</c>. Its
+    /// inherited <c>MediaAssetId</c> is ignored: a cut's parts are attached by the cut, never as a
+    /// loose file. The cut may still be processing — the question is then saved and waits.
+    /// </summary>
+    public class WhatHappensNextQuestionCM : QuestionBaseCM
+    {
+        public List<AnswerOptionCM> AnswerOptions { get; set; } = new List<AnswerOptionCM>();
+        public Guid VideoCutId { get; set; }
     }
 
     public class TrueFalseQuestionCM : QuestionBaseCM
@@ -112,6 +147,12 @@ namespace QuizAPI.DTOs.Question
     {
         public List<AnswerOptionUM> AnswerOptions { get; set; } = new List<AnswerOptionUM>();
         public bool AllowMultipleSelections { get; set; }
+    }
+
+    public class WhatHappensNextQuestionUM : QuestionBaseUM
+    {
+        public List<AnswerOptionUM> AnswerOptions { get; set; } = new List<AnswerOptionUM>();
+        public Guid VideoCutId { get; set; }
     }
 
     public class TrueFalseQuestionUM : QuestionBaseUM

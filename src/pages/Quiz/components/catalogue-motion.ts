@@ -9,10 +9,9 @@ import { useMediaQuery } from "@/hooks/use-media-query";
  * not a curtain over a load. The old one faded the whole grid in and then staggered the cards
  * 50ms apart in DOM order, which took ~850ms and read as lag.
  *
- * Three beats, overlapping:
- *  1. The controls (catalogue switch, search, sort) rise into place — `controlsEntrance`.
- *  2. The filter sidebar slides in from the left edge it is anchored to — `sidebarEntrance`.
- *  3. The cards sweep in as a diagonal wave from the top-left: a card's delay is its row plus
+ * Two beats, overlapping (the filter sidebar's slide-in went with the sidebar, 2026-11-23):
+ *  1. The controls (filter bar) rise into place — `controlsEntrance`.
+ *  2. The cards sweep in as a diagonal wave from the top-left: a card's delay is its row plus
  *     its column, so each diagonal of the grid lands together and the wave travels the way the
  *     eye reads. On a 4-column page of 12 that is 6 diagonals instead of 12 steps, which is what
  *     makes it fast: the first card is settled by ~340ms and the last by ~520ms, wherever the
@@ -35,14 +34,15 @@ const CARD_LEAD_IN = 0.04;
 const FADE_ONLY: Transition = { duration: 0.15, ease: "easeOut" };
 
 /**
- * Columns of the grid at the current width. Mirrors the grid's classes in `Quiz-Selection.tsx`
- * (`grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4`) — change both together.
+ * Columns of the grid at the current width. Mirrors `CATALOGUE_GRID_CLASS`
+ * (quiz-card/grid.ts: `grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`) —
+ * change both together.
  */
 export const useCatalogueColumns = (): number => {
-  const sm = useMediaQuery("(min-width: 640px)");
+  const twoUp = useMediaQuery("(min-width: 480px)");
+  const lg = useMediaQuery("(min-width: 1024px)");
   const xl = useMediaQuery("(min-width: 1280px)");
-  const xxl = useMediaQuery("(min-width: 1536px)");
-  return xxl ? 4 : xl ? 3 : sm ? 2 : 1;
+  return xl ? 4 : lg ? 3 : twoUp ? 2 : 1;
 };
 
 export const cardEntrance = (index: number, columns: number, reduceMotion: boolean) => {
@@ -72,13 +72,4 @@ export const controlsEntrance = (reduceMotion: boolean) =>
         initial: { opacity: 0, y: -8 },
         animate: { opacity: 1, y: 0 },
         transition: { duration: 0.28, ease: LAND } satisfies Transition,
-      };
-
-export const sidebarEntrance = (reduceMotion: boolean) =>
-  reduceMotion
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: FADE_ONLY }
-    : {
-        initial: { opacity: 0, x: -16 },
-        animate: { opacity: 1, x: 0 },
-        transition: { duration: 0.32, ease: LAND, delay: 0.02 } satisfies Transition,
       };

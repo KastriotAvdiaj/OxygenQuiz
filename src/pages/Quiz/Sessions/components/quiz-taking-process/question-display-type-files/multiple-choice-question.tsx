@@ -6,6 +6,7 @@ import type {
   InstantFeedbackAnswerResult,
 } from "../../../../../../types/quiz-session-types";
 import { QuizSubmitButton } from "../quiz-submit-button";
+import { ANSWER_STAGGER, answerEntrance } from "../question-reveal";
 import {
   ANSWER_SELECTED_BACKGROUND,
   ANSWER_SELECTED_BORDER,
@@ -27,6 +28,11 @@ interface MultipleChoiceQuestionProps {
    * keeps select-then-confirm so a misclick costs nothing.
    */
   submitOnSelect?: boolean;
+  /**
+   * Seconds before the answers start their entrance — the question text types in first
+   * (question-reveal.ts). Singleplayer passes it; 0 (the default) is the old timing.
+   */
+  revealDelay?: number;
 }
 
 export function MultipleChoiceQuestion({
@@ -38,6 +44,7 @@ export function MultipleChoiceQuestion({
   isTimedOut = false,
   onSelectionChange,
   submitOnSelect = false,
+  revealDelay = 0,
 }: MultipleChoiceQuestionProps) {
   // Multi-select questions accept more than one correct option.
   const isMulti = !!question.allowMultipleSelections;
@@ -137,13 +144,7 @@ export function MultipleChoiceQuestion({
           return (
             <motion.div
               key={option.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{
-                opacity: { delay: index * 0.1 },
-                x: { delay: index * 0.1 },
-                scale: OPTION_SCALE_TRANSITION,
-              }}
+              {...answerEntrance(revealDelay + index * ANSWER_STAGGER, OPTION_SCALE_TRANSITION)}
               whileHover={{ scale: isDisabled ? 1 : 1.02 }}
               whileTap={{ scale: isDisabled ? 1 : 0.98 }}
             >
@@ -265,7 +266,7 @@ export function MultipleChoiceQuestion({
         isSubmitting={isSubmitting}
         answered={isAnswered}
         isTimedOut={isTimedOut}
-        motionDelay={0.4}
+        motionDelay={revealDelay + 0.25}
         hint={
           selectedIds.length > 0
             ? isMulti

@@ -6,7 +6,7 @@ import { useSubmitAnswer } from "../../api/submit-answer";
 import { QuizInterface } from "./quiz-interface";
 import { QuizLoadingView } from "../quiz-loading-view";
 import { ActiveSessionView } from "./active-session-view";
-import { useQuizSession } from "@/hooks/use-quiz-session";
+import { forgetPlayingSession, useQuizSession } from "@/hooks/use-quiz-session";
 import { useNotifications } from "@/common/Notifications";
 
 interface QuizPageProps {
@@ -97,6 +97,13 @@ export function QuizPage({ quizId, userId, shareToken }: QuizPageProps) {
 
   const handleGoBack = () => navigate("/choose-quiz");
 
+  // Leaving mid-quiz on purpose: coming back to this quiz should offer the resume screen, so this
+  // tab stops counting as the one playing it (use-quiz-session.ts, rememberPlayingSession).
+  const handleLeave = () => {
+    forgetPlayingSession();
+    navigate("/choose-quiz");
+  };
+
   const handleNextQuestion = () => {
     if (quizSession?.id) {
       // If the last answer marked the quiz as complete, go straight to results.
@@ -177,8 +184,9 @@ export function QuizPage({ quizId, userId, shareToken }: QuizPageProps) {
       quizTitle={quizSession.quizTitle}
       category={quizSession.category}
       completedAnswers={completedAnswers}
-      onLeave={handleGoBack}
+      onLeave={handleLeave}
       isFetchingNextQuestion={isFetchingNextQuestion}
+      fullScreen={quizSession.allWhatHappensNext ?? false}
     />
   );
 }

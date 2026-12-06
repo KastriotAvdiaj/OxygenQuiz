@@ -2,12 +2,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace QuizAPI.Models.Media
 {
-    /// <summary>What a stored file plays as. Video is designed for but not accepted yet
-    /// (docs/media/media-pipeline.md, "Images and audio; video later").</summary>
+    /// <summary>What a stored file plays as. A video is never uploaded as question media on its
+    /// own: it is either a what-happens-next question's source video (kept 24 hours, never
+    /// served) or one of the parts cut from it (docs/media/video-cuts.md).</summary>
     public enum MediaKind
     {
         Image = 1,
         Audio = 2,
+        Video = 3,
     }
 
     /// <summary>Where a stored file came from. An external source carries a credit line that must

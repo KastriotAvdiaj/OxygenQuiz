@@ -1,4 +1,5 @@
 import type { MediaSelection } from "@/features/media/api/upload-media";
+import type { VideoCutSelection } from "@/features/what-happens-next/api/video-cuts";
 import { AnyQuestion, QuestionBase, QuestionCategory, QuestionDifficulty, QuestionLanguage, QuestionType } from "@/types/question-types";
 import { Control, UseFormRegister, FormState, UseFormSetValue, UseFormWatch, UseFormClearErrors } from "react-hook-form";
 import { CreateQuizInput } from "../../api/create-quiz";
@@ -81,10 +82,18 @@ export interface NewTypeTheAnswerQuestion extends NewQuestionBase {
   acceptableAnswers: { value: string }[];
 }
 
+/** Four options, one correct, and a video cut (ADR 0048). Its media is the cut, never `media`. */
+export interface NewWhatHappensNextQuestion extends NewQuestionBase {
+  type: QuestionType.WhatHappensNext;
+  answerOptions: NewAnswerOption[];
+  video: VideoCutSelection | null;
+}
+
 export type NewAnyQuestion =
   | NewMultipleChoiceQuestion
   | NewTrueFalseQuestion
-  | NewTypeTheAnswerQuestion;
+  | NewTypeTheAnswerQuestion
+  | NewWhatHappensNextQuestion;
 
 export type QuizQuestion = AnyQuestion | NewAnyQuestion;
 

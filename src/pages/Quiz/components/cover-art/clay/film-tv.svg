@@ -1,0 +1,22 @@
+<!-- film-tv cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<ellipse cx="164" cy="168" rx="84" ry="9" fill="#0b1530" opacity="0.18" filter="url(#soft)"/>
+<!-- reel -->
+<circle cx="236" cy="122" r="28" fill="url(#whiteEdge)" transform="translate(0,5)"/>
+<circle cx="236" cy="122" r="28" fill="url(#white)"/>
+<g fill="#9aa6bb"><circle cx="236" cy="108" r="6.5"/><circle cx="249" cy="128" r="6.5"/><circle cx="223" cy="128" r="6.5"/><circle cx="236" cy="122" r="4"/></g>
+<!-- slate -->
+<rect x="96" y="84" width="112" height="76" rx="10" fill="url(#blueEdge)" transform="translate(0,6)"/>
+<rect x="96" y="84" width="112" height="76" rx="10" fill="url(#blue)"/>
+<g stroke="#ffffff" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round">
+  <line x1="110" y1="116" x2="160" y2="116"/><line x1="110" y1="130" x2="184" y2="130"/><line x1="110" y1="144" x2="146" y2="144"/>
+</g>
+<!-- stripe bar -->
+<rect x="96" y="84" width="112" height="18" rx="4" fill="url(#white)"/>
+<g fill="#1f2636"><path d="M106,84 L118,84 L112,102 L100,102 Z"/><path d="M132,84 L144,84 L138,102 L126,102 Z"/><path d="M158,84 L170,84 L164,102 L152,102 Z"/><path d="M184,84 L196,84 L190,102 L178,102 Z"/></g>
+<!-- arm, raised -->
+<g transform="rotate(-16 98 82)">
+  <rect x="96" y="64" width="112" height="18" rx="4" fill="url(#whiteEdge)" transform="translate(0,4)"/>
+  <rect x="96" y="64" width="112" height="18" rx="4" fill="url(#white)"/>
+  <g fill="#1f2636"><path d="M104,64 L116,64 L110,82 L98,82 Z"/><path d="M130,64 L142,64 L136,82 L124,82 Z"/><path d="M156,64 L168,64 L162,82 L150,82 Z"/><path d="M182,64 L194,64 L188,82 L176,82 Z"/></g>
+</g>
+<circle cx="99" cy="83" r="5" fill="url(#grey)"/>

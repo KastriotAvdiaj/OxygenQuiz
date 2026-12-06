@@ -1,0 +1,22 @@
+<!-- space cover: the inside of a 320×200 svg, painted with defs.svg's gradients and filters. -->
+<!-- ring, back half -->
+<path d="M92,116 A70,20 -14 0 1 228,82" fill="none" stroke="#9aa6bb" stroke-width="10" stroke-linecap="round"/>
+<!-- planet -->
+<circle cx="160" cy="98" r="42" fill="url(#blueEdge)" transform="translate(0,5)"/>
+<circle cx="160" cy="98" r="42" fill="url(#blue)"/>
+<clipPath id="planetClip"><circle cx="160" cy="98" r="42"/></clipPath>
+<g clip-path="url(#planetClip)" opacity="0.5">
+  <path d="M110,84 Q160,94 210,80" fill="none" stroke="#1d48c9" stroke-width="7"/>
+  <path d="M110,110 Q160,120 210,106" fill="none" stroke="#8db4ff" stroke-width="5"/>
+</g>
+<ellipse cx="144" cy="76" rx="16" ry="8" fill="#fff" opacity="0.35" transform="rotate(-25 144 76)" filter="url(#softer)"/>
+<!-- ring, front half -->
+<path d="M92,116 A70,20 -14 0 0 228,82" fill="none" stroke="#b6c1d3" stroke-width="10" stroke-linecap="round" transform="translate(0,3)"/>
+<path d="M92,116 A70,20 -14 0 0 228,82" fill="none" stroke="url(#white)" stroke-width="10" stroke-linecap="round"/>
+<!-- moon -->
+<circle cx="250" cy="58" r="12" fill="url(#whiteEdge)" transform="translate(0,3)"/>
+<circle cx="250" cy="58" r="12" fill="url(#white)"/>
+<!-- stars -->
+<path d="M84,50 l3,8 8,3 -8,3 -3,8 -3,-8 -8,-3 8,-3 Z" fill="url(#white)"/>
+<path d="M232,150 l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2 Z" fill="url(#white)"/>
+<circle cx="110" cy="156" r="3" fill="url(#white)"/>

@@ -281,8 +281,53 @@ public class AiPromptBuilderTests
 
         Assert.Contains($"\"{AiPromptBuilder.ImageQueryField}\": string", prompt); // in the shape
         Assert.Contains("Never a URL", prompt);
-        Assert.Contains($"at most {AiPromptBuilder.MaxImageQueries} questions", prompt);
+        Assert.Contains($"at most {AiPromptBuilder.MaxImageQueries}", prompt);
         Assert.Contains("must not give the answer away", prompt);
+    }
+
+    [Fact]
+    public void A_level_the_author_chose_is_what_the_questions_are_written_for()
+    {
+        // 2026-11-15: nothing said how hard to make a quiz, and an easy one was labelled "Hard".
+        var prompt = Builder.Build(SourceRequest() with { TargetDifficulty = "Hard" });
+
+        Assert.Contains("listed from EASIEST to HARDEST", prompt);
+        Assert.Contains("a quiz at the \"Hard\" level", prompt);
+        Assert.Contains("most of them should truly be \"Hard\"", prompt);
+        // A name alone is relative to nothing; the anchors say who could answer.
+        Assert.Contains("what most adults know without having studied the subject", prompt);
+        Assert.Contains("rate each question honestly", prompt);
+    }
+
+    [Fact]
+    public void With_no_level_chosen_the_prompt_aims_at_none() =>
+        Assert.DoesNotContain("EASIEST to HARDEST", Builder.Build(SourceRequest()));
+
+    [Fact]
+    public void A_question_gets_time_to_be_read_and_a_short_limit_is_for_a_simple_true_false_only()
+    {
+        // Until 2026-11-15 the rule asked for "a short time limit" on easy questions, and nearly
+        // every question came back with 10 or 15 seconds.
+        var prompt = Builder.Build(InferredRequest());
+
+        Assert.Contains("time to READ the question and every option", prompt);
+        Assert.Contains("Use 10 or 15 ONLY for a short, simple true/false statement", prompt);
+        Assert.DoesNotContain("short time limit", prompt);
+    }
+
+    [Fact]
+    public void A_picture_belongs_to_a_question_about_the_picture_and_is_never_decoration()
+    {
+        // 2026-11-14: "Which planet is closest to the Sun?" came back with a labelled picture of
+        // Mercury, and a statement naming Marie Curie with her portrait.
+        var prompt = Builder.Build(InferredRequest() with { AddImages = true });
+
+        Assert.Contains("PICTURE QUESTION", prompt);
+        Assert.Contains("does NOT name what the picture shows", prompt);
+        Assert.Contains("never decoration", prompt);
+        Assert.Contains("can be answered without looking", prompt);
+        // The line that asked for a picture on anything visible is what produced the decoration.
+        Assert.DoesNotContain("consider every question", prompt);
     }
 
     [Fact]
@@ -300,5 +345,69 @@ public class AiPromptBuilderTests
         Assert.DoesNotContain(",", fields.Last()[^1..]);
         Assert.Contains(fields, f => f.StartsWith($"\"{AiPromptBuilder.SourceQuoteField}\""));
         Assert.Contains(fields, f => f.StartsWith($"\"{AiPromptBuilder.ImageQueryField}\""));
+    }
+
+    // ── A broad topic: several articles in one material (flow doc §2f) ───────────────────────
+
+    private static AiGenerationRequest BroadRequest(int questions = 10, int articles = 4)
+    {
+        var titles = new[] { "Solar System", "French Revolution", "Amazon River", "Mount Everest", "Human heart" }
+            .Take(articles).ToList();
+        return InferredRequest() with
+        {
+            Topic = "General Knowledge",
+            QuestionCount = questions,
+            Grounding = new QuizAPI.Services.Ai.Sources.GroundedSource(
+                "wikipedia", "General Knowledge", null,
+                string.Join("\n\n", titles.Select((t, i) => $"[S{i + 1}] {t}\n{t} is a well-known subject.")),
+                "English")
+            {
+                Parts = titles.Select(t => new QuizAPI.Services.Ai.Sources.GroundedSourcePart("wikipedia", t, null)).ToList(),
+            },
+        };
+    }
+
+    [Fact]
+    public void ABroadTopic_IsWrittenFromItsArticlesOnly_WithAQuotePerQuestion()
+    {
+        var prompt = Builder.Build(BroadRequest());
+
+        Assert.Contains("excerpts from 4 Wikipedia articles", prompt);
+        Assert.Contains("a quiz about \"General Knowledge\"", prompt);
+        Assert.Contains("based ONLY on it", prompt);
+        // Same contract as one article, so the parser's quote check needs no second path.
+        Assert.Contains($"\"{AiPromptBuilder.SourceQuoteField}\": string", prompt);
+        Assert.Contains("SOURCE MATERIAL:", prompt);
+        Assert.Contains("[S3] Amazon River", prompt);
+        Assert.DoesNotContain("SUBJECT:", prompt);
+    }
+
+    [Theory]
+    [InlineData(10, 4, 4)]  // ceil(10/4) + 1
+    [InlineData(10, 5, 3)]
+    [InlineData(5, 5, 2)]   // never below two: one per article leaves no room when some are thin
+    [InlineData(30, 3, 11)]
+    public void ABroadTopic_SpreadsItsQuestionsAcrossTheArticles(int questions, int articles, int most)
+    {
+        var prompt = Builder.Build(BroadRequest(questions, articles));
+
+        Assert.Contains($"is {articles} separate articles", prompt);
+        Assert.Contains($"take at most {most} question(s) from any one article", prompt);
+        Assert.Contains("never copy a marker line as a quote", prompt);
+    }
+
+    [Fact]
+    public void OneArticle_GetsNoSpreadRule()
+    {
+        var one = InferredRequest() with
+        {
+            Grounding = new QuizAPI.Services.Ai.Sources.GroundedSource(
+                "wikipedia", "French Revolution", null, "The French Revolution began in 1789.", "English"),
+        };
+
+        var prompt = Builder.Build(one);
+
+        Assert.Contains("the opening of the Wikipedia article \"French Revolution\"", prompt);
+        Assert.DoesNotContain("separate articles", prompt);
     }
 }

@@ -150,6 +150,10 @@ namespace QuizAPI.Services.Ai
             var sb = new StringBuilder();
             sb.AppendLine(isTopic
                 ? $"You are a quiz-generation engine. Produce EXACTLY {request.QuestionCount} quiz question(s) about the SUBJECT given at the end of this message."
+                : grounding is { IsCompound: true }
+                    // A broad topic (§2f): excerpts of several articles in one text. Still "based ONLY
+                    // on it" with a quote per question, so nothing downstream tells it from one article.
+                    ? $"You are a quiz-generation engine. The author asked for a quiz about \"{request.Topic?.Trim()}\". Read the SOURCE MATERIAL at the end of this message — excerpts from {grounding.Parts.Count} {SourceName(grounding.Provider)} articles, each under a marker line such as \"[S1] Title\" — and produce EXACTLY {request.QuestionCount} quiz question(s) for that quiz based ONLY on it."
                 : grounding is not null
                     ? $"You are a quiz-generation engine. The author asked for a quiz about \"{request.Topic?.Trim()}\". Read the SOURCE MATERIAL at the end of this message — the opening of the {SourceName(grounding.Provider)} article \"{grounding.Title}\"{(grounding.WikidataFacts > 0 ? ", followed by facts about the same subject from Wikidata" : "")} — and produce EXACTLY {request.QuestionCount} quiz question(s) about that subject based ONLY on it."
                     : $"You are a quiz-generation engine. Read the SOURCE MATERIAL at the end of this message and produce EXACTLY {request.QuestionCount} quiz question(s) based ONLY on it.");
@@ -210,11 +214,34 @@ namespace QuizAPI.Services.Ai
 
             rules.Add($"\"difficulty\" MUST be exactly one of: {difficultyList}. Do not invent difficulty names, do not translate them, do not use any other value.");
 
+            if (!string.IsNullOrWhiteSpace(r.TargetDifficulty))
+            {
+                // The author's slider. Without it nothing said how hard to make the quiz, each
+                // question's rating was the model's whim, and the quiz's own label came from
+                // nowhere. The anchors are what make a name mean something: "Hard" alone is
+                // relative to nothing, and a model left to it calls a capital-city question hard.
+                var target = r.TargetDifficulty.Trim();
+                rules.Add(
+                    $"The difficulty names above are listed from EASIEST to HARDEST. The author asked for a quiz at the \"{target}\" level. "
+                    + $"Write the questions FOR that level: most of them should truly be \"{target}\", a few may sit one level either side so the quiz has some range, and none further away than that. "
+                    + "Judge a level by who could answer: the easiest is what most adults know without having studied the subject; the hardest is what only someone who has studied or followed the subject closely would know — a detail, an exact figure, a less famous name, a comparison that has to be worked out; the levels in between are even steps from one to the other. "
+                    + "Make a question harder by asking for deeper or less widely known knowledge and by making every wrong option plausible — never by wording it obscurely or asking about trivia nobody could be expected to know. "
+                    + "Then rate each question honestly by what it actually asks, not by the level that was requested.");
+            }
+
             rules.Add("Do NOT put a category or a language on an individual question. Those are quiz-level fields only, and any you add to a question will be ignored.");
 
             rules.Add($"\"timeLimitInSeconds\" MUST be exactly one of these numbers: {string.Join(", ", AllowedTimeLimits)}. Do not use any other number, and do not write it as a string.");
 
-            rules.Add("Scale \"pointSystem\" and \"timeLimitInSeconds\" with how hard the question is, so the quiz ramps up: easier recall questions should be \"Standard\" with a short time limit, while harder reasoning or synthesis questions should be \"Double\" or \"Quadruple\" with more time.");
+            // "A short time limit" for easy questions is what this said until 2026-11-15, and the
+            // model took it at its word: 10–15 seconds on nearly everything, including four-option
+            // questions a player could barely finish reading. The time is for reading first, then
+            // for thinking; the parser holds the same floor (`readingFloorSeconds`).
+            rules.Add("Scale \"pointSystem\" with how hard the question is, so the quiz ramps up: easier recall questions should be \"Standard\", harder reasoning or synthesis questions \"Double\" or \"Quadruple\".");
+            rules.Add("\"timeLimitInSeconds\" must leave time to READ the question and every option, and then to think. "
+                      + "Use 20 or 30 for an ordinary question, 45 or more when the question or its options are long or the answer has to be worked out or typed. "
+                      + "Use 10 or 15 ONLY for a short, simple true/false statement. "
+                      + "Never 5, unless the author's additional instructions ask for a speed quiz. When unsure, give more time rather than less.");
 
             // Language instruction, when the user already made the choice for us.
             if (!askForLanguage && !string.IsNullOrWhiteSpace(r.LanguageName))
@@ -232,6 +259,18 @@ namespace QuizAPI.Services.Ai
                 // human review step is what actually solves it. See plan §8.
                 ? "Ask only about well-established, verifiable facts that a reference work would agree on. Do NOT write questions about recent events, current office-holders, current prices or statistics, records, or anything phrased as \"the latest\" or \"the most recent\" — your knowledge has a cutoff and those answers go stale. Prefer durable knowledge. If you are not confident an answer is correct, ask a different question instead."
                 : "Base every question strictly on the source material. Do not invent facts that are not present in it. Make sure the answer you mark as correct is actually correct according to the source.");
+
+            if (r.Mode == AiGenerationMode.Topic && r.Grounding is { IsCompound: true } compound)
+            {
+                // Without this a model writes most of the quiz from the first article it reads,
+                // and "General knowledge" becomes a quiz about the Solar System.
+                var perArticle = Math.Max(2, (int)Math.Ceiling((double)r.QuestionCount / compound.Parts.Count) + 1);
+                rules.Add(
+                    $"The SOURCE MATERIAL is {compound.Parts.Count} separate articles. Spread the questions across them: use as many different articles as you can, and take at most {perArticle} question(s) from any one article. "
+                    + "Each question must stand on its own and be answerable from ONE article. "
+                    + "The marker lines (\"[S1] Title\") only show where an article starts — never mention the markers or the articles in a question, an option or an explanation, and never copy a marker line as a quote. "
+                    + "The \"title\" names the quiz the author asked for, not one of the articles.");
+            }
 
             if (!isTopic)
             {
@@ -287,12 +326,25 @@ namespace QuizAPI.Services.Ai
                 // The model proposes, the code decides: a phrase to search for, which our code runs
                 // against licensed sources and checks like an upload. Never a link — a model's URL
                 // is unverified, often invented, and nothing we could store or credit.
+                //
+                // A picture belongs to a *picture question* — one the player answers by looking —
+                // and to nothing else. Until 2026-11-14 the rule asked for a picture "where one
+                // helps" and, from that morning, to name one whenever a question was "about a
+                // particular thing that can be seen". The model did exactly that: "Which planet is
+                // closest to the Sun?" came back with a labelled picture of Mercury, and a statement
+                // about Marie Curie with her portrait. One gives the answer away, the other is
+                // decoration. So the rule now defines the question, with both mistakes as examples,
+                // and the parser drops a picture whose subject the question already names
+                // (`pictureIsNamedInQuestion` in parse-ai-output.ts).
                 rules.Add(
-                    $"\"{ImageQueryField}\": ONLY on questions where a picture genuinely helps — a flag, a landmark, a famous painting or building, an animal or plant, a well-known person, a map. "
-                    + $"Leave it out everywhere else; at most {MaxImageQueries} questions may have one. "
-                    + $"It is a short English search phrase (at most {ImageQueryMaxLength} characters) naming the exact subject as it would be titled on Wikimedia Commons, e.g. \"Flag of Kosovo\", \"Mona Lisa\", \"Eiffel Tower\". "
+                    $"\"{ImageQueryField}\" marks a PICTURE QUESTION: one the player answers by looking at the picture — \"Which planet is shown here?\", \"Which country's flag is this?\", \"Who is this scientist?\", \"In which city does this building stand?\". "
+                    + "Write such a question so that it points at the picture (\"this\", \"shown here\", said in the quiz's language) and does NOT name what the picture shows: the picture says that, the text must not. "
+                    + $"Its {ImageQueryField} names the thing shown: a short English search phrase (at most {ImageQueryMaxLength} characters) naming the exact subject as it would be titled on Wikimedia Commons, e.g. \"Flag of Kosovo\", \"Mona Lisa\", \"Eiffel Tower\". "
                     + "Never a URL, a file name or a description of a picture. "
-                    + "The picture must not give the answer away, unless the question asks the player to identify what the picture shows.");
+                    + "A picture is never decoration, and it must not give the answer away to a question that does not ask about it. "
+                    + $"Do NOT put {ImageQueryField} on a question that names its own subject or that can be answered without looking: \"Which planet is closest to the Sun?\" with a picture of Mercury hands over the answer, and \"Marie Curie was the first woman to win a Nobel Prize.\" with her portrait shows nothing the player needs — both are wrong. Rewrite such a question around the picture, or leave {ImageQueryField} out. "
+                    // Not a quota: a quiz about grammar has nothing to recognise and gets none.
+                    + $"The author switched pictures on, so where the material has things recognisable by sight — a place, a person, an animal, a flag, an artwork, an object — write some of the questions as picture questions, at most {MaxImageQueries}. Write none when nothing in the material can be recognised by sight.");
             }
 
             if (!string.IsNullOrWhiteSpace(r.ExtraInstructions))

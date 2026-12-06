@@ -127,7 +127,9 @@ export const useGuestQuizSession = ({ quizId, resumeSessionId }: UseGuestQuizSes
       const hasInstantFeedback = quizSession?.hasInstantFeedback ?? false;
       setCompletedAnswers((prev) => [...prev, answerResult]);
 
-      if (hasInstantFeedback) {
+      // A what-happens-next answer brings its reveal, which plays on before the quiz moves on —
+      // with or without feedback. The interface advances when it has played (quiz-interface).
+      if (hasInstantFeedback || answerResult.revealUrl) {
         setLastAnswerResult(answerResult);
       } else if (answerResult.isQuizComplete) {
         navigate(`/quiz/results-guest/${quizSession!.id}`, { replace: true });

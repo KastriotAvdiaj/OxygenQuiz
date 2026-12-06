@@ -46,6 +46,30 @@ A quiz a moderator (or 10 reporters) took out of sight pending review (`Quiz.Mod
 out of the catalogue, playable by its owner only. Not a `Status` — the owner can't undo it.
 _Avoid_: hidden quiz, banned quiz, unpublished (that is the owner's Draft)
 
+## Question bank
+
+**Question bank**:
+Every saved question, reusable across quizzes and filed by category, language and difficulty. See
+[`question-bank.md`](./question-bank.md).
+_Avoid_: question pool, public pool
+
+**Public question**:
+A question in the bank that every author and player can read. Only Admins and SuperAdmins make
+one (`QuestionVisibility.Public`, called `Global` until 2026-11-10).
+_Avoid_: shared question ("shared" is kept for sharing with friends, should that come), global
+question in prose
+
+**Private question**:
+A question only its owner can read on its own (`Visibility = Private`) — it still plays inside any
+quiz the reader may see. What every builder, AI and user-made question is.
+_Avoid_: hidden question (that is Hidden media), draft question, personal question
+
+**Screenshot import**:
+Making questions from images: a model reads the questions shown in a screenshot or photo, and a
+person reviews them before any is saved. Copies the questions it sees; it does not write new ones.
+_Avoid_: import (that is the data import of CSV/JSON files), OCR, image import (an image *in* a
+question is media)
+
 ## Reports
 
 **Report**:
@@ -76,6 +100,44 @@ _Avoid_: quiz page, quiz view, analytics page (fine in prose for what the page s
 **Start modal**:
 The dialog a catalogue card opens to read a quiz before playing it (`quiz-start-modal.tsx`).
 _Avoid_: quiz preview (a link preview is the card a chat app draws), quiz details dialog
+
+## What-happens-next questions
+
+Behaviour in [`what-happens-next-questions.md`](./what-happens-next-questions.md) and
+[`../media/video-cuts.md`](../media/video-cuts.md).
+
+**What-happens-next question**:
+A Classic question (`QuestionType.WhatHappensNext`) whose prompt is a short video that stops, and
+whose four options say what happens next. See
+[ADR 0048](../adr/0048-a-what-happens-next-question-is-a-question-type-not-a-format.md).
+_Avoid_: clip question ("clip" is any audio or video attachment), video question (a question that
+merely has a video attached), quiz type, clip quiz
+
+**Source video**:
+The video an author uploads to make a What-happens-next question from. Never played; only cut.
+_Avoid_: original, raw video, upload (fine in prose for the act)
+
+**Video cut** (`VideoCut`):
+One cut of a Source video into its Lead-up, Reveal and Stop frame, at the times the author chose. A
+new Stop point is a new cut.
+_Avoid_: clip, edit, trim (fine in prose for what the author does)
+
+**Lead-up**:
+The part of the video played before the answer — from the author's start to the Stop point.
+_Avoid_: clip, prompt video, intro
+
+**Stop point**:
+The moment the Lead-up ends and the video freezes for the player to guess.
+_Avoid_: pause point, cue, cut
+
+**Stop frame**:
+The still image of the Stop point, shown behind the options.
+_Avoid_: thumbnail (fine for its use in the editor), poster, freeze frame
+
+**Reveal**:
+The part of the video played after the answer — from the Stop point to the reveal end. It shows
+the answer, so it is served like the answer key.
+_Avoid_: payoff, answer video, outro
 
 ## Associations
 

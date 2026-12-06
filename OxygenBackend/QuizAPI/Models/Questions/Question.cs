@@ -11,10 +11,15 @@ namespace QuizAPI.Models
 {
    
 
+    /// <summary>
+    /// Who can read a question on its own (docs/quiz/question-bank.md). Stored as an int, so the
+    /// 2026-11-10 rename of <c>Global</c> to <see cref="Public"/> needed no migration; the API
+    /// still accepts "Global" on input.
+    /// </summary>
     public enum QuestionVisibility
     {
-        Global,   
-        Private  
+        Public = 0,
+        Private = 1,
     }
 
     public enum QuestionType
@@ -22,6 +27,10 @@ namespace QuizAPI.Models
         MultipleChoice,
         TrueFalse,
         TypeTheAnswer,
+
+        /// <summary>A short video stops; the player picks what happens next
+        /// (<see cref="WhatHappensNextQuestion"/>, ADR 0048).</summary>
+        WhatHappensNext,
     }
 
     public enum QuestionMediaType
@@ -38,7 +47,8 @@ namespace QuizAPI.Models
         public string Text { get; set; } = string.Empty;
 
         /// <summary>
-        /// The question's optional image or audio clip (docs/media/media-pipeline.md). The only
+        /// The question's optional image or audio clip — for a <see cref="WhatHappensNextQuestion"/>,
+        /// its video's lead-up (docs/media/media-pipeline.md). The only
         /// writer is <c>MediaAttachmentService</c>, which also sets <see cref="MediaUrl"/> and
         /// <see cref="MediaType"/> from it — a client sends an asset id, never a URL.
         /// </summary>
@@ -90,7 +100,7 @@ namespace QuizAPI.Models
         public string? Explanation { get; set; }
 
         [Required]
-        public QuestionVisibility Visibility { get; set; } = QuestionVisibility.Global;
+        public QuestionVisibility Visibility { get; set; } = QuestionVisibility.Private;
 
         public int DifficultyId { get; set; }
         [JsonIgnore]
@@ -129,6 +139,55 @@ namespace QuizAPI.Models
         public ICollection<AnswerOption> AnswerOptions { get; set; } = new List<AnswerOption>();
 
         public bool AllowMultipleSelections { get; set; } = false;
+    }
+
+    /// <summary>
+    /// A video plays up to its stop point and freezes; the player picks which of four options
+    /// happens next; then the rest of the video — the reveal — shows them. ADR 0048 and
+    /// docs/quiz/what-happens-next-questions.md.
+    ///
+    /// <para><b>A multiple-choice question whose prompt is a video</b>, so it inherits the answer
+    /// options and everything that serves, shuffles, grades and reviews them. That is the point:
+    /// it keeps the Classic contract (served once, answered once, graded to a bool). It is never
+    /// multi-select. Reads that mean "plain multiple choice" — the bank's typed search, the data
+    /// export — filter on <see cref="QuestionBase.Type"/>, because TPH returns subclasses too.</para>
+    ///
+    /// <para><b>Its media fields are the lead-up</b> (<see cref="QuestionBase.MediaAssetId"/>,
+    /// <see cref="QuestionMediaType.Video"/>); the reveal and the stop frame are copied beside them
+    /// from the <see cref="VideoCut"/>. All of them are written only by <c>MediaAttachmentService</c>.
+    /// While the cut is still processing they are all empty and the question isn't ready: a quiz
+    /// containing it can't be published or played.</para>
+    /// </summary>
+    public class WhatHappensNextQuestion : MultipleChoiceQuestion
+    {
+        public WhatHappensNextQuestion()
+        {
+            Type = QuestionType.WhatHappensNext;
+            AllowMultipleSelections = false;
+        }
+
+        /// <summary>The cut this question's video comes from. Required: a question without a video
+        /// isn't one of these.</summary>
+        public Guid? VideoCutId { get; set; }
+
+        [JsonIgnore]
+        public QuizAPI.Models.Media.VideoCut? VideoCut { get; set; }
+
+        /// <summary>The part after the stop point. It shows the answer, so it is served like the
+        /// answer key: only in the response to a submitted answer, and in the finished review.</summary>
+        [MaxLength(500)]
+        public string? RevealUrl { get; set; }
+
+        /// <summary>The still at the stop point, shown behind the options.</summary>
+        [MaxLength(500)]
+        public string? StopFrameUrl { get; set; }
+
+        /// <summary>How long the lead-up plays. The question's clock starts after it (and the split
+        /// animation), so it is never on the player's time — see <c>WhatHappensNextTiming</c>.</summary>
+        public int? LeadUpDurationMs { get; set; }
+
+        /// <summary>The video is cut and attached. Until then the question can't be played.</summary>
+        public bool IsVideoReady => MediaAssetId != null && RevealUrl != null && StopFrameUrl != null;
     }
 
     public class TrueFalseQuestion : QuestionBase

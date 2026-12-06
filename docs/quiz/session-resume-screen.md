@@ -1,7 +1,7 @@
-# The "Session In Progress" screen
+# The resume screen ("Pick up where you left off")
 
 `src/pages/Quiz/Sessions/components/quiz-taking-process/active-session-view.tsx` — shown when a
-player opens a quiz they already have an unfinished session for. Resume, Start Fresh, or go back.
+player opens a quiz they already have an unfinished session for. Resume, Start over, or go back.
 
 It is the only screen in the app where **the server's clock keeps running while the player looks at
 it**, and that is what this document is about.
@@ -30,14 +30,21 @@ the backend's catch-up locally, once a second:
 - when it runs out, the tally moves — answered *plus* expired — and a red segment appears on the
   progress bar for the questions that are now worth zero;
 - the countdown rolls onto the next question's window and keeps going;
-- when nothing is left, the screen becomes **"Time's Up"** and Resume becomes **"See Results"**,
+- when nothing is left, the screen becomes **"Time's up"** and Resume becomes **"See results"**,
   which is exactly what the backend will do (`ResolveAndResumeAsync` completes the session and
   `handleResumeSession` navigates to results);
 - and once the session passes its **abandonment deadline**, the screen becomes **"Session
-  Closed"** — a different outcome with the same destination, explained under
+  closed"** — a different outcome with the same destination, explained under
   [Step 0](#step-0-the-check-that-runs-before-the-walk) below.
 
 The player is never surprised by where Resume lands them, because they watched it get there.
+
+**A reload doesn't show this screen** (2026-11-26). The tab that is playing a session marks it in
+`sessionStorage` (`rememberPlayingSession` in `use-quiz-session.ts`, when a session starts or
+resumes). Reloading mid-quiz hits the same "active session" refusal on start, finds the session
+marked as this tab's, and resumes it straight away — the player is back on the question, with
+whatever time the server says is left. The screen is for *coming back*: after the quiz's Leave
+button (which clears the mark), in another tab, or once the tab has been closed.
 
 ---
 
@@ -197,9 +204,19 @@ server does not have, and this screen's whole job is to stop doing that.
 - **The progress bar has two segments.** Answered questions are worth points; expired ones are
   worth zero and the player can no longer do anything about them. One bar reading "8 / 12" for both
   would hide the only fact on this screen worth acting on.
-- **The Resume button is a plain primary `Button`.** It was the last `variant="fancy"` in the
-  codebase; that variant, its `fancyColors` prop, the `FancyButtonColors` type, the `.fancy-button`
-  CSS and `GoBackButton`'s never-used `"fancy"` branch all went with it.
+- **The buttons are `LiftedButton`s** (2026-11-26), like every user-facing button
+  (CLAUDE.md). Before that Resume was a flat primary `Button`, and before that the last
+  `variant="fancy"` in the codebase; that variant, its `fancyColors` prop, the `FancyButtonColors`
+  type, the `.fancy-button` CSS and `GoBackButton`'s never-used `"fancy"` branch went with it.
+- **Layout (2026-11-26).** One point of focus: the running question's countdown as a large ring
+  (the seconds, and "Q7 of 15" under them), or an icon when no question is running. Under it the
+  quiz's name, the title (*Pick up where you left off* / *Time's up* / *Session closed*) and one
+  line saying what to do ("Resume within 3s to keep question 7."). Then the progress bar with one
+  line in words ("6 of 15 done · 2 ran out, scored 0"), and the actions as `LiftedButton`s:
+  **Resume** (or **See results**) full width in the primary, and under it **Start over** (muted,
+  the secondary) beside **Quizzes** (the lifted outline, back out). It replaced a bordered card of
+  label/value rows — the same facts said in a header, a card row and a red note at once, and
+  three flat buttons of equal weight.
 - **`QuizPage` renders `error` BEFORE `existingActiveSession`, and the order is load-bearing.**
   `handleResumeSession` sets `error` when the resume call fails, but it only clears
   `existingActiveSession` on success — so with the branches the other way round, a failed resume

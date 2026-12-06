@@ -80,16 +80,14 @@ export function QuizResults({
 
   return (
     // flex + flex-1: fill the layout's viewport column so short result pages don't leave a
-    // dead strip below (docs/RESPONSIVE.md), and make the inner container a flex item so
-    // `m-auto` can centre it.
+    // dead strip below (docs/RESPONSIVE.md).
     <div className="flex flex-1 w-full bg-background">
-      {/* m-auto, not mx-auto: on a flex item auto margins eat the free space on BOTH axes,
-          so the Overview tab sits in the middle of the screen instead of hard against the
-          header. When the content is taller than the column — Question Review with a dozen
-          questions — the free space is negative, the auto margins resolve to 0, and it
-          starts at the top and scrolls normally. `justify-center`/`items-center` would clip
-          the top of that case instead. */}
-      <div className="container m-auto w-full px-3 py-4 sm:px-4 sm:py-6 max-w-4xl">
+      {/* Anchored to the top, a fixed way down — never centred. It was `m-auto`, which centred
+          it vertically: the Overview sat mid-screen, Question Review (taller) started higher,
+          and switching tabs moved the tabs themselves out from under the pointer. Now the title
+          and the tabs stay put and each tab's content runs on below them; 12vh puts them a little
+          above the middle of a short tab, where the review already sat. */}
+      <div className="container mx-auto w-full px-3 pb-4 pt-4 sm:px-4 sm:pb-6 sm:pt-[12vh] max-w-4xl">
         {/* Header */}
         <div className="mb-4 sm:mb-5 text-center">
           <h1 className="inline-block text-2xl sm:text-3xl font-black tracking-tight text-foreground">

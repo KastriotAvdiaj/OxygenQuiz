@@ -17,13 +17,16 @@ namespace QuizAPI.Repositories.Interfaces
         // Exposed as IQueryable so the service can layer the shared FilterEngine, AutoMapper
         // ProjectTo and pagination on top — mirrors IUserRepository.Query().
         IQueryable<QuestionBase> Query();
+        /// <summary>Plain multiple choice — never a what-happens-next question, which is one in the model.</summary>
         IQueryable<MultipleChoiceQuestion> QueryMultipleChoice();
+        IQueryable<WhatHappensNextQuestion> QueryWhatHappensNext();
         IQueryable<TrueFalseQuestion> QueryTrueFalse();
         IQueryable<TypeTheAnswerQuestion> QueryTypeTheAnswer();
 
         // ── Single-item reads (no-tracking, fully included) ───────────────────────
         Task<QuestionBase?> GetBaseByIdAsync(int id, CancellationToken ct = default);
         Task<MultipleChoiceQuestion?> GetMultipleChoiceByIdAsync(int id, CancellationToken ct = default);
+        Task<WhatHappensNextQuestion?> GetWhatHappensNextByIdAsync(int id, CancellationToken ct = default);
         Task<TrueFalseQuestion?> GetTrueFalseByIdAsync(int id, CancellationToken ct = default);
         Task<TypeTheAnswerQuestion?> GetTypeTheAnswerByIdAsync(int id, CancellationToken ct = default);
 
@@ -52,6 +55,7 @@ namespace QuizAPI.Repositories.Interfaces
         // When ownerId is supplied the lookup is clamped to that owner (used to enforce
         // "you may only edit your own" without a separate query).
         Task<MultipleChoiceQuestion?> GetMultipleChoiceForUpdateAsync(int id, Guid? ownerId, CancellationToken ct = default);
+        Task<WhatHappensNextQuestion?> GetWhatHappensNextForUpdateAsync(int id, Guid? ownerId, CancellationToken ct = default);
         Task<TrueFalseQuestion?> GetTrueFalseForUpdateAsync(int id, Guid? ownerId, CancellationToken ct = default);
         Task<TypeTheAnswerQuestion?> GetTypeTheAnswerForUpdateAsync(int id, Guid? ownerId, CancellationToken ct = default);
 
@@ -60,6 +64,7 @@ namespace QuizAPI.Repositories.Interfaces
 
         // ── Writes ────────────────────────────────────────────────────────────────
         Task AddMultipleChoiceAsync(MultipleChoiceQuestion question, CancellationToken ct = default);
+        Task AddWhatHappensNextAsync(WhatHappensNextQuestion question, CancellationToken ct = default);
         Task AddTrueFalseAsync(TrueFalseQuestion question, CancellationToken ct = default);
         Task AddTypeTheAnswerAsync(TypeTheAnswerQuestion question, CancellationToken ct = default);
         void Remove(QuestionBase question);
