@@ -103,6 +103,10 @@ jobs:
       - name: Create the development certificate
         run: dotnet dev-certs https
 
+      # The API cuts What happens next? videos with ffmpeg/ffprobe; without them the upload 500s.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 

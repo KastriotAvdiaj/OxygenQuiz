@@ -57,13 +57,16 @@ test("a quiz left mid-way is offered back and resumes at the next question", asy
   await quizPlay.next();
   await expect(quizPlay.question(trueFalse.text)).toBeVisible();
 
-  // Leave the tab and come back — the server kept the session and the question in flight.
-  await page.goto("/");
+  // Leave on purpose and come back — the server kept the session and the question in flight.
+  // Leave quiz is what offers the resume screen: a tab that just navigates away and back is still
+  // the one playing, and goes straight back in (use-quiz-session.ts, rememberPlayingSession).
+  await page.getByRole("button", { name: "Leave quiz" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Leave quiz" }).click();
   await quizPlay.goto(sampleQuiz.id);
 
-  await expect(page.getByRole("heading", { name: "Session In Progress" })).toBeVisible();
-  await expect(page.getByText("Question 2 of 3 is still running")).toBeVisible();
-  await page.getByRole("button", { name: "Resume Quiz" }).click();
+  await expect(page.getByRole("heading", { name: "Pick up where you left off" })).toBeVisible();
+  await expect(page.getByRole("timer", { name: /^Question 2 of 3 is still running/ })).toBeVisible();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
 
   // The first answer stays answered: play picks up at question two.
   await quizPlay.answer(trueFalse, { correctly: true });

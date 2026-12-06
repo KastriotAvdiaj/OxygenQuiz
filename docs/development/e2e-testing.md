@@ -121,7 +121,7 @@ The next run recreates and migrates it.
 | --- | --- |
 | `e2e/auth.spec.ts` | Signup through the whole invite-gated form (code → username → email → password → confirm), landing signed in. A made-up invite code refused by the server before the form opens. Sign-in, **the session surviving a reload** (in-memory access token gone, the hint cookie sends the app to `/refresh`, the HttpOnly cookie brings it back), sign-out that holds across a reload. A wrong password refused. |
 | `e2e/access-control.spec.ts` | Signed out → a protected page sends you to `/login?redirectTo=…` and signing in lands you back on it. The admin dashboard, to a signed-in player, is **indistinguishable from a URL that doesn't exist** (same 404 screen, compared against a real unknown URL rather than hard-coded text) and opens for the admin. A `fixme` test for the known issue below. |
-| `e2e/classic-play.spec.ts` | A player answers all three Classic question types (one on purpose wrong) with instant feedback; the result shows 2 correct / 1 incorrect / 67, the review shows the answers, and the attempt is in Quiz History linking to that result. A quiz left after one answer is offered back on **Session In Progress** and resumes at question two. |
+| `e2e/classic-play.spec.ts` | A player answers all three Classic question types (one on purpose wrong) with instant feedback; the result shows 2 correct / 1 incorrect / 67, the review shows the answers, and the attempt is in Quiz History linking to that result. A quiz left with **Leave quiz** after one answer is offered back on **Pick up where you left off** and resumes at question two. |
 | `e2e/guest-play.spec.ts` | A signed-out visitor plays one free quiz and sees the "won't be saved" result; the second attempt goes through `/login?…&guestUsed=1`, and signing in there returns to the quiz. |
 | `e2e/quiz-listing.spec.ts` | A Public quiz's link with an old slug lands on its canonical `/q/:id/:slug` — named as the page's canonical link, with the API's listing answer marked `noindex` — shows the title, description and question count, and Play starts it for a signed-out visitor. The stack has no Worker, so this is the app's half of the listing; the Worker's half is unit-tested. |
 | `e2e/reports.spec.ts` | A player reports a wrong answer from the play screen (the dialog asks for the correct one); a second report on it is refused in the dialog by the API. The admin, in a browser of their own, finds it in the queue's *Needs attention* lane — a house quiz skips the author — rejects it, and finds it under *Resolved*. Its question text is unique per run: the database outlives a run, and the queue shows question text. See [`moderation.md`](../media/moderation.md). |
@@ -543,8 +543,9 @@ CI retries a failing test once. **A test that passes only on retry is flaky** �
 ## 13. CI
 
 The `e2e-tests` job in `.github/workflows/tests.yml` runs PostgreSQL 15 as a service on port 5433
-(the same address as `docker-compose.dev.yml`), creates the dev certificate, installs Chromium and
-runs `npm run typecheck:e2e` then `npm run test:e2e`. In CI Playwright never reuses a server, runs
+(the same address as `docker-compose.dev.yml`), creates the dev certificate, installs ffmpeg (the
+runner image has none, and without it the video upload in `what-happens-next.spec.ts` returns 500)
+and Chromium, and runs `npm run typecheck:e2e` then `npm run test:e2e`. In CI Playwright never reuses a server, runs
 two workers, retries a failing test once, and fails the run on a leftover `test.only`. The HTML
 report is uploaded as the `playwright-report` artifact, traces included, whether the run passed or
 not.
@@ -565,3 +566,4 @@ A new spec file needs no CI change — `playwright.config.ts` picks up every `e2
 | `the seeded QuestionCategories "Science"` assertion | The API isn't running in `Development`, so the sample lookups weren't seeded. |
 | Every test fails on the first `goto` with a TLS error | `ignoreHTTPSErrors` was dropped from the config, or a new context was created with explicit options that leave it out. |
 | Vitest suddenly runs `*.spec.ts` from `e2e/` | The `exclude` in `vite.config.ts`'s `test` block was removed. |
+| A *Type the answer* step times out on a disabled **Submit** with an empty field | `fill()` ran while the answers were still `inert` (they take no input until they settle) and the text was dropped. Fill through `QuizPlayPage.answer`, which retries until the value is there. |

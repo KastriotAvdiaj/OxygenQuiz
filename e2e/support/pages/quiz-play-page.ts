@@ -46,12 +46,19 @@ export class QuizPlayPage {
         await this.page.getByRole("button", { name: choice, exact: true }).click();
         break;
       }
-      case "TypeTheAnswer":
+      case "TypeTheAnswer": {
         // The field has a placeholder but no label; the placeholder is what a player reads.
-        await this.page
-          .getByPlaceholder("Type your answer here...")
-          .fill(correctly ? question.answer : "definitely not it");
+        const field = this.page.getByPlaceholder("Type your answer here...");
+        const text = correctly ? question.answer : "definitely not it";
+        // The answers are `inert` until they settle (question-display.tsx). A click waits that out
+        // on its own — nothing inert can be hit — but fill() does not: it "succeeds" into a field
+        // that drops the text. So retry until the text is really there, as a player would.
+        await expect(async () => {
+          await field.fill(text);
+          await expect(field).toHaveValue(text, { timeout: 500 });
+        }).toPass();
         break;
+      }
     }
 
     await this.submitButton.click();
