@@ -65,7 +65,7 @@ A second machine needs its own key, added from a session that already works:
 sudo apt update && sudo apt full-upgrade -y
 ```
 
-### 3. Lock SSH down
+### 3. Lock SSH down ✅
 
 ```bash
 sudo tee /etc/ssh/sshd_config.d/00-hardening.conf >/dev/null <<'EOF'
