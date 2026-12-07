@@ -153,7 +153,7 @@ to `/quiz/` or `/associations/`, so crawlers don't follow it into a game.
 Closes the whole site behind a self-contained **"Coming back soon"** page — for when the server is
 down on purpose and the SPA would only show errors (first used 2026-11-30, while the hosting bill
 was being settled). Every path — the SPA, `/q/`, `/play/shared/`, `/sitemap.xml`, `robots.txt`,
-the `/_app/` bundle — gets a `503` with `Retry-After: 3600`, `Cache-Control: no-store` and
+the `/_app/` bundle — gets a `503` (except for a browser holding the [preview pass](#preview-pass)) with `Retry-After: 3600`, `Cache-Control: no-store` and
 `X-Robots-Tag: noindex`. The 503 is what keeps search rankings: crawlers read it as "temporarily
 down" and keep the indexed pages, where a 200 page would replace them. Only `/favicon.svg` and
 `/apple-touch-icon.png` still come from assets, because the page shows the logo. The page loads
@@ -181,6 +181,33 @@ reaches the page, and its API calls fail as they would with the server down.
 
 The page is `worker/maintenance.js` (`MAINTENANCE_PAGE`), unit-tested in
 `worker/__tests__/maintenance.test.js`.
+
+### Preview pass
+
+Maintenance mode closes the site for its owner too, so a new server can't be tried end to end before
+reopening. The preview pass lets one browser through (added 2026-12-07 for the move to the netcup
+server, [`server-setup.md`](server-setup.md) step 12):
+
+1. Open any URL with `?preview=<PREVIEW_SECRET>` — e.g. `https://oxygenquiz.com/?preview=…`.
+2. The Worker answers `302` to the same URL without the parameter and sets the `oq_preview` cookie
+   (`Secure`, `HttpOnly`, `SameSite=Lax`, 7 days).
+3. While the cookie holds the secret, that browser gets the real site — SPA, `/_app/` bundle,
+   listings — and everyone else still gets the 503. `?preview=off` drops the cookie.
+
+A wrong or missing secret gets the ordinary closed page: nothing tells a visitor a pass exists.
+
+**`PREVIEW_SECRET` is a Worker secret**, not a var in `wrangler.jsonc` — the repo is public, and a
+secret survives deploys where dashboard vars are replaced. Set it once:
+
+```bash
+openssl rand -hex 24                         # keep it in the password manager
+npx wrangler secret put PREVIEW_SECRET       # or dashboard → Workers & Pages → oxygenquiz → Settings → Variables and Secrets → Add, type Secret
+```
+
+Unset, or shorter than 16 characters, the pass is off. To revoke every browser holding it, change the
+secret. It only matters while maintenance is on; with it off, the cookie does nothing.
+
+`previewPass` in `worker/maintenance.js`, tested beside the maintenance page.
 
 ## Testing it locally
 

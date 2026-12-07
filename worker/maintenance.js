@@ -10,6 +10,8 @@
  * lines in wrangler.jsonc, and turning it off is reverting them — docs/deployment/frontend-worker.md,
  * "Maintenance mode".
  *
+ * The owner can still get in with the preview pass below (`PREVIEW_SECRET`).
+ *
  * A 503 with Retry-After tells search engines the outage is temporary, so they keep the pages
  * they have indexed instead of dropping them.
  */
@@ -23,6 +25,78 @@ const RETRY_AFTER_SECONDS = 3600;
 /** @param {{ MAINTENANCE?: string }} env */
 export function isMaintenanceOn(env) {
   return (env.MAINTENANCE ?? "").trim().toLowerCase() === "on";
+}
+
+// ── Preview pass ────────────────────────────────────────────────────────────────────────────
+//
+// Lets the owner use the real site while everyone else gets the page below — to test a new server
+// end to end before reopening (first used 2026-12-07, after the move to the netcup VPS). Opening
+// any URL with `?preview=<PREVIEW_SECRET>` sets a cookie and redirects to the same URL without
+// the parameter; from then on that browser is let through. `?preview=off` drops the cookie.
+//
+// PREVIEW_SECRET is a Worker *secret* (dashboard → Settings → Variables and Secrets, type Secret,
+// or `npx wrangler secret put PREVIEW_SECRET`), never a var in wrangler.jsonc: the repo is public,
+// and secrets survive deploys where dashboard vars don't. Unset or shorter than
+// PREVIEW_MIN_SECRET_LENGTH, the pass is off. A wrong value gets the ordinary closed page — no
+// hint that a pass exists.
+
+export const PREVIEW_COOKIE = "oq_preview";
+export const PREVIEW_MIN_SECRET_LENGTH = 16;
+const PREVIEW_MAX_AGE_SECONDS = 7 * 24 * 3600;
+
+/**
+ * What the preview pass makes of this request while maintenance is on: a redirect Response that
+ * sets or clears the cookie, "granted" when the cookie holds the secret, or null (closed as usual).
+ * @param {Request} request
+ * @param {{ PREVIEW_SECRET?: string }} env
+ * @returns {Response | "granted" | null}
+ */
+export function previewPass(request, env) {
+  const secret = (env.PREVIEW_SECRET ?? "").trim();
+  const enabled = secret.length >= PREVIEW_MIN_SECRET_LENGTH;
+  const url = new URL(request.url);
+  const asked = url.searchParams.get("preview");
+
+  if (asked !== null) {
+    let cookie;
+    if (asked === "off") cookie = previewCookie("", 0);
+    else if (enabled && sameSecret(asked, secret)) cookie = previewCookie(secret, PREVIEW_MAX_AGE_SECONDS);
+    else return null;
+
+    url.searchParams.delete("preview");
+    const headers = new Headers({ Location: url.pathname + url.search, "Cache-Control": "no-store" });
+    headers.append("Set-Cookie", cookie);
+    return new Response(null, { status: 302, headers });
+  }
+
+  return enabled && sameSecret(readCookie(request, PREVIEW_COOKIE), secret) ? "granted" : null;
+}
+
+/** @param {string} value @param {number} maxAge */
+function previewCookie(value, maxAge) {
+  return `${PREVIEW_COOKIE}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`;
+}
+
+/** @param {Request} request @param {string} name */
+function readCookie(request, name) {
+  for (const part of (request.headers.get("Cookie") ?? "").split(";")) {
+    const at = part.indexOf("=");
+    if (at > 0 && part.slice(0, at).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(at + 1).trim());
+      } catch {
+        return "";
+      }
+    }
+  }
+  return "";
+}
+
+/** Compares without stopping at the first difference, so timing doesn't reveal the secret. */
+function sameSecret(/** @type {string} */ given, /** @type {string} */ secret) {
+  let diff = given.length ^ secret.length;
+  for (let i = 0; i < secret.length; i++) diff |= (given.charCodeAt(i) || 0) ^ secret.charCodeAt(i);
+  return diff === 0;
 }
 
 /**
