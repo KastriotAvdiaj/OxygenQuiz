@@ -146,12 +146,13 @@ profile, quizzes, questions, session history and Classes, built with the existin
 
 | Data | Why | Shared with | Where |
 |---|---|---|---|
-| Email, username, password hash, profile image | The account | Hetzner (hosting), Brevo (emails) | EU (Finland, France) |
+| Email, username, password hash, profile image | The account | netcup (hosting), Brevo (emails) | EU (Germany, France) |
 | Google account id, name, email (Google sign-in) | Signing in | Google | US |
-| Quizzes, questions, uploads | The service | Hetzner | EU |
-| Play history, answers, scores | Stats, history, analytics for quiz owners | Hetzner | EU |
+| Quizzes, questions | The service | netcup | EU (Germany) |
+| Uploaded images, audio and video | The service | Cloudflare R2 (storage), Cloudflare (delivery) | EU bucket location; delivered globally |
+| Play history, answers, scores | Stats, history, analytics for quiz owners | netcup | EU (Germany) |
 | **Text sent to the AI** (topic or pasted source material) | Generating questions | The AI vendor (Groq today; check its data retention) | US |
-| Pupils' first names in Classes | Host mode, for the Teacher | Hetzner | EU |
+| Pupils' first names in Classes | Host mode, for the Teacher | netcup | EU (Germany) |
 | IP address, request logs | Security, rate limiting | Cloudflare | Global |
 | Payment, billing address, VAT details | Buying a plan | **Paddle**, as the seller — OxygenQuiz never sees card numbers | UK/EU/US |
 

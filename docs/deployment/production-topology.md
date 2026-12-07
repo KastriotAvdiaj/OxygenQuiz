@@ -8,6 +8,11 @@ disagree.
 Verified against the live server on 2026-08-29 (`docker ps`, `systemctl status nginx`,
 `git status`, and the running container's port map).
 
+**New server since 2026-12-06.** The API moved from the Hetzner VPS (`89.167.23.147`, gone with its
+database) to a netcup VPS, `62.83.174.44`, with the same design A and an empty database. How that box
+was built, step by step: [`server-setup.md`](server-setup.md). Where a fact below dates from the old
+server, it says so.
+
 ---
 
 ## The live stack (design A)
@@ -20,7 +25,7 @@ Verified against the live server on 2026-08-29 (`docker ps`, `systemctl status n
   oxygenquiz.com                    api.oxygenquiz.com
   (www.* → 301 to apex)                     │
       │                                     │
-  Cloudflare Workers                   Hetzner VPS
+  Cloudflare Workers                   netcup VPS
   (worker name: "oxygenquiz")               │
   Git build on push to main:           nginx (host package, systemd)
   npm run build + wrangler deploy      TLS termination + reverse proxy
@@ -86,8 +91,8 @@ ln -s .env.prod ~/OxygenQuiz/.env
 Every compose command then resolves the secrets with or without the flag, and the warnings stop.
 `.env` is in `.gitignore`, so the link is never committed.
 
-**This link is in place** (checked on the server 2026-10-26: `.env -> .env.prod`, created
-2026-09-03), so `.env` and `.env.prod` are one file — edit either name. The `--env-file .env.prod`
+**This link is in place** (made when the netcup server was set up, 2026-12-06; the old server had it
+from 2026-09-03), so `.env` and `.env.prod` are one file — edit either name. The `--env-file .env.prod`
 in the commands here is kept as a belt-and-braces habit, not a requirement. The `.env.development`
 and `.env.production` beside them are the **frontend's** Vite files, tracked in git; Compose never
 reads them.
@@ -100,15 +105,16 @@ As of `64f399e8` (2026-08-31) the live compose file **is in version control**, a
 command is unchanged. Earlier revisions of this file said the compose file was untracked and told
 you to commit it — that was true when it was written and is the change that has since landed.
 
-`~/OxygenQuiz/.env.prod` remains untracked **on purpose** — it holds the secrets. It exists only
-on the VPS, so it is the one file a rebuild would lose. Keep a copy somewhere safe outside the box.
+`~/OxygenQuiz/.env.prod` remains untracked **on purpose** — it holds the secrets. It is the one file
+a rebuild loses: the old server's copy was the only one and went with it (2026-12). **A copy of the
+whole file lives in the password manager** — update it whenever the server's copy changes.
 
 The two copies can still drift: nothing enforces that the server's compose file matches the
 committed one. Edit the tracked file, commit, `git pull` on the server, and re-run the deploy
 command — rather than editing the server's copy in place. To check they agree:
 
 ```bash
-ssh deploy@89.167.23.147 'cd ~/OxygenQuiz && git status --short docker-compose.prod.yml && git log --oneline -1'
+ssh kaloti@62.83.174.44 'cd ~/OxygenQuiz && git status --short docker-compose.prod.yml && git log --oneline -1'
 ```
 
 ---
@@ -126,7 +132,7 @@ first, then rebuild the backend.** In the other order the backend reads an old N
 `X-Forwarded-For`, takes the last hop — a Cloudflare edge — and puts many visitors in one bucket.
 
 ```bash
-ssh deploy@89.167.23.147
+ssh kaloti@62.83.174.44
 cd ~/OxygenQuiz && git pull
 
 # a. The Cloudflare ranges snippet (writes /etc/nginx/snippets/cloudflare-real-ip.conf, tests, reloads)
@@ -147,23 +153,23 @@ show your own public IP, not a Cloudflare address (`104.16–31.x`, `172.64–71
 Cloudflare's ranges change rarely, with notice. Re-run step **a** after an announcement, or add the
 monthly cron line at the top of `update-cloudflare-ips.sh`. It refuses to write a short list.
 
-### 2. Origin firewall (Hetzner Cloud Firewall)
+### 2. Origin firewall — 80/443 from Cloudflare only
 
-**Done 2026-10-18** (`firewall-1`, rules below). Before that, 80/443 accepted anyone, so the API
-answered at its bare IP and skipped Cloudflare's protection. To test it from Windows: In **PowerShell, `curl` is an alias for `Invoke-WebRequest`** and doesn't take
-curl's flags, so call the real binary, `curl.exe`:
+**Not yet done on the netcup server** (2026-12-07; the old Hetzner server had it from 2026-10-18).
+Until it is, 80/443 must stay closed in `ufw`, or the API answers at its bare IP and skips
+Cloudflare's protection — including the rate limiter, which trusts the client IP Nginx hands it.
 
-```powershell
-curl.exe -k -i -m 10 https://89.167.23.147/ -H "Host: api.oxygenquiz.com"
-```
+Two layers:
 
-Any HTTP response (even a 404) means the origin is reachable directly. After the lockdown it should
-time out.
+- **netcup's firewall** (SCP → **Firewall Policies**, attached in the server's **Firewall** tab) filters
+  before traffic reaches the VM, so nothing on the box — Docker's own iptables rules included — can
+  open a hole in it. This is where the Cloudflare-only rule belongs, as the Hetzner Cloud Firewall
+  was before.
+- **`ufw` on the box** (deny incoming, SSH allowed — [`server-setup.md`](server-setup.md) step 4) is
+  the inner layer. Once the netcup policy is in place, `sudo ufw allow 'Nginx Full'` opens 80/443 on
+  the box; the policy decides who reaches them.
 
-Use the **Hetzner Cloud Firewall**, not `ufw`: it filters before traffic reaches the VM, so nothing
-on the box (Docker's own iptables rules included) can open a hole in it.
-
-Hetzner Console → **Firewalls** → the firewall attached to this server → **Inbound rules**:
+The rules:
 
 | Rule | Protocol / port | Source |
 |---|---|---|
@@ -171,9 +177,9 @@ Hetzner Console → **Firewalls** → the firewall attached to this server → *
 | HTTPS | TCP 443 | Cloudflare's ranges — every line of https://www.cloudflare.com/ips-v4 and /ips-v6 |
 | HTTP | TCP 80 | The same Cloudflare ranges |
 
-Remove any other 80/443 rule that allows *Any*. Port 80 stays, Cloudflare-only: in Full (strict) mode
-Cloudflare reaches the origin with the scheme the visitor used, so an `http://` request reaches 80
-unless **SSL/TLS → Edge Certificates → Always Use HTTPS** is on.
+Port 80 stays, Cloudflare-only: in Full (strict) mode Cloudflare reaches the origin with the scheme the
+visitor used, so an `http://` request reaches 80 unless **SSL/TLS → Edge Certificates → Always Use
+HTTPS** is on.
 
 **Always Use HTTPS is on (2026-10-18).** Before it, `http://oxygenquiz.com` was served over plain
 HTTP with a 200 — the Worker has no redirect of its own — while `http://api…` was redirected by
@@ -184,10 +190,17 @@ redirects to HTTPS, repeat). This zone is **Full (strict)** — keep it that way
 with this on is what would produce `ERR_TOO_MANY_REDIRECTS`. Check: `curl.exe -I http://oxygenquiz.com`
 → `301`, `Location: https://oxygenquiz.com/`.
 
-**Check:** the `curl.exe` above now times out, `https://api.oxygenquiz.com` still works, the site logs
-in, and a multiplayer match connects (WebSockets). SSH still works because 22 is untouched. If
-something is wrong, the Hetzner Console's own web console reaches the server regardless of the
-firewall.
+**Check** from Windows. In PowerShell `curl` is an alias for `Invoke-WebRequest` and doesn't take
+curl's flags, so call the real binary, `curl.exe`:
+
+```powershell
+curl.exe -k -i -m 10 https://62.83.174.44/ -H "Host: api.oxygenquiz.com"
+```
+
+Any HTTP response (even a 404) means the origin is reachable directly; after the lockdown it should
+time out. `https://api.oxygenquiz.com` must still work, the site must log in, and a multiplayer match
+must connect (WebSockets). If something is wrong, the SCP's **Screen** console reaches the server
+regardless of any firewall.
 
 When Cloudflare announces new ranges, update this rule as well as the Nginx snippet.
 
@@ -224,10 +237,11 @@ nothing reads it; `cp .env.example .env` configures nothing today.
 | **This file** | A — live. The authority when these disagree. |
 | `configuration.md` | A — live (`.env.prod`, `--env-file`). Backend config layers only; says nothing about frontend or infra config. |
 | `cheatsheet.md` | A — live. The shortest path for a routine deploy. |
+| `server-setup.md` | A — live. How the current (netcup) server was built, step by step; the rebuild guide. |
 | `infrastructure.md` | A — live. The "why it's built this way" map. |
 | `deployment-runbook.md` | A — live. Copy-paste server commands. |
 | `deployment.md` | A — pre-launch *reasoning*, not the deployed state. Kept for the choices behind the design. |
-| `deployment-progress.md` | A — a **log that stops at 2026-07-04**. History, not current state. |
+| `deployment-progress.md` | A — a **log that stops at 2026-07-04**, on the old Hetzner server. History, not current state. |
 | `vps-launch-checklist.md` | A — **historical**. Says Cloudflare *Pages*; the SPA is on *Workers*. Its DNS/TLS/hardening sequence is still sound. |
 | `production-runbook.md` | **B — unadopted.** Its "Caddy + backend + Postgres on one VPS, frontend served by Caddy" topology is design B. |
 | `deploy/.env.example` | **B — unadopted.** A useful *catalogue* of settings, but the file it tells you to create is not read by the live stack. |
@@ -323,6 +337,8 @@ only.
 
 ### Moving storage to R2 (once)
 
+**Done on the netcup server, 2026-12-07** (before the first upload, so nothing is on the disk).
+
 1. **Bucket.** Cloudflare dashboard → R2 → create `oxygenquiz-media-prod` (and
    `oxygenquiz-media-dev` for development). Location hint: Europe.
 2. **Public domain.** Bucket → Settings → Custom Domains → `media.oxygenquiz.com`. It must not be the
@@ -350,7 +366,7 @@ only.
    `https://media.oxygenquiz.com/images/`.
 
 Files uploaded while storage was Disk stay on the `uploads` volume and keep working; only new
-uploads go to R2.
+uploads go to R2. (The old server's pre-pipeline image files and their clean-up went with it.)
 
 ### What happens next? videos (once, with R2)
 
@@ -385,16 +401,6 @@ never did. ffmpeg itself is in the API image (`OxygenBackend/QuizAPI/Dockerfile`
   the editor and of the ⓘ open at play time.
 
 Both take effect on the next `up -d` with `--env-file .env.prod`.
-
-### Old image files
-
-The `AddMediaPipeline` migration cleared every pre-pipeline media URL. The old files are dead
-weight on the `uploads` volume — remove them once, not `files/` (avatars) or `media/` (the new
-Disk storage):
-
-```bash
-docker compose -f docker-compose.prod.yml exec backend sh -c 'find /app/wwwroot/uploads -maxdepth 1 -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" -o -name "*.gif" \) -print -delete'
-```
 
 ---
 

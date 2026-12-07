@@ -14,7 +14,7 @@ OxygenQuiz is a quiz platform built around the TV show *Oxygen*. People build qu
 with AI, play them solo against the clock or live against friends in a lobby, and share them by
 link; teachers host the show's final round, Associations, for a class on one screen. It is a
 React 18 + TypeScript SPA on Cloudflare Workers and an ASP.NET Core 8 API with PostgreSQL and
-SignalR, in Docker on a Hetzner VPS behind Cloudflare. Live at [oxygenquiz.com](https://oxygenquiz.com).
+SignalR, in Docker on a VPS behind Cloudflare. Live at [oxygenquiz.com](https://oxygenquiz.com).
 
 **Status:** **Live** = anyone with an account (or a guest, where noted). **Preview** = admins and
 Teachers only, while it is tested. **Not shipped** = built in part, not reachable by users.
@@ -124,7 +124,7 @@ Teachers only, while it is tested. **Not shipped** = built in part, not reachabl
 | Area | What's there | Detail |
 |---|---|---|
 | Architecture | Layered API: controllers → services → repositories; nothing outside a repository touches the database. Typed domain exceptions mapped to status codes in one place. | [CLAUDE.md](../CLAUDE.md) |
-| Production | Frontend on Cloudflare Workers (static assets plus a small Worker); API and PostgreSQL in Docker on a Hetzner VPS behind host nginx; the VPS accepts traffic from Cloudflare only. | [production-topology.md](deployment/production-topology.md) |
+| Production | Frontend on Cloudflare Workers (static assets plus a small Worker); API and PostgreSQL in Docker on a netcup VPS behind host nginx, media in Cloudflare R2; the VPS accepts traffic from Cloudflare only. | [production-topology.md](deployment/production-topology.md) |
 | Security | Visibility checked at every entry point, answer keys readable only by owners, rate limiting, security headers, client IP resolved at nginx. | [ADR 0019](adr/0019-quiz-visibility-is-enforced-at-each-entry-point.md), [rate-limiting.md](development/rate-limiting.md), [ADR 0027](adr/0027-the-client-ip-is-resolved-at-nginx.md) |
 | Performance | Content-hashed build cached for a year; fast first paint for visitors (no server round trip before the page shows). | [frontend-worker.md](deployment/frontend-worker.md), [session-hint.md](auth/session-hint.md) |
 | Background jobs | Hangfire: the abandoned-session sweep, account scrubbing after the grace period and its reminder emails, expired AI-quota reservations, unattached-image cleanup. | [session-lifecycle.md](quiz/session-lifecycle.md) |

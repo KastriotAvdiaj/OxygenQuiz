@@ -21,8 +21,8 @@
 
 A user's browser talks to **Cloudflare**, never directly to our server. Cloudflare handles DNS, sits in
 front as a CDN and shield, and terminates the public HTTPS connection. For anything under
-`api.oxygenquiz.com`, Cloudflare forwards the request over a second encrypted hop to a single **Hetzner
-virtual server** in Helsinki. On that server, **Nginx** listens on port 443, decrypts the traffic, and
+`api.oxygenquiz.com`, Cloudflare forwards the request over a second encrypted hop to a single **netcup
+virtual server** in Nuremberg (a Hetzner server in Helsinki until 2026-12 — [`server-setup.md`](server-setup.md)). On that server, **Nginx** listens on port 443, decrypts the traffic, and
 hands it to the **.NET 8 backend** running in a **Docker** container that only listens on localhost. The
 backend keeps its data in a **PostgreSQL** container next to it, and persists uploaded files and its
 encryption keys on **Docker volumes** so they survive restarts. The static frontend (a Vite/React
@@ -39,8 +39,8 @@ system: Cloudflare at the edge, one hardened VPS running Docker behind Nginx, an
              (static SPA)         │                  │ (HTTPS, "Full strict")
                                   ▼                  ▼
                        ┌────────────────┐   ┌────────────────────────────────────────┐
-                       │ Cloudflare     │   │      Hetzner VPS (Helsinki)             │
-                       │ Worker         │   │      89.167.23.147 · Ubuntu             │
+                       │ Cloudflare     │   │      netcup VPS (Nuremberg)             │
+                       │ Worker         │   │      62.83.174.44 · Debian 13           │
                        │ "oxygenquiz"   │   │                                         │
                        │ serves dist/   │   │  ┌───────────────────────────────────┐  │
                        └────────────────┘   │  │ Nginx :443  (Origin cert, TLS)    │  │
@@ -104,7 +104,7 @@ here. It does several jobs at once:
 
 | Record | Points to | Proxied? | Purpose |
 |---|---|---|---|
-| `A api` | `89.167.23.147` (the VPS) | **Yes** (orange cloud) | The .NET API + SignalR hubs |
+| `A api` | `62.83.174.44` (the VPS) | **Yes** (orange cloud) | The .NET API + SignalR hubs |
 | `oxygenquiz.com` / `www` | Cloudflare Worker | Yes | The static SPA (custom-domain step pending) |
 
 "Proxied" (the orange cloud) is the key setting: it means traffic flows **through** Cloudflare rather
@@ -152,9 +152,10 @@ unencrypted or unverified segment anywhere between the visitor and the app.
 
 ---
 
-## 6. The server — a Hetzner VPS
+## 6. The server — a netcup VPS
 
-The backend and database run on a single **Hetzner Cloud** virtual server. We chose the "one VPS running
+The backend and database run on a single **netcup** virtual server (until 2026-12 a Hetzner Cloud one,
+lost together with its database; the rebuild, step by step, is [`server-setup.md`](server-setup.md)). We chose the "one VPS running
 Docker" route over managed PaaS because the app's `docker-compose` already wires everything together and
 it's the cheapest way to satisfy the always-on/WebSocket/persistent-disk requirement from §2. The
 trade-off, accepted knowingly, is that **we** own OS patching, TLS install, and DB backups rather than a
@@ -162,36 +163,38 @@ platform doing it for us.
 
 | Fact | Value |
 |---|---|
-| Host | `ubuntu-4gb-hel1-1` (Hetzner CX23: 2 vCPU / 4 GB RAM / 40 GB disk) |
-| Location | Helsinki |
-| Public IP | `89.167.23.147` |
-| OS | Ubuntu |
-| Login user | `deploy` (sudo, SSH-key-only) |
-| Repo path | `/home/deploy/OxygenQuiz` (clone of the public GitHub repo) |
+| Host | `oxygen` (netcup VPS Lite 1 G12s: 2 shared vCores / 4 GB RAM / 80 GB SSD, + 4 GB swap) |
+| Location | Nuremberg |
+| Public IP | `62.83.174.44` |
+| OS | Debian 13 (minimal) |
+| Login user | `kaloti` (sudo, SSH-key-only) |
+| Repo path | `/home/kaloti/OxygenQuiz` (clone of the public GitHub repo) |
 
 **Hardening we did and why:**
 
 - **Updated + rebooted** onto the latest kernel so we're not launching on known-vulnerable packages.
-- **Created a `deploy` sudo user** and **disabled root login** (`PermitRootLogin no`). Logging in as a
+- **Created a non-root sudo user** (`kaloti`; `deploy` on the old server) and **disabled root login** (`PermitRootLogin no`). Logging in as a
   named non-root user with sudo is standard practice — root over SSH is a big target and there's no
   reason to expose it.
 - **Key-only SSH** (`PasswordAuthentication no`): passwords can be brute-forced, SSH keys effectively
   can't. Only this desktop's `ed25519` key is authorized.
-- **`ufw` firewall** allowing only **SSH (22), HTTP (80), and HTTPS (443)**. Everything else is closed,
-  including the database — Postgres is never exposed to the internet; it's reachable only from the
+- **`ufw` firewall**, deny by default: SSH, plus HTTP (80) and HTTPS (443) once Nginx serves.
+  **fail2ban** bans an IP after repeated failed SSH logins, and **unattended-upgrades** installs security
+  updates daily. Everything else is closed, including the database — Postgres is never exposed to the internet; it's reachable only from the
   backend container on the internal Docker network.
 
-A planned follow-up (in the "still to do" list) is to **restrict ports 80/443 to Cloudflare's IP
-ranges** so nobody can bypass Cloudflare by hitting the origin IP directly. That also protects the
+Ports 80/443 are **restricted to Cloudflare's IP ranges** at the provider's firewall (done on the
+old server 2026-10-18; on the new one it is part of the setup — [`production-topology.md`](production-topology.md),
+"Origin firewall") so nobody can bypass Cloudflare by hitting the origin IP directly. That also protects the
 rate-limiter, which trusts the `CF-Connecting-IP` header.
 
 ---
 
 ## 7. Docker — how the backend and database run
 
-Everything on the server runs as **Docker** containers, orchestrated by a **`docker-compose.prod.yml`**
-file that lives **only on the server** (not in Git, because it's environment-specific and references
-secrets). We use Docker so the runtime is reproducible and a deploy is just "rebuild the image and
+Everything on the server runs as **Docker** containers, orchestrated by **`docker-compose.prod.yml`** at
+the repo root — tracked in Git since 2026-08-31; the secrets it references stay in the untracked
+`.env.prod` ([`production-topology.md`](production-topology.md)). We use Docker so the runtime is reproducible and a deploy is just "rebuild the image and
 restart" — no fiddling with system-installed .NET or Postgres.
 
 The compose stack has two services:
@@ -364,8 +367,9 @@ runtime. The real trap is a setting that has **neither** an env-var override **n
 Login is **by email + password**:
 
 - **Password** = `ADMIN_PASSWORD` in `~/OxygenQuiz/.env.prod` (and your password manager):
-  `ssh deploy@89.167.23.147` then `grep ADMIN_PASSWORD ~/OxygenQuiz/.env.prod`.
-- **Email** = `Seed__AdminEmail` if it was set at first boot, otherwise **`admin@example.com`**.
+  `ssh kaloti@62.83.174.44` then `grep ADMIN_PASSWORD ~/OxygenQuiz/.env.prod`.
+- **Email** = `ADMIN_EMAIL` in `.env.prod` (passed to `Seed__AdminEmail`, since 2026-12-06) if it was
+  set at first boot, otherwise **`admin@example.com`**.
 - The admin is seeded **once**; changing `ADMIN_PASSWORD` afterward does nothing to an existing account.
   Full commands (incl. querying the DB for the exact email) are in
   [`deployment-runbook.md`](deployment-runbook.md) → "Where's the admin password?".
@@ -400,9 +404,11 @@ The original strategy doc ([`deployment.md`](deployment.md)) recommended *manage
 Supabase) and object storage (S3/R2) for uploads, to offload backups and durability. What we actually
 built is the **cheaper single-VPS variant**: Postgres self-hosted in Docker and uploads on a Docker
 volume. That's a deliberate, valid choice for launch scale — but it means **we own the backups**. The
-matching follow-up (in the "still to do" list) is a `pg_dump` backup cron to object storage plus basic
-uptime monitoring. Worth remembering that this is the one place the running system trades convenience for
-cost, and where a missed backup would actually hurt.
+matching follow-up, a `pg_dump` backup cron to object storage plus basic uptime monitoring, was never
+done — and in December 2026 the old server went with its database and nothing could be restored.
+Production started over empty on the new server. The backup is still open
+([`known-issues.md`](known-issues.md), "Operations / deployment"). Uploads, at least, now go to R2
+(since 2026-12-07), not the server's disk.
 
 ---
 
@@ -415,7 +421,7 @@ cost, and where a missed backup would actually hurt.
 | Public TLS | Cloudflare Edge cert | Cloudflare | Secures browser → Cloudflare |
 | Origin TLS | Cloudflare Origin cert (15y) | Nginx on VPS | Secures Cloudflare → origin (Full strict) |
 | Reverse proxy | Nginx | VPS (host) | TLS termination, WebSocket upgrade, forwards to app |
-| Compute | 1× Hetzner CX23 VPS | Helsinki | Single always-on host (SignalR + in-memory state) |
+| Compute | 1× netcup VPS Lite 1 G12s | Nuremberg | Single always-on host (SignalR + in-memory state) |
 | Backend | .NET 8 API, Docker | VPS, `127.0.0.1:5000` | The application + SignalR hubs |
 | Database | PostgreSQL, Docker | VPS, internal network | Primary data store |
 | Storage | Docker named volumes | VPS | Uploads, DP keys, Postgres data survive rebuilds |

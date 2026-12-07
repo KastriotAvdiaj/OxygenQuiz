@@ -587,6 +587,15 @@ timeLimit` points, i.e. ~33 pts on a 30s question but ~100 pts (10% of base) on 
 
 ## Operations / deployment
 
+- **P2 — No database backup, and none off the server (found the hard way, 2026-12).** The old
+  Hetzner server was lost with its database and its `.env.prod`; nothing had ever been copied off it,
+  so production restarted empty on the netcup server (2026-12-06, [`server-setup.md`](server-setup.md)).
+  The new server has no backup either. `deploy/backup-postgres.sh` doesn't fit: it was written for the
+  unadopted design B (`/opt/oxygenquiz/deploy`), and it keeps the dumps on the same disk. Fix: a nightly
+  cron on the server running `pg_dump` from the root compose file, gzip, upload to a **separate private
+  R2 bucket** (not the public media one) with its own token, keep ~14 days, and test a restore once.
+  Until then, dump by hand before anything destructive and copy it to the desktop (`cheatsheet.md`).
+  → `deploy/backup-postgres.sh`, the server's crontab
 - ~~**P2 — No page per quiz for search engines (found 2026-10-18).**~~ **Fixed 2026-10-20** — every
   Public quiz has a listing at `/q/:id/:slug`, rendered by the Worker for crawlers, plus
   `/sitemap.xml` ([`quiz-listing.md`](../quiz/quiz-listing.md), ADR 0028). Was: nothing was

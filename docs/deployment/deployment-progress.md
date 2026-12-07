@@ -1,5 +1,8 @@
 # Deployment Progress Log
 
+> **Historical (the Hetzner server, July–November 2026).** That server and its database are gone; the
+> API runs on a netcup VPS since 2026-12-06. Its build log is [`server-setup.md`](server-setup.md).
+
 > Running record of the OxygenQuiz production deployment. Companion to
 > [`deployment.md`](deployment.md) (the strategy), [`vps-launch-checklist.md`](vps-launch-checklist.md)
 > (the full step-by-step), and [`deployment-runbook.md`](deployment-runbook.md) (copy-paste commands

@@ -1,7 +1,12 @@
 # Deployment Runbook — quick commands
 
 > Copy-paste reference to reconnect to the server and drive the deployment.
-> Server: `deploy@89.167.23.147` · domain `oxygenquiz.com`.
+> Server: `kaloti@62.83.174.44` (the netcup VPS since 2026-12-06) · domain `oxygenquiz.com`.
+>
+> **Partly historical.** Sections written for the first launch on the Hetzner server
+> (`deploy@89.167.23.147`, gone since 2026-12) keep their original steps; the commands now name the new
+> server. Building the current server: [`server-setup.md`](server-setup.md). Everyday deploys:
+> [`cheatsheet.md`](cheatsheet.md).
 >
 > **Which stack these commands assume:** design A — nginx as a host package terminating TLS,
 > backend + Postgres in Docker from the **root** `docker-compose.prod.yml`, SPA on Cloudflare
@@ -17,12 +22,13 @@
 From your **desktop** (PowerShell). Key-only login, no password:
 
 ```powershell
-ssh deploy@89.167.23.147
+ssh kaloti@62.83.174.44
 ```
 
 - Root login and password login are disabled — only your desktop's SSH key works.
-- If you ever need the browser-based console instead, use the `>_` icon on the Hetzner server page.
-- Landing prompt looks like: `deploy@ubuntu-4gb-hel1-1:~$`
+- If you ever need the browser-based console instead, use the **Screen** tab of the server in the
+  netcup Server Control Panel.
+- Landing prompt looks like: `kaloti@oxygen:~$`
 
 ---
 
@@ -222,20 +228,20 @@ finally resolves end-to-end.
 Prereq in Cloudflare (do/verify in the dashboard before touching the server):
 - [x] ~~SSL/TLS → Origin Server → **Create Certificate** (`oxygenquiz.com` + `*.oxygenquiz.com`, RSA,
   15y). Copy the cert + private key — the key shows only once.~~ **DONE** — cert + key saved.
-- [ ] DNS: confirm `A api → 89.167.23.147` **proxied** (orange cloud); delete junk `A ftp` and
+- [ ] DNS: confirm `A api → 62.83.174.44` **proxied** (orange cloud); delete junk `A ftp` and
   `A webdisk` (→ 203.161.45.17).
 - ⚠️ Leave SSL/TLS mode as-is for now; switch to **Full (strict)** only in step 4 (after Nginx is up).
 
 **1. Deploy the pushed code (applies forwarded headers + the CI/Mongo fix):**
 ```bash
-ssh deploy@89.167.23.147                                              # connect to the VPS (key-only login)
+ssh kaloti@62.83.174.44                                              # connect to the VPS (key-only login)
 cd ~/OxygenQuiz                                                       # into the repo checked out on the server
 git pull                                                             # fetch + merge the latest main (forwarded headers, Mongo fix)
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build   # rebuild the image from new code and restart in the background
 docker compose -f docker-compose.prod.yml logs --tail 20 backend     # confirm boot: expect "Now listening on: http://[::]:8080"
 ```
 Line by line:
-- `ssh deploy@89.167.23.147` — open a shell on the VPS as the `deploy` user (root & password login are disabled).
+- `ssh kaloti@62.83.174.44` — open a shell on the VPS as `kaloti` (root & password login are disabled).
 - `cd ~/OxygenQuiz` — the server's clone of the public repo; the compose + `.env.prod` live here.
 - `git pull` — pulls the commits pushed from the desktop (forwarded-headers block, MongoDB DI removal).
 - `docker compose ... up -d --build` — `--build` recompiles the backend image from the new source;
@@ -336,7 +342,7 @@ Login is **by email + password**:
 - **Password** — `ADMIN_PASSWORD` in `~/OxygenQuiz/.env.prod` on the server, and also in your
   password manager. Read it with:
   ```bash
-  ssh deploy@89.167.23.147
+  ssh kaloti@62.83.174.44
   grep ADMIN_PASSWORD ~/OxygenQuiz/.env.prod
   ```
 - **Email** — whatever `Seed__AdminEmail` was set to when the admin was first seeded. If it was

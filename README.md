@@ -10,7 +10,7 @@ class on one screen. **Live at [oxygenquiz.com](https://oxygenquiz.com).**
 Everything the app does, with status and links: **[docs/FEATURES.md](docs/FEATURES.md)**.
 
 React 18 + TypeScript on the front, ASP.NET Core 8 + PostgreSQL on the back, SignalR for
-real-time play, in production on a Hetzner VPS behind Cloudflare.
+real-time play, in production on a VPS behind Cloudflare.
 
 <p align="center">
   <img src="docs/images/ai-wizard.png" alt="The AI quiz wizard: describe a topic, pick question types, generate" width="560">

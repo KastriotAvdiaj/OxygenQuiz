@@ -5,7 +5,9 @@
 > **frontend on Cloudflare Pages, backend + SignalR on the Hetzner CX23 VPS, Cloudflare in front of both.**
 > Server: `ubuntu-4gb-hel1-1` · `89.167.23.147` · Ubuntu, 2 vCPU / 4 GB / 40 GB.
 >
-> **Status: historical.** This checklist was written before launch and the launch has happened.
+> **Status: historical.** This checklist was written before launch and the launch has happened. The server it
+> describes (Hetzner, `89.167.23.147`) is gone since 2026-12; the current one was built from
+> [`server-setup.md`](server-setup.md).
 > Two things it says are no longer true of the live stack: the frontend is on **Cloudflare
 > Workers**, not Pages, and the compose file that defines production is the **root**
 > `docker-compose.prod.yml`, now tracked in git. Read
