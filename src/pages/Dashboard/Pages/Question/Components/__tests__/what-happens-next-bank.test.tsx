@@ -12,7 +12,17 @@ vi.mock("@/lib/Auth", () => ({
 }));
 vi.mock("@/lib/Api-client", async (original) => ({
   ...(await original<object>()),
-  api: { get: () => Promise.resolve({ data: [] }), post: vi.fn(), put: vi.fn() },
+  // Lists are empty; a card's "Used in" (/questions/{id}/usage) gets a usage object, not a list.
+  api: {
+    get: (url: string) =>
+      Promise.resolve({
+        data: url.endsWith("/usage")
+          ? { quizzes: [], otherQuizzes: 0, deletedQuizzes: 0, olderVersions: 0, canDelete: true, keptForHistory: false }
+          : [],
+      }),
+    post: vi.fn(),
+    put: vi.fn(),
+  },
   apiService: { get: () => Promise.resolve([]), post: vi.fn() },
 }));
 vi.mock("@/pages/Dashboard/Pages/Question/api/get-question-editability", () => ({

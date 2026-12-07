@@ -51,7 +51,8 @@ const renderQuiz = (showInstantFeedback: boolean) => {
   return onNextQuestion;
 };
 
-const reveal = () => document.querySelector("video")!;
+// Two video elements since the reveal preloads beside the lead-up: take the reveal by its name.
+const reveal = () => document.querySelector<HTMLVideoElement>('video[aria-label="What really happened"]')!;
 
 /**
  * The quiz waits for a what-happens-next reveal: it is the punchline, and moving on mid-video
