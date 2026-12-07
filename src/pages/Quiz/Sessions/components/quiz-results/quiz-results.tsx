@@ -13,6 +13,9 @@ import { QuizOverview } from "./quiz-overview";
 import { QuestionReview } from "./question-review";
 import { MatchPlayerTabs } from "./match-player-tabs";
 import { LiftedButton } from "@/common/LiftedButton";
+import { motion } from "framer-motion";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { actionsEntrance, entranceMode } from "./results-motion";
 import { BlobLoader } from "@/components/ui";
 import {
   useMatchPlayers,
@@ -31,6 +34,14 @@ export function QuizResults({
 }: QuizResultsProps) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
+  // The entrance plays once per visit: leaving Overview for the review ends it, so coming back
+  // shows the numbers at rest instead of counting them up again (results-motion.ts).
+  const [overviewSeen, setOverviewSeen] = useState(false);
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const changeTab = (tab: string) => {
+    if (tab !== "overview") setOverviewSeen(true);
+    setActiveTab(tab);
+  };
 
   // ── Whose answers the Review tab is showing ──
   // Empty for single player, so this costs one cheap request and renders nothing there. The
@@ -97,7 +108,7 @@ export function QuizResults({
         </div>
 
         {/* Main Content */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={changeTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-4 sm:mb-6 h-auto">
             <TabsTrigger value="overview" className="px-2 sm:px-4">
               <span className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
@@ -114,7 +125,7 @@ export function QuizResults({
           </TabsList>
 
           <TabsContent value="overview">
-            <QuizOverview session={session} />
+            <QuizOverview session={session} entrance={!overviewSeen} />
           </TabsContent>
 
           <TabsContent value="review">
@@ -139,24 +150,27 @@ export function QuizResults({
           </TabsContent>
         </Tabs>
 
-        {/* Persistent Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3 justify-center mt-5 pt-5 sm:mt-6 sm:pt-6">
+        {/* Persistent Action Buttons — last in the entrance, but pressable from the first frame. */}
+        <motion.div
+          {...actionsEntrance(entranceMode(true, reduceMotion))}
+          className="flex flex-col sm:flex-row gap-3 justify-center mt-5 pt-5 sm:mt-6 sm:pt-6"
+        >
           <LiftedButton
             onClick={handleRetryQuiz}
-            className="flex items-center justify-center"
+            className="flex items-center justify-center gap-2"
           >
-            <RotateCcw className="h-5 w-5 sm:h-4 sm:w-4" />
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Try Again
           </LiftedButton>
 
           <LiftedButton
             onClick={handleSelectNewQuiz}
-            className="flex items-center justify-center"
+            className="flex items-center justify-center gap-2"
           >
-            <Home className="h-5 w-5 sm:h-4 sm:w-4" />
+            <Home className="h-4 w-4" aria-hidden="true" />
             New Quiz
           </LiftedButton>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

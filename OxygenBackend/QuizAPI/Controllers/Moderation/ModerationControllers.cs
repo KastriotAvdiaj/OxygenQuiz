@@ -24,7 +24,8 @@ namespace QuizAPI.Controllers.Moderation
     [ApiController]
     [Route("api/reports")]
     [Authorize]
-    public sealed class ContentReportsController(IContentReportService reports, ICurrentUserService current) : ControllerBase
+    public sealed class ContentReportsController(
+        IContentReportService reports, IReportFixService fixes, IPermissionService permissions, ICurrentUserService current) : ControllerBase
     {
         private Guid UserId => current.UserId ?? throw new UnauthorizedException("Sign in to report.");
 
@@ -42,6 +43,33 @@ namespace QuizAPI.Controllers.Moderation
         [HttpPost("respond")]
         public async Task<ActionResult> Respond([FromBody] RespondToReportsCM cm, CancellationToken ct) =>
             Ok(new { resolved = await reports.RespondAsync(UserId, cm, ct) });
+
+        private Task<bool> IsModeratorAsync() => permissions.HasPermissionAsync(UserId, ModerationPermissions.Manage);
+
+        /// <summary>
+        /// What needs fixing — upheld reports nobody has marked fixed — in a quiz (<c>?quizId=</c>, its
+        /// owner or a moderator) and/or among questions (<c>?questionIds=1,2</c>, their author or a
+        /// moderator). Permission here; the service decides which rows (CLAUDE.md).
+        /// </summary>
+        [HttpGet("needs-fixing")]
+        public async Task<ActionResult<List<NeedsFixingDTO>>> NeedsFixing(
+            [FromQuery] int? quizId, [FromQuery] string? questionIds, CancellationToken ct)
+        {
+            var ids = (questionIds ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(x => int.TryParse(x, out var n) ? n : 0).Where(n => n > 0).Distinct().Take(200).ToList();
+            return Ok(await fixes.ListAsync(UserId, await IsModeratorAsync(), quizId, ids, ct));
+        }
+
+        /// <summary>Mark a question or quiz fixed after editing it; a quiz held for it may come back.</summary>
+        [HttpPost("fixed")]
+        public async Task<ActionResult<MarkFixedResultDTO>> MarkFixed([FromBody] MarkFixedCM cm, CancellationToken ct) =>
+            Ok(await fixes.MarkFixedAsync(UserId, await IsModeratorAsync(), cm, ct));
+
+        /// <summary>Undo a mistaken <i>Mark as fixed</i> — minutes, not days (ReportFixService.UndoWindow).</summary>
+        [HttpPost("fixed/undo")]
+        public async Task<ActionResult> UndoFixed([FromBody] UndoFixedCM cm, CancellationToken ct) =>
+            Ok(new { restored = await fixes.UndoFixedAsync(UserId, await IsModeratorAsync(), cm, ct) });
     }
 
     /// <summary>

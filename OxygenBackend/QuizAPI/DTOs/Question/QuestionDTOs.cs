@@ -224,4 +224,35 @@ namespace QuizAPI.DTOs.Question
 
         public string Text { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// Where a question is used (GET /api/questions/{id}/usage) — what decides whether it can be
+    /// deleted, and the answer to "it says it's in a quiz — which one?". docs/quiz/question-bank.md,
+    /// "Deleting".
+    /// </summary>
+    public sealed class QuestionUsageDTO
+    {
+        /// <summary>Quizzes it is in now (current version, not deleted) that the caller may see.</summary>
+        public List<QuestionUsageQuizDTO> Quizzes { get; set; } = new();
+        /// <summary>Quizzes it is in now that belong to someone else and aren't public — counted, not named.</summary>
+        public int OtherQuizzes { get; set; }
+        /// <summary>Deleted quizzes, and quizzes that dropped it in a later version: history, which
+        /// keeps the question alive but doesn't stop it being deleted from the bank.</summary>
+        public int DeletedQuizzes { get; set; }
+        public int OlderVersions { get; set; }
+        /// <summary>Not in any quiz now: it can be deleted.</summary>
+        public bool CanDelete { get; set; }
+        /// <summary>Deleting it keeps it for history (results still show it) rather than removing it.</summary>
+        public bool KeptForHistory { get; set; }
+    }
+
+    public sealed class QuestionUsageQuizDTO
+    {
+        public int Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public bool IsYours { get; set; }
+        /// <summary>The author, when it isn't the caller.</summary>
+        public string? Author { get; set; }
+    }
 }

@@ -116,6 +116,15 @@ namespace QuizAPI.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        /// <summary>
+        /// Deleted from the question bank, but kept: a deleted quiz or an older version of a quiz
+        /// still points at it, and so do the answers played on it — removing the row would take
+        /// people's results with it. Gone from the bank, its searches and its pickers
+        /// (<c>QuestionRepository.WithRelations</c>); still there in history.
+        /// A question nothing points at is deleted outright. docs/quiz/question-bank.md, "Deleting".
+        /// </summary>
+        public DateTime? DeletedAt { get; set; }
+
         public Guid UserId { get; set; }
         [JsonIgnore]
         public User User { get; set; }
@@ -126,6 +135,11 @@ namespace QuizAPI.Models
         public QuestionType Type { get; set; }
 
         public ICollection<QuizQuestion> QuizQuestions { get; set; } = new List<QuizQuestion>();
+
+        /// <summary>Reports on this question (docs/media/moderation.md) — for the question bank's
+        /// <c>needsFixing</c> filter. Never serialised.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public ICollection<QuizAPI.Models.Moderation.ContentReport> Reports { get; set; } = new List<QuizAPI.Models.Moderation.ContentReport>();
 
     }
 

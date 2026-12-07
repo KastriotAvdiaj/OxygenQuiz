@@ -135,6 +135,37 @@ Every action is on that page, so a decision never needs another screen:
 Every action is written to the audit log (`moderation.*`). Everyone who reported is notified of
 the outcome either way — *led to a change* or *left as it is*.
 
+### Needs fixing
+
+> **Status: implemented (2026-12-03)** — [ADR 0049](../adr/0049-a-fixed-quiz-comes-back-without-a-second-review.md).
+
+An upheld report doesn't change the content — so it **needs fixing** until its author (or a
+moderator) edits the question or quiz and presses **Mark as fixed** (`ContentReport.FixedAt`).
+
+- **Where it shows.** On the quiz page (`/dashboard/quiz/:id`, `/my-dashboard/quiz/:id`) each such
+  question's row is badged *Needs fixing*; opened, it says what was upheld, what reporters said about
+  a wrong answer or "other" (never a harmful report's text, never who), and the moderator's note,
+  with *Edit in Questions* and *Mark as fixed*. The quiz's own upheld reports sit under its banner,
+  with *Edit quiz*. In the question bank each such card carries the same notice, and the filters
+  have a **Needs fixing** switch (`needsFixing:eq:true`, `QuestionFilterFields`).
+- **Who sees it.** A moderator, everywhere. A quiz's owner, for everything in their quiz — a
+  question in it someone else wrote included, though only its author or a moderator can mark that
+  one fixed. Anyone else, their own questions only: the bank's filter is narrowed to the caller's
+  own for non-admins (`QuestionService.ClampNeedsFixing`), so it can't tell you whether someone
+  else's Public question was upheld against.
+- **The banner** says *Held until fixed* instead of *Under review* once the reports are upheld.
+- **Marking it fixed asks first** — it can bring a quiz back to everyone — and the toast that
+  confirms it has **Undo** for ten seconds; the API takes an undo for 10 minutes
+  (`POST /api/reports/fixed/undo`, `ReportFixService.UndoWindow`): the flag comes back, and a quiz it
+  released is held again at its old hold time (`Quiz.FixReleasedHoldAt`) — unless a moderator has
+  held or released it since. Only the one who marked it fixed (or a moderator) can undo it.
+- **A card's notice can be folded** to its first line; the card keeps a red outline (question-bank.md).
+- **The hold comes back by itself** once nothing stands against the quiz: no upheld report on it or
+  a question in its current version left unfixed, and no open harmful report. The owner is
+  notified. A hold placed *after* the last uphold is the moderator's own and is left alone
+  (`ReportFixService.MarkFixedAsync`).
+- Audited as `moderation.reports.fixed` and `moderation.quiz.release-fixed`.
+
 ## 5. Picked and community quizzes
 
 The public catalogue has two halves:
@@ -182,6 +213,9 @@ both, which is what the lobby's quiz picker and older callers get.
 | POST | `/api/reports` | signed in |
 | GET | `/api/reports/received` | signed in — wrong-answer reports on your own content |
 | POST | `/api/reports/respond` | the author — `Fixed` / `NotAMistake` |
+| GET | `/api/reports/needs-fixing?quizId=&questionIds=` | signed in — a quiz's owner, a question's author, or `moderation:manage` |
+| POST | `/api/reports/fixed` | the content's author, or `moderation:manage` |
+| POST | `/api/reports/fixed/undo` | whoever marked it fixed, within 10 minutes, or `moderation:manage` |
 | GET | `/api/moderation/reports?lane=` · `/api/moderation/reports/counts` | `moderation:manage` |
 | POST | `/api/moderation/resolve` | `moderation:manage` |
 | POST | `/api/moderation/questions/{id}/hide-media` · `show-media` | `moderation:manage` |
@@ -197,7 +231,7 @@ All three permissions (`moderation:manage`, `quiz:pick`, `quiz:autopick`) are se
 
 **Backend:** `Models/Moderation/ContentReport.cs`; `Repositories/ModerationRepository.cs`;
 `Services/Moderation/ContentReportService.cs` (submit, auto-hide, the author's side, options) and
-`ModerationService.cs` (lanes, every moderator action); `Controllers/Moderation/ModerationControllers.cs`;
+`ModerationService.cs` (lanes, every moderator action); `ReportFixService.cs` (needs fixing, mark fixed, the release); `Controllers/Moderation/ModerationControllers.cs`;
 `Common/CatalogueScope.cs`, `Common/QuizHouse.cs`, `Common/QuizPlayAccess.cs`; migration
 `AddReportsAndModeration` (which also marks every existing quiz owned by an Admin or SuperAdmin as
 house and picked); `AddQuizAutoPickPermission`.
@@ -207,8 +241,8 @@ house and picked); `AddQuizAutoPickPermission`.
 `src/pages/UserDashboard/ReceivedReports.tsx`; `src/pages/Quiz/components/catalogue-scope-switch.tsx`;
 the pick item in both quiz ⋯ menus (`Data-Table-Columns/columns.tsx`, `quiz-view/quiz-actions-menu.tsx`).
 
-**Tests:** `QuizAPI.Tests/Moderation/` (`ModerationTests`, `HoldAndPickedEntryPointTests`, `AutoPickTests`),
-`Security/ModerationEndpointTests`; `src/features/reports/__tests__/reports.test.tsx`;
+**Tests:** `QuizAPI.Tests/Moderation/` (`ModerationTests`, `HoldAndPickedEntryPointTests`, `AutoPickTests`, `ReportFixTests`),
+`Security/ModerationEndpointTests`; `src/features/reports/__tests__/reports.test.tsx`, `needs-fixing.test.tsx`;
 `worker/__tests__/listing.test.js` (`isIndexable`).
 
 ## 8. Not done

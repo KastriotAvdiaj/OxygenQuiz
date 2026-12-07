@@ -235,6 +235,19 @@ namespace QuizAPI.Controllers.Questions.Services
             SearchTypedAsync(
                 _questions.QueryTypeTheAnswer(), QuestionMappers.ProjectTypeTheAnswer, query, restrictToUserId, ct, ownOrPublicFor, publicOnly);
 
+        // Whether a question has an upheld report is moderation's business: an admin sees it on any
+        // question, anyone else on their own only. So a non-admin asking for `needsFixing` gets their
+        // own questions — never someone else's Public one (docs/quiz/question-bank.md, "Needs fixing").
+        internal static IQueryable<T> ClampNeedsFixing<T>(
+            IQueryable<T> source, FilterQuery query, Guid? ownOrPublicFor, bool publicOnly)
+            where T : QuestionBase
+        {
+            if (!query.Filter.Any(f => f.StartsWith("needsFixing:", StringComparison.OrdinalIgnoreCase)))
+                return source;
+            if (publicOnly) return source.Where(_ => false);
+            return ownOrPublicFor is { } viewer ? source.Where(x => x.UserId == viewer) : source;
+        }
+
         // The server-side scope of a search (docs/quiz/question-bank.md, "Picking"). Explicit Wheres,
         // because the QuestionBase query filter is about reading, not reuse: it shows admins
         // everything and anyone a question inside a quiz they may play.
@@ -262,6 +275,7 @@ namespace QuizAPI.Controllers.Questions.Services
             where TEntity : QuestionBase
         {
             source = Clamp(source, restrictToUserId, ownOrPublicFor, publicOnly);
+            source = ClampNeedsFixing(source, query, ownOrPublicFor, publicOnly);
 
             source = FilterEngine.Apply(source, query, QuestionFilterFields.For<TEntity>());
 
@@ -532,14 +546,23 @@ namespace QuizAPI.Controllers.Questions.Services
             if (!canDeleteAny && question.UserId != userId)
                 return (false, "You're not authorized to delete this question.", true);
 
-            if (await _questions.IsUsedInAnyQuizAsync(id))
-                return (false, "This question is being used in a quiz and cannot be deleted.", true);
+            // In a quiz now: it has to come out of the quiz first. Which quizzes: GET {id}/usage.
+            var live = (await _questions.GetLiveUsageAsync(id)).Count;
+            if (live > 0)
+                return (false, live == 1
+                    ? "This question is in a quiz. Remove it from the quiz first."
+                    : $"This question is in {live} quizzes. Remove it from them first.", true);
 
             try
             {
-                // Its media isn't deleted here: another question (a builder copy, a reuse) may point at
-                // the same file. MediaSweeper deletes it once nothing does.
-                _questions.Remove(question);
+                // Only in history — a deleted quiz, an older version, the answers played on it: deleted
+                // from the bank but kept, or those results would go with it (QuestionBase.DeletedAt).
+                // Otherwise removed. Its media isn't deleted here either way: another question may
+                // point at the same file; MediaSweeper deletes it once nothing does.
+                if (await _questions.HasHistoryAsync(id))
+                    question.DeletedAt = DateTime.UtcNow;
+                else
+                    _questions.Remove(question);
                 await _questions.SaveChangesAsync();
 
                 return (true, null, false);
@@ -548,6 +571,30 @@ namespace QuizAPI.Controllers.Questions.Services
             {
                 return (false, "An error occurred while deleting the question.", false);
             }
+        }
+
+        public async Task<QuestionUsageDTO> GetUsageAsync(int id, Guid viewerId, bool isAdmin)
+        {
+            var live = await _questions.GetLiveUsageAsync(id);
+            var (deletedQuizzes, olderVersions) = await _questions.GetHistoryUsageAsync(id);
+            // Someone else's Draft or Unlisted quiz is theirs: counted, never named (admins excepted).
+            bool Named(QuestionUsageRow r) => isAdmin || r.OwnerId == viewerId || r.Status == QuizAPI.Models.Quiz.QuizStatus.Public;
+            return new QuestionUsageDTO
+            {
+                Quizzes = live.Where(Named).OrderBy(r => r.Title).Select(r => new QuestionUsageQuizDTO
+                {
+                    Id = r.QuizId,
+                    Title = r.Title,
+                    Status = r.Status.ToString(),
+                    IsYours = r.OwnerId == viewerId,
+                    Author = r.OwnerId == viewerId ? null : r.OwnerName,
+                }).ToList(),
+                OtherQuizzes = live.Count(r => !Named(r)),
+                DeletedQuizzes = deletedQuizzes,
+                OlderVersions = olderVersions,
+                CanDelete = live.Count == 0,
+                KeptForHistory = live.Count == 0 && (deletedQuizzes > 0 || olderVersions > 0 || await _questions.HasHistoryAsync(id)),
+            };
         }
 
         public async Task<List<QuestionBaseDTO>> GetQuestionsByCategoryAsync(int categoryId)

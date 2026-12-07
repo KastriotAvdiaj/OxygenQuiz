@@ -5,7 +5,8 @@ import {
   ActiveFilterPills,
   type ActiveFilterPill,
 } from "@/components/ui/active-filter-pills";
-import { Filter, X } from "lucide-react";
+import { Filter, ShieldAlert, X } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import {
   QuestionCategory,
   QuestionDifficulty,
@@ -33,6 +34,10 @@ interface QuestionFiltersProps {
   createdTo: string;
   onCreatedFromChange: (value: string) => void;
   onCreatedToChange: (value: string) => void;
+
+  /** "Needs fixing" — upheld reports not yet marked fixed. Shown when a handler is given. */
+  needsFixing?: boolean;
+  onNeedsFixingChange?: (value: boolean) => void;
 }
 
 export const QuestionFilters = ({
@@ -51,6 +56,8 @@ export const QuestionFilters = ({
   createdTo,
   onCreatedFromChange,
   onCreatedToChange,
+  needsFixing = false,
+  onNeedsFixingChange,
 }: QuestionFiltersProps) => {
   const hasActiveFilters =
     Boolean(searchTerm) ||
@@ -58,7 +65,8 @@ export const QuestionFilters = ({
     selectedDifficultyIds.length > 0 ||
     selectedLanguageIds.length > 0 ||
     Boolean(createdFrom) ||
-    Boolean(createdTo);
+    Boolean(createdTo) ||
+    needsFixing;
 
   const resetFilters = () => {
     onSearchTermChange("");
@@ -67,6 +75,7 @@ export const QuestionFilters = ({
     onLanguageIdsChange([]);
     onCreatedFromChange("");
     onCreatedToChange("");
+    onNeedsFixingChange?.(false);
   };
 
   // One removable pill per applied filter. Search keeps its own box + clear.
@@ -91,6 +100,8 @@ export const QuestionFilters = ({
       languages.map((l) => ({ id: l.id, name: `Language: ${l.language}` })), onLanguageIdsChange),
   ];
 
+  if (needsFixing && onNeedsFixingChange)
+    pills.push({ id: "needs-fixing", label: "Needs fixing", onRemove: () => onNeedsFixingChange(false) });
   if (createdFrom)
     pills.push({ id: "from", label: `From: ${createdFrom}`, onRemove: () => onCreatedFromChange("") });
   if (createdTo)
@@ -101,7 +112,8 @@ export const QuestionFilters = ({
     selectedDifficultyIds.length +
     selectedLanguageIds.length +
     (createdFrom ? 1 : 0) +
-    (createdTo ? 1 : 0);
+    (createdTo ? 1 : 0) +
+    (needsFixing ? 1 : 0);
 
   return (
     <Card className="flex flex-col gap-4 p-4 bg-card border dark:border-foreground/30 shadow-sm">
@@ -138,6 +150,21 @@ export const QuestionFilters = ({
             </Button>
           )}
         </div>
+
+        {/* Upheld reports nobody has marked fixed (docs/media/moderation.md §4). First, because
+            when it's on it's the reason you're here. */}
+        {onNeedsFixingChange && (
+          <label className="mb-3 flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 dark:border-foreground/30">
+            <span className="flex items-center gap-2 text-sm">
+              <ShieldAlert className="h-4 w-4 text-destructive" aria-hidden="true" />
+              <span>
+                <span className="font-medium">Needs fixing</span>
+                <span className="block text-xs text-muted-foreground">Reports a moderator upheld</span>
+              </span>
+            </span>
+            <Switch checked={needsFixing} onCheckedChange={onNeedsFixingChange} aria-label="Needs fixing" />
+          </label>
+        )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <MultiSelect

@@ -46,6 +46,8 @@ export type SubmitReportInput = z.infer<typeof submitReportSchema>;
 
 export const reportKeys = {
   all: ["reports"] as const,
+  needsFixing: (scope: { quizId?: number; questionIds?: number[] }) =>
+    [...reportKeys.all, "needs-fixing", scope] as const,
   received: () => [...reportKeys.all, "received"] as const,
   lane: (lane: ReportLane) => [...reportKeys.all, "lane", lane] as const,
   counts: () => [...reportKeys.all, "counts"] as const,
@@ -174,3 +176,74 @@ export const fetchHiddenMedia = (questionId: number) =>
       skipErrorToast: true,
     })
     .then((r) => r.data);
+
+// ── Needs fixing ───────────────────────────────────────────────────────────────────────
+// After a moderator upholds a report the content still has the problem: it **needs fixing** until
+// its author (or a moderator) edits it and marks it fixed. A quiz held for it comes back by itself
+// once nothing in it needs fixing (docs/media/moderation.md §4, "Needs fixing").
+
+/** `NeedsFixingDTO` — never says who reported it. */
+export type NeedsFixingItem = {
+  questionId?: number | null;
+  /** Set for a report on the quiz itself, not one of its questions. */
+  quizId?: number | null;
+  title: string;
+  /** Upheld reasons, most frequent first. */
+  reasons: string[];
+  /** What reporters said about a wrong answer or "other" — what to fix. */
+  details: string[];
+  moderatorNotes: string[];
+  upheldAt: string;
+  canMarkFixed: boolean;
+};
+
+/**
+ * What needs fixing in a quiz (its owner or a moderator) and/or among these questions (their
+ * author or a moderator). Off with nothing to ask about.
+ */
+export const useNeedsFixing = ({ quizId, questionIds }: { quizId?: number; questionIds?: number[] }) => {
+  const ids = questionIds?.length ? [...questionIds].sort((a, b) => a - b) : undefined;
+  return useQuery({
+    queryKey: reportKeys.needsFixing({ quizId, questionIds: ids }),
+    queryFn: () =>
+      api
+        .get<NeedsFixingItem[]>("/reports/needs-fixing", {
+          params: { quizId, questionIds: ids?.join(",") },
+          skipErrorToast: true,
+        })
+        .then((r) => r.data),
+    enabled: quizId != null || !!ids,
+  });
+};
+
+export type FixTarget = { questionId?: number | null; quizId?: number | null };
+export type MarkFixedResult = { fixed: number; releasedQuizIds: number[]; fixedAt: string };
+
+/** Everything a fix (or its undo) changes: the flags, the bank's filter, a quiz's hold. */
+const refreshAfterFix = (queryClient: ReturnType<typeof useQueryClient>) => {
+  queryClient.invalidateQueries({ queryKey: reportKeys.all });
+  queryClient.invalidateQueries({ queryKey: ["questions"] });
+  queryClient.invalidateQueries({ queryKey: ["quiz"] });
+  queryClient.invalidateQueries({ queryKey: ["quizzes"] });
+};
+
+export const useMarkFixed = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (target: FixTarget) => api.post<MarkFixedResult>("/reports/fixed", target).then((r) => r.data),
+    onSuccess: () => refreshAfterFix(queryClient),
+  });
+};
+
+/**
+ * Takes back a *Mark as fixed* — the toast's Undo (a few minutes at most, `ReportFixService.UndoWindow`).
+ * A plain function, not a hook: the notice that raised the toast is gone by the time Undo is
+ * pressed (the flag it showed was cleared), so nothing may depend on it still being mounted.
+ */
+export const undoFixed = async (
+  queryClient: ReturnType<typeof useQueryClient>,
+  target: FixTarget & { fixedAt: string },
+) => {
+  await api.post("/reports/fixed/undo", target);
+  refreshAfterFix(queryClient);
+};

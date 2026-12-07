@@ -244,9 +244,18 @@ namespace QuizAPI.Services.Ai.Sources
 
             // Keyed by title because the search and the props call agree on titles but not on
             // order, and `redirects=1` can rename one.
-            var byTitle = pages
-                .Where(p => !string.IsNullOrWhiteSpace(p.Title))
-                .ToDictionary(p => p.Title!, StringComparer.OrdinalIgnoreCase);
+            //
+            // Ordinal, not OrdinalIgnoreCase: Wikipedia titles are case-sensitive after the
+            // first letter, so "Alps" (the mountains) and "ALPS" (an acronym page) are two
+            // different pages that both come back for a search on "Alps". A case-insensitive
+            // ToDictionary threw "same key has already been added" on them and failed the whole
+            // generation. Duplicates are still tolerated (first wins) in case `redirects=1`
+            // folds two candidates into one target page.
+            var byTitle = new Dictionary<string, PropsPage>(StringComparer.Ordinal);
+            foreach (var p in pages)
+            {
+                if (!string.IsNullOrWhiteSpace(p.Title)) byTitle.TryAdd(p.Title!, p);
+            }
 
             var merged = candidates
                 .Select(c => byTitle.TryGetValue(c.Title, out var p)

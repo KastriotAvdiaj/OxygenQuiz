@@ -9,6 +9,14 @@ export type Notification = {
   title: string;
   message?: string;
   variant?: NotificationVariant;
+  /**
+   * One action on the toast — *Undo* after something done by mistake. Pressing it runs it and
+   * closes the toast. Keep the callback independent of the component that raised the toast: that
+   * one may be gone by the time it's pressed.
+   */
+  action?: { label: string; onClick: () => void };
+  /** How long it stays, ms — longer for a toast with an action, so there's time to reach it. */
+  timeout?: number;
 };
 
 type NotificationsStore = {

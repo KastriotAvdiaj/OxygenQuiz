@@ -179,9 +179,10 @@ namespace QuizAPI.Services.Moderation
                 if (question is not null)
                 {
                     question.MediaHiddenAt = null;
-                    foreach (var z in await repo.GetQuizzesWithLiveQuestionAsync(question.Id, ct)) z.ModerationHeldAt = null;
+                    foreach (var z in await repo.GetQuizzesWithLiveQuestionAsync(question.Id, ct))
+                        (z.ModerationHeldAt, z.FixReleasedHoldAt) = (null, null);
                 }
-                else quiz!.ModerationHeldAt = null;
+                else (quiz!.ModerationHeldAt, quiz.FixReleasedHoldAt) = (null, null);
             }
             else
             {
@@ -189,8 +190,16 @@ namespace QuizAPI.Services.Moderation
                 if (cm.HoldQuiz)
                 {
                     if (question is not null)
-                        foreach (var z in await repo.GetQuizzesWithLiveQuestionAsync(question.Id, ct)) z.ModerationHeldAt ??= now;
-                    else quiz!.ModerationHeldAt ??= now;
+                        foreach (var z in await repo.GetQuizzesWithLiveQuestionAsync(question.Id, ct))
+                        {
+                            z.ModerationHeldAt ??= now;
+                            z.FixReleasedHoldAt = null;
+                        }
+                    else
+                    {
+                        quiz!.ModerationHeldAt ??= now;
+                        quiz.FixReleasedHoldAt = null;
+                    }
                 }
                 // An upheld harmful report against a picked quiz takes it out of the main pool.
                 if (quiz is not null && open.Any(r => ContentReport.IsHarmful(r.Reason)))
@@ -229,6 +238,7 @@ namespace QuizAPI.Services.Moderation
         {
             var quiz = await repo.GetQuizAsync(quizId, ct) ?? throw new NotFoundException("Quiz not found.");
             quiz.ModerationHeldAt = held ? quiz.ModerationHeldAt ?? clock.GetUtcNow().UtcDateTime : null;
+            quiz.FixReleasedHoldAt = null; // a moderator's own decision: an undo of a fix doesn't override it
             await repo.SaveChangesAsync(ct);
             await audit.LogAsync(held ? "moderation.quiz.hold" : "moderation.quiz.release", "Quiz", quizId.ToString(), userId: moderatorId, ct: ct);
         }

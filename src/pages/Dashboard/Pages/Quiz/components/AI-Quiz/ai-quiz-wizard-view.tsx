@@ -330,7 +330,10 @@ export const AiQuizWizardView = ({
    * still be holding out its minimum, so the branch it unmounts on is not the branch it
    * mounted on.
    */
-  const generatingOverlay = generationPhase ? (
+  /** The beat after the click: the button reacts, the overlay hasn't mounted yet. */
+  const generationStarting = generationPhase === "starting";
+
+  const generatingOverlay = generationPhase && generationPhase !== "starting" ? (
     <GeneratingOverlay
       phase={generationPhase}
       mode={mode}
@@ -360,7 +363,9 @@ export const AiQuizWizardView = ({
    * holding *that* back would be the same mistake pointing the other way.
    */
   const resultsMayShow =
-    generationPhase !== "generating" && generationPhase !== "succeeded";
+    generationPhase !== "starting" &&
+    generationPhase !== "generating" &&
+    generationPhase !== "succeeded";
 
   /** The entrance every post-generation screen shares, so they arrive the same way. */
   const arriving = "animate-in fade-in-0 slide-in-from-bottom-3 duration-500 ease-out";
@@ -613,7 +618,11 @@ export const AiQuizWizardView = ({
                 onClick={runWhenValid(onGenerate)}
               >
                 <span className="flex items-center gap-2">
-                  {isGenerating ? (
+                  {generationStarting ? (
+                    <>
+                      <Spinner size="sm" /> Generation started…
+                    </>
+                  ) : isGenerating ? (
                     <>
                       <Spinner size="sm" /> Writing questions…
                     </>

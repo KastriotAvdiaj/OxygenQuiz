@@ -92,7 +92,11 @@ function Stage({ box, note }: { box: Box; note: ReactNode }) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[60]"
+      // `data-page-spotlight`: a modal around the target (the question bank's create drawer) reads
+      // it to keep this guide's clicks and Escape from dismissing itself (form-drawer.tsx).
+      // `pointer-events-auto`: a Radix modal sets `pointer-events: none` on <body>, where this is.
+      data-page-spotlight=""
+      className="pointer-events-auto fixed inset-0 z-[60]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

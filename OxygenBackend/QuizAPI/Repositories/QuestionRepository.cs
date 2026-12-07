@@ -17,8 +17,11 @@ namespace QuizAPI.Repositories
         public QuestionRepository(ApplicationDbContext context) => _context = context;
 
         // Standard navigations every question DTO needs.
+        // Every bank read goes through here, so a question deleted from the bank but kept for
+        // history (QuestionBase.DeletedAt) is gone from all of them at once.
         private static IQueryable<T> WithRelations<T>(IQueryable<T> source) where T : QuestionBase =>
-            source.Include(q => q.Difficulty)
+            source.Where(q => q.DeletedAt == null)
+                  .Include(q => q.Difficulty)
                   .Include(q => q.Category)
                   .Include(q => q.Language)
                   .Include(q => q.User);
@@ -64,12 +67,16 @@ namespace QuizAPI.Repositories
 
         public async Task<Guid?> GetOwnerIdAsync(int id, CancellationToken ct = default) =>
             await _context.Questions
-                .Where(q => q.Id == id)
+                .Where(q => q.Id == id && q.DeletedAt == null)
                 .Select(q => (Guid?)q.UserId)
                 .FirstOrDefaultAsync(ct);
 
         public Task<bool> IsUsedInAnyQuizAsync(int id, CancellationToken ct = default) =>
-            _context.QuizQuestions.AnyAsync(qq => qq.QuestionId == id, ct);
+            _context.QuizQuestions.IgnoreQueryFilters()
+                .AnyAsync(qq => qq.QuestionId == id && qq.RemovedInVersion == null && qq.Quiz.DeletedAt == null, ct);
+
+        public Task<bool> HasHistoryAsync(int id, CancellationToken ct = default) =>
+            _context.QuizQuestions.IgnoreQueryFilters().AnyAsync(qq => qq.QuestionId == id, ct);
 
         // IgnoreQueryFilters on Questions: the visibility filter is about who may *read* a
         // question, and the owner clamp below already decides that here. Live rows only
@@ -159,7 +166,27 @@ namespace QuizAPI.Repositories
         }
 
         public Task<QuestionBase?> GetTrackedByIdAsync(int id, CancellationToken ct = default) =>
-            _context.Questions.FirstOrDefaultAsync(q => q.Id == id, ct);
+            _context.Questions.FirstOrDefaultAsync(q => q.Id == id && q.DeletedAt == null, ct);
+
+        // A quiz "uses" a question when the question is in its current version and the quiz isn't
+        // deleted. Older versions and deleted quizzes are history: they keep the question alive,
+        // but they don't stop anyone deleting it from the bank.
+        public Task<List<QuestionUsageRow>> GetLiveUsageAsync(int id, CancellationToken ct = default) =>
+            _context.QuizQuestions.IgnoreQueryFilters()
+                .Where(qq => qq.QuestionId == id && qq.RemovedInVersion == null && qq.Quiz.DeletedAt == null)
+                .Select(qq => new QuestionUsageRow(qq.QuizId, qq.Quiz.Title, qq.Quiz.Status, qq.Quiz.UserId, qq.Quiz.User.Username))
+                .Distinct()
+                .ToListAsync(ct);
+
+        public async Task<(int DeletedQuizzes, int OlderVersions)> GetHistoryUsageAsync(int id, CancellationToken ct = default)
+        {
+            var rows = _context.QuizQuestions.IgnoreQueryFilters().Where(qq => qq.QuestionId == id);
+            var deleted = await rows.Where(qq => qq.Quiz.DeletedAt != null).Select(qq => qq.QuizId).Distinct().CountAsync(ct);
+            var older = await rows.Where(qq => qq.Quiz.DeletedAt == null && qq.RemovedInVersion != null
+                    && !rows.Any(live => live.QuizId == qq.QuizId && live.RemovedInVersion == null))
+                .Select(qq => qq.QuizId).Distinct().CountAsync(ct);
+            return (deleted, older);
+        }
 
         // ── Writes ────────────────────────────────────────────────────────────────
         public async Task AddMultipleChoiceAsync(MultipleChoiceQuestion question, CancellationToken ct = default) =>

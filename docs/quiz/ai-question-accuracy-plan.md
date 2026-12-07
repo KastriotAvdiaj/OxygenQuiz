@@ -176,6 +176,11 @@ after-run is not credited to one change when it carries several:
 
 - 2026-10-29: the quality rule asks for real, correctly spelled distractors of the same kind as
   the answer (`AiPromptBuilder`). Too small to measure alone (about 2 affected rows of 116).
+- 2026-12-02: the quality rule asks that a ranking ("second-largest") say what it measures and
+  counts, and that every clue in the question fit every option, so no clue gives the answer away
+  (`AiPromptBuilder`). It comes from two questions in one live quiz, with no eval rows to measure
+  it against. Phase 3's `multipleDefensible` flag would catch the first kind. Nothing in the
+  pipeline catches the second.
 - 2026-10-29: Source mode (Phase 2a) exists but cannot affect a Topic-mode run — the eval only
   runs topics, and the mode is closed on the baseline's model.
 

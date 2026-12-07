@@ -90,6 +90,13 @@ namespace QuizAPI.Models.Quiz
         public DateTime? ModerationHeldAt { get; set; }
 
         /// <summary>
+        /// The hold a <i>Mark as fixed</i> just lifted (its <see cref="ModerationHeldAt"/>), kept so an
+        /// undo can put it back exactly — the release rule compares hold times. Cleared by any
+        /// moderator hold or release. docs/media/moderation.md §4, "Needs fixing".
+        /// </summary>
+        public DateTime? FixReleasedHoldAt { get; set; }
+
+        /// <summary>
         /// In the main catalogue. Quizzes by staff or a <c>quiz:autopick</c> holder are picked when
         /// created; any other is picked by an admin (<c>quiz:pick</c>), and leaves again when someone
         /// without autopick edits it (<see cref="QuizAPI.Common.QuizHouse"/>). Only picked quizzes are

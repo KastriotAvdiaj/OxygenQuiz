@@ -1283,6 +1283,12 @@ namespace QuizAPI.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<DateTime?>("FixedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("FixedById")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("Outcome")
                         .HasColumnType("integer");
 
@@ -1313,8 +1319,6 @@ namespace QuizAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("QuestionId");
-
                     b.HasIndex("QuizId");
 
                     b.HasIndex("ReporterId", "QuestionId")
@@ -1328,6 +1332,8 @@ namespace QuizAPI.Migrations
                         .HasFilter("\"QuestionId\" IS NULL AND \"Status\" = 0");
 
                     b.HasIndex("Status", "CreatedAt");
+
+                    b.HasIndex("QuestionId", "Outcome", "FixedAt");
 
                     b.ToTable("ContentReports");
                 });
@@ -1579,6 +1585,9 @@ namespace QuizAPI.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("DifficultyId")
                         .HasColumnType("integer");
 
@@ -1817,6 +1826,9 @@ namespace QuizAPI.Migrations
 
                     b.Property<int>("DifficultyId")
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("FixReleasedHoldAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Format")
                         .HasColumnType("integer");
@@ -2582,7 +2594,7 @@ namespace QuizAPI.Migrations
             modelBuilder.Entity("QuizAPI.Models.Moderation.ContentReport", b =>
                 {
                     b.HasOne("QuizAPI.Models.QuestionBase", "Question")
-                        .WithMany()
+                        .WithMany("Reports")
                         .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Cascade);
 
@@ -2900,6 +2912,8 @@ namespace QuizAPI.Migrations
             modelBuilder.Entity("QuizAPI.Models.QuestionBase", b =>
                 {
                     b.Navigation("QuizQuestions");
+
+                    b.Navigation("Reports");
 
                     b.Navigation("Statistics");
                 });

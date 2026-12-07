@@ -5,6 +5,7 @@ import type { QuizQuestionAnalyticsRow } from "@/types/analytics-types";
 import type { QuizQuestionDTO } from "@/types/quiz-types";
 
 import { QuestionPerformanceRow } from "./question-performance-row";
+import type { NeedsFixingItem } from "@/features/reports/api/reports";
 import {
   MIN_ANSWERS_FOR_RATE,
   SIGNED_IN_ONLY_NOTE,
@@ -19,6 +20,10 @@ export interface QuestionPerformanceTableProps {
   questions: QuizQuestionDTO[];
   /** Empty when analytics are unavailable — the table still lists the questions. */
   analytics: QuizQuestionAnalyticsRow[];
+  /** Questions with an upheld report nobody has fixed (docs/media/moderation.md §4). */
+  needsFixing?: NeedsFixingItem[];
+  /** Where to fix a flagged question — the Questions page, filtered to it. */
+  fixHref?: (question: QuizQuestionDTO["question"]) => string;
 }
 
 /**
@@ -36,7 +41,10 @@ export interface QuestionPerformanceTableProps {
 export const QuestionPerformanceTable = ({
   questions,
   analytics,
+  needsFixing,
+  fixHref,
 }: QuestionPerformanceTableProps) => {
+  const fixById = new Map((needsFixing ?? []).filter((f) => f.questionId != null).map((f) => [f.questionId!, f]));
   const [sort, setSort] = useState<SortKey>("order");
   const [openIds, setOpenIds] = useState<Set<number>>(new Set());
 
@@ -206,6 +214,8 @@ export const QuestionPerformanceTable = ({
             isOpen={openIds.has(entry.questionId)}
             onToggle={() => toggle(entry.questionId)}
             timeLimitInSeconds={entry.timeLimitInSeconds}
+            fix={fixById.get(entry.questionId)}
+            fixHref={fixHref?.(entry.question)}
           />
         ))}
       </div>

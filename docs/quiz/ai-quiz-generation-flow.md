@@ -1454,12 +1454,17 @@ longer bounds a generation, and the card shows the stages the server reports. Wh
 missing is per-question progress — the model's reply arrives whole — so the question cap has no
 reason left to be about the proxy; it is about cost and the model's own ceiling.
 
+The overlay does not appear on the click itself. For the first 1.2s (`starting` in
+`useGenerationWait`, added 2026-12-02) only the button reacts — a spinner and "Generation
+started…" — so the click visibly lands where the user is looking before a full-screen layer
+takes over. A refusal that comes back inside that beat never shows the overlay at all.
+
 `GeneratingOverlay` covers the wait — a blurred layer over the wizard with a short list of real
 steps and a *Keep browsing* button. Until 2026-11-14 it was a typewriter and status lines paced
 off a clock, because there was nothing to read from the server. `fail-slow` above is how to
 watch it, and `useGenerationWait` is why a fast *failure* does not sit behind it — it detours
 through `aborting`, which fades out on the working copy rather than claiming success
-on the way to an error panel. A success instead gets a floor of 3.6s, a 1.4s beat on
+on the way to an error panel. A success instead gets a floor of 3.6s (counted from when the overlay appears), a 1.4s beat on
 the questions landing, and a 0.3s fade: at least 5.3s of overlay, which on the normal
 10-40s path expires long before the model answers.
 

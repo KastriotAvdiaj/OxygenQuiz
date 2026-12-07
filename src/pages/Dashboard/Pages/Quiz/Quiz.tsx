@@ -10,6 +10,8 @@ import { ContentLayout } from "@/layouts/individual-content-layout";
 import type { QuizStatus } from "@/types/quiz-types";
 
 import { useQuizData } from "./api/get-quiz";
+import { useNeedsFixing } from "@/features/reports/api/reports";
+import { NeedsFixingNotice } from "@/features/reports/components/needs-fixing-notice";
 import { useQuizQuestionsData } from "./api/get-quiz-questions";
 import { useQuizAnalytics, type AnalyticsMode } from "./api/get-quiz-analytics";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -70,6 +72,10 @@ export const QuizRoute = () => {
   const pickAction = useModerationAction();
 
   const quizQuery = useQuizData({ quizId });
+  // Upheld reports nobody has fixed — on the quiz and its questions (docs/media/moderation.md §4).
+  const needsFixing = useNeedsFixing({ quizId });
+  const quizFixes = (needsFixing.data ?? []).filter((f) => f.questionId == null);
+  const questionFixCount = (needsFixing.data ?? []).filter((f) => f.questionId != null).length;
   // An Associations quiz has a board instead of questions, and no analytics yet
   // (docs/quiz/associations.md). Neither query is asked for it.
   const isBoard = quizQuery.data?.format === "Associations";
@@ -296,12 +302,38 @@ export const QuizRoute = () => {
                 className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm"
               >
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-                <span>
-                  <strong>Under review.</strong> This quiz was reported and is hidden from everyone
-                  else while a moderator looks at it. You'll get a notification when it's decided.
-                </span>
+                {questionFixCount > 0 || quizFixes.length > 0 ? (
+                  // Decided: the reports were upheld, and the hold lasts until they're fixed.
+                  <span>
+                    <strong>Held until fixed.</strong> A moderator upheld reports on{" "}
+                    {[
+                      questionFixCount > 0 &&
+                        `${questionFixCount} ${questionFixCount === 1 ? "question" : "questions"} (marked below)`,
+                      quizFixes.length > 0 && "the quiz itself",
+                    ]
+                      .filter(Boolean)
+                      .join(" and ")}
+                    . Fix each and mark it fixed — the quiz comes back by itself once nothing in it
+                    needs fixing.
+                  </span>
+                ) : (
+                  <span>
+                    <strong>Under review.</strong> This quiz was reported and is hidden from everyone
+                    else while a moderator looks at it. You'll get a notification when it's decided.
+                  </span>
+                )}
               </div>
             )}
+
+            {/* The quiz's own upheld reports — its title, cover or description. Fixed in the builder. */}
+            {quizFixes.map((fix) => (
+              <NeedsFixingNotice
+                key="quiz"
+                item={fix}
+                editHref={fix.canMarkFixed ? quizEditPath(quiz, base) : undefined}
+                editLabel="Edit quiz"
+              />
+            ))}
 
             {quiz.description && (
               <p className="max-w-3xl leading-relaxed text-muted-foreground">
@@ -444,6 +476,9 @@ export const QuizRoute = () => {
               <QuestionPerformanceTable
                 questions={questionsQuery.data ?? []}
                 analytics={analytics?.questions ?? []}
+                needsFixing={needsFixing.data}
+                // The Questions page on the question's own tab, filtered to what needs fixing.
+                fixHref={(q) => `${base}/questions?type=${q.type}&needsFixing=1`}
               />
             )}
           </section>

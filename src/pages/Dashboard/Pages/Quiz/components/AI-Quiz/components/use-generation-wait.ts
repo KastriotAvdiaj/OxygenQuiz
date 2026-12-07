@@ -11,6 +11,13 @@ import { useEffect, useRef, useState } from "react";
  */
 const MIN_GENERATING_MS = 3600;
 
+/**
+ * The beat between the click and the overlay. The button says "Generation started"
+ * for this long first, so the click visibly lands where the user's eye already is
+ * before a full-screen layer takes over. Not counted toward `MIN_GENERATING_MS`.
+ */
+const START_BEAT_MS = 1200;
+
 /** How long "your quiz is ready" holds before the overlay gets out of the way. */
 const SUCCESS_DWELL_MS = 1400;
 
@@ -31,9 +38,15 @@ export type GenerationPhase =
   | "aborting";
 
 /**
+ * What the hook reports: an overlay phase, or `starting` — the short beat after the
+ * click where only the button reacts and the overlay is not mounted yet.
+ */
+export type GenerationWaitPhase = GenerationPhase | "starting";
+
+/**
  * The overlay's whole life, as one small state machine.
  *
- * generating → succeeded → leaving → gone, with a floor under the first and a dwell
+ * starting → generating → succeeded → leaving → gone, with a floor under the first and a dwell
  * on the second; a failure detours through `aborting` instead. Two things are
  * deliberate:
  *
@@ -41,7 +54,8 @@ export type GenerationPhase =
  * ~300ms away rather than five seconds. The only outcomes that return in milliseconds
  * are the refusals — quota spent, kill switch, unverified email — and an animation
  * held over "you're out of generations" is the one case where a minimum duration
- * actively costs the user something.
+ * actively costs the user something. A failure during `starting` never shows the
+ * overlay at all.
  *
  * <b>Nothing can strand it.</b> If the request settles without either flag — a state
  * the container shouldn't be able to produce — the machine still leaves rather than
@@ -59,16 +73,29 @@ export type GenerationPhase =
 export const useGenerationWait = (
   isGenerating: boolean,
   { succeeded, failed }: { succeeded: boolean; failed: boolean }
-): GenerationPhase | null => {
-  const [phase, setPhase] = useState<GenerationPhase | null>(null);
+): GenerationWaitPhase | null => {
+  const [phase, setPhase] = useState<GenerationWaitPhase | null>(null);
   const startedAt = useRef(0);
 
   // Each step is a timer, and a timer is an outside system — so, an Effect each.
   useEffect(() => {
     if (!isGenerating) return;
-    startedAt.current = Date.now();
-    setPhase("generating");
+    setPhase("starting");
   }, [isGenerating]);
+
+  useEffect(() => {
+    if (phase !== "starting") return;
+    // Refused or failed before the overlay ever showed: drop straight back to the form.
+    if (!isGenerating && failed) {
+      setPhase(null);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      startedAt.current = Date.now();
+      setPhase("generating");
+    }, START_BEAT_MS);
+    return () => window.clearTimeout(id);
+  }, [phase, isGenerating, failed]);
 
   useEffect(() => {
     if (phase !== "generating" || isGenerating) return;

@@ -25,7 +25,11 @@ namespace QuizAPI.Controllers.Questions
                 .Field("visibility",   q => q.Visibility,   new[] { Eq, In })          // enum
                 .Field("type",         q => q.Type,         new[] { Eq, In })          // enum
                 .Field("userId",       q => q.UserId,       new[] { Eq })
-                .Field("createdAt",    q => q.CreatedAt,    new[] { Eq, Gt, Gte, Lt, Lte, Between }, sortable: true, defaultSort: true);
+                .Field("createdAt",    q => q.CreatedAt,    new[] { Eq, Gt, Gte, Lt, Lte, Between }, sortable: true, defaultSort: true)
+                // An upheld report not yet marked fixed (ContentReport.NeedsFixing — spelled out,
+                // because a stored expression can't be invoked inside another). Narrowed to the
+                // caller's own questions for non-admins: QuestionService.ClampNeedsFixing.
+                .Field("needsFixing",  q => q.Reports.Any(r => r.Outcome == QuizAPI.Models.Moderation.ReportOutcome.Upheld && r.FixedAt == null), new[] { Eq });
 
         /// <summary>Base-question field set (used by GET /api/questions/search).</summary>
         public static readonly FilterFieldSet<QuestionBase> Fields = For<QuestionBase>();

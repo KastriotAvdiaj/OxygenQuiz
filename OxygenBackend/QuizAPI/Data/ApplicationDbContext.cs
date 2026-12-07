@@ -369,7 +369,7 @@ namespace QuizAPI.Data
                 e.Property(r => r.Reason).HasConversion<int>();
                 e.Property(r => r.Status).HasConversion<int>();
                 e.Property(r => r.Outcome).HasConversion<int?>();
-                e.HasOne(r => r.Question).WithMany().HasForeignKey(r => r.QuestionId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(r => r.Question).WithMany(q => q.Reports).HasForeignKey(r => r.QuestionId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(r => r.Quiz).WithMany().HasForeignKey(r => r.QuizId).OnDelete(DeleteBehavior.Cascade);
                 e.HasIndex(r => new { r.ReporterId, r.QuestionId }).IsUnique()
                     .HasFilter("\"QuestionId\" IS NOT NULL AND \"Status\" = 0")
@@ -378,6 +378,8 @@ namespace QuizAPI.Data
                     .HasFilter("\"QuestionId\" IS NULL AND \"Status\" = 0")
                     .HasDatabaseName("IX_ContentReports_OneOpenPerQuiz");
                 e.HasIndex(r => new { r.Status, r.CreatedAt });
+                // "Needs fixing" is looked up by question: upheld, not fixed.
+                e.HasIndex(r => new { r.QuestionId, r.Outcome, r.FixedAt });
             });
 
             // Generic file records: index the polymorphic owner for fast lookups.
