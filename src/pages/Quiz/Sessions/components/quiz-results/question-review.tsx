@@ -15,6 +15,9 @@ import { ReportButton } from "@/features/reports/components/report-dialog";
 import { ExplanationNote } from "@/common/QuestionExplanation";
 import { formatDuration } from "./quiz-session-utils";
 import { cn } from "@/utils/cn";
+import { motion } from "framer-motion";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { reviewRowEntrance } from "./results-motion";
 
 interface QuestionReviewProps {
   session: QuizSession;
@@ -24,6 +27,8 @@ type ViewMode = "list" | "cards";
 
 export function QuestionReview({ session }: QuestionReviewProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("cards");
+  // Each time the tab opens, its rows rise in (results-motion.ts); read synchronously.
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
 
   const getStatusColor = (status: string) => {
@@ -315,14 +320,14 @@ export function QuestionReview({ session }: QuestionReviewProps) {
         <Card>
           <CardContent className="p-0 border border-border rounded-md">
             {session.userAnswers.map((answer, index) => (
-              <div key={answer.id}>
+              <motion.div key={answer.id} {...reviewRowEntrance(reduceMotion, index)}>
                 <div className="p-4 sm:p-6">
                   {renderQuestionContent(answer, index + 1)}
                 </div>
                 {index < session.userAnswers.length - 1 && (
                   <Separator className="bg-border" />
                 )}
-              </div>
+              </motion.div>
             ))}
           </CardContent>
         </Card>
@@ -331,6 +336,7 @@ export function QuestionReview({ session }: QuestionReviewProps) {
       {/* Cards View */}
       {viewMode === "cards" && (
         <div className="space-y-3">
+          <motion.div {...reviewRowEntrance(reduceMotion, 0)}>
           <Card className="border border-border rounded-md">
             <CardHeader className="p-4 pb-2">
               <div className="flex items-center justify-between gap-2">
@@ -380,6 +386,7 @@ export function QuestionReview({ session }: QuestionReviewProps) {
               )}
             </CardContent>
           </Card>
+          </motion.div>
 
           {/* Question Navigation Tabs */}
           <div className="flex justify-center">

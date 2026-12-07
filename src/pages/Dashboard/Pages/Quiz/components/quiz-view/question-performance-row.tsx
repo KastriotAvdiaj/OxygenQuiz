@@ -1,3 +1,5 @@
+import { NeedsFixingNotice } from "@/features/reports/components/needs-fixing-notice";
+import type { NeedsFixingItem } from "@/features/reports/api/reports";
 import { ChevronDown } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +43,10 @@ export interface QuestionPerformanceRowProps {
   isOpen: boolean;
   onToggle: () => void;
   timeLimitInSeconds: number;
+  /** An upheld report on it nobody has fixed — flagged on the row, explained when it opens. */
+  fix?: NeedsFixingItem;
+  /** Where to fix it, when the viewer may (its author, or a moderator). */
+  fixHref?: string;
 }
 
 const TYPE_LABELS: Record<QuestionType, string> = {
@@ -120,6 +126,8 @@ export const QuestionPerformanceRow = ({
   isOpen,
   onToggle,
   timeLimitInSeconds,
+  fix,
+  fixHref,
 }: QuestionPerformanceRowProps) => {
   const flagged = needsALook(stats);
 
@@ -137,7 +145,12 @@ export const QuestionPerformanceRow = ({
       onOpenChange={onToggle}
       className={cn(
         "rounded-lg border transition-colors",
-        flagged ? "border-l-4 border-l-amber-500 border-border" : "border-border"
+        // A report upheld against it outranks a weak score: that one has to be fixed.
+        fix
+          ? "border-l-4 border-l-destructive border-border"
+          : flagged
+            ? "border-l-4 border-l-amber-500 border-border"
+            : "border-border"
       )}
     >
       {/* The whole header is the expand affordance. min-h-11 (44px) per docs/RESPONSIVE.md —
@@ -169,6 +182,11 @@ export const QuestionPerformanceRow = ({
                   told you nothing about any question's type. Two different facts were
                   sharing one cell. The badge is `shrink-0` and the text truncates, which is
                   the right priority: the badge is short and fixed, the text is elastic. */}
+              {fix && (
+                <Badge variant="outline" className="shrink-0 border-destructive text-destructive">
+                  Needs fixing
+                </Badge>
+              )}
               {flagged && (
                 <Badge
                   variant="outline"
@@ -223,6 +241,13 @@ export const QuestionPerformanceRow = ({
           does in global.css — the panel still opens, it just arrives rather than travels. */}
       <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
         <div className="border-t border-border px-3 py-3">
+          {fix && (
+            <NeedsFixingNotice
+              item={fix}
+              editHref={fix.canMarkFixed ? fixHref : undefined}
+              className="mb-4"
+            />
+          )}
           <QuestionDetail
             question={question}
             stats={stats}

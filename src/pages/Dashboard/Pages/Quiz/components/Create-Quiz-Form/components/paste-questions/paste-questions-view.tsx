@@ -70,8 +70,7 @@ export const PasteQuestionsView = ({
           <StepNumber n={1} />
           <div className="min-w-0 flex-1">
             <p>
-              Copy the format and paste it into your AI — ChatGPT, Gemini, any
-              of them.
+              Copy the format and paste it into your AI of choice.
             </p>
             {/* A flat outline button, not a LiftedButton: copying is a utility inside the
                 instructions, like a code block's copy button — lifted, it competed with *Add

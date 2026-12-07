@@ -219,6 +219,8 @@ public class AiPromptBuilderTests
             Assert.Contains("only defensible answer", prompt);
             Assert.Contains("Never write the answer", prompt);
             Assert.Contains("All options must be different", prompt);
+            Assert.Contains("say what is measured", prompt);
+            Assert.Contains("Every clue in the question must fit every option", prompt);
         }
     }
 

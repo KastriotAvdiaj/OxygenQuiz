@@ -147,7 +147,7 @@ namespace QuizAPI.Repositories
             // Explicit, not left to the query filter: that one lets admins see everything and
             // anyone see a question inside a quiz they may play — neither is a licence to reuse it.
             var attachable = await _context.Questions.CountAsync(
-                q => distinctIds.Contains(q.Id)
+                q => distinctIds.Contains(q.Id) && q.DeletedAt == null
                      && (q.UserId == userId || q.Visibility == QuestionVisibility.Public), ct);
             return attachable == distinctIds.Count;
         }

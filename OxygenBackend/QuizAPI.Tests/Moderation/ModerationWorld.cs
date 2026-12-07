@@ -104,6 +104,9 @@ internal sealed class ModerationWorld
         new(new ModerationRepository(ctx), new MediaRepository(ctx), Storage, Notifications(), Mock.Of<IAuditService>(),
             Microsoft.Extensions.Options.Options.Create(Options), Clock, NullLogger<ModerationService>.Instance);
 
+    public ReportFixService Fixes(ApplicationDbContext ctx) =>
+        new(new ModerationRepository(ctx), Notifications(), Mock.Of<IAuditService>(), Clock);
+
     public async Task<ReportReceiptDTO> Report(Guid reporter, string reason, int? questionId = null, int? quizId = null, string? details = null)
     {
         await using var ctx = Context();

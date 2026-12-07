@@ -57,6 +57,29 @@ namespace QuizAPI.Repositories.Interfaces
 
         /// <summary>Whether the account holds Admin or SuperAdmin — staff content skips the author step.</summary>
         Task<bool> IsStaffAsync(Guid userId, CancellationToken ct = default);
+
+        // ── Needs fixing (upheld, not yet marked fixed) ─────────────────────────────────────
+
+        /// <summary>Upheld, unfixed reports on these questions, and on the quiz itself when given — read-only.</summary>
+        Task<List<ContentReport>> ListNeedsFixingAsync(IReadOnlyCollection<int> questionIds, int? quizId, CancellationToken ct = default);
+
+        /// <summary>The same, tracked, for one question or one quiz — to mark them fixed.</summary>
+        Task<List<ContentReport>> GetNeedsFixingAsync(int? questionId, int? quizId, CancellationToken ct = default);
+
+        /// <summary>Reports on one question or quiz marked fixed at exactly this moment — tracked, for an undo.</summary>
+        Task<List<ContentReport>> GetFixedAtAsync(int? questionId, int? quizId, DateTime fixedAt, CancellationToken ct = default);
+
+        /// <summary>The questions in the quiz's current version.</summary>
+        Task<List<int>> GetLiveQuestionIdsAsync(int quizId, CancellationToken ct = default);
+
+        /// <summary>
+        /// Whether anything still stands against the quiz: an upheld report not yet fixed, or an open
+        /// harmful one — on the quiz itself or on a question in its current version.
+        /// </summary>
+        Task<bool> HasOutstandingAsync(int quizId, CancellationToken ct = default);
+
+        /// <summary>When the last report upheld against the quiz or its current questions was decided.</summary>
+        Task<DateTime?> LastUpheldAtAsync(int quizId, CancellationToken ct = default);
     }
 }
 
@@ -148,6 +171,44 @@ namespace QuizAPI.Repositories
             return await db.Users.IgnoreQueryFilters().Where(u => set.Contains(u.Id))
                 .ToDictionaryAsync(u => u.Id, u => u.Username, ct);
         }
+
+        public Task<List<ContentReport>> ListNeedsFixingAsync(IReadOnlyCollection<int> questionIds, int? quizId, CancellationToken ct = default) =>
+            db.ContentReports.IgnoreQueryFilters().Where(ContentReport.NeedsFixing)
+                .Where(r => (r.QuestionId != null && questionIds.Contains(r.QuestionId.Value))
+                    || (quizId != null && r.QuestionId == null && r.QuizId == quizId))
+                .Include(r => r.Question).Include(r => r.Quiz)
+                .AsNoTracking().ToListAsync(ct);
+
+        public Task<List<ContentReport>> GetNeedsFixingAsync(int? questionId, int? quizId, CancellationToken ct = default) =>
+            (questionId is int q
+                ? db.ContentReports.Where(r => r.QuestionId == q)
+                : db.ContentReports.Where(r => r.QuestionId == null && r.QuizId == quizId))
+            .Where(ContentReport.NeedsFixing).ToListAsync(ct);
+
+        public Task<List<ContentReport>> GetFixedAtAsync(int? questionId, int? quizId, DateTime fixedAt, CancellationToken ct = default) =>
+            (questionId is int q
+                ? db.ContentReports.Where(r => r.QuestionId == q)
+                : db.ContentReports.Where(r => r.QuestionId == null && r.QuizId == quizId))
+            .Where(r => r.FixedAt == fixedAt).ToListAsync(ct);
+
+        public Task<List<int>> GetLiveQuestionIdsAsync(int quizId, CancellationToken ct = default) =>
+            db.QuizQuestions.Where(qq => qq.QuizId == quizId && qq.RemovedInVersion == null)
+                .Select(qq => qq.QuestionId).ToListAsync(ct);
+
+        private IQueryable<ContentReport> AgainstQuiz(int quizId) =>
+            db.ContentReports.IgnoreQueryFilters().Where(r =>
+                (r.QuestionId == null && r.QuizId == quizId)
+                || (r.QuestionId != null && db.QuizQuestions.Any(qq =>
+                    qq.QuizId == quizId && qq.RemovedInVersion == null && qq.QuestionId == r.QuestionId)));
+
+        public Task<bool> HasOutstandingAsync(int quizId, CancellationToken ct = default) =>
+            AgainstQuiz(quizId).AnyAsync(r =>
+                (r.Outcome == ReportOutcome.Upheld && r.FixedAt == null)
+                || (r.Status == ReportStatus.Open
+                    && (r.Reason == ReportReason.InappropriateMedia || r.Reason == ReportReason.Offensive)), ct);
+
+        public Task<DateTime?> LastUpheldAtAsync(int quizId, CancellationToken ct = default) =>
+            AgainstQuiz(quizId).Where(r => r.Outcome == ReportOutcome.Upheld).MaxAsync(r => r.ResolvedAt, ct);
 
         public Task<bool> IsStaffAsync(Guid userId, CancellationToken ct = default) =>
             db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == userId

@@ -13,7 +13,7 @@
  * cold. **split**: from the stop point to the clock — the freeze, the question popping up in the
  * middle and floating to the top, the options popping up (`timing.ts`).
  *
- * **rewind**: after the answer the clip goes back `REWIND_MS` before the stop point and plays up
+ * **rewind**: after the answer — and a beat on the frame (`REWIND_HOLD_MS`) — the clip goes back `REWIND_MS` before the stop point and plays up
  * to it again, so the reveal lands in context — and the answer is shown the moment the reveal
  * starts, with the video still playing. A lead-up that can't play (or isn't shown) skips it.
  */

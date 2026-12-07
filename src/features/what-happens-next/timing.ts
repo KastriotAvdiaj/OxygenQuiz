@@ -40,6 +40,21 @@ export const POP_MS = 400;
 /** From the stop point to the clock: the last option lands. */
 export const SPLIT_MS = OPTIONS_AT_MS + 3 * POP_STEP_MS + POP_MS;
 
+/**
+ * After the answer (docs/quiz/what-happens-next-questions.md, "After the answer"):
+ *
+ *      0 ─ the answer is given: the options fade out (ANSWER_FADE_MS) over the stop frame
+ *   1000 ─ a beat on the frame, then the clip goes back REWIND_MS and plays on (REWIND_HOLD_MS)
+ *
+ * The beat sits outside the clock (the answer is in), inside `SessionTimeouts.VideoAllowanceSeconds`.
+ */
+export const ANSWER_FADE_MS = 600;
+export const REWIND_HOLD_MS = 1000;
+
+/** The correct answer coming up over the reveal: its fade, and its panel's glide to the middle. */
+export const ANSWER_IN_MS = 500;
+export const ANSWER_GLIDE_MS = 800;
+
 /** How many options have popped up `elapsedMs` after the first began (0 before it). */
 export const panelsAt = (elapsedMs: number): 0 | 1 | 2 | 3 | 4 =>
   elapsedMs < 0 ? 0 : (Math.min(4, Math.floor(elapsedMs / POP_STEP_MS) + 1) as 1 | 2 | 3 | 4);

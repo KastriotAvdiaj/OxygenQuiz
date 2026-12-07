@@ -114,4 +114,49 @@ namespace QuizAPI.DTOs.Moderation
         /// is not — that would show the answer before it is given (known-issues).</summary>
         public string? StopFrameUrl { get; set; }
     }
+
+    /// <summary>
+    /// A question or quiz that needs fixing: reports on it were upheld and nobody has marked it
+    /// fixed yet (docs/media/moderation.md §4, "Needs fixing"). Never says who reported it.
+    /// </summary>
+    public sealed class NeedsFixingDTO
+    {
+        public int? QuestionId { get; set; }
+        /// <summary>Set for a report on the quiz itself (its title, cover…), not one of its questions.</summary>
+        public int? QuizId { get; set; }
+        public string Title { get; set; } = string.Empty;
+        /// <summary>The upheld reports' reasons, most frequent first (WrongAnswer, Offensive…).</summary>
+        public List<string> Reasons { get; set; } = new();
+        /// <summary>What the reporters said, for a wrong answer or "other" — the author needs it to fix it.</summary>
+        public List<string> Details { get; set; } = new();
+        /// <summary>The moderators' notes when they upheld it.</summary>
+        public List<string> ModeratorNotes { get; set; } = new();
+        public DateTime UpheldAt { get; set; }
+        /// <summary>Whether this caller may mark it fixed: its author, or a moderator.</summary>
+        public bool CanMarkFixed { get; set; }
+    }
+
+    /// <summary>Marks one question or one quiz fixed. Exactly one of the two.</summary>
+    public sealed class MarkFixedCM
+    {
+        public int? QuestionId { get; set; }
+        public int? QuizId { get; set; }
+    }
+
+    public sealed class MarkFixedResultDTO
+    {
+        public int Fixed { get; set; }
+        /// <summary>Quizzes released from their hold because nothing in them needs fixing any more.</summary>
+        public List<int> ReleasedQuizIds { get; set; } = new();
+        /// <summary>When — what an undo sends back.</summary>
+        public DateTime FixedAt { get; set; }
+    }
+
+    /// <summary>Takes back a <i>Mark as fixed</i>: the same target and its <c>FixedAt</c>.</summary>
+    public sealed class UndoFixedCM
+    {
+        public int? QuestionId { get; set; }
+        public int? QuizId { get; set; }
+        public DateTime FixedAt { get; set; }
+    }
 }

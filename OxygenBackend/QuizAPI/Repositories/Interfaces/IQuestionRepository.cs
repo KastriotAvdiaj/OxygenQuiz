@@ -31,7 +31,12 @@ namespace QuizAPI.Repositories.Interfaces
         Task<TypeTheAnswerQuestion?> GetTypeTheAnswerByIdAsync(int id, CancellationToken ct = default);
 
         Task<Guid?> GetOwnerIdAsync(int id, CancellationToken ct = default);
+        /// <summary>In the current version of a quiz that isn't deleted.</summary>
         Task<bool> IsUsedInAnyQuizAsync(int id, CancellationToken ct = default);
+        /// <summary>Any quiz row at all — deleted quizzes and older versions included.</summary>
+        Task<bool> HasHistoryAsync(int id, CancellationToken ct = default);
+        Task<List<QuestionUsageRow>> GetLiveUsageAsync(int id, CancellationToken ct = default);
+        Task<(int DeletedQuizzes, int OlderVersions)> GetHistoryUsageAsync(int id, CancellationToken ct = default);
 
         /// <summary>
         /// The facts <see cref="QuizAPI.Common.QuestionEditRule"/> needs, for those of
@@ -86,4 +91,7 @@ namespace QuizAPI.Repositories.Interfaces
         /// </summary>
         Task UnpickQuizzesContainingAsync(int questionId, CancellationToken ct = default);
     }
+
+    /// <summary>A quiz a question is live in.</summary>
+    public sealed record QuestionUsageRow(int QuizId, string Title, QuizAPI.Models.Quiz.QuizStatus Status, Guid OwnerId, string? OwnerName);
 }

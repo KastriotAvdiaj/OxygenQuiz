@@ -60,6 +60,66 @@ Before this, the picker read the "all" endpoint for everyone, so a user saw — 
 people's private questions that sat inside a public quiz; its `visibility: "Public"` filter, meant
 to stop that in May 2025, never reached the server.
 
+## Creating — the type chooser
+
+> **Status: implemented (2026-12-02).**
+
+*Add Question* (the Questions page and My Questions) opens **Choose the type of question**
+(`question-type-chooser.tsx`, one component for both pages). It is paged: the four question types,
+two by two, on the first page — What Happens Next? only for the roles that may make one
+(`canMakeVideoQuestions`, mirroring `RoleRules.VideoQuestionRoles`) — and ways to add questions
+that aren't a type, *From a screenshot* ([screenshot-import.md](./screenshot-import.md)), on the
+second. Two arrows and a dot per page; a dot jumps to its page, ← / → page from a focused one. With
+one page neither shows. Every page stays mounted (a sliding track), so a type's open drawer never
+unmounts under a page change; the page out of view is `inert`.
+
+Multiple choice, True / False and Type the answer open their form in a drawer from the right.
+**What Happens Next? opens from the bottom** — about 80% of the screen each way, centred
+(`FormDrawer variant="bottom"`) — because its video editor needs a preview and a scrubber wide enough
+to pick a frame on. Its fields (`what-happens-next-fields.tsx`) are the create and the edit form's
+both: the video and the question on the left, the four options (one *Happens*), the filing and
+the explanation on the right; one column on a narrow screen.
+
+The list has a **What Happens Next?** tab beside the other three (on My Questions, for those roles):
+each card plays the lead-up and the reveal on one timeline (`ReviewVideo`), shows the video's
+status (*ready*, *processing*, *failed* with its reason) and the options, and edits in the same
+bottom drawer. No *Test* button — a clip can only be tried by playing it.
+
+## Needs fixing
+
+> **Status: implemented (2026-12-03).**
+
+A question a moderator upheld a report on has a red outline and a *Needs fixing* notice on its
+card — the reasons, what reporters said, the moderator's note, and *Mark as fixed* (on the right).
+*Hide* folds the notice to its first line — the same box, width, colours and corners, only its
+height animating — and *Show* opens it again; the outline stays, and it stays folded in that
+browser until the flag changes. The filters have a
+**Needs fixing** switch. Non-admins get their own questions only, whatever the scope. The quiz page
+links here on the right tab with the switch on (`?type=…&needsFixing=1`). How it works and what
+marking it fixed releases: [moderation.md §4](../media/moderation.md), "Needs fixing".
+
+## Deleting — and where a question is used
+
+> **Status: implemented (2026-12-03)** — [ADR 0050](../adr/0050-a-deleted-question-is-kept-while-history-points-at-it.md).
+
+A question is **used** when it is in the current version of a quiz that isn't deleted. Each card's
+details show them under **Used in N quizzes** (`GET /api/questions/{id}/usage`) as chips that
+wrap — the first three, then *+N more* — so a question in a dozen quizzes stays a line or two.
+Yours link to their page, someone else's Public quiz to its listing, someone else's Draft or
+Unlisted quiz is only counted; a chip says Draft or Unlisted (Public is the norm), and its tooltip
+the author. Deleted quizzes and older versions are mentioned as history.
+
+The delete dialog shows the same before you press anything:
+
+- **Used** — *Still in a quiz*, the quizzes listed, Delete off. Take it out of them first.
+- **Only in history** (a deleted quiz, an older version) — deleted from the bank and kept, so the
+  results played on it still show it (`QuestionBase.DeletedAt`, hidden from every bank read in
+  `QuestionRepository.WithRelations`).
+- **Never in a quiz** — removed.
+
+Until 2026-12-03 any quiz row refused a delete, deleted quizzes and older versions included, with
+"being used in a quiz" and no way to see which. Tests: `QuizAPI.Tests/Questions/QuestionDeleteTests.cs`.
+
 ## Why the fallback is Private, not Public
 
 A `Public` question is readable by every caller, guests included — rule 3 of the `QuestionBase`

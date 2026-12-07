@@ -37,6 +37,19 @@ type FormDrawerProps = {
   variant?: "top" | "bottom" | "left" | "right";
 };
 
+/** The usual drawer: from the right, a form's width. */
+const SIDE_PANEL =
+  "overflow-y-auto flex max-w-[800px] bg-background border-l dark:border-foreground/40 flex-col justify-between sm:max-w-[540px]";
+/**
+ * From the bottom, for a form that needs room — the What happens next? question, whose video
+ * editor doesn't fit a side panel's 540px. Most of the screen both ways (80%, a little more on a
+ * phone), centred, the top corners rounded; the same slide and timings as the side panel. Its body scrolls
+ * between a header and footer that stay put — a long form here is still one screen of it at a time.
+ * Centred by `mx-auto` between `inset-x-0`, not a translate: the slide animation owns `transform`.
+ */
+const BOTTOM_PANEL =
+  "mx-auto flex h-[90dvh] w-full max-w-[1400px] flex-col justify-between overflow-hidden rounded-t-2xl border-x bg-background dark:border-foreground/40 sm:h-[80dvh] sm:w-[80vw]";
+
 /** Exit animation (280ms, `.slide-panel` in global.css) plus a margin. */
 const UNMOUNT_AFTER_CLOSE_MS = 350;
 /** Pointer left the trigger without opening: keep the warm form this long in case it comes back. */
@@ -173,9 +186,13 @@ export const FormDrawer = ({
       <DrawerContent
         side={variant || "right"}
         className={cn(
-          "overflow-y-auto flex max-w-[800px] bg-background border-l dark:border-foreground/40 flex-col justify-between sm:max-w-[540px]",
+          variant === "bottom" ? BOTTOM_PANEL : SIDE_PANEL,
           className
         )}
+        onEscapeKeyDown={(e) => {
+          // Escape is the walkthrough's own way out (page-spotlight.tsx) — closing it, not the drawer.
+          if (document.querySelector("[data-page-spotlight]")) e.preventDefault();
+        }}
         onPointerDownOutside={(e) => {
           // Radix decides "outside" by the React tree, and the form is portalled in from outside
           // DrawerContent's — so to Radix every click on it is outside, and would close the
@@ -183,7 +200,11 @@ export const FormDrawer = ({
           const target = e.detail.originalEvent.target;
           if (
             body.pressBeganInside(e.detail.originalEvent) ||
-            (target instanceof Element && target.closest("[data-radix-popper-content-wrapper]"))
+            (target instanceof Element &&
+              (target.closest("[data-radix-popper-content-wrapper]") ||
+                // A first-run walkthrough over the page, opened from inside the form — drawn on
+                // <body> so nothing clips it (the video cut editor's).
+                target.closest("[data-page-spotlight]")))
           ) {
             e.preventDefault();
           }
@@ -200,14 +221,19 @@ export const FormDrawer = ({
           }
         }}
       >
-        <div className="flex flex-col">
-          <DrawerHeader className="px-3 py-2 border-b border-gray-500">
+        <div className={variant === "bottom" ? "flex min-h-0 flex-1 flex-col overflow-y-auto" : "flex flex-col"}>
+          <DrawerHeader
+            className={cn(
+              "px-3 py-2 border-b border-gray-500",
+              variant === "bottom" && "sticky top-0 z-10 bg-background"
+            )}
+          >
             <DrawerTitle>{title}</DrawerTitle>
           </DrawerHeader>
           {/* The form lives in body.host (useWarmBody); this is where it is placed. */}
           <div ref={body.slotRef} />
         </div>
-        <DrawerFooter className="gap-4">
+        <DrawerFooter className={variant === "bottom" ? "gap-4 border-t border-border pt-3 sm:justify-end" : "gap-4"}>
           {/* The pill rises out of the submit button, so it sits in the button's box. */}
           <div className="relative">
             {submitButton}

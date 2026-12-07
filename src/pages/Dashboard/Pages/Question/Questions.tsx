@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useQuestionCategoryData } from "./Entities/Categories/api/get-question-categories";
 import { useQuestionDifficultyData } from "./Entities/Difficulty/api/get-question-difficulties";
@@ -13,8 +14,6 @@ import { Filter } from "lucide-react";
 
 // Imports for "Add Question" Dialog
 import { LiftedButton } from "@/common/LiftedButton";
-import CreateQuestionForm from "./Components/Multiple_Choice_Question/Create-Multiple-Choice-Question-Components/create-multiple-choice-question";
-import CreateTrueFalseQuestionForm from "./Components/True_Flase-Question/create-true_false-questions";
 import {
   Dialog,
   DialogHeader,
@@ -22,15 +21,12 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
-import CreateTypeAnswerQuestionForm from "./Components/Type_The_Answer-Question/create-type-the-answer-question";
 import { QuestionFilters } from "./Components/Re-Usable-Components/question-filters";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QuestionTabContent } from "./Components/QuestionsTabContent";
 import { QuestionType } from "@/types/question-types";
-import {
-  ScreenshotImportCard,
-  useScreenshotImportAvailable,
-} from "./Components/Screenshot-Import/screenshot-import-card";
+import { useScreenshotImportAvailable } from "./Components/Screenshot-Import/screenshot-import-card";
+import { QuestionTypeChooser } from "./Components/question-type-chooser";
 // import { Authorization, ROLES } from "@/lib/authorization";
 // import { DataTransferControls } from "@/components/data-transfer/DataTransferControls";
 
@@ -49,9 +45,16 @@ export const Questions = () => {
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize] = useState(QUESTIONS_PAGE_SIZE);
 
-  const [activeTab, setActiveTab] = useState<QuestionType>(
-    QuestionType.MultipleChoice
-  );
+  // A link can open the page on a tab and with "Needs fixing" on — the quiz page's
+  // `?type=…&needsFixing=1` (docs/media/moderation.md §4). Read once, as initial state.
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<QuestionType>(() => {
+    const type = searchParams.get("type");
+    return type && (Object.values(QuestionType) as string[]).includes(type)
+      ? (type as QuestionType)
+      : QuestionType.MultipleChoice;
+  });
+  const [needsFixing, setNeedsFixing] = useState(() => searchParams.get("needsFixing") === "1");
 
   const {
     isOpen: isAddQuestionDialogOpen,
@@ -73,6 +76,7 @@ export const Questions = () => {
     languageIds: selectedLanguageIds,
     createdFrom: createdFrom || undefined,
     createdTo: createdTo || undefined,
+    needsFixing,
   };
 
   useEffect(() => {
@@ -85,6 +89,7 @@ export const Questions = () => {
     createdFrom,
     createdTo,
     activeTab,
+    needsFixing,
   ]);
 
   const handlePageChange = (newPage: number) => {
@@ -146,43 +151,23 @@ export const Questions = () => {
             <DialogTrigger asChild>
               <LiftedButton disabled={isFilterDataLoading}>Add Question +</LiftedButton>
             </DialogTrigger>
-            {/* sm:max-w-md: three type cards in a row (QuestionTypeButton, since 2026-11-08;
-                three full-width stacked buttons before). The width that fits "Type The Answer"
-                on one line inside its card. `w-fit` used to be here and did nothing useful
-                while fighting the phone gutter DialogContent applies (docs/RESPONSIVE.md). */}
+            {/* sm:max-w-md: the type cards two by two (QuestionTypeChooser; three in a row from
+                2026-11-08 until What Happens Next? made four, 2026-12-02). `w-fit` used to be here
+                and did nothing useful while fighting the phone gutter DialogContent applies
+                (docs/RESPONSIVE.md). */}
             <DialogContent className="bg-background p-4 rounded-md pt-8 sm:max-w-md dark:border border-foreground/30">
               <DialogHeader>
                 <DialogTitle className="flex items-center justify-center">
                   Choose the type of question
                 </DialogTitle>
               </DialogHeader>
-              {/* A fourth card, From a screenshot, once that feature is on: then two by two,
-                  since four don't fit the dialog's width in a row (docs/quiz/screenshot-import.md). */}
-              <div className={screenshotImportAvailable ? "grid grid-cols-2 gap-3 mt-4" : "grid grid-cols-3 gap-3 mt-4"}>
-                <CreateQuestionForm
-                  languages={languagesQuery.data || []}
-                  categories={categoriesQuery.data || []}
-                  difficulties={difficultiesQuery.data || []}
-                  onSuccess={closeAddQuestionDialog}
-                />
-                <CreateTrueFalseQuestionForm
-                  languages={languagesQuery.data || []}
-                  categories={categoriesQuery.data || []}
-                  difficulties={difficultiesQuery.data || []}
-                  onSuccess={closeAddQuestionDialog}
-                />
-                <CreateTypeAnswerQuestionForm
-                  languages={languagesQuery.data || []}
-                  categories={categoriesQuery.data || []}
-                  difficulties={difficultiesQuery.data || []}
-                  onSuccess={closeAddQuestionDialog}
-                />
-                <ScreenshotImportCard
-                  languages={languagesQuery.data || []}
-                  categories={categoriesQuery.data || []}
-                  difficulties={difficultiesQuery.data || []}
-                />
-              </div>
+              <QuestionTypeChooser
+                languages={languagesQuery.data || []}
+                categories={categoriesQuery.data || []}
+                difficulties={difficultiesQuery.data || []}
+                onSuccess={closeAddQuestionDialog}
+                screenshotImport={screenshotImportAvailable}
+              />
             </DialogContent>
           </Dialog>
           {/* <Authorization allowedRoles={[ROLES.Admin, ROLES.SuperAdmin]}>
@@ -214,6 +199,8 @@ export const Questions = () => {
             createdTo={createdTo}
             onCreatedFromChange={setCreatedFrom}
             onCreatedToChange={setCreatedTo}
+            needsFixing={needsFixing}
+            onNeedsFixingChange={setNeedsFixing}
           />
           )}
         </SheetContent>
@@ -231,7 +218,7 @@ export const Questions = () => {
                 value={activeTab}
                 onValueChange={(value) => setActiveTab(value as QuestionType)}
                 className="w-full">
-                {/* Three equal columns holding labels as long as "Multiple Choice" is the
+                {/* Equal columns holding labels as long as "Multiple Choice" is the
                     thing that was spilling out of this control on a phone: TabsTrigger is
                     `whitespace-nowrap px-4`, so at ~96px a column the text simply ran past
                     its cell.
@@ -248,7 +235,7 @@ export const Questions = () => {
                     trigger still asking for 44px cannot fit and grows straight out through
                     the bottom of the pill. The min-height belongs only to the width where
                     the list is `h-auto` and can grow with it. */}
-                <TabsList className="mb-6 grid h-auto grid-cols-3 gap-1 sm:h-12 sm:gap-4">
+                <TabsList className="mb-6 grid h-auto grid-cols-4 gap-1 sm:h-12 sm:gap-4">
                   <TabsTrigger
                     className="min-h-[2.75rem] whitespace-normal px-2 leading-tight sm:min-h-0 sm:whitespace-nowrap sm:px-4"
                     value={QuestionType.MultipleChoice}>
@@ -263,6 +250,11 @@ export const Questions = () => {
                     className="min-h-[2.75rem] whitespace-normal px-2 leading-tight sm:min-h-0 sm:whitespace-nowrap sm:px-4"
                     value={QuestionType.TypeTheAnswer}>
                     Type Answer
+                  </TabsTrigger>
+                  <TabsTrigger
+                    className="min-h-[2.75rem] whitespace-normal px-2 leading-tight sm:min-h-0 sm:whitespace-nowrap sm:px-4"
+                    value={QuestionType.WhatHappensNext}>
+                    What Happens Next?
                   </TabsTrigger>
                 </TabsList>
 
@@ -292,6 +284,15 @@ export const Questions = () => {
                     isModalOpen={activeTab === QuestionType.TypeTheAnswer}
                   />
                 </TabsContent>
+
+                <TabsContent value={QuestionType.WhatHappensNext}>
+                  <QuestionTabContent
+                    questionType={QuestionType.WhatHappensNext}
+                    queryParams={queryParams}
+                    onPageChange={handlePageChange}
+                    isModalOpen={activeTab === QuestionType.WhatHappensNext}
+                  />
+                </TabsContent>
               </Tabs>
             </Card>
           </div>
@@ -315,6 +316,8 @@ export const Questions = () => {
               createdTo={createdTo}
               onCreatedFromChange={setCreatedFrom}
               onCreatedToChange={setCreatedTo}
+              needsFixing={needsFixing}
+              onNeedsFixingChange={setNeedsFixing}
             />
             )}
           </aside>

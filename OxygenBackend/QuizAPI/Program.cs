@@ -318,6 +318,7 @@ builder.Services.Configure<QuizAPI.Services.Moderation.ModerationOptions>(
     builder.Configuration.GetSection(QuizAPI.Services.Moderation.ModerationOptions.Section));
 builder.Services.AddScoped<QuizAPI.Repositories.Interfaces.IModerationRepository, QuizAPI.Repositories.ModerationRepository>();
 builder.Services.AddScoped<QuizAPI.Services.Moderation.IContentReportService, QuizAPI.Services.Moderation.ContentReportService>();
+builder.Services.AddScoped<QuizAPI.Services.Moderation.IReportFixService, QuizAPI.Services.Moderation.ReportFixService>();
 builder.Services.AddScoped<QuizAPI.Services.Moderation.IModerationService, QuizAPI.Services.Moderation.ModerationService>();
 
 // Generic file upload service

@@ -447,6 +447,23 @@ namespace QuizAPI.Controllers.Questions
 
         // ── DELETE ────────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// Which quizzes a question is in — its author, or whoever may delete it. Answers "it says
+        /// it's in a quiz — which one?" before the delete is refused. docs/quiz/question-bank.md.
+        /// </summary>
+        [HttpGet("{id:int}/usage")]
+        [Authorize]
+        public async Task<ActionResult<QuestionUsageDTO>> GetUsage(int id)
+        {
+            var userId = _currentUserService.UserId;
+            if (userId == null) return Unauthorized();
+            var ownerId = await _questionService.GetQuestionOwnerAsync(id);
+            if (ownerId == null) return NotFound();
+            if (!await _permissionService.CanActOnResourceAsync(userId.Value, ownerId.Value, "question", "delete"))
+                return NotFound(); // someone else's question is the same 404 as none
+            return Ok(await _questionService.GetUsageAsync(id, userId.Value, _currentUserService.IsAdmin));
+        }
+
         [HttpDelete("{id}")]
         [Authorize]
         public async Task<IActionResult> DeleteQuestion(int id)

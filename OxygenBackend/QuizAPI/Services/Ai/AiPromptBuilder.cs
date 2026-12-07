@@ -303,9 +303,18 @@ namespace QuizAPI.Services.Ai
             // Phase 0 baseline found invented Albanian distractors ("Marrëzë", "Petëqengë") that
             // no code check can see; Phase 3's verifier is meant to flag them
             // (docs/quiz/ai-question-accuracy-plan.md).
+            //
+            // The ranking and clue sentences came from a 2026-12-02 quiz. "The second-largest city
+            // in Germany" never said by what: city proper or metro area, which give different
+            // answers. And "the capital of a Nordic island country", with Oslo, Helsinki and
+            // Copenhagen as the wrong options, was answered by the clue alone. Neither breaks the
+            // existing "only defensible answer" rule as the model reads it, so each needs its own sentence.
             rules.Add(
                 "Every question must be unambiguous: whatever you mark correct must be the only defensible answer. "
                 + "Wrong options must be clearly wrong, not partly true or true under another reading. "
+                + "When a question asks for the largest, smallest, longest, oldest, first, most or any other ranking, say what is measured (population, area, length, founding date) and what is counted (the city proper or its metropolitan area), so the ranking has only one reading. "
+                + "Every clue in the question must fit every option, not only the correct one: a clue that rules out the wrong options gives the answer away. "
+                + "\"The capital of a Nordic island country\" with Oslo, Helsinki and Copenhagen as the wrong options is answered by the clue alone. Pick wrong options the clue also fits, or leave that clue out. "
                 + "Every wrong option must still be a real, correctly spelled term of the same kind as the answer (another real dish, another real writer, another real year) — never an invented or nonsense word, which makes the question trivial. "
                 + "All options must be different from each other. "
                 + "Never write the answer, or an obvious hint to it, in the question text. "

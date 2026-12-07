@@ -30,6 +30,8 @@ export interface QuestionQueryParams {
   userId?: string;
   createdFrom?: string; // ISO date
   createdTo?: string; // ISO date
+  /** Only questions with an upheld report nobody has marked fixed (docs/media/moderation.md §4). */
+  needsFixing?: boolean;
   sort?: SortRule[];
 }
 
@@ -50,6 +52,7 @@ export const toFilterQuery = (p: QuestionQueryParams): FilterQuery => {
   if (difficultyIds.length) filters.push(rule.in("difficultyId", difficultyIds));
   if (languageIds.length) filters.push(rule.in("languageId", languageIds));
   if (p.userId) filters.push(rule.eq("userId", p.userId));
+  if (p.needsFixing) filters.push(rule.eq("needsFixing", true));
 
   if (p.createdFrom && p.createdTo) filters.push(rule.between("createdAt", p.createdFrom, p.createdTo));
   else if (p.createdFrom) filters.push(rule.gte("createdAt", p.createdFrom));

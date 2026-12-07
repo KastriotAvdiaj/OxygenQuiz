@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { WhatHappensNextQuestion } from "../components/what-happens-next-question";
 import { QuestionType } from "@/types/question-types";
 import { AnswerStatus, type CurrentQuestion, type InstantFeedbackAnswerResult } from "@/types/quiz-session-types";
-import { COUNTDOWN_MS, OPTIONS_AT_MS, POP_STEP_MS, QUESTION_AT_MS, QUESTION_FLOATS_AT_MS, SPLIT_MS } from "../timing";
+import { ANSWER_FADE_MS, COUNTDOWN_MS, OPTIONS_AT_MS, POP_STEP_MS, QUESTION_AT_MS, QUESTION_FLOATS_AT_MS, REWIND_HOLD_MS, SPLIT_MS } from "../timing";
 import { audio } from "@/lib/audio";
 
 vi.mock("@/lib/audio", () => ({ audio: { play: vi.fn(), playMusic: vi.fn(), stopMusic: vi.fn() } }));
@@ -62,7 +62,9 @@ const renderPlayer = (props: Partial<React.ComponentProps<typeof WhatHappensNext
   return { onSubmit, onRevealEnded, rerender: (extra: Partial<React.ComponentProps<typeof WhatHappensNextQuestion>>) => view.rerender(ui(extra)), container: view.container };
 };
 
-const video = (container: HTMLElement) => container.querySelector("video")!;
+/** The video on screen — the lead-up, or once it starts, the reveal (mounted unseen before that). */
+const video = (container: HTMLElement) =>
+  container.querySelector<HTMLVideoElement>('video[data-active="true"]') ?? container.querySelector("video")!;
 
 /** 3, 2, 1 — then the clip starts. */
 const countDown = async () => {
@@ -184,7 +186,7 @@ describe("What happens next? — playing", () => {
     fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
     expect(screen.getByRole("button", { name: /He trips/ })).toHaveTextContent("Tap again to lock in");
     fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
-    await act(async () => { vi.advanceTimersByTime(300); }); // the fade
+    await act(async () => { vi.advanceTimersByTime(ANSWER_FADE_MS + 50); }); // the fade
 
     // No answer back from the server yet, and already gone: the frame has the screen, then the reveal.
     expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull();
@@ -223,9 +225,14 @@ describe("What happens next? — playing", () => {
     fireEvent.click(screen.getByRole("button", { name: /He trips/ }));
     expect(onSubmit).toHaveBeenCalledWith(10);
 
-    // The options leave; the lead-up plays its last three seconds again (8 s long here).
-    await act(async () => { vi.advanceTimersByTime(300); });
+    // The options leave, and a beat on the stop frame — the clip waits for it.
+    play.mockClear();
+    await act(async () => { vi.advanceTimersByTime(REWIND_HOLD_MS - 100); });
     expect(screen.queryByRole("button", { name: /He trips/ })).toBeNull();
+    expect(play).not.toHaveBeenCalled();
+
+    // Then the lead-up plays its last three seconds again (8 s long here).
+    await act(async () => { vi.advanceTimersByTime(150); });
     expect(video(container)).toHaveAttribute("src", LEAD_UP);
     expect(video(container).currentTime).toBe(5);
     expect(play).toHaveBeenCalled();
@@ -237,6 +244,11 @@ describe("What happens next? — playing", () => {
     };
     rerender({ instantFeedback: true, answerResult: result });
     expect(screen.queryByRole("status")).toBeNull();
+    // …and the reveal starts loading, unseen, so the cut to it at the stop point is instant.
+    const waiting = container.querySelector(`video[src="${REVEAL}"]`)!;
+    expect(waiting).toHaveAttribute("preload", "auto");
+    expect(waiting).toHaveClass("invisible");
+    expect(video(container)).toHaveAttribute("src", LEAD_UP);
 
     // The stop point: on into the reveal, and the right answer up over it as it plays.
     fireEvent.ended(video(container));

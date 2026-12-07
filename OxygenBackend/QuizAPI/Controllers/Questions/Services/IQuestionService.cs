@@ -67,5 +67,8 @@ namespace QuizAPI.Controllers.Questions.Services
 
         // Delete method (Fixed parameter from isAdmin -> canDeleteAny)
         Task<(bool Success, string? ErrorMessage, bool IsCustomMessage)> DeleteQuestionAsync(int id, Guid userId, bool canDeleteAny);
+
+        /// <summary>The quizzes a question is in now, and the history that keeps it alive.</summary>
+        Task<QuestionUsageDTO> GetUsageAsync(int id, Guid viewerId, bool isAdmin);
     }
 }

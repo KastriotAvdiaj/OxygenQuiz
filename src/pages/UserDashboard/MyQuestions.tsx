@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useQuestionCategoryData } from "@/pages/Dashboard/Pages/Question/Entities/Categories/api/get-question-categories";
 import { useQuestionDifficultyData } from "@/pages/Dashboard/Pages/Question/Entities/Difficulty/api/get-question-difficulties";
@@ -9,9 +10,9 @@ import { useDisclosure } from "@/hooks/use-disclosure";
 
 // "Add Question" dialog forms (shared with the admin page)
 import { LiftedButton } from "@/common/LiftedButton";
-import CreateQuestionForm from "@/pages/Dashboard/Pages/Question/Components/Multiple_Choice_Question/Create-Multiple-Choice-Question-Components/create-multiple-choice-question";
-import CreateTrueFalseQuestionForm from "@/pages/Dashboard/Pages/Question/Components/True_Flase-Question/create-true_false-questions";
-import CreateTypeAnswerQuestionForm from "@/pages/Dashboard/Pages/Question/Components/Type_The_Answer-Question/create-type-the-answer-question";
+import { canMakeVideoQuestions } from "@/lib/authorization";
+import { useUser } from "@/lib/Auth";
+import { QuestionTypeChooser } from "@/pages/Dashboard/Pages/Question/Components/question-type-chooser";
 import {
   Dialog,
   DialogHeader,
@@ -36,9 +37,17 @@ export const MyQuestions = () => {
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize] = useState(6);
 
-  const [activeTab, setActiveTab] = useState<QuestionType>(
-    QuestionType.MultipleChoice
-  );
+  const canVideo = canMakeVideoQuestions(useUser().data?.roles);
+  // A link can open the page on a tab and with "Needs fixing" on — the quiz page's
+  // `?type=…&needsFixing=1` (docs/media/moderation.md §4). Read once, as initial state.
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<QuestionType>(() => {
+    const type = searchParams.get("type");
+    return type && (Object.values(QuestionType) as string[]).includes(type)
+      ? (type as QuestionType)
+      : QuestionType.MultipleChoice;
+  });
+  const [needsFixing, setNeedsFixing] = useState(() => searchParams.get("needsFixing") === "1");
 
   const {
     isOpen: isAddQuestionDialogOpen,
@@ -59,6 +68,7 @@ export const MyQuestions = () => {
     languageIds: selectedLanguageIds,
     createdFrom: createdFrom || undefined,
     createdTo: createdTo || undefined,
+    needsFixing,
   };
 
   useEffect(() => {
@@ -71,6 +81,7 @@ export const MyQuestions = () => {
     createdFrom,
     createdTo,
     activeTab,
+    needsFixing,
   ]);
 
   const handlePageChange = (newPage: number) => {
@@ -113,26 +124,12 @@ export const MyQuestions = () => {
                 Choose the type of question
               </DialogTitle>
             </DialogHeader>
-            <div className="grid grid-cols-3 gap-3 mt-4">
-              <CreateQuestionForm
-                languages={languagesQuery.data || []}
-                categories={categoriesQuery.data || []}
-                difficulties={difficultiesQuery.data || []}
-                onSuccess={closeAddQuestionDialog}
-              />
-              <CreateTrueFalseQuestionForm
-                languages={languagesQuery.data || []}
-                categories={categoriesQuery.data || []}
-                difficulties={difficultiesQuery.data || []}
-                onSuccess={closeAddQuestionDialog}
-              />
-              <CreateTypeAnswerQuestionForm
-                languages={languagesQuery.data || []}
-                categories={categoriesQuery.data || []}
-                difficulties={difficultiesQuery.data || []}
-                onSuccess={closeAddQuestionDialog}
-              />
-            </div>
+            <QuestionTypeChooser
+              languages={languagesQuery.data || []}
+              categories={categoriesQuery.data || []}
+              difficulties={difficultiesQuery.data || []}
+              onSuccess={closeAddQuestionDialog}
+            />
           </DialogContent>
         </Dialog>
       </div>
@@ -146,7 +143,8 @@ export const MyQuestions = () => {
               value={activeTab}
               onValueChange={(value) => setActiveTab(value as QuestionType)}
               className="w-full">
-              <TabsList className="grid grid-cols-3 mb-6">
+              {/* What Happens Next? only for the roles that may make one (RoleRules.VideoQuestionRoles). */}
+              <TabsList className={canVideo ? "grid grid-cols-4 mb-6 h-auto" : "grid grid-cols-3 mb-6"}>
                 <TabsTrigger value={QuestionType.MultipleChoice}>
                   Multiple Choice
                 </TabsTrigger>
@@ -154,6 +152,11 @@ export const MyQuestions = () => {
                 <TabsTrigger value={QuestionType.TypeTheAnswer}>
                   Type Answer
                 </TabsTrigger>
+                {canVideo && (
+                  <TabsTrigger value={QuestionType.WhatHappensNext} className="whitespace-normal leading-tight sm:whitespace-nowrap">
+                    What Happens Next?
+                  </TabsTrigger>
+                )}
               </TabsList>
 
               <TabsContent value={QuestionType.MultipleChoice}>
@@ -185,6 +188,18 @@ export const MyQuestions = () => {
                   scope="mine"
                 />
               </TabsContent>
+
+              {canVideo && (
+                <TabsContent value={QuestionType.WhatHappensNext}>
+                  <QuestionTabContent
+                    questionType={QuestionType.WhatHappensNext}
+                    queryParams={queryParams}
+                    onPageChange={handlePageChange}
+                    isModalOpen={activeTab === QuestionType.WhatHappensNext}
+                    scope="mine"
+                  />
+                </TabsContent>
+              )}
             </Tabs>
           </Card>
         </div>
@@ -207,6 +222,8 @@ export const MyQuestions = () => {
               createdTo={createdTo}
               onCreatedFromChange={setCreatedFrom}
               onCreatedToChange={setCreatedTo}
+              needsFixing={needsFixing}
+              onNeedsFixingChange={setNeedsFixing}
             />
         </div>
       </div>

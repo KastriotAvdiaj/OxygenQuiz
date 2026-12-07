@@ -73,6 +73,19 @@ namespace QuizAPI.Models.Moderation
         public Guid? ResolvedById { get; set; }
         public DateTime? ResolvedAt { get; set; }
 
+        /// <summary>
+        /// An upheld report has been dealt with: the author or a moderator edited the content and
+        /// pressed <i>Mark as fixed</i>. Until then an upheld report means the content
+        /// <b>needs fixing</b> — flagged on the quiz page and in the question bank's filter.
+        /// Only ever set on <see cref="ReportOutcome.Upheld"/>. docs/media/moderation.md §4.
+        /// </summary>
+        public DateTime? FixedAt { get; set; }
+        public Guid? FixedById { get; set; }
+
+        /// <summary>Upheld and not yet fixed — the one definition, used in queries too.</summary>
+        public static readonly System.Linq.Expressions.Expression<Func<ContentReport, bool>> NeedsFixing =
+            r => r.Outcome == ReportOutcome.Upheld && r.FixedAt == null;
+
         public const int MaxDetailsLength = 1000;
         public const int MaxNoteLength = 500;
 

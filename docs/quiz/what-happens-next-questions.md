@@ -88,13 +88,18 @@ countdown ─3·2·1─▶ leadUp ─ended─▶ split ─done─▶ answering �
 5. **The clock starts as the last one lands** (§4) — **just the number, where the four panels
    meet** (`QuizTimer display="number"`), not a ring above the question. Pick, then tap the pick
    again (it says *Tap again to lock in*), or press Submit in the card layout.
-6. **After the answer** (or the timeout) **the options fade out at once** — not when the server
-   answers — and **the clip goes back three seconds** (`REWIND_MS`) before the stop point and plays
-   up to it again, so the reveal lands in context. (A lead-up that couldn't play, or a hidden one,
-   skips this.)
+6. **After the answer** (or the timeout) **the options fade out** (`ANSWER_FADE_MS`, 600 ms) — not
+   when the server answers — **a beat on the stop frame** (`REWIND_HOLD_MS`, 1 s from the answer),
+   then **the clip goes back three seconds** (`REWIND_MS`) before the stop point and plays up to it
+   again, so the reveal lands in context. (A lead-up that couldn't play, or a hidden one, skips
+   this.) The reveal is **loaded unseen** in a second `<video>` the moment the answer comes back, so
+   the cut to it at the stop point is instant; swapping one element's `src` there loaded it from
+   cold and stuttered (before 2026-12-02). A reveal that fails to load unseen is skipped.
 7. **The moment it crosses the stop point**, the reveal plays on and **the correct answer comes back
    to the middle** (`AnswerReveal`): its own panel — the same size, a quarter of the picture, the
-   same see-through colour, letter and text — sliding from its corner to the centre. The same
+   same see-through colour, letter and text — gliding from its corner to the centre (fading in over
+   `ANSWER_IN_MS`, gliding over `ANSWER_GLIDE_MS`; the verdict follows a moment after, the points
+   once it lands). The reveal's last frame stays behind it after the reveal ends. The same
    whether the player was right or not, with the video still playing behind it. Above it: *You got it!*, *You got it wrong, the
    correct answer was:*, or *Time's up, the correct answer was:*; below it the points, and the
    explanation (in the card full-screen, under the stage otherwise). It stays after the reveal ends.
@@ -184,8 +189,8 @@ on the player's time. Three places clamp what a future start would otherwise giv
 - **time remaining** is clamped to the limit (state poll, resume on the current question);
 - **elapsed** is clamped at zero in `SubmitAnswerService`, so an answer can't be faster than instant;
 - **the session's deadline** gives each such question `SessionTimeouts.VideoAllowanceSeconds` (40 s:
-  the countdown, the 25-second cut, the stop's entrance, the 3-second replay before the reveal, a
-  margin) on top of its limit, because all of it plays while the session's clock runs — ADR 0008's
+  the countdown, the 25-second cut, the stop's entrance, the 1-second beat and 3-second replay
+  before the reveal, a margin) on top of its limit, because all of it plays while the session's clock runs — ADR 0008's
   direction, generous rather than tight. (30 s until the replay came, 35 until the countdown.)
 
 **Why not start the clock from the client** ("the options are up, start now"): the client's clock
@@ -213,6 +218,11 @@ In the quiz builder: *Add a question → Create New → What Happens Next?*, off
 lets make one (`canMakeVideoQuestions`, mirroring `RoleRules.VideoQuestionRoles` — Admin, SuperAdmin,
 Teacher). [`what-happens-next-question-form.tsx`](../../src/pages/Dashboard/Pages/Quiz/components/Create-Quiz-Form/components/new-display-quiz-question-card/what-happens-next-question-form.tsx)
 is the card: the question text, the video, four options with one *Happens* switch.
+
+In the question bank: *Add Question → What Happens Next?*, the same roles, in a drawer from the
+**bottom** that takes most of the screen — the editor needs the room (`create-what-happens-next-question.tsx`;
+its fields are shared with the bank's edit form). The bank lists them under their own tab
+([question-bank.md](./question-bank.md), "Creating").
 
 **The video editor** ([`video-cut-editor.tsx`](../../src/features/what-happens-next/components/video-cut-editor.tsx)):
 choose a video from your device; it plays from your own disk the whole time (the uploaded source is
@@ -339,7 +349,7 @@ frame. **Not the reveal** — that would show the answer before it is given — 
 | `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` | The payload never names the reveal; the lead-up costs no time; the answer and a timeout bring the reveal, with and without feedback, never under a cover; the review's reveal follows the key; an unready quiz can't start; the deadline's allowance |
 | `QuizAPI.Tests/Questions/WhatHappensNextQuestionTests.cs` | Four options, one correct; the role gates; never in the bank's multiple-choice list or editor; solo-only and not-ready reads |
 | `QuizAPI.Tests/Media/VideoCutPipelineTests.cs`, `FfmpegVideoToolsTests.cs` | The video — see [`video-cuts.md`](../media/video-cuts.md) §8 |
-| `src/features/what-happens-next/__tests__/` | The options popping up one by one, the number clock where they meet, the fade-out on answering, the countdown (and which question it is), the freeze (snap and ⏸, moving up for the question) and the question's entrance before the options, the answer panel on a right answer (sent without the key), the 3-second replay and the answer — the correct panel itself, centred — appearing at the reveal's first frame (and waiting for a slow answer), the sound control, full-screen (title, no Submit, the answer in the middle); the review clip as one timeline; the phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`), which frame a handle shows (`frameAt`) and where ⏮ / ⏭ go (`skipBackTo`, `skipForwardTo`); the controls inside the video; the status as one line beside the preview, the card only without one |
+| `src/features/what-happens-next/__tests__/` | The options popping up one by one, the number clock where they meet, the fade-out on answering and the beat before the replay, the countdown (and which question it is), the freeze (snap and ⏸, moving up for the question) and the question's entrance before the options, the answer panel on a right answer (sent without the key), the 3-second replay, the reveal loaded unseen before it, and the answer — the correct panel itself, centred — appearing at the reveal's first frame (and waiting for a slow answer), the sound control, full-screen (title, no Submit, the answer in the middle); the review clip as one timeline; the phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch; where a play stops (`limitFrom`), which frame a handle shows (`frameAt`) and where ⏮ / ⏭ go (`skipBackTo`, `skipForwardTo`); the controls inside the video; the status as one line beside the preview, the card only without one |
 | `…/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for the reveal, with and without feedback |
 | `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` (full-screen) | `allWhatHappensNext`: clips alone yes, mixed no, only the played version counts |
 | `Create-Quiz-Form/__tests__/mixed-questions*.test.*` | When a quiz becomes mixed; the notice through the builder's own add path — keep, remove, once per mix, "Don't show this again", quiet for clips alone |

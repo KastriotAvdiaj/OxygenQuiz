@@ -51,6 +51,9 @@ export const IconButtonWithTooltip = React.forwardRef<
               ref={ref}
               variant={variant}
               className={cn(className)}
+              // Icon-only, the tooltip is its name — a hover tooltip alone left screen readers
+              // with a bare "button" (the question cards' Edit and Delete).
+              aria-label={buttonText ? undefined : tooltip}
               {...props}>
               {iconPosition === "start" ? (
                 <>

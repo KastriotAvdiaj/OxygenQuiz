@@ -12,9 +12,11 @@ import { CheckCircle, XCircle, ImageIcon } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { useIsAdminDashboard } from "@/pages/Dashboard/Pages/Quiz/quiz-paths";
 import { DeleteQuestion } from "../Re-Usable-Components/delete-question";
+import { QuestionUsage } from "../Re-Usable-Components/question-usage";
 import { UpdateTrueFalseQuestionForm } from "./update-true_false-questions";
 import { QuestionType, TrueFalseQuestion } from "@/types/question-types";
 import { memo } from "react";
+import { NEEDS_FIXING_OUTLINE, QuestionNeedsFixing, useQuestionNeedsFixing } from "@/features/reports/components/needs-fixing-notice";
 import { TestQuestionButton } from "../Re-Usable-Components/question-test/test-question-button";
 
 interface TrueFalseQuestionCardProps {
@@ -28,10 +30,12 @@ export const TrueFalseQuestionCard = ({
 }: TrueFalseQuestionCardProps) => {
   // Database ids are admin tooling; the player's "My Questions" doesn't show them.
   const showId = useIsAdminDashboard();
+  // An upheld report nobody has fixed: a red outline, whether or not its notice is hidden.
+  const needsFix = useQuestionNeedsFixing(question.id);
   if (viewMode === "grid") {
     // Compact grid view - always expanded, no accordion
     return (
-      <Card className="border shadow-sm dark:border-foreground/20 dark:bg-primary/10 overflow-hidden">
+      <Card className={cn("border shadow-sm dark:border-foreground/20 dark:bg-primary/10 overflow-hidden", needsFix && NEEDS_FIXING_OUTLINE)}>
         <CardHeader className="pb-2 pt-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <CardTitle className="text-sm leading-tight flex-1 font-medium">
@@ -69,7 +73,9 @@ export const TrueFalseQuestionCard = ({
               True/False
             </Badge>
           </div>
-        </CardHeader>
+          {/* An upheld report nobody has fixed yet (moderation.md §4). */}
+        <QuestionNeedsFixing questionId={question.id} className="!mt-3" />
+      </CardHeader>
 
         <CardContent className="pb-2 pt-0">
           <QuestionMedia mediaUrl={question.mediaUrl} mediaType={question.mediaType} hidden={question.mediaHidden} credit={creditFrom(question.mediaCredit, question.mediaCreditUrl)} className="mb-3" />
@@ -113,7 +119,7 @@ export const TrueFalseQuestionCard = ({
 
   // Original list view with accordion
   return (
-    <Card className="mb-4 border shadow-sm dark:border-foreground/20 dark:bg-primary/10 overflow-hidden">
+    <Card className={cn("mb-4 border shadow-sm dark:border-foreground/20 dark:bg-primary/10 overflow-hidden", needsFix && NEEDS_FIXING_OUTLINE)}>
       <CardHeader className="pb-2 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-lg leading-tight flex-1">
@@ -158,6 +164,8 @@ export const TrueFalseQuestionCard = ({
             {question.visibility}
           </Badge>
         </div>
+        {/* An upheld report nobody has fixed yet (moderation.md §4). */}
+        <QuestionNeedsFixing questionId={question.id} className="!mt-3" />
       </CardHeader>
 
       <CardContent className="pb-2 pt-0">
@@ -197,6 +205,7 @@ export const TrueFalseQuestionCard = ({
                     day: "numeric",
                   })}
                 </div>
+                <QuestionUsage questionId={question.id} className="mt-3" />
               </div>
               <section className="flex items-center justify-end gap-2 mr-2">
                 <DeleteQuestion

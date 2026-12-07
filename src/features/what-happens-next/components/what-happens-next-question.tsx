@@ -26,6 +26,9 @@ import {
   type PlayPhase,
 } from "../play-phase";
 import {
+  ANSWER_FADE_MS,
+  ANSWER_GLIDE_MS,
+  ANSWER_IN_MS,
   COUNTDOWN_MS,
   countdownAt,
   FREEZE_MS,
@@ -33,6 +36,7 @@ import {
   QUESTION_AT_MS,
   QUESTION_FLOAT_MS,
   QUESTION_FLOATS_AT_MS,
+  REWIND_HOLD_MS,
   SPLIT_MS,
 } from "../timing";
 import { PANEL_TEXT, SplitPanels, type PanelState } from "./split-panels";
@@ -91,7 +95,8 @@ export function WhatHappensNextQuestion({
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [isTimedOut, setIsTimedOut] = useState(false);
   const [splitElapsed, setSplitElapsed] = useState(startAt && startAt !== "split" ? SPLIT_MS : 0);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const leadUpRef = useRef<HTMLVideoElement | null>(null);
+  const revealRef = useRef<HTMLVideoElement | null>(null);
   const volume = useClipVolume();
   /** A part this browser couldn't play (or load): the player goes on without it, and is told. */
   const [unplayable, setUnplayable] = useState(false);
@@ -105,28 +110,39 @@ export function WhatHappensNextQuestion({
     dispatch({ type: "result", revealUrl: answerResult.revealUrl });
   }
 
-  const revealUrl = answerResult?.revealUrl ?? null;
+  /** The reveal failed to load while it waited unseen — skip it as if there were none. */
+  const [revealBroken, setRevealBroken] = useState(false);
+  const revealUrl = revealBroken ? null : (answerResult?.revealUrl ?? null);
+  /** The reveal is the picture from its first frame on — and its last frame stays under the result. */
+  const revealOnScreen = !!revealUrl && (phase === "reveal" || phase === "result");
   const videoSrc = phase === "reveal" ? revealUrl : leadUpUrl;
 
   // The video element is the outside system: play it whenever a phase wants it playing. Sound
   // needs a user gesture first; pressing Play to start the quiz is one, but a reload isn't, and
   // then the browser refuses — the player taps once and it is allowed for the rest of the page.
   useEffect(() => {
-    const video = videoRef.current;
+    const video = phase === "reveal" ? revealRef.current : leadUpRef.current;
     if (!video || (phase !== "leadUp" && phase !== "reveal" && phase !== "rewind")) return;
+    const start = () => {
+      video.play()?.catch((error: DOMException) => {
+        if (error?.name === "NotAllowedError") dispatch({ type: "autoplayBlocked" });
+        // Anything else — no decoder for the codec, a file that's gone — means this part will never
+        // play; the media element reports it as `error` too, but not always before or after this.
+        else couldntPlay();
+      });
+    };
     if (phase === "rewind") {
-      // Back REWIND_MS from the stop point — the lead-up's end — and play up to it again.
-      const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : (question.leadUpDurationMs ?? 0);
-      video.currentTime = Math.max(0, durationMs - REWIND_MS) / 1000;
-    } else {
-      video.currentTime = 0;
+      // A beat on the stop frame while the options fade (timing.ts), then back REWIND_MS from the
+      // stop point — the lead-up's end — and play up to it again.
+      const hold = setTimeout(() => {
+        const durationMs = Number.isFinite(video.duration) ? video.duration * 1000 : (question.leadUpDurationMs ?? 0);
+        video.currentTime = Math.max(0, durationMs - REWIND_MS) / 1000;
+        start();
+      }, REWIND_HOLD_MS);
+      return () => clearTimeout(hold);
     }
-    video.play()?.catch((error: DOMException) => {
-      if (error?.name === "NotAllowedError") dispatch({ type: "autoplayBlocked" });
-      // Anything else — no decoder for the codec, a file that's gone — means this part will never
-      // play; the media element reports it as `error` too, but not always before or after this.
-      else couldntPlay();
-    });
+    video.currentTime = 0;
+    start();
     // partOver is recreated each render; the phase and source are what this effect follows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, videoSrc]);
@@ -204,7 +220,7 @@ export function WhatHappensNextQuestion({
       dispatch({ type: "leadUpEnded" });
     }
     else if (phase === "rewind")
-      dispatch({ type: "rewindEnded", result: answerResult ? { revealUrl: answerResult.revealUrl } : null });
+      dispatch({ type: "rewindEnded", result: answerResult ? { revealUrl } : null });
     else if (phase === "reveal") {
       dispatch({ type: "revealEnded" });
       onRevealEnded?.();
@@ -246,25 +262,49 @@ export function WhatHappensNextQuestion({
         fullScreen ? "h-full" : "aspect-video rounded-xl border-2 border-primary/20",
       )}
     >
-      {videoSrc && (
+      {/* Two video elements: the lead-up, and the reveal — mounted unseen the moment the answer
+          comes back, so it has loaded by the time the replay reaches the stop point and the cut
+          between them is instant (swapping one element's src there loaded it from cold, a lag). */}
+      {leadUpUrl && (
         <video
           ref={(el) => {
-            videoRef.current = el;
+            leadUpRef.current = el;
             // The player's own sound setting, on whichever part is playing. A new function each
             // render, so React calls it again after every render — and a changed volume applies.
             applyClipVolume(el, volume);
           }}
-          key={videoSrc}
-          src={videoSrc}
+          key={leadUpUrl}
+          src={leadUpUrl}
           playsInline
           preload="auto"
-          onEnded={() => partOver()}
+          data-active={!revealOnScreen}
+          onEnded={() => { if (phase !== "reveal") partOver(); }}
           // A video this browser can't play — a codec it lacks, a file gone — must not leave
           // the player stuck in front of it: it goes on to the frame and the options (or the
           // result) exactly as if the part had played.
-          onError={couldntPlay}
-          className="absolute inset-0 h-full w-full object-contain"
-          aria-label={phase === "reveal" ? "What really happened" : "The video"}
+          onError={() => { if (!revealOnScreen) couldntPlay(); }}
+          className={cn("absolute inset-0 h-full w-full object-contain", revealOnScreen && "invisible")}
+          aria-label="The video"
+          aria-hidden={revealOnScreen || undefined}
+        />
+      )}
+      {revealUrl && (
+        <video
+          ref={(el) => {
+            revealRef.current = el;
+            applyClipVolume(el, volume);
+          }}
+          key={revealUrl}
+          src={revealUrl}
+          playsInline
+          preload="auto"
+          data-active={revealOnScreen}
+          onEnded={() => { if (phase === "reveal") partOver(); }}
+          // Failing while it waits unseen: there is no reveal to show. Failing on screen: as above.
+          onError={() => { if (phase === "reveal") couldntPlay(); else setRevealBroken(true); }}
+          className={cn("absolute inset-0 h-full w-full object-contain", !revealOnScreen && "invisible")}
+          aria-label="What really happened"
+          aria-hidden={!revealOnScreen || undefined}
         />
       )}
       <AnimatePresence>
@@ -423,7 +463,7 @@ export function WhatHappensNextQuestion({
             initial={{ opacity: 1 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: ANSWER_FADE_MS / 1000, ease: [0.4, 0, 0.2, 1] }}
           >
             <SplitPanels
               options={question.options}
@@ -618,25 +658,28 @@ function AnswerReveal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: ANSWER_IN_MS / 1000, ease: "easeOut" }}
       role="status"
     >
       {/* How it went — in the quarter above the panel. */}
       <div className="absolute inset-x-0 top-0 flex h-1/4 items-end justify-center px-6 pb-2">
-        <p
+        <motion.p
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: ANSWER_IN_MS / 1000, delay: 0.15, ease: "easeOut" }}
           className={cn(
             "text-center font-bold leading-tight text-white [text-shadow:0_2px_8px_rgb(0_0_0/0.8)]",
             fullScreen ? "text-xl sm:text-3xl" : "text-base sm:text-2xl",
           )}
         >
           {heading}
-        </p>
+        </motion.p>
       </div>
       {option && (
         <motion.div
-          initial={{ x: fromX, y: fromY }}
-          animate={{ x: 0, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          initial={{ x: fromX, y: fromY, scale: 0.9 }}
+          animate={{ x: 0, y: 0, scale: 1 }}
+          transition={{ duration: ANSWER_GLIDE_MS / 1000, ease: [0.22, 1, 0.36, 1] }}
           // The panel's own look (split-panels.tsx), in the middle quarter.
           className={cn(
             "absolute left-1/4 top-1/4 flex h-1/2 w-1/2 flex-col items-center justify-center gap-1 px-3 py-2 text-center text-white sm:px-6",
@@ -654,7 +697,14 @@ function AnswerReveal({
       {/* The points, and full-screen the why — in the quarter below. */}
       <div className="absolute inset-x-0 bottom-0 flex h-1/4 flex-col items-center gap-2 px-6 pt-2">
         {result && result.scoreAwarded > 0 && (
-          <p className="rounded-full bg-black/50 px-3 py-1 text-sm font-semibold text-white">+{result.scoreAwarded} points</p>
+          <motion.p
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.35, delay: ANSWER_GLIDE_MS / 1000, ease: [0.34, 1.56, 0.64, 1] }}
+            className="rounded-full bg-black/50 px-3 py-1 text-sm font-semibold text-white"
+          >
+            +{result.scoreAwarded} points
+          </motion.p>
         )}
         {fullScreen && result?.explanation && (
           <div className="pointer-events-auto max-w-md rounded-xl bg-background/95 p-3 text-left text-foreground shadow-lg">

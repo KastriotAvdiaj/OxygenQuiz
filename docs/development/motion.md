@@ -69,6 +69,23 @@ as lag:
 `pages/Quiz/components/catalogue-motion.ts` is the reference implementation; copy its shape for
 the next browse page rather than inventing timings.
 
+## Results entrance
+
+The results page (`quiz-results/`, timings in `results-motion.ts`) is not a browse page and
+breaks the ~550 ms rule on purpose: it is the payoff for the quiz, so it is staged around the
+score rather than faded in. Stated 2026-12-02.
+
+- **The frame is already there.** The title and the tabs don't animate; the score card rises in
+  (the catalogue's rise, 300 ms) on the first frame.
+- **The score counts up** from 0 (250 ms in, 850 ms, slowing as it lands) and pops as it lands;
+  the Correct / Incorrect / Timed out pills pop in after it, then the two stat cards rise in
+  (the raw score counting too), then Try Again and New Quiz fade up at ~1250 ms.
+- **Nothing waits on it.** The buttons can be pressed from the first frame; the motion only
+  delays when they *look* settled. Screen readers get each number's final value, never the count.
+- **Once per visit.** Leaving Overview for Question Review ends the entrance; coming back shows the
+  numbers at rest. Question Review's rows rise in each time the tab opens, like a list.
+- **Reduced motion**: a 150 ms fade, everything together, the numbers at their final values.
+
 ## Lists
 
 - **When the results change** (another page, a filter), the new set enters with the same
@@ -118,6 +135,11 @@ dropped 350ms after the drawer closes (a reopened drawer starts fresh) and 400ms
 pointer leaves without opening (hovering down a table of edit buttons keeps no form per row).
 Opened with nothing warm, it renders two frames after the panel.
 
+**From the bottom** (`variant="bottom"`, 2026-12-02): the What Happens Next? create and edit forms,
+whose video editor doesn't fit 540px. About 80% of the screen each way (90% tall on a phone),
+centred by `mx-auto` between `inset-x-0` — not a translate, which the slide animation owns — the top
+corners rounded, the same slide and timings; its body scrolls between a header and footer that stay.
+
 Two traps this works around, so don't "simplify" them away:
 
 - **Not Radix `forceMount`.** A force-mounted closed dialog still runs `hideOthers` (aria-hides
@@ -129,6 +151,11 @@ Two traps this works around, so don't "simplify" them away:
   `click`, by which time a control that replaces itself ("Add an explanation" → its textarea)
   has left the page, and every such click closed the drawer until 2026-11-08. The form's autofocus also happened while
   detached, so `onOpenAutoFocus` focuses its first field.
+- **A walkthrough over the page is outside the drawer.** `PageSpotlight` (the video cut editor's
+  first-run guide) renders on `<body>`, where the modal's `pointer-events: none` reached it and
+  where Radix judged every click on it "outside". The guide's root is `pointer-events-auto` and
+  `data-page-spotlight`, which the guard lets through; Escape, while it is up, closes the guide and
+  not the drawer.
 
 The account drawer's first frame still waits ~100ms at 4× for its own render — small enough to
 leave. A drawer whose body is heavier than a form should warm it the same way `FormDrawer` does.
