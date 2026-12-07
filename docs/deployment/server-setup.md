@@ -103,8 +103,9 @@ sudo systemctl enable --now fail2ban
 sudo fail2ban-client status sshd
 ```
 
-- **ufw** lets in SSH only, until step 11 opens 80/443. Docker's published ports bypass ufw — harmless
-  here, because the backend publishes on `127.0.0.1` only and Postgres publishes nothing.
+- **ufw** lets in SSH only, until step 11 opens 80/443 to Cloudflare's ranges. Docker's published
+  ports bypass ufw — harmless here, because the backend publishes on `127.0.0.1` only and Postgres
+  publishes nothing.
 - **fail2ban** bans an IP for an hour after 5 failed SSH logins. `backend = systemd` because Debian 13
   logs to the journal, not `/var/log/auth.log` (hence `python3-systemd`).
 
@@ -215,25 +216,54 @@ video upload. The steps: [`production-topology.md`](production-topology.md), "Me
 R2 was switched on before the first upload on purpose: files on the server's disk would have been
 lost with the server, and anything uploaded while storage was Disk stays on the disk.
 
-### 11. Origin certificate, nginx, firewall, DNS — next
+### 11. Origin certificate, nginx, firewall, DNS ✅ (2026-12-07)
 
-1. **Origin certificate.** The old one's private key was on the old server. Cloudflare → SSL/TLS →
-   Origin Server → Create Certificate (RSA, `oxygenquiz.com` + `*.oxygenquiz.com`, 15 years). The key
-   is shown once. On the server:
+1. **Origin certificate.** The old one's private key was on the old server, so a new one was made and
+   **both old ones revoked**. Cloudflare → SSL/TLS → Origin Server → Create Certificate (RSA 2048,
+   `oxygenquiz.com` + `*.oxygenquiz.com`, 15 years, PEM). The key is shown once — it is in the
+   password manager. On the server:
    ```bash
    sudo mkdir -p /etc/ssl/cloudflare
    sudo nano /etc/ssl/cloudflare/origin.pem      # the certificate
    sudo nano /etc/ssl/cloudflare/origin.key      # the private key
    sudo chmod 600 /etc/ssl/cloudflare/origin.key
    ```
-2. **nginx** — the site config and the Cloudflare real-IP snippet, as in
-   [`production-topology.md`](production-topology.md) "Locking the edge" §1, then
-   `sudo rm /etc/nginx/sites-enabled/default` so only the API's site answers.
-3. **Ports 80/443 from Cloudflare only** — "Locking the edge" §2.
-4. **DNS** — Cloudflare → DNS: `A api → 62.83.174.44`, **proxied**. Nothing else changes: the apex is
-   the Worker, `media` is R2.
+2. **nginx** — the Cloudflare real-IP snippet, the site config, and Debian's default site removed so
+   only the API answers:
+   ```bash
+   cd ~/OxygenQuiz && git pull
+   sudo mkdir -p /etc/nginx/snippets
+   sudo bash deploy/nginx/update-cloudflare-ips.sh
+   sudo cp deploy/nginx/api.oxygenquiz.com.conf /etc/nginx/sites-available/api.oxygenquiz.com
+   sudo ln -s /etc/nginx/sites-available/api.oxygenquiz.com /etc/nginx/sites-enabled/
+   sudo rm /etc/nginx/sites-enabled/default
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+   Check on the box (`-k`: only Cloudflare trusts an Origin certificate):
+   `curl -sk -H "Host: api.oxygenquiz.com" https://127.0.0.1/api/Authentication/auth-config` → JSON.
+   A `502` there means nginx is fine and the backend is down — `docker compose … logs backend` says
+   why (on the first start it was a blank `GOOGLE_CLIENT_ID`).
+3. **80/443 from Cloudflare only, in `ufw`.** nginx is a host process, so Docker's iptables rules
+   don't come into it and `ufw` is a reliable gate here:
+   ```bash
+   for ip in $(curl -fsS https://www.cloudflare.com/ips-v4) $(curl -fsS https://www.cloudflare.com/ips-v6); do
+     sudo ufw allow proto tcp from "$ip" to any port 80,443 comment 'Cloudflare'
+   done
+   sudo ufw status numbered
+   ```
+   When Cloudflare changes its ranges, run the loop again (existing rules are skipped) and delete a
+   withdrawn range's rule by number; re-run `update-cloudflare-ips.sh` too.
+4. **DNS** — Cloudflare → DNS: `A api → 62.83.174.44`, **proxied**; the old server's `AAAA api`, if
+   any, deleted. The apex is the Worker, `media` is R2.
 
-### 12. First start, test, reopen — next
+Checks from Windows, both passed 2026-12-07:
+
+```powershell
+curl.exe -s https://api.oxygenquiz.com/api/Authentication/auth-config          # JSON
+curl.exe -k -i -m 10 https://62.83.174.44/ -H "Host: api.oxygenquiz.com"       # must time out
+```
+
+### 12. First start ✅, test and reopen — next
 
 ```bash
 cd ~/OxygenQuiz

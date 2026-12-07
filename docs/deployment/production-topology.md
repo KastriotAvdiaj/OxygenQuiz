@@ -155,19 +155,15 @@ monthly cron line at the top of `update-cloudflare-ips.sh`. It refuses to write 
 
 ### 2. Origin firewall — 80/443 from Cloudflare only
 
-**Not yet done on the netcup server** (2026-12-07; the old Hetzner server had it from 2026-10-18).
-Until it is, 80/443 must stay closed in `ufw`, or the API answers at its bare IP and skips
-Cloudflare's protection — including the rate limiter, which trusts the client IP Nginx hands it.
+**Done on the netcup server 2026-12-07, in `ufw`** (the old Hetzner server used the Hetzner Cloud
+Firewall from 2026-10-18). Without it the API answers at its bare IP and skips Cloudflare's
+protection — including the rate limiter, which trusts the client IP Nginx hands it.
 
-Two layers:
-
-- **netcup's firewall** (SCP → **Firewall Policies**, attached in the server's **Firewall** tab) filters
-  before traffic reaches the VM, so nothing on the box — Docker's own iptables rules included — can
-  open a hole in it. This is where the Cloudflare-only rule belongs, as the Hetzner Cloud Firewall
-  was before.
-- **`ufw` on the box** (deny incoming, SSH allowed — [`server-setup.md`](server-setup.md) step 4) is
-  the inner layer. Once the netcup policy is in place, `sudo ufw allow 'Nginx Full'` opens 80/443 on
-  the box; the policy decides who reaches them.
+`ufw` is enough here because what it guards on 80/443 is nginx, a host process: the usual reason to
+filter at the provider instead — Docker writing iptables rules that bypass `ufw` — applies only to
+ports a container publishes, and the backend publishes on `127.0.0.1` alone. The commands are in
+[`server-setup.md`](server-setup.md) step 11. netcup's own firewall (SCP → **Firewall Policies**)
+could carry the same rules a layer further out; it isn't used.
 
 The rules:
 

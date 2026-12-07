@@ -133,4 +133,4 @@ password manager — [`frontend-worker.md`, "Preview pass"](frontend-worker.md#p
 | API | `https://api.oxygenquiz.com` (Cloudflare → Nginx :443 → backend :5000) |
 | Frontend | Cloudflare Workers, `oxygenquiz.com` |
 | Media | Cloudflare R2, bucket `oxygenquiz-media-prod`, served at `https://media.oxygenquiz.com` |
-| Firewall | `ufw` + fail2ban on the box; netcup Firewall Policies in front (80/443 from Cloudflare only) |
+| Firewall | `ufw` (SSH from anywhere, 80/443 from Cloudflare's ranges only) + fail2ban |

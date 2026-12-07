@@ -183,8 +183,8 @@ platform doing it for us.
   updates daily. Everything else is closed, including the database — Postgres is never exposed to the internet; it's reachable only from the
   backend container on the internal Docker network.
 
-Ports 80/443 are **restricted to Cloudflare's IP ranges** at the provider's firewall (done on the
-old server 2026-10-18; on the new one it is part of the setup — [`production-topology.md`](production-topology.md),
+Ports 80/443 are **restricted to Cloudflare's IP ranges** (the Hetzner Cloud Firewall on the old
+server from 2026-10-18; `ufw` on the new one since 2026-12-07 — [`production-topology.md`](production-topology.md),
 "Origin firewall") so nobody can bypass Cloudflare by hitting the origin IP directly. That also protects the
 rate-limiter, which trusts the `CF-Connecting-IP` header.
 
