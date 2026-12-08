@@ -50,6 +50,12 @@ const SIDE_PANEL =
 const BOTTOM_PANEL =
   "mx-auto flex h-[90dvh] w-full max-w-[1400px] flex-col justify-between overflow-hidden rounded-t-2xl border-x bg-background dark:border-foreground/40 sm:h-[80dvh] sm:w-[80vw]";
 
+/**
+ * What the form opens on <body>, outside the panel, that still counts as inside it: a Radix
+ * dropdown or popover, and a first-run walkthrough over the page (page-spotlight.tsx).
+ */
+const OPENED_FROM_THE_FORM = "[data-radix-popper-content-wrapper], [data-page-spotlight]";
+
 /** Exit animation (280ms, `.slide-panel` in global.css) plus a margin. */
 const UNMOUNT_AFTER_CLOSE_MS = 350;
 /** Pointer left the trigger without opening: keep the warm form this long in case it comes back. */
@@ -86,6 +92,17 @@ function useWarmBody() {
     node.addEventListener("pointerdown", (e) => (lastPressInside.current = e), true);
     return node;
   });
+  // The same for what the form opens on <body>, outside the panel: a dropdown or popover, or a
+  // first-run walkthrough over the page (the video cut editor's PageSpotlight). Checking these at
+  // click time missed the walkthrough's Next — it is keyed by step, so the button pressed is
+  // already replaced by the click, and the drawer closed (2026-12-08).
+  React.useEffect(() => {
+    const onPress = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest(OPENED_FROM_THE_FORM)) lastPressInside.current = e;
+    };
+    document.addEventListener("pointerdown", onPress, true);
+    return () => document.removeEventListener("pointerdown", onPress, true);
+  }, []);
   const timer = React.useRef<ReturnType<typeof setTimeout>>();
   const isOpenRef = React.useRef(false);
   // While closing, Radix hands focus back to the trigger. Warming on that focus would keep the
@@ -111,7 +128,7 @@ function useWarmBody() {
   return {
     warm,
     host,
-    /** Whether this press (Radix's `originalEvent`) began inside the form. */
+    /** Whether this press (Radix's `originalEvent`) began inside the form, or something it opened. */
     pressBeganInside: (press: Event) => press === lastPressInside.current,
     /** Ref for the slot inside the panel: moves the pre-rendered form in, before focus is placed. */
     slotRef: React.useCallback((node: HTMLDivElement | null) => node?.appendChild(host), [host]),
@@ -196,18 +213,9 @@ export const FormDrawer = ({
         onPointerDownOutside={(e) => {
           // Radix decides "outside" by the React tree, and the form is portalled in from outside
           // DrawerContent's — so to Radix every click on it is outside, and would close the
-          // drawer. Inside means inside the moved-in form, or a dropdown/popover it opened.
-          const target = e.detail.originalEvent.target;
-          if (
-            body.pressBeganInside(e.detail.originalEvent) ||
-            (target instanceof Element &&
-              (target.closest("[data-radix-popper-content-wrapper]") ||
-                // A first-run walkthrough over the page, opened from inside the form — drawn on
-                // <body> so nothing clips it (the video cut editor's).
-                target.closest("[data-page-spotlight]")))
-          ) {
-            e.preventDefault();
-          }
+          // drawer. Inside means inside the moved-in form, or something it opened on <body>
+          // (OPENED_FROM_THE_FORM) — judged on the pointerdown, in useWarmBody.
+          if (body.pressBeganInside(e.detail.originalEvent)) e.preventDefault();
         }}
         onOpenAutoFocus={(e) => {
           // The pre-rendered form mounted detached, so its autoFocus input never got focus.
