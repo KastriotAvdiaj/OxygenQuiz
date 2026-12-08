@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Label } from "@/components/ui/form";
 import { QuestionCategory } from "@/types/question-types";
 import {
@@ -94,7 +88,7 @@ export const CategorySelect: React.FC<CategorySelectProps> = (props) => {
             {label}
           </Label>
         )}
-        <Select
+        <SearchableSelect
           value={value ? value.toString() : "all"}
           onValueChange={(selectedValue) => {
             onChange(
@@ -102,30 +96,20 @@ export const CategorySelect: React.FC<CategorySelectProps> = (props) => {
             );
             clearErrors?.();
           }}
-        >
-          <SelectTrigger variant={variant} className="min-w-[200px]">
-            <SelectValue
-              className="text-foreground"
-              placeholder="All Categories"
-            />
-          </SelectTrigger>
-          <SelectContent variant={variant}>
-            {includeAllOption && (
-              <SelectItem variant={variant} value="all">
-                All Categories
-              </SelectItem>
-            )}
-            {filterableCategories.map((category) => (
-              <SelectItem
-                variant={variant}
-                key={category.id}
-                value={category.id.toString()}
-              >
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          options={[
+            ...(includeAllOption ? [{ value: "all", label: "All Categories" }] : []),
+            ...filterableCategories.map((category) => ({
+              value: category.id.toString(),
+              label: category.name,
+            })),
+          ]}
+          placeholder="All Categories"
+          searchPlaceholder="Search categories…"
+          emptyText="No category matches"
+          aria-label={label ?? "Category"}
+          variant={variant}
+          className="min-w-[200px]"
+        />
         {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
       </div>
     );
@@ -144,38 +128,28 @@ export const CategorySelect: React.FC<CategorySelectProps> = (props) => {
             {label}
           </Label>
       )}
-      <Select
+      <SearchableSelect
         value={isValueValid ? value : ""}
         onValueChange={(selectedValue) => {
           onChange(selectedValue);
           clearErrors?.();
         }}
-      >
-        <SelectTrigger variant={variant} className="min-w-0">
-          <SelectValue
-            className="text-foreground"
-            placeholder={
-              placeholder ?? (includeAllOption ? "All Categories" : "Select category")
-            }
-          />
-        </SelectTrigger>
-        <SelectContent variant={variant}>
-          {includeAllOption && (
-            <SelectItem variant={variant} value="all">
-              All Categories
-            </SelectItem>
-          )}
-          {assignableCategories.map((category) => (
-            <SelectItem
-              variant={variant}
-              key={category.id}
-              value={category.id.toString()}
-            >
-              {category.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        options={[
+          ...(includeAllOption ? [{ value: "all", label: "All Categories" }] : []),
+          ...assignableCategories.map((category) => ({
+            value: category.id.toString(),
+            label: category.name,
+          })),
+        ]}
+        placeholder={
+          placeholder ?? (includeAllOption ? "All Categories" : "Select category")
+        }
+        searchPlaceholder="Search categories…"
+        emptyText="No category matches"
+        aria-label={label ?? "Category"}
+        variant={variant}
+        className="min-w-0"
+      />
       {error && <p className="text-sm text-red-500 mt-1">{error}</p>}
     </div>
   );

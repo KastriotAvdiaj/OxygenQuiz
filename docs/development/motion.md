@@ -96,6 +96,11 @@ score rather than faded in. Stated 2026-12-02.
 - **Per-item `initial`/`animate`, not parent `variants`** for a list whose items change.
   framer-motion propagates variants only when the container mounts, so new children under an
   already-`visible` container stay at `hidden` forever.
+- **A select's chevrons step one item at a time**, each step a smooth scroll, one every 200ms
+  (`useSteadyScroll` in `select.tsx`). Radix's own moved an item every 50ms with no animation —
+  too fast to stop on the one you wanted. The wheel and the keyboard stay native. A list long
+  enough to need searching (the categories) is a `SearchableSelect` instead: a Popover with a
+  search field and a natively scrolling list, styled by the same `select-classes.ts`.
 
 ## What not to animate
 
