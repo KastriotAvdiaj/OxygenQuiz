@@ -192,7 +192,8 @@ function MarkFixedButton({ item }: { item: NeedsFixingItem }) {
       confirmButton={
         <LiftedButton
           type="button"
-          className="flex items-center gap-2 py-1 text-sm"
+          size="sm"
+          className="flex items-center gap-2"
           isPending={markFixed.isPending}
           disabled={markFixed.isPending}
           onClick={confirm}

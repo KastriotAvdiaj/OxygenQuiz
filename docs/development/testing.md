@@ -11,7 +11,7 @@ grading and authentication — and is built to grow.
 | Layer | Framework | Lives in |
 | --- | --- | --- |
 | Backend (.NET 8) | xUnit, Moq, EF Core InMemory | `OxygenBackend/QuizAPI.Tests/` |
-| Frontend unit | Vitest + Testing Library (jsdom) | `src/**/__tests__/` |
+| Frontend unit | Vitest + Testing Library (jsdom) | `src/**/__tests__/`; stand-ins for jsdom's missing browser APIs (`ResizeObserver`) in `src/test/setup.ts` |
 | Frontend visual | Storybook + Chromatic | `src/**/*.stories.tsx` |
 | End-to-end | Playwright, real API + PostgreSQL | `e2e/*.spec.ts` — see [`e2e-testing.md`](e2e-testing.md) |
 
@@ -198,6 +198,8 @@ interesting part, so we fake it with Moq (pattern C below).
 | `src/components/ui/dialog/__tests__/dialog.test.tsx` | Dialog component (pre-existing). |
 | `src/components/ui/dialog/confirmation-dialog/__tests__/confirmation-dialog.test.tsx` | Confirmation flow (pre-existing). |
 | `src/components/ui/form/__tests__/password-toggle.test.tsx` | The eye button on every password field: it shows and hides the password in both the default and minimal fields, never submits the form, and isn't added to other fields. |
+| `src/components/ui/form/__tests__/form-drawer.test.tsx` | `FormDrawer`'s outside-click check, for what the form opens on `<body>`: a walkthrough over the page (the video cut editor's) whose Next button replaces itself on click must not close the drawer — it did, 2026-12-08 — while a press on the page itself still does. `flushSync` stands in for the browser committing a click's update between listeners, which jsdom doesn't. Failed with the old click-time check. |
+| `src/components/ui/__tests__/searchable-select.test.tsx` | `SearchableSelect` (the category picker): opens on its search field with the chosen option marked; typing narrows the list ignoring case and accents; Enter picks the first match, ↑ / ↓ move from the chosen option; "Nothing matches" with no match; a click picks. |
 | `src/pages/Dashboard/Pages/Question/Components/__tests__/create-multiple-choice-question.test.tsx` | A new multiple-choice question in the question bank starts with four answer options, with and without StrictMode. Both, because they disagreed: the old seeding Effect gave 2 in production and 4 (2, twice) under StrictMode, so a StrictMode-only test passed with the bug in place. |
 | `src/pages/Dashboard/Pages/Question/Components/__tests__/question-type-chooser.test.tsx` | The type chooser: four types on page one, From a screenshot on page two (hidden until paged to); arrows, dots and ← / →; no pager with one page; What Happens Next? only for the video roles; its create drawer from the bottom; the video and the one option that happens required; marking an option unmarks the others. Each was checked by breaking it. |
 | `src/pages/Dashboard/Pages/Question/Components/__tests__/question-usage.test.tsx` | *Used in*: the first three quizzes then *+N more* / *Show less*; your quizzes linked to their page, someone else's public one to its listing, private ones counted, history mentioned; the delete dialog refuses (Delete off, quizzes listed) while it's in a quiz, and says a history-only question stays in old results. Each was checked by breaking it. |

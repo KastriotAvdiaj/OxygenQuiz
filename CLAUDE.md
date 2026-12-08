@@ -137,8 +137,10 @@ Full version, including the two failure modes this project has actually hit:
   (default blue; destructive is `bg-red-600 text-white … liftColor="red-700"`), then Cancel as
   a lifted outline (`bg-background border border-foreground/30 … liftColor="muted"`). Not the
   flat `Button` ghost/destructive pair — a form dialog's footer copies the same two.
-  Both are `py-1 text-sm` — a dialog's buttons are smaller than a page's, and the two match
-  (no `sm:text-base` on one of them).
+  Both are `size="sm"` with an icon — smaller than a page's buttons and still 36px to tap on a
+  phone (a hand-written `py-1 text-sm` came out at 28px). The title is in full colour, what it
+  means under it muted (`DialogDescription`), no indent. A confirm dialog is `ConfirmationDialog`
+  — the lobby's leave dialog included, with `dismissible={false}` — not a hand-built copy.
 - **A page header is the h1 and its actions — no description paragraph under it.** A sentence
   of grey text explaining what the page is reads as filler and pushes the content down; the
   title, the empty state and the controls carry that. Put a needed explanation where it's

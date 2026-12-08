@@ -71,12 +71,14 @@ export const DeleteQuiz = ({
         <LiftedButton
           isPending={deleteQuizMutation.isPending}
           type="button"
-          className="bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 py-1 text-sm"
+          size="sm"
+          className="flex items-center gap-2 bg-red-600 text-white"
           liftColor="red-700"
           onClick={() => {
             deleteQuizMutation.mutate({ quizId: id });
           }}
         >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           Delete Quiz
         </LiftedButton>
       }

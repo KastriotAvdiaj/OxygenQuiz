@@ -95,12 +95,14 @@ const ClassCard = ({ roster, onEdit }: { roster: ClassRoster; onEdit: () => void
             }
             confirmButton={
               <LiftedButton
-                className="bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 py-1 text-sm"
+                size="sm"
+                className="flex items-center gap-2 bg-red-600 text-white"
                 liftColor="red-700"
                 isPending={remove.isPending}
                 type="button"
                 onClick={() => remove.mutate(roster.id)}
               >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Delete
               </LiftedButton>
             }

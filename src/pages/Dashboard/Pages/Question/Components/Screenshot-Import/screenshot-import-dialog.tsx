@@ -642,11 +642,12 @@ export const ScreenshotImportDialog = ({
         confirmButton={
           <LiftedButton
             type="button"
-            className="flex items-center gap-2 bg-red-600 text-white py-1 text-sm"
+            size="sm"
+            className="flex items-center gap-2 bg-red-600 text-white"
             liftColor="red-700"
             onClick={close}
           >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Discard
           </LiftedButton>
         }

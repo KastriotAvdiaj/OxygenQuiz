@@ -1,7 +1,6 @@
 import { useNotifications } from "@/common/Notifications";
 import { useDeleteQuestionCategory } from "../api/delete-question-categories";
 import { ConfirmationDialog } from "@/components/ui/dialog";
-import { Button } from "@/components/ui";
 import { Trash2 } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
 
@@ -33,16 +32,19 @@ export const DeleteQuestionCategory = ({ id }: DeleteCategoryProps) => {
         </LiftedButton>
       }
       confirmButton={
-        <Button
+        <LiftedButton
           isPending={deleteQuestionCategoryMutation.isPending}
           type="button"
-          variant="destructive"
+          size="sm"
+          className="flex items-center gap-2 bg-red-600 text-white"
+          liftColor="red-700"
           onClick={() => {
             deleteQuestionCategoryMutation.mutate({ categoryId: id });
           }}
         >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           Delete Category
-        </Button>
+        </LiftedButton>
       }
     />
   );

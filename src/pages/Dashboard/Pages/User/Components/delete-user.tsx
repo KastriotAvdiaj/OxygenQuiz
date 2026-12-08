@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/dialog";
 import { useNotifications } from "@/common/Notifications";
 import { useDeleteUser } from "../api/delete-user";
-import { UserX } from "lucide-react";
+import { UserX, Trash2 } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
 
 type DeleteUserProps = {
@@ -37,15 +37,16 @@ export const DeleteUser = ({ id, closeDropDown }: DeleteUserProps) => {
       }
       confirmButton={
         <LiftedButton
-          className="bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 py-1 text-sm"
+          size="sm"
+          className="flex items-center gap-2 bg-red-600 text-white"
           liftColor="red-700"
           isPending={deleteUserMutation.isPending}
           type="button"
           onClick={() => {
-            console.log("Deleting user with ID:", id);
             deleteUserMutation.mutate({ userId: id });
           }}
         >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           Delete User
         </LiftedButton>
       }

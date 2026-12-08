@@ -1,6 +1,5 @@
 import { useNotifications } from "@/common/Notifications";
 import { ConfirmationDialog } from "@/components/ui/dialog";
-import { Button } from "@/components/ui";
 import { Trash2 } from "lucide-react";
 import { useDeleteQuestionLanguage } from "../api/delete-question-language";
 import { LiftedButton } from "@/common/LiftedButton";
@@ -33,16 +32,19 @@ export const DeleteQuestionLanguage = ({ id }: DeleteLanguageProps) => {
         </LiftedButton>
       }
       confirmButton={
-        <Button
+        <LiftedButton
           isPending={deleteQuestionLanguageMutation.isPending}
           type="button"
-          variant="destructive"
+          size="sm"
+          className="flex items-center gap-2 bg-red-600 text-white"
+          liftColor="red-700"
           onClick={() => {
             deleteQuestionLanguageMutation.mutate({ languageId: id });
           }}
         >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           Delete Language
-        </Button>
+        </LiftedButton>
       }
     />
   );

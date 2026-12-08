@@ -49,14 +49,15 @@ export const RemoveQuestionDialog = ({ number, isDraft, onConfirm, onCancel }: R
       confirmButton={
         <LiftedButton
           type="button"
-          className="flex items-center gap-2 bg-red-600 py-1 text-white text-sm"
+          size="sm"
+          className="flex items-center gap-2 bg-red-600 text-white"
           liftColor="red-700"
           onClick={() => {
             onConfirm(dontAskAgain);
             close();
           }}
         >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           Remove
         </LiftedButton>
       }
@@ -91,8 +92,8 @@ export const EditCopyDialog = ({ number, onConfirm, onCancel }: EditCopyDialogPr
     title={`Edit a copy of question ${number ?? ""}?`}
     body="The copy replaces it in this quiz only. The original stays as it is."
     confirmButton={
-      <LiftedButton type="button" className="flex items-center gap-2 py-1 text-sm" onClick={onConfirm}>
-        <EditPencil className="h-4 w-4" aria-hidden="true" />
+      <LiftedButton type="button" size="sm" className="flex items-center gap-2" onClick={onConfirm}>
+        <EditPencil className="h-3.5 w-3.5" aria-hidden="true" />
         Edit a copy
       </LiftedButton>
     }

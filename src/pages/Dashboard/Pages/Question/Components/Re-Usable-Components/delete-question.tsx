@@ -67,11 +67,12 @@ export const DeleteQuestion = ({ questionType, question }: DeleteUserProps) => {
             isPending={deleteQuestionMutation.isPending}
             disabled={blocked || usage.isLoading || deleteQuestionMutation.isPending}
             type="button"
-            className="flex w-full items-center justify-center gap-2 whitespace-nowrap bg-red-600 text-white sm:w-auto py-1 text-sm"
+            size="sm"
+            className="flex items-center gap-2 bg-red-600 text-white"
             liftColor="red-700"
             onClick={() => deleteQuestionMutation.mutate({ questionId: question.id })}
           >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Delete
           </LiftedButton>
         }

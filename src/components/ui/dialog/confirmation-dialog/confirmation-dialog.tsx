@@ -1,10 +1,11 @@
-import { CircleAlert, Info } from "lucide-react";
+import { CircleAlert, Info, X } from "lucide-react";
 import * as React from "react";
 import { useEffect } from "react";
 import { useDisclosure } from "@/hooks/use-disclosure";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -40,6 +41,11 @@ export type ConfirmationDialogProps = {
    * affected. `body` stays the right choice for one line of plain text.
    */
   children?: React.ReactNode;
+  /**
+   * False: the overlay and Escape don't close it — only its two buttons do. For a question that
+   * must be answered on purpose (leaving a lobby you host disbands it for everyone).
+   */
+  dismissible?: boolean;
 };
 
 export const ConfirmationDialog = ({
@@ -53,6 +59,7 @@ export const ConfirmationDialog = ({
   isOpen: controlledOpen,
   onOpenChange,
   children,
+  dismissible = true,
 }: ConfirmationDialogProps) => {
   const { close: closeInternal, open: openInternal, isOpen: internalOpen } =
     useDisclosure();
@@ -77,41 +84,44 @@ export const ConfirmationDialog = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
-    {triggerButton && <DialogTrigger asChild>{triggerButton}</DialogTrigger>}
-    <DialogContent className="sm:max-w-[425px] bg-background text-foreground">
-      <DialogHeader className="flex">
-        <DialogTitle className="flex items-center gap-2">
-          {icon === 'danger' && (
-            <CircleAlert className="size-6 text-red-600" aria-hidden="true" />
-          )}
-          {icon === 'info' && (
-            <Info className="size-6 text-blue-600" aria-hidden="true" />
-          )}
-          {title}
-        </DialogTitle>
-      </DialogHeader>
+      {triggerButton && <DialogTrigger asChild>{triggerButton}</DialogTrigger>}
+      <DialogContent
+        className="bg-background text-foreground sm:max-w-md"
+        onInteractOutside={dismissible ? undefined : (e) => e.preventDefault()}
+        onEscapeKeyDown={dismissible ? undefined : (e) => e.preventDefault()}
+        // No description element when there's no `body` — Radix asks for one or an explicit none.
+        {...(body ? {} : { "aria-describedby": undefined })}
+      >
+        {/* The question in full colour, what it means muted under it, no indent — the lobby's
+            leave dialog was the model (2026-12-08). */}
+        <DialogHeader className="space-y-2">
+          <DialogTitle className="flex items-center gap-2 leading-tight">
+            {icon === "danger" && <CircleAlert className="size-6 shrink-0 text-red-600" aria-hidden="true" />}
+            {icon === "info" && <Info className="size-6 shrink-0 text-blue-600" aria-hidden="true" />}
+            {title}
+          </DialogTitle>
+          {body && <DialogDescription className="leading-relaxed">{body}</DialogDescription>}
+        </DialogHeader>
 
-      <div className="mt-3 text-center sm:ml-4 sm:mt-0 sm:text-left">
-        {body && (
-          <div className="mt-2">
-            <p>{body}</p>
-          </div>
-        )}
-        {children && <div className="mt-2">{children}</div>}
-      </div>
+        {children && <div className="text-sm leading-relaxed text-muted-foreground">{children}</div>}
 
-      <DialogFooter>
-        {confirmButton}
-        <LiftedButton
-        className="bg-background border border-foreground/30 py-1 text-sm text-foreground"
-        liftColor="muted"
-          ref={cancelButtonRef}
-          onClick={() => setOpen(false)}
-        >
-          {cancelButtonText}
-        </LiftedButton>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
+        {/* Both `size="sm"`: smaller than a page's buttons, and still 36px to tap on a phone. The
+            caller's confirm button follows the same pattern — see the stories. */}
+        <DialogFooter className="pt-2">
+          {confirmButton}
+          <LiftedButton
+            type="button"
+            size="sm"
+            className="flex items-center gap-2 border border-foreground/30 bg-background text-foreground"
+            liftColor="muted"
+            ref={cancelButtonRef}
+            onClick={() => setOpen(false)}
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            {cancelButtonText}
+          </LiftedButton>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };

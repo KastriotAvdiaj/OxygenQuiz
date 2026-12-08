@@ -1,3 +1,5 @@
+import { LiftedButton } from "@/common/LiftedButton";
+import { UserX } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/dialog";
@@ -94,15 +96,18 @@ export const CloseAccountSection = () => {
             </Button>
           }
           confirmButton={
-            <Button
-              variant="destructive"
+            <LiftedButton
               type="button"
+              size="sm"
+              className="flex items-center gap-2 bg-red-600 text-white"
+              liftColor="red-700"
               disabled={!confirmed || closeAccount.isPending}
               isPending={closeAccount.isPending}
               onClick={() => closeAccount.mutate(undefined)}
             >
+              <UserX className="h-3.5 w-3.5" aria-hidden="true" />
               Close my account
-            </Button>
+            </LiftedButton>
           }
         >
           <div className="space-y-4">
@@ -116,7 +121,7 @@ export const CloseAccountSection = () => {
               kept — they just stop being linked to you.
             </p>
             <div className="space-y-1.5">
-              <label htmlFor="confirm-username" className="text-sm">
+              <label htmlFor="confirm-username" className="text-sm text-foreground">
                 Type <strong className="text-foreground">{username}</strong> to confirm
               </label>
               <Input

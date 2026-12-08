@@ -1,12 +1,6 @@
+import { LogOut } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { ConfirmationDialog } from "@/components/ui/dialog/confirmation-dialog";
 
 interface LeaveLobbyDialogProps {
   isOpen: boolean;
@@ -27,6 +21,11 @@ interface LeaveLobbyDialogProps {
   inDuel?: boolean;
 }
 
+/**
+ * The shared `ConfirmationDialog` — this one was its model for the look (2026-12-08). Not
+ * dismissible: Escape or a stray click outside shouldn't answer a question that can disband a
+ * lobby; Stay and Leave are the only ways out.
+ */
 export const LeaveLobbyDialog = ({
   isOpen,
   isHost,
@@ -34,57 +33,37 @@ export const LeaveLobbyDialog = ({
   onCancel,
   inMatch = false,
   inDuel = false,
-}: LeaveLobbyDialogProps) => {
-  return (
-    <Dialog open={isOpen} onOpenChange={() => onCancel()}>
-      <DialogContent
-        className="sm:max-w-md p-0 overflow-hidden bg-background"
-        // Prevent dismissal via overlay click or Escape key
-        onInteractOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => e.preventDefault()}
+}: LeaveLobbyDialogProps) => (
+  <ConfirmationDialog
+    isOpen={isOpen}
+    onOpenChange={(open) => {
+      if (!open) onCancel();
+    }}
+    dismissible={false}
+    title={inMatch ? "Leave the match?" : "Leave the lobby?"}
+    body={
+      inDuel
+        ? "The duel is still on. Leaving now forfeits it: your opponent wins, whatever the score."
+        : inMatch
+          ? isHost
+            ? "The match is still running. Leaving now forfeits your remaining questions, and as host it will end the match for everyone."
+            : "The match is still running. The clock keeps going without you, so any questions left will be scored as unanswered."
+          : isHost
+            ? "You are the host. Leaving will disband the lobby and disconnect all participants."
+            : "You will be removed from the lobby. You can rejoin later with the room code."
+    }
+    cancelButtonText="Stay"
+    confirmButton={
+      <LiftedButton
+        type="button"
+        size="sm"
+        className="flex items-center gap-2 bg-red-600 text-white"
+        liftColor="red-700"
+        onClick={onConfirm}
       >
-        <div className="p-4 sm:p-6 space-y-4">
-          <DialogHeader className="space-y-3">
-            <div className="flex items-center gap-3">
-              {/* <div className="flex-shrink-0 p-2.5 rounded-full bg-destructive/10 border border-destructive/20">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
-              </div> */}
-              <DialogTitle className="text-xl font-bold font-quiz tracking-wider text-foreground">
-                {inMatch ? "Leave the match?" : "Leave Lobby?"}
-              </DialogTitle>
-            </div>
-
-            <DialogDescription className="text-sm text-muted-foreground leading-relaxed font-quiz">
-              {inDuel
-                ? "The duel is still on. Leaving now forfeits it: your opponent wins, whatever the score."
-                : inMatch
-                  ? isHost
-                    ? "The match is still running. Leaving now forfeits your remaining questions, and as host it will end the match for everyone."
-                    : "The match is still running. The clock keeps going without you, so any questions left will be scored as unanswered."
-                  : isHost
-                    ? "You are the host. Leaving will disband the lobby and disconnect all participants."
-                    : "You will be removed from the lobby. You can rejoin later with the room code."}
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="flex flex-row gap-2 sm:gap-2 pt-2">
-            <LiftedButton
-              onClick={onCancel}
-              className="flex-1 h-10 sm:h-11 font-bold font-quiz tracking-wider bg-background text-foreground border border-border"
-              liftColor="foreground"
-            >
-              Stay
-            </LiftedButton>
-            <LiftedButton
-              onClick={onConfirm}
-              className="flex-1 h-10 sm:h-11 font-bold font-quiz tracking-wider shadow-lg bg-red-600 text-destructive-foreground"
-              liftColor="red-600"
-            >
-              {inMatch ? "Leave Match" : "Leave Lobby"}
-            </LiftedButton>
-          </DialogFooter>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-};
+        <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+        {inMatch ? "Leave match" : "Leave lobby"}
+      </LiftedButton>
+    }
+  />
+);

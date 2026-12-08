@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Eye, EyeOff, MonitorSmartphone, Pause, Play, Presentation, RotateCcw, SkipForward, Square, Undo2 } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, MonitorSmartphone, Pause, Play, Presentation, RotateCcw, SkipForward, Square, Undo2, CircleStop } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ConfirmationDialog,
@@ -135,12 +135,14 @@ const Controller = ({
               }
               confirmButton={
                 <LiftedButton
-                  className="bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 py-1 text-sm"
+                  size="sm"
+                  className="flex items-center gap-2 bg-red-600 text-white"
                   liftColor="red-700"
                   type="button"
                   isPending={actions.end.isPending}
                   onClick={() => actions.end.mutate()}
                 >
+                  <CircleStop className="h-3.5 w-3.5" aria-hidden="true" />
                   End game
                 </LiftedButton>
               }
@@ -189,11 +191,13 @@ const Controller = ({
                   }
                   confirmButton={
                     <LiftedButton
-                      className="py-1 text-sm"
+                      size="sm"
+                      className="flex items-center gap-2"
                       type="button"
                       isPending={actions.undo.isPending}
                       onClick={() => actions.undo.mutate(undefined, { onSuccess: () => setFeedback(null) })}
                     >
+                      <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Undo
                     </LiftedButton>
                   }

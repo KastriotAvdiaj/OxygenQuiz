@@ -66,10 +66,13 @@ export const QuizLeaveButton = ({
     }
     confirmButton={
       <LiftedButton
-        className="bg-red-500 hover:bg-red-600 py-1 text-sm"
-        liftColor="red"
+        type="button"
+        size="sm"
+        className="flex items-center gap-2 bg-red-600 text-white"
+        liftColor="red-700"
         onClick={onLeave}
       >
+        <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
         Leave quiz
       </LiftedButton>
     }
