@@ -6,7 +6,7 @@ what a question is when nobody says. Classification (category, language, difficu
 [`quiz-question-classification.md`](./quiz-question-classification.md); how a question inside a
 quiz is readable to that quiz's players is in [`quiz-visibility.md`](./quiz-visibility.md).
 
-> **Status: implemented (2026-11-08)** on branch `question-bank-rules-and-image-import`. Before
+> **Status: implemented (2026-11-08)**, merged to `main`. Before
 > it, any signed-in user could create or edit a question into the public part of the bank, and two of the
 > three create endpoints fell back to `Global` when no visibility was sent. On 2026-11-10 `Global`
 > was renamed `Public` (stored as the same number, so no migration); `"Global"` is still accepted on

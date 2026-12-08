@@ -6,7 +6,7 @@ builder's list to check and edit like any other. This is the own-AI path for que
 the one AI-shaped help normal users have — the generation wizard and its copy-paste page are for
 Admins, SuperAdmins and Teachers ([`ai-quiz-two-paths.md`](./ai-quiz-two-paths.md)).
 
-> **Status: implemented (2026-11-10)** on branch `question-bank-rules-and-image-import`. Decided in
+> **Status: implemented (2026-11-10)**, merged to `main`. Decided in
 > [`../proposals/screenshot-import.md`](../proposals/screenshot-import.md).
 
 ## Where it is

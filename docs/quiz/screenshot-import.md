@@ -6,7 +6,7 @@ fills in what an image didn't show (the answer, wrong options, other accepted sp
 written until the reviewer saves the rows they keep, through the ordinary create endpoints. It never
 generates questions from text on an image and never translates.
 
-> **Status: built, switched off (2026-11-10)** on branch `question-bank-rules-and-image-import`.
+> **Status: built, switched off (2026-11-10)**, merged to `main`.
 > `Ai:ScreenshotImport:Enabled` stays `false` until the test set below passes. Decided in
 > [`../proposals/screenshot-import.md`](../proposals/screenshot-import.md).
 
