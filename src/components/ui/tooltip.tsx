@@ -20,12 +20,20 @@ import { cn } from "@/utils/cn";
  * for placement, and Radix's Presence holds the node for the exit animation, so neither
  * `forceMount` nor an open-state mirror is needed any more.
  *
- * <b>No arrow, on `bg-background`</b> (2026-10-27). The arrow was a separate SVG whose border
- * could never line up with the box's — the seam showed where they met — and keeping its colours in
- * step with the box took a computed-style read on every open. Without it a tooltip is a small
- * floating label, the same as the creator's name over a quiz avatar (`CreatorAvatar`), so the two
- * hovers look alike. `bg-background` with an `border-border` hairline: it floats over cards and
- * the muted dashboard alike. Callers style nothing; `className` is for size (`max-w-xs`).
+ * <b>Roomy, with an arrow</b> (2026-12-08). It was `px-2 py-1 text-xs` with no arrow — cramped,
+ * and a long explanation read like small print. Now `text-sm`, `px-3 py-2`, 1.5 line height,
+ * `max-w-xs` so a sentence wraps into a short paragraph, and an arrow at the trigger.
+ *
+ * The arrow had been dropped (2026-10-27) because its border never met the box's: the box's own
+ * bottom border ran straight across the arrow's base, a seam. `TooltipArrow` fixes that in the
+ * drawing: its fill reaches 1px up, over the box's border, so the edge opens where the arrow
+ * leaves it, and its stroke runs down the two slanted sides only, in the border colour. One
+ * outline, no join. The fill and stroke are theme tokens (`fill-background`, `stroke-border`), so
+ * nothing is read at runtime. Radix places it: centred on the trigger, kept off the rounded
+ * corners (`arrowPadding`), turned for whichever side the tooltip lands on.
+ *
+ * `drop-shadow`, not `box-shadow`: a filter shades the content and the arrow together, so the
+ * arrow doesn't sit flat on a shadowed box. Callers style nothing; `className` is for size.
  */
 
 const TooltipProvider = TooltipPrimitive.Provider;
@@ -39,15 +47,45 @@ const Tooltip = ({ delayDuration = 0, ...props }: TooltipProps) => (
 
 const TooltipTrigger = TooltipPrimitive.Trigger;
 
+/** 14 × 7: a right angle at the tip. Radix measures it to place it and to push the tooltip clear. */
+const ARROW_W = 14;
+const ARROW_H = 7;
+
+/**
+ * Drawn pointing down; Radix turns it for the other sides. Radix pins it to the box's padding
+ * edge, so here the box's 1px border is y = 0–1. The fill starts at y = 0, over that border, so
+ * the border opens under the arrow; the stroke follows the slanted sides from the border's centre
+ * line (y = 0.5) to the tip, 7px past the box.
+ */
+const TooltipArrow = () => (
+  <TooltipPrimitive.Arrow asChild width={ARROW_W} height={ARROW_H}>
+    <svg
+      width={ARROW_W}
+      height={ARROW_H}
+      viewBox={`0 0 ${ARROW_W} ${ARROW_H}`}
+      overflow="visible"
+      aria-hidden="true"
+    >
+      <polygon points={`0,0 ${ARROW_W},0 ${ARROW_W / 2},${ARROW_H + 0.5}`} className="fill-background" />
+      <polyline
+        points={`0,0.5 ${ARROW_W / 2},${ARROW_H + 0.5} ${ARROW_W},0.5`}
+        className="fill-none stroke-border"
+        strokeWidth={1}
+      />
+    </svg>
+  </TooltipPrimitive.Arrow>
+);
+
 const TooltipContent = React.forwardRef<
   React.ElementRef<typeof TooltipPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = 6, children, ...props }, ref) => (
+>(({ className, sideOffset = 4, children, ...props }, ref) => (
   <TooltipPrimitive.Content
     ref={ref}
     sideOffset={sideOffset}
+    arrowPadding={10}
     className={cn(
-      "z-50 rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-foreground shadow-md",
+      "z-50 max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm leading-normal text-foreground drop-shadow-md",
       // Enter/exit: 150ms fade + slight zoom, grown from the side it actually landed on. Under
       // reduced motion it only fades (arrive, don't travel — docs/development/motion.md).
       "origin-[--radix-tooltip-content-transform-origin] animate-in fade-in-0 zoom-in-95 duration-150",
@@ -58,6 +96,7 @@ const TooltipContent = React.forwardRef<
     {...props}
   >
     {children}
+    <TooltipArrow />
   </TooltipPrimitive.Content>
 ));
 TooltipContent.displayName = TooltipPrimitive.Content.displayName;

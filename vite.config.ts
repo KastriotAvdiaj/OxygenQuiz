@@ -29,6 +29,8 @@ export default defineConfig({
     // Playwright specs are *.spec.ts too, and Vitest's default include would collect them and
     // fail on `@playwright/test` imports. They run under `npm run test:e2e`, never here.
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    // jsdom's missing browser APIs — src/test/setup.ts.
+    setupFiles: ['src/test/setup.ts'],
   },
   build: {
     // The build's content-hashed files get their own folder, so public/_headers can cache it for
