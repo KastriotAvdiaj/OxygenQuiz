@@ -89,8 +89,12 @@ export function QuestionTypeChooser({
 
   return (
     <div className="mt-4 space-y-4">
-      {/* py/px: room for the cards' lift and focus rings, which overflow-hidden would clip. */}
-      <div className="-mx-1 overflow-hidden px-1 pb-1.5 pt-1">
+      {/* Clipped sideways only, at exactly one page's width. `overflow-hidden` clipped up and down
+          too, cutting off a card's top as it lifted on hover (6px, more than the padding made
+          room for); and the side padding that made room for focus rings let the edge of the
+          page beside show in it. `clip` (unlike `hidden`) leaves the other axis visible. The
+          rings fit in each page's own `px-1`. */}
+      <div className="overflow-x-clip pb-1.5">
         <motion.div
           className="flex"
           initial={false}
