@@ -229,7 +229,7 @@ const BoardFields = ({
   const { queryData } = useQuizForm();
   const { data: user } = useUser();
   // How a board works (board-explainer.tsx): opens by itself on a new board until its "Don't show
-  // this again" is ticked; the header's "How boards work" opens it any time.
+  // this again" is ticked; the help icon beside the title opens it any time.
   const [explainerOpen, setExplainerOpen] = useState(() => !edit && !boardExplainerFlag.seen());
 
   const { errors } = formState;
@@ -356,20 +356,27 @@ const BoardFields = ({
               ? `Edit board — ${edit.quiz.title}`
               : "New Associations board"}
           </h1>
+          {/* How a board works, again: a help icon beside the title, styled like the back arrow
+              — the usual place to reopen a guide, next to what it explains, without a button
+              competing with Create (2026-12-09). */}
+          <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => setExplainerOpen(true)}
+                aria-label="How a board works"
+                className="shrink-0 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <CircleHelp className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">How a board works</TooltipContent>
+          </Tooltip>
+          </TooltipProvider>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <DraftSavedIndicator savedAt={draftSavedAt} />
-          {/* What the grey line under the title used to say, shown rather than told — and no
-              paragraph under a page title (CLAUDE.md). Secondary beside Create, so muted. */}
-          <LiftedButton
-            type="button"
-            className="flex items-center gap-2 bg-muted text-foreground"
-            liftColor="muted-foreground"
-            onClick={() => setExplainerOpen(true)}
-          >
-            <CircleHelp className="h-4 w-4" aria-hidden="true" />
-            How boards work
-          </LiftedButton>
           {/* The arrow on Create: it is the step forward out of the builder, as the Classic
               builder's Publish is (create-quiz.tsx). Save board keeps the plain label. */}
           <LiftedButton

@@ -393,16 +393,22 @@ browser: the builder autosaves it locally and guards the exit, exactly like the 
   The description's placeholder says the same. The
   Columns, the Final's card and the sidebar are all `bg-background`. Columns wrap two-and-two under
   `xl` (no lines) and stack on a phone.
-- **How a board works** (`board-explainer.tsx`, 2026-12-09). A three-step dialog over a sample board
+- **How a board works** (`board-explainer.tsx`, 2026-12-09). A two-step dialog over a sample board
   drawn in code (framer-motion, not a recording — it follows the theme and font, fits a phone, and
-  can't go stale when the builder changes): Tiles opening in any order to a Column's solution,
-  the four solutions to the Final, then other spellings and keeping the Final out of the title.
-  No Tile is weightier than another — the first step says so, since players open them in any
-  order. Opens by itself on a **new** board until its *Don't show this again* is ticked
+  can't go stale when the builder changes). **1:** Column A in focus, the rest of the board
+  blurred; its Tiles open in any order, lines run from each into "What do all four have in
+  common?" and from that to A's solution — a Column's solution is what its four Tiles share.
+  No Tile is weightier than another; the step says so, since players open them in any order.
+  **2:** the board comes into focus, every solution lands, lines meet at the Final, and another
+  spelling appears beside it. Two steps, not three: short tours are finished far more often
+  (1–2 steps had a median completion of 73% against 38% for 3–5 across 256 tours, Produktly
+  2026); a third on other spellings and the title added little — the title has its own hint.
+  Opens by itself on a **new** board until its *Don't show this again* is ticked
   (`board-explainer-flag.ts`, a `coachFlag` with `showInDevelopment: false`, so the box means it
-  in development too); **How boards work** in the header opens it any time, from step 1. It
-  replaced the grey sentence that sat under the builder's title. Not a spotlight tour: on a
-  phone the Columns stack, so a tour would point at things a screen away.
+  in development too); a **help icon beside the title** (with a tooltip) opens it any time, from
+  step 1 — the usual place for a guide's way back, next to what it explains, without a second
+  button beside Create. It replaced the grey sentence that sat under the builder's title. Not a
+  spotlight tour: on a phone the Columns stack, so a tour would point at things a screen away.
 - **Other spellings.** A Column's are one comma-separated line. The Final's are one input per
   spelling: the Final solution is the only input to start with, and a lifted **+** button in the
   card's top right corner (with the app's tooltip, which still shows once the button is disabled)
