@@ -720,7 +720,9 @@ in `localStorage` (`board/coach-storage.ts`, on the shared `coachFlag` in `src/l
 which the video cut editor's walkthrough uses too). That is a per-browser convenience on purpose — the
 worst case of forgetting is seeing two notes again — so it is not per account and not on the
 server. **In development** (`npm run dev`, `import.meta.env.DEV`) the flag is ignored and the
-guide shows on every new game; Skip still hides it for the rest of that game. The note sits beside the target, towards the roomier side, below it in the top half of the
+guide shows on every visit to a game — new, resumed, or started over: `coachStep` counts only the
+moves made since the page opened the game (its `since`; 0 in production, where any Guess ends it),
+and the board is keyed by session so Start over begins fresh. Skip still hides it for that visit. The note sits beside the target, towards the roomier side, below it in the top half of the
 board and above it in the bottom half, so it covers closed Tiles rather than the Column being
 guessed; the overlay passes clicks through, so the Tile in the ring is clicked as usual.
 The blur covers **the board only** — the clock and the prompt above it stay sharp, since the clock

@@ -181,4 +181,15 @@ describe("coachStep", () => {
     expect(coachStep(view(), true)).toBeNull();
     expect(coachStep(view({ isOver: true }), false)).toBeNull();
   });
+
+  test("counting only moves since a point, a resumed game shows it again where it stands", () => {
+    const earlier = [move(1, { tileId: 1 }), move(2, { kind: "Guess", target: "A", guessText: "x", isCorrect: false })];
+    // The guess spent the earned one: open a tile.
+    expect(coachStep(view({ canGuess: false, moves: earlier }), false, 2)).toEqual({ kind: "tile", tileId: 1 });
+    // A guess still in hand: point at the first open target.
+    expect(coachStep(view({ canGuess: true, moves: earlier }), false, 2)).toEqual({ kind: "guess", target: "A" });
+    // A guess made since then ends it.
+    const later = [...earlier, move(3, { tileId: 2 }), move(4, { kind: "Guess", target: "A", guessText: "y", isCorrect: false })];
+    expect(coachStep(view({ canGuess: false, moves: later }), false, 2)).toBeNull();
+  });
 });

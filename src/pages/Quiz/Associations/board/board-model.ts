@@ -148,20 +148,25 @@ export type CoachStep = { kind: "tile"; tileId: number } | { kind: "guess"; targ
  * Tile is opened it points at the first closed Tile of Column A; once one is open and a Guess is
  * earned, at the solution slot of the Column that Tile belongs to. The first Guess — right or
  * wrong — ends it, as does the game ending or the player dismissing it.
+ *
+ * `since`: only moves after this `seq` count. 0 in production — any Guess in the game ends it.
+ * In development, the last move when the page opened the game, so a resumed game shows the guide
+ * again from wherever it stands (a Guess already earned → the guess step).
  */
-export function coachStep(view: AssociationGameView, dismissed: boolean): CoachStep {
+export function coachStep(view: AssociationGameView, dismissed: boolean, since = 0): CoachStep {
   if (dismissed || view.isOver) return null;
-  if (view.moves.some((move) => move.kind === "Guess")) return null;
+  const recent = view.moves.filter((move) => move.seq > since);
+  if (recent.some((move) => move.kind === "Guess")) return null;
 
-  const lastOpened = [...view.moves].reverse().find((move) => move.kind === "OpenTile");
-  if (!lastOpened) {
+  const lastOpened = [...recent].reverse().find((move) => move.kind === "OpenTile");
+  if (!lastOpened && !view.canGuess) {
     if (!view.canOpen) return null;
     const firstClosed = view.columns.flatMap((column) => column.tiles).find((tile) => !tile.isOpen);
     return firstClosed ? { kind: "tile", tileId: firstClosed.id } : null;
   }
 
   if (!view.canGuess) return null;
-  const column = view.columns.find((c) => c.tiles.some((tile) => tile.id === lastOpened.tileId));
+  const column = lastOpened && view.columns.find((c) => c.tiles.some((tile) => tile.id === lastOpened.tileId));
   const target: GuessTarget | undefined =
     column && !column.solved ? column.letter : [...COLUMN_TARGETS, "Final" as const].find((t) => isOpenTarget(view, t));
   return target ? { kind: "guess", target } : null;

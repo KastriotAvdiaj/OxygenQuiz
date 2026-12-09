@@ -71,7 +71,10 @@ export const AssociationGamePage = () => {
     return <Navigate to={`/associations/results/${sessionId}`} replace />;
 
   return (
+    // Keyed by game: Start over navigates to a new session on this same route, and the board's
+    // state (the guide's dismissal, feedback) belongs to the game it was for.
     <SoloBoard
+      key={game.data.sessionId}
       view={game.data}
       receivedAtMs={game.dataUpdatedAt}
       onExpire={() => game.refetch()}
@@ -106,7 +109,12 @@ const SoloBoard = ({
   // The first-play guide (docs/quiz/associations.md §9.10): which step is derived from the view;
   // only whether this browser has already been through it is kept.
   const [coachDismissed, setCoachDismissed] = useState(hasSeenBoardCoach);
-  const coach = coachStep(view, coachDismissed);
+  // In development the guide starts over on every visit, resumed games included: only a Guess
+  // made since arriving ends it (coachStep's `since`). Production counts the whole game.
+  const [coachSince] = useState(() =>
+    import.meta.env.DEV ? Math.max(0, ...view.moves.map((move) => move.seq)) : 0,
+  );
+  const coach = coachStep(view, coachDismissed, coachSince);
   const dismissCoach = () => {
     markBoardCoachSeen();
     setCoachDismissed(true);
