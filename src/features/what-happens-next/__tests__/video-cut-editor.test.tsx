@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VideoCutEditor } from "../components/video-cut-editor";
 import { requestCut, uploadSourceVideo, type VideoCut } from "../api/video-cuts";
 import { AUTO_CUT_DELAY_MS, clearVideoCutSessions } from "../video-cut-sessions";
+import { resetClipVolumeForTests } from "../clip-volume";
 
 vi.mock("../api/video-cuts", async (original) => ({
   ...(await original<typeof import("../api/video-cuts")>()),
@@ -73,6 +74,7 @@ describe("video cut editor", () => {
     cleanup(); // unmount first: clearing the store re-renders whatever still shows it
     clearVideoCutSessions();
     localStorage.clear();
+    resetClipVolumeForTests();
     vi.unstubAllEnvs();
   });
 
@@ -227,6 +229,27 @@ describe("video cut editor", () => {
     expect(video.play).toHaveBeenCalled();
     fireEvent.play(video);
     expect(controls.getByRole("button", { name: "Pause" })).toBeInTheDocument();
+  });
+
+  it("has the sound in the bar too: mute, a volume, kept for the next video", async () => {
+    render(editorFor());
+    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    loadMetadata(30);
+    const video = document.querySelector("video")!;
+    const controls = within(screen.getByRole("group", { name: "Preview controls" }));
+    expect(video.muted).toBe(false);
+
+    await userEvent.click(controls.getByRole("button", { name: "Mute" }));
+    expect(video.muted).toBe(true);
+    await userEvent.click(controls.getByRole("button", { name: "Unmute" }));
+    expect(video.muted).toBe(false);
+
+    fireEvent.change(controls.getByRole("slider", { name: "Volume" }), { target: { value: "0.4" } });
+    expect(video.volume).toBeCloseTo(0.4);
+
+    // Another video in its place keeps the author's volume.
+    await userEvent.upload(screen.getByLabelText("Change video"), clip("street.mp4"));
+    expect(document.querySelector("video")!.volume).toBeCloseTo(0.4);
   });
 
   it("⏭ lands on the stop point's frame, then the reveal end; ⏮ back; ±5 seconds", async () => {

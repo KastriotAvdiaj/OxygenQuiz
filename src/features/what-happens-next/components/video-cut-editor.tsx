@@ -41,6 +41,7 @@ import {
 import { CutScrubber, type CutGuideStep } from "./cut-scrubber";
 import { CutGuide } from "./cut-guide";
 import { PreviewControls, type Rate } from "./preview-controls";
+import { applyClipVolume, useClipVolume } from "../clip-volume";
 import { cutGuideFlag } from "../cut-guide-flag";
 import { PageSpotlight } from "@/common/page-spotlight";
 
@@ -100,6 +101,7 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   const [rate, setRate] = useState<Rate>(1);
   const [guide, setGuide] = useState<CutGuideStep | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const volume = useClipVolume();
   /** What the walkthrough keeps sharp: the scrubber. */
   const spotRef = useRef<HTMLDivElement>(null);
   const cutStatus = useVideoCut(value?.cutId);
@@ -113,6 +115,13 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
     enterEditor(key);
     return () => leave(key);
   }, [key]);
+
+  // The video element is the outside system: keep it at the volume the bar's control sets — and
+  // when a new video takes its place (a changed video, another question).
+  const videoUrl = session?.url;
+  useEffect(() => {
+    applyClipVolume(videoRef.current, volume);
+  }, [volume, videoUrl]);
 
   const times = session?.times ?? null;
   const durationMs = session?.source?.durationMs ?? session?.durationMs ?? 0;

@@ -7,7 +7,18 @@ import { setClipVolume, useClipVolume } from "../clip-volume";
  * not hidden until hover, where nobody found it (2026-12-02). White on a dark chip — it sits on a picture of any colour (the editor's
  * preview bar does the same). The setting is shared and remembered (`clip-volume.ts`).
  */
-export function VolumeControl({ className }: { className?: string }) {
+export function VolumeControl({
+  className,
+  sliderOnPhones = true,
+}: {
+  className?: string;
+  /**
+   * False: on a phone, the mute button alone — the slider shows from `sm` up. A phone's volume is
+   * its own buttons (iOS ignores a page setting a video's volume at all), so mobile players show
+   * mute only, and the editor's bar has no room to spare there.
+   */
+  sliderOnPhones?: boolean;
+}) {
   const { volume, muted } = useClipVolume();
   const silent = muted || volume === 0;
   const Icon = silent ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
@@ -36,7 +47,7 @@ export function VolumeControl({ className }: { className?: string }) {
         value={silent ? 0 : volume}
         onChange={(e) => setClipVolume({ volume: Number(e.target.value), muted: Number(e.target.value) === 0 })}
         aria-label="Volume"
-        className="h-1 w-16 cursor-pointer accent-white sm:w-24"
+        className={cn("h-1 w-16 cursor-pointer accent-white sm:w-24", !sliderOnPhones && "hidden sm:block")}
       />
     </div>
   );

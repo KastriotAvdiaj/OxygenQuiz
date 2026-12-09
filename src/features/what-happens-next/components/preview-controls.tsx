@@ -1,6 +1,7 @@
 import { Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { formatMs, type CutTimes } from "../cut-rules";
+import { VolumeControl } from "./volume-control";
 
 export const RATES = [1, 2, 4] as const;
 export type Rate = (typeof RATES)[number];
@@ -50,12 +51,19 @@ export function PreviewControls({
     <div
       role="group"
       aria-label="Preview controls"
-      className="absolute inset-x-0 bottom-0 grid h-1/6 min-h-11 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-3 text-white"
+      className="absolute inset-x-0 bottom-0 grid h-1/6 min-h-11 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-gradient-to-t from-black/80 via-black/50 to-transparent px-2 text-white sm:px-3"
     >
-      <span className="font-mono text-xs tabular-nums text-white/90" aria-label="Where the preview is">
-        {formatMs(atMs)}
-        <span className="hidden text-white/60 sm:inline"> / {formatMs(durationMs)}</span>
-      </span>
+      {/* The time, then the sound — where players put the volume, beside the time. The same
+          setting as the player's and the review clip's (clip-volume.ts), so an author who turns
+          a loud clip down has it down everywhere. On the bar's own dark fade, so no chip. Tight
+          on a phone, where the time and mute share a third of a 360px bar. */}
+      <div className="flex min-w-0 items-center sm:gap-2">
+        <span className="font-mono text-[11px] tabular-nums text-white/90 sm:text-xs" aria-label="Where the preview is">
+          {formatMs(atMs)}
+          <span className="hidden text-white/60 sm:inline"> / {formatMs(durationMs)}</span>
+        </span>
+        <VolumeControl sliderOnPhones={false} className="bg-transparent p-0 backdrop-blur-none" />
+      </div>
 
       <div className="flex items-center gap-1 sm:gap-2">
         <ControlButton label={`Back to ${HANDLE_NAMES[backTo]}`} onClick={() => onSkip("back")}>
