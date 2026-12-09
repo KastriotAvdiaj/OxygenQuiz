@@ -6,8 +6,8 @@ fills in what an image didn't show (the answer, wrong options, other accepted sp
 written until the reviewer saves the rows they keep, through the ordinary create endpoints. It never
 generates questions from text on an image and never translates.
 
-> **Status: built, switched off (2026-11-10)**, merged to `main`.
-> `Ai:ScreenshotImport:Enabled` stays `false` until the test set below passes. Decided in
+> **Status: on (2026-12-09)** — built 2026-11-10, switched on before the test set below was run
+> (the owner's call; the open points are in `known-issues.md`). Decided in
 > [`../proposals/screenshot-import.md`](../proposals/screenshot-import.md).
 
 ## How it runs
@@ -86,7 +86,7 @@ own box.
 - **Estimated** $0.002–$0.008 a screenshot with thinking on; reading with thinking off should be well
   under that. To be measured, below.
 
-## Before it is switched on
+## Still to do (it was switched on without these)
 
 1. **A test set of ~20 real screenshots** — with answers shown, answers missing, duplicates, Albanian
    ones, and a picture-is-the-question one — read with `ReadReasoningEffort` `none` and `low`,
@@ -101,7 +101,7 @@ own box.
 
 | Key | Default | |
 |---|---|---|
-| `Enabled` | `false` | also needs `Ai:Enabled` and a vendor entry with `AllowsImages: true` (`openrouter-deepseek` has it) |
+| `Enabled` | `true` (since 2026-12-09) | also needs `Ai:Enabled` and a vendor entry with `AllowsImages: true` (`openrouter-deepseek` has it) |
 | `DailyImagesPerAdmin` | 30 | |
 | `MaxEdge` | 1344 | the long edge sent |
 | `ReadReasoningEffort` | `none` | blank keeps the vendor's |

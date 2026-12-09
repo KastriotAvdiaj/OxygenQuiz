@@ -239,7 +239,7 @@ None open in code. The fix below is live only once the backend is rebuilt on the
   `Mapping/EntityMappers.cs` (`ProjectMultipleChoice`),
   `DTOs/Question/QuestionDTOs.cs` (`AnswerOptionDTO.IsCorrect`),
   `src/pages/Dashboard/Pages/Quiz/components/Create-Quiz-Form/components/question-select/`
-- **Proposal — screenshot import and pasted questions (accepted 2026-11-10, not built).** Admins
+- **Proposal — screenshot import and pasted questions (accepted and built 2026-11-10).** Admins
   make questions from screenshots; every user pastes questions from their own AI into the
   builder; the picker stops offering other people's private questions (it does today, through
   query-filter rule 4). [`../proposals/screenshot-import.md`](../proposals/screenshot-import.md).
@@ -1618,14 +1618,14 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
   differ — and a pack's size shown before building. → `docs/quiz/fact-quizzes.md`,
   `OxygenBackend/QuizAPI/Controllers/Quizzes/FactQuizController.cs`
 
-## Screenshot import (2026-11-10 — built, switched off)
+## Screenshot import (built 2026-11-10, on since 2026-12-09)
 
 - **Suggested answers aren't checked against a source yet.** Decided (proposal Q30: grounding via
   ADR 0038/0039) but not built; they're only marked *Answer suggested — check*. Decide from the test
-  set in [`../quiz/screenshot-import.md`](../quiz/screenshot-import.md) whether to build it before
-  switching the feature on.
+  set in [`../quiz/screenshot-import.md`](../quiz/screenshot-import.md) whether to build it.
 - **The test set itself is outstanding** — ~20 real screenshots, thinking `none` vs `low`, accuracy
-  and real cost. `Ai:ScreenshotImport:Enabled` stays false until it passes.
+  and real cost. The feature was switched on without it (2026-12-09), so accuracy and cost are
+  unmeasured until it's run.
 - **A question needing a second picture after answering isn't supported** ("what is missing from
   this flag?"): a question has one picture. A picture-is-the-question row takes one the reviewer
   adds (2026-11-11); this kind still has to be skipped or removed.
