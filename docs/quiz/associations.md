@@ -395,13 +395,16 @@ browser: the builder autosaves it locally and guards the exit, exactly like the 
   `xl` (no lines) and stack on a phone.
 - **How a board works** (`board-explainer.tsx`, 2026-12-09). A two-step dialog over a sample board
   drawn in code (framer-motion, not a recording — it follows the theme and font, fits a phone, and
-  can't go stale when the builder changes). Each step's header arrives as a quiz question does
-  (`question-reveal.ts`): the "How a board works · 1 of 2" line first and quickly, then the
-  title, large and centred, rising in word by word (`RisingText`), then the explanation
-  popping up; the board starts as the explanation lands. **1:** Column A in focus, the rest of
-  the board blurred; its Tiles open in any order, a curve runs from each to A's solution
-  (overlapping — they take no room that way), and a note beside them says "The solution is the
-  connection between these 4 tiles".
+  can't go stale when the builder changes). Each step's title arrives as a quiz question does
+  (`RisingText`, `question-reveal.ts`) — but large, in the middle of the header, then shrinking
+  into its place (measured, then animated with `useAnimate`); only then do the "How a board
+  works · 1 of 2" line and the explanation fade in out of a slight blur, quietly, and the board
+  starts. **1:** the whole board sharp; two of A's Tiles open, then one of D's and one of C's —
+  any Tile may be opened, not only down one Column — then A's last two, quicker. Then the board
+  but A blurs, a curve is drawn from each of A's Tiles to A's solution (overlapping — they take
+  no room that way; drawn in the board's own pixels, measured, so a path's length means
+  something), A's solution lands, and a note beside them says "The solution is the connection
+  between these 4 tiles".
   No Tile is weightier than another; the step says so, since players open them in any order.
   **2:** the board comes into focus, every solution lands, lines meet at the Final, and another
   spelling appears beside it. Two steps, not three: short tours are finished far more often
