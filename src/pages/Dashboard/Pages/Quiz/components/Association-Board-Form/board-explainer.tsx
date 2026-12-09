@@ -2,15 +2,15 @@ import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
+import { RisingText } from "@/common/Effect-Related/RisingText";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  WORD_RISE,
+  answerEntrance,
+  typingDuration,
+  wordStep,
+} from "@/pages/Quiz/Sessions/components/quiz-taking-process/question-reveal";
 import { cn } from "@/utils/cn";
 import { boardExplainerFlag } from "./board-explainer-flag";
 
@@ -43,6 +43,17 @@ const STEPS = [
   },
 ] as const;
 
+/**
+ * How a step's header arrives — as a question does in a quiz (question-reveal.ts): the eyebrow
+ * first and quickly, out of the way before the title, which rises in word by word (`RisingText`);
+ * then the explanation pops up as the answers do. The dialog's own zoom-in runs first.
+ */
+const EYEBROW_AT = 0.2;
+const TITLE_AT = 0.35;
+const bodyAt = (title: string) => TITLE_AT + typingDuration(title) - 0.12;
+/** The board starts as the explanation lands, so the eye goes text, then board. */
+const boardLead = (step: number) => bodyAt(STEPS[step].title);
+
 type Timing = { from: boolean; to: boolean; delay: number };
 const SHOWN: Timing = { from: true, to: true, delay: 0 };
 const HIDDEN: Timing = { from: false, to: false, delay: 0 };
@@ -58,12 +69,12 @@ function tileTiming(step: number, column: number, tile: number): Timing {
 }
 
 function solutionTiming(step: number, column: number): Timing {
-  if (column === 0) return step === 0 ? { from: false, to: true, delay: 2.9 } : SHOWN;
+  if (column === 0) return step === 0 ? { from: false, to: true, delay: 2.7 } : SHOWN;
   return step === 0 ? HIDDEN : { from: false, to: true, delay: 1.0 + (column - 1) * 0.15 };
 }
 
-/** Step 1's "what do they have in common?": the lines in, the question, the line out to the solution. */
-const CONNECT = { linesIn: 2.0, question: 2.1, lineOut: 2.6 };
+/** Step 1: once A's Tiles are open, a curve from each to A's solution, then the note beside them. */
+const CONNECT = { curves: 2.0, note: 2.3 };
 /** Step 2: the solutions to the Final, the Final, then its other spelling. */
 const FINALE = { lines: 1.6, final: 2.2, spelling: 2.8 };
 
@@ -116,6 +127,9 @@ function focusProps(step: number, reduce: boolean, blurred: boolean) {
  */
 function SampleBoard({ step }: { step: number }) {
   const reduce = useReducedMotion() ?? false;
+  // Every part of the board waits for the header (boardLead); the timings below are from then.
+  const lead = boardLead(step);
+  const at = (t: Timing): Timing => ({ ...t, delay: t.delay + lead });
 
   return (
     <div aria-hidden className="select-none">
@@ -128,7 +142,7 @@ function SampleBoard({ step }: { step: number }) {
               className="space-y-1 sm:space-y-1.5"
             >
               {column.tiles.map((word, t) => {
-                const timing = tileTiming(step, c, t);
+                const timing = at(tileTiming(step, c, t));
                 // The closed face fades out as the open one grows in, on the same beat.
                 const closed = appear({ ...timing, from: !timing.from, to: !timing.to }, reduce, false);
                 return (
@@ -151,7 +165,7 @@ function SampleBoard({ step }: { step: number }) {
               {/* The solution: an empty dashed slot until it lands, then the builder's green. */}
               <div className="relative h-7 rounded-md border border-dashed border-border sm:h-8">
                 <motion.div
-                  {...appear(solutionTiming(step, c), reduce)}
+                  {...appear(at(solutionTiming(step, c)), reduce)}
                   className="absolute -inset-px flex items-center justify-center rounded-md border border-quiz-success/60 bg-quiz-success/15 px-0.5 text-[10px] font-bold uppercase tracking-wide sm:text-xs"
                 >
                   {column.solution}
@@ -161,9 +175,10 @@ function SampleBoard({ step }: { step: number }) {
           ))}
         </div>
 
-        {/* Step 1: each of A's Tiles into one question, and the question down to A's solution —
-            drawn over the blurred columns, which are only the backdrop here. Percentages of the
-            grid: four Tile rows and the solution row, one fifth each; Column A ends near 24%. */}
+        {/* Step 1: a curve from each of A's Tiles to A's solution — they overlap, which is fine;
+            together they say "these four meet here" without taking room — and the note beside
+            them, over the blurred columns that are only the backdrop. Percentages of the grid:
+            four Tile rows and the solution row, a fifth each; Column A's right edge near 24%. */}
         {step === 0 && (
           <>
             <svg
@@ -171,23 +186,26 @@ function SampleBoard({ step }: { step: number }) {
               preserveAspectRatio="none"
               className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
             >
-              {[10, 30, 50, 70].map((y, i) => (
-                <Line
-                  key={y}
-                  d={`M 24 ${y} L 33 40`}
-                  delay={CONNECT.linesIn + i * 0.08}
-                  reduce={reduce}
-                  className="stroke-foreground/50"
-                />
-              ))}
-              <Line d="M 40 49 L 24 90" delay={CONNECT.lineOut} reduce={reduce} className="stroke-quiz-success" />
+              {[10, 30, 50, 70].map((y, i) => {
+                // The further the Tile, the wider its curve, so they nest rather than pile up.
+                const bulge = 24 + 4 + (90 - y) * 0.12;
+                return (
+                  <Line
+                    key={y}
+                    d={`M 24 ${y} C ${bulge} ${y}, ${bulge} 90, 24.5 90`}
+                    delay={lead + CONNECT.curves + i * 0.12}
+                    reduce={reduce}
+                    className="stroke-quiz-success"
+                  />
+                );
+              })}
             </svg>
-            <div className="absolute left-[33%] top-[40%] w-[58%] -translate-y-1/2">
+            <div className="absolute left-[38%] top-[45%] w-[58%] -translate-y-1/2">
               <motion.div
-                {...appear({ from: false, to: true, delay: CONNECT.question }, reduce)}
+                {...appear({ from: false, to: true, delay: lead + CONNECT.note }, reduce)}
                 className="rounded-md border border-foreground bg-background px-2 py-1.5 text-center text-[11px] font-semibold leading-snug sm:text-xs"
               >
-                What do all four have in common?
+                The solution is the connection between these 4 tiles
               </motion.div>
             </div>
           </>
@@ -201,7 +219,7 @@ function SampleBoard({ step }: { step: number }) {
             <Line
               key={x}
               d={`M ${x} 0 L 50 24`}
-              delay={FINALE.lines + i * 0.1}
+              delay={lead + FINALE.lines + i * 0.1}
               reduce={reduce}
               className="stroke-quiz-success"
             />
@@ -213,7 +231,7 @@ function SampleBoard({ step }: { step: number }) {
       <motion.div {...focusProps(step, reduce, true)} className="relative mx-auto h-8 w-28 sm:h-9 sm:w-36">
         <div className="absolute inset-0 rounded-md border border-dashed border-border">
           <motion.div
-            {...appear(step === 1 ? { from: false, to: true, delay: FINALE.final } : HIDDEN, reduce)}
+            {...appear(step === 1 ? { from: false, to: true, delay: lead + FINALE.final } : HIDDEN, reduce)}
             className="absolute -inset-px flex items-center justify-center rounded-md border border-quiz-success/60 bg-quiz-success/15 text-xs font-bold uppercase tracking-wide sm:text-sm"
           >
             {FINAL.solution}
@@ -223,7 +241,7 @@ function SampleBoard({ step }: { step: number }) {
             scale is an inline transform, which would replace a translate class. */}
         <div className="absolute inset-y-0 left-full ml-1.5 flex items-center sm:ml-2">
           <motion.div
-            {...appear(step === 1 ? { from: false, to: true, delay: FINALE.spelling } : HIDDEN, reduce)}
+            {...appear(step === 1 ? { from: false, to: true, delay: lead + FINALE.spelling } : HIDDEN, reduce)}
             className="whitespace-nowrap rounded-full border border-dashed border-quiz-success/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground sm:text-xs"
           >
             or {FINAL.otherSpelling}
@@ -269,14 +287,36 @@ export function BoardExplainer({ open, onOpenChange }: { open: boolean; onOpenCh
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader className="space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">
+      {/* A larger zoom than a dialog's usual 95%, and a touch slower: this one arrives on its own,
+          a beat after the page, so its arrival is the cue to look. p-4 on a phone keeps the footer
+          on one line. */}
+      <DialogContent className="p-4 data-[state=open]:zoom-in-75 data-[state=open]:duration-300 sm:max-w-md sm:p-6">
+        {/* Each step's header arrives again, as a new question does: its parts are keyed by step.
+            Not the header itself — remounting Radix's DialogTitle unlinks it from the dialog,
+            which then keeps the first step's name. */}
+        <DialogHeader className="items-center space-y-1.5 text-center sm:text-center">
+          <motion.p
+            key={`eyebrow-${step}`}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: EYEBROW_AT, duration: 0.15 }}
+            className="text-xs font-medium text-muted-foreground"
+          >
             How a board works · {step + 1} of {STEPS.length}
-          </p>
-          <DialogTitle className="leading-tight">{STEPS[step].title}</DialogTitle>
+          </motion.p>
+          <DialogTitle className="text-2xl leading-tight sm:text-3xl">
+            <RisingText
+              key={step}
+              text={STEPS[step].title}
+              start={TITLE_AT}
+              step={wordStep(STEPS[step].title)}
+              duration={WORD_RISE}
+            />
+          </DialogTitle>
           {/* Three lines' room whatever the step says, so the board doesn't jump between steps. */}
-          <DialogDescription className="min-h-[3.75rem] leading-relaxed">{STEPS[step].body}</DialogDescription>
+          <motion.div key={`body-${step}`} {...answerEntrance(bodyAt(STEPS[step].title))}>
+            <DialogDescription className="min-h-[3.75rem] leading-relaxed">{STEPS[step].body}</DialogDescription>
+          </motion.div>
         </DialogHeader>
 
         <SampleBoard key={step} step={step} />
@@ -293,40 +333,44 @@ export function BoardExplainer({ open, onOpenChange }: { open: boolean; onOpenCh
           ))}
         </div>
 
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Checkbox checked={dontShowAgain} onCheckedChange={(v) => setDontShowAgain(v === true)} />
-          Don&apos;t show this again
-        </label>
-
-        {/* Back, then Next: a step-through reads left to right (CLAUDE.md's action-first order is
-            for confirm dialogs). Stacked on a phone, the footer reverses, so Next is on top. */}
-        <DialogFooter className="pt-1">
-          {step > 0 && (
+        {/* One row: the box on the left, the buttons on the right — never wrapping, so the label is
+            short and small. Back, then Next: a step-through reads left to right (CLAUDE.md's
+            action-first order is for confirm dialogs). */}
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <label className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
+            <Checkbox checked={dontShowAgain} onCheckedChange={(v) => setDontShowAgain(v === true)} />
+            Don&apos;t show again
+          </label>
+          <div className="flex shrink-0 gap-2">
+            {step > 0 && (
+              <LiftedButton
+                type="button"
+                size="sm"
+                className="flex items-center gap-2 border border-foreground/30 bg-background text-foreground"
+                liftColor="muted"
+                onClick={() => setStep(step - 1)}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Back
+              </LiftedButton>
+            )}
+            {/* "Done", not "Start building": the longer label pushed the row onto two lines on a
+                phone. */}
             <LiftedButton
               type="button"
               size="sm"
-              className="flex items-center gap-2 border border-foreground/30 bg-background text-foreground"
-              liftColor="muted"
-              onClick={() => setStep(step - 1)}
+              className="flex items-center gap-2"
+              onClick={() => (last ? close() : setStep(step + 1))}
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Back
+              {last ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {last ? "Done" : "Next"}
             </LiftedButton>
-          )}
-          <LiftedButton
-            type="button"
-            size="sm"
-            className="flex items-center gap-2"
-            onClick={() => (last ? close() : setStep(step + 1))}
-          >
-            {last ? (
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {last ? "Start building" : "Next"}
-          </LiftedButton>
-        </DialogFooter>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -395,20 +395,28 @@ browser: the builder autosaves it locally and guards the exit, exactly like the 
   `xl` (no lines) and stack on a phone.
 - **How a board works** (`board-explainer.tsx`, 2026-12-09). A two-step dialog over a sample board
   drawn in code (framer-motion, not a recording — it follows the theme and font, fits a phone, and
-  can't go stale when the builder changes). **1:** Column A in focus, the rest of the board
-  blurred; its Tiles open in any order, lines run from each into "What do all four have in
-  common?" and from that to A's solution — a Column's solution is what its four Tiles share.
+  can't go stale when the builder changes). Each step's header arrives as a quiz question does
+  (`question-reveal.ts`): the "How a board works · 1 of 2" line first and quickly, then the
+  title, large and centred, rising in word by word (`RisingText`), then the explanation
+  popping up; the board starts as the explanation lands. **1:** Column A in focus, the rest of
+  the board blurred; its Tiles open in any order, a curve runs from each to A's solution
+  (overlapping — they take no room that way), and a note beside them says "The solution is the
+  connection between these 4 tiles".
   No Tile is weightier than another; the step says so, since players open them in any order.
   **2:** the board comes into focus, every solution lands, lines meet at the Final, and another
   spelling appears beside it. Two steps, not three: short tours are finished far more often
   (1–2 steps had a median completion of 73% against 38% for 3–5 across 256 tours, Produktly
   2026); a third on other spellings and the title added little — the title has its own hint.
-  Opens by itself on a **new** board until its *Don't show this again* is ticked
+  Opens by itself on a **new** board — 1.2s after the page, so the builder is seen first and the
+  dialog then zooms in over it (a larger zoom than a dialog's usual) — until its *Don't show
+  again* is ticked
   (`board-explainer-flag.ts`, a `coachFlag` with `showInDevelopment: false`, so the box means it
   in development too); a **help icon beside the title** (with a tooltip) opens it any time, from
   step 1 — the usual place for a guide's way back, next to what it explains, without a second
   button beside Create. It replaced the grey sentence that sat under the builder's title. Not a
   spotlight tour: on a phone the Columns stack, so a tour would point at things a screen away.
+  The box and the buttons share one row; the label is short and `text-xs`, and the last button
+  says *Done* rather than *Start building*, so the row fits a 360px phone.
 - **Other spellings.** A Column's are one comma-separated line. The Final's are one input per
   spelling: the Final solution is the only input to start with, and a lifted **+** button in the
   card's top right corner (with the app's tooltip, which still shows once the button is disabled)

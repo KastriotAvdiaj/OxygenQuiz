@@ -1,4 +1,4 @@
-import { useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type {
   FieldErrors,
@@ -215,6 +215,9 @@ type BoardFieldsProps = {
  * and leave-guard hooks below are called from a component (rules of hooks) — the form's values
  * only exist inside `<Form>`, so this is where those hooks have to live.
  */
+/** How long a new board's page shows before How a board works opens over it. */
+const EXPLAINER_DELAY_MS = 1200;
+
 const BoardFields = ({
   methods,
   edit,
@@ -229,8 +232,16 @@ const BoardFields = ({
   const { queryData } = useQuizForm();
   const { data: user } = useUser();
   // How a board works (board-explainer.tsx): opens by itself on a new board until its "Don't show
-  // this again" is ticked; the help icon beside the title opens it any time.
-  const [explainerOpen, setExplainerOpen] = useState(() => !edit && !boardExplainerFlag.seen());
+  // again" is ticked; the help icon beside the title opens it any time.
+  const [explainerOpen, setExplainerOpen] = useState(false);
+  // A beat after the page, not with it: the builder arrives first and is seen, then the dialog
+  // zooms in over it as its own event, rather than the page opening already covered. A timer is
+  // the outside system this Effect syncs with; leaving the page before it fires cancels it.
+  useEffect(() => {
+    if (edit || boardExplainerFlag.seen()) return;
+    const timer = window.setTimeout(() => setExplainerOpen(true), EXPLAINER_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [edit]);
 
   const { errors } = formState;
 

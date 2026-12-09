@@ -44,7 +44,7 @@ describe("BoardExplainer", () => {
     expect(screen.getByRole("dialog", { name: "Four clues, one connection" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Next" }));
-    await user.click(screen.getByRole("button", { name: "Start building" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -56,7 +56,7 @@ describe("BoardExplainer", () => {
     expect(window.localStorage.getItem(KEY)).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "How boards work" }));
-    await user.click(screen.getByRole("checkbox", { name: "Don't show this again" }));
+    await user.click(screen.getByRole("checkbox", { name: "Don't show again" }));
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(window.localStorage.getItem(KEY)).toBe("1");
   });
