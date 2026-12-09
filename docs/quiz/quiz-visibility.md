@@ -82,16 +82,17 @@ are role-gated — so **Draft and Unlisted quizzes never appear in any list or s
 > [ADR 0019](../adr/0019-quiz-visibility-is-enforced-at-each-entry-point.md). **A new endpoint that
 > returns a quiz must check access itself.**
 
-### Formats in preview are admin-only
+### Formats in preview are for admins and Teachers only
 
-A quiz **format** that is still being built and tested exists for admins only:
-`QuizFormatAccess.PreviewFormats` (today: Associations). For everyone else — players and guests —
+A quiz **format** that is still being built and tested exists for admins and Teachers only
+(`ICurrentUserService.CanSeePreviewFormats`): `QuizFormatAccess.PreviewFormats` (today:
+Associations). For everyone else — players and guests —
 those quizzes are absent from the catalogue, search, "my quizzes", a read by id, the questions
 list and a share link, and the format's authoring endpoints answer 404. It is enforced in
-`QuizService` (`VisibleTo(isAdmin)` on every list, `IsAvailableTo` on every single read), on top of
+`QuizService` (`VisibleTo(CanSeePreviewFormats)` on every list, `IsAvailableTo` on every single read), on top of
 the status rules on this page, and pinned by `QuizAPI.Tests/Formats/PreviewFormatAccessTests.cs`.
 Releasing a format is removing it from that array (and from `PREVIEW_FORMATS` on the frontend,
-which only decides what to offer). See [associations.md](associations.md), "Admins only, for now".
+which only decides what to offer). See [associations.md](associations.md) §0, "Admins and Teachers only, for now".
 
 ### Unlisted via share link
 - The owner gets the link from **Copy share link** — in the quiz row's ⋯ menu (both dashboards) or
