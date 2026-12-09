@@ -237,12 +237,18 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   /** Where the preview is, read from the video itself — the playhead state lags a frame behind. */
   const at = () => (videoRef.current?.currentTime ?? 0) * 1000;
 
-  /** −5 / +5: five seconds, but a press that would cross the stop point stops on it (`nudgeTo`). */
+  /**
+   * −5 / +5: five seconds, but a press that would cross the stop point stops on it (`nudgeTo`) — and
+   * a playing preview stops there too, paused on the frame the player freezes on, rather than
+   * playing on into the reveal (asked 2026-12-09). A press that doesn't reach it keeps playing.
+   */
   const nudge = (deltaMs: number) => {
     if (!times) return seek(Math.min(durationMs, Math.max(0, at() + deltaMs)));
     const to = nudgeTo(at(), deltaMs, times, durationMs);
-    if (to === "stopMs") seekToHandle("stopMs");
-    else seek(to);
+    if (to === "stopMs") {
+      pause();
+      seekToHandle("stopMs");
+    } else seek(to);
   };
 
   const changeRate = (next: Rate) => {

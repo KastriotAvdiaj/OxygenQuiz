@@ -275,7 +275,8 @@ reveal back to the stop point, from before it to the start — and their names s
 tells. **−5 / +5** seconds — but never across the stop point in one press: a press that would
 cross it lands on it (its frame, as ⏭ / ⏮ do), and the next one goes on past (`nudgeTo`,
 2026-12-09) — +5 at 15 s with the reveal from 16 s stops at 16 s, −5 from inside the reveal stops
-at its start. The line an author is checking is the one a coarse step shouldn't jump. **Play /
+at its start. A playing preview stops there too, paused, rather than playing on into the reveal;
+a press that doesn't reach the stop point keeps it playing. The line an author is checking is the one a coarse step shouldn't jump. **Play /
 pause** (a click on the video too), and **1× / 2× / 4×**; the time and the sound sit on the left. White on a black fade, the editor's one use of raw black and white: the bar
 is over a picture of any colour in either theme, and no theme token stays dark in dark mode.
 **A play from anywhere before the stop point stops at the stop point**, and one from the stop point
