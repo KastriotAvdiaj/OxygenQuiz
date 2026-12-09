@@ -64,6 +64,43 @@ describe("SourceNote", () => {
     expect(noteText()).toContain("too few articles were found for a topic this wide");
   });
 
+  // ── Fact packs (docs/quiz/fact-grounding.md) ───────────────────────────────────────────────
+
+  const finals = {
+    slug: "world-cup-finals",
+    title: "World Cup finals",
+    url: "https://github.com/openfootball/worldcup.json",
+    source: "openfootball",
+    licence: "CC0 1.0 (public domain)",
+    facts: 12,
+  };
+
+  it("names and links every pack a quiz written from facts alone drew on", () => {
+    const leagues = { ...finals, slug: "premier-league-champions", title: "Premier League champions", url: null, source: "wikidata" };
+    render(
+      <SourceNote
+        grounding={grounded({ provider: "factpacks", title: "Football", url: null, factPackFacts: 20, factPacks: [finals, leagues] })}
+      />,
+    );
+
+    expect(noteText()).toContain("Written from 20 checked facts: World Cup finals, Premier League champions");
+    expect(noteText()).toContain("No article fitted this topic");
+    // A pack's link is its attribution; one with no address is plain text.
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([finals.url]);
+    // "Football" is the author's topic, not a source.
+    expect(noteText()).not.toContain("Football");
+  });
+
+  it("names the packs after the article when facts were read beside it", () => {
+    render(<SourceNote grounding={grounded({ ...article("FIFA World Cup"), factPackFacts: 12, factPacks: [finals] })} />);
+
+    expect(noteText()).toContain("Written from the Wikipedia article FIFA World Cup, and 12 checked facts from World Cup finals");
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "https://en.wikipedia.org/wiki/FIFA_World_Cup",
+      finals.url,
+    ]);
+  });
+
   it("renders nothing when grounding is off", () => {
     const { container } = render(<SourceNote grounding={null} />);
 

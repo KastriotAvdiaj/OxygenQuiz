@@ -1,0 +1,2830 @@
+{
+  "$comment": "A fact pack (docs/quiz/fact-quizzes.md, docs/quiz/fact-grounding.md). Everything above \"builtAt\" is written by hand and reviewed like code; \"builtAt\" and \"facts\" are written by `npm run facts:build -- serie-a-champions` and reviewed as a diff.",
+  "slug": "serie-a-champions",
+  "title": {
+    "English": "Serie A champions"
+  },
+  "description": {
+    "English": "Every Italian championship and the club that won it."
+  },
+  "category": "Sports",
+  "editorialNote": "Italian champions since 1898, so the early seasons are named as they were (Italian Football Championship, Divisione Nazionale). Two revoked titles are left out rather than credited: 1926–27 (Torino) and 2004–05 (Juventus, revoked after Calciopoli and never reassigned). A season Wikidata gives two champions for is left out (it is a data error: 2025–26 lists a women's team beside the men's champion).",
+  "kind": "entity",
+  "source": "wikidata",
+  "licence": "CC0 1.0 (Wikidata)",
+  "query": "SELECT ?item ?value ?sitelinks WHERE { ?item wdt:P3450 wd:Q15804; wdt:P1346 ?value; wikibase:sitelinks ?sitelinks. }",
+  "minSitelinks": 0,
+  "excludeItems": {
+    "Q1675114": "1926–27 title revoked from Torino and not reassigned",
+    "Q518566": "2004–05 title revoked from Juventus (Calciopoli) and not reassigned"
+  },
+  "topics": {
+    "English": [
+      "serie a",
+      "italian football",
+      "italian league",
+      "scudetto",
+      "football",
+      "soccer",
+      "league champions"
+    ]
+  },
+  "templates": {
+    "English": {
+      "plain": [
+        "Who won the {subject}?",
+        "The {subject} was won by _____."
+      ],
+      "trueFalse": [
+        "{value} won the {subject}."
+      ],
+      "typed": [
+        "Who won the {subject}? Type the club."
+      ],
+      "statement": "{value} won the {subject}."
+    }
+  },
+  "builtAt": "2026-12-09",
+  "facts": [
+    {
+      "subject": "Q19309054",
+      "sitelinks": 44,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2015–16 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2015–16",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q48782372",
+      "sitelinks": 44,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2018–19 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2018–19",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q240669",
+      "sitelinks": 43,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2011–12 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2011–12",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q92922210",
+      "sitelinks": 43,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "2020–21 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2020–21",
+          "value": "Football Club Internazionale Milano",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q15847307",
+      "sitelinks": 42,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2014–15 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2014–15",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q28820477",
+      "sitelinks": 42,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2017–18 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2017–18",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q842180",
+      "sitelinks": 42,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2012–13 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2012-13",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q23728326",
+      "sitelinks": 41,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2016–17 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2016–17",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q61686413",
+      "sitelinks": 41,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2019–20 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2019–20",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q9076286",
+      "sitelinks": 41,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2013–14 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2013–14",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q276204",
+      "sitelinks": 40,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "2010–11 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2010–11",
+          "value": "A.C. Milan",
+          "valueAliases": [
+            "AC Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q104599603",
+      "sitelinks": 39,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "2021–22 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2021–22",
+          "value": "A.C. Milan",
+          "valueAliases": [
+            "AC Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q111136037",
+      "sitelinks": 38,
+      "value": "Q2641",
+      "labels": {
+        "English": {
+          "subject": "2022–23 Serie A",
+          "value": "SSC Napoli",
+          "valueAliases": [
+            "Napoli",
+            "S.S.C. Napoli",
+            "S.S.C.N.",
+            "SSC Naples",
+            "Societa Sportiva Calcio Napoli",
+            "Società Sportiva Calcio Napoli"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2022-23",
+          "value": "S.S.C. Napoli",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q223724",
+      "sitelinks": 38,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "2009–10 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        },
+        "Albanian": {
+          "subject": "2009–10 Serie A",
+          "value": "Football Club Internazionale Milano",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q116998560",
+      "sitelinks": 37,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "2023–24 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2023-24",
+          "value": "Football Club Internazionale Milano",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q125315770",
+      "sitelinks": 36,
+      "value": "Q2641",
+      "labels": {
+        "English": {
+          "subject": "2024–25 Serie A",
+          "value": "SSC Napoli",
+          "valueAliases": [
+            "Napoli",
+            "S.S.C. Napoli",
+            "S.S.C.N.",
+            "SSC Naples",
+            "Societa Sportiva Calcio Napoli",
+            "Società Sportiva Calcio Napoli"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 2024–25",
+          "value": "S.S.C. Napoli",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q133730427",
+      "sitelinks": 36,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "2025–26 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q474577",
+      "sitelinks": 36,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "2008–09 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q381013",
+      "sitelinks": 34,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "2007–08 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q728459",
+      "sitelinks": 31,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "2006–07 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q581439",
+      "sitelinks": 29,
+      "value": "Q2074",
+      "labels": {
+        "English": {
+          "subject": "1898 Italian Football Championship",
+          "value": "Genoa CFC",
+          "valueAliases": [
+            "Genoa",
+            "Genoa C.F.C.",
+            "Genoa Cricket and Football Club s.p.a"
+          ]
+        },
+        "Albanian": {
+          "subject": "1898 Kampionati Italian i Futbollit",
+          "value": "Genoa C.F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q643978",
+      "sitelinks": 29,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "2005–06 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q543205",
+      "sitelinks": 28,
+      "value": "Q2739",
+      "labels": {
+        "English": {
+          "subject": "2000–01 Serie A",
+          "value": "AS Roma",
+          "valueAliases": [
+            "A.S. Roma",
+            "A.S. Rome",
+            "A.S.R",
+            "A.S.Roma",
+            "A.S.Rome",
+            "ASRoma",
+            "Associazione Sportiva Roma",
+            "La Roma",
+            "Rome Sport Association",
+            "The Wolfs"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q838760",
+      "sitelinks": 28,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1991–92 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1991–92",
+          "value": "A.C. Milan",
+          "valueAliases": [
+            "AC Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q865552",
+      "sitelinks": 28,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1997–98 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q432403",
+      "sitelinks": 27,
+      "value": "Q1893",
+      "labels": {
+        "English": {
+          "subject": "1963–64 Serie A",
+          "value": "Bologna F.C. 1909",
+          "valueAliases": [
+            "Bologna",
+            "Bologna Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q569127",
+      "sitelinks": 27,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1966–67 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q826698",
+      "sitelinks": 27,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1929–30 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        },
+        "Albanian": {
+          "subject": "Seria A 1929-30",
+          "value": "Football Club Internazionale Milano",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q847686",
+      "sitelinks": 27,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1964–65 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q648052",
+      "sitelinks": 26,
+      "value": "Q2052",
+      "labels": {
+        "English": {
+          "subject": "1955–56 Serie A",
+          "value": "ACF Fiorentina",
+          "valueAliases": [
+            "A.C. Fiorentina",
+            "A.C.F.Fiorentina",
+            "AC Fiorentina",
+            "Associazione Calcio Fiorentina",
+            "Fiorentina",
+            "Florentia Viola"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q682711",
+      "sitelinks": 26,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1970–71 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q754493",
+      "sitelinks": 26,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2001–02 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q754684",
+      "sitelinks": 26,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1998–99 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q755113",
+      "sitelinks": 26,
+      "value": "Q2609",
+      "labels": {
+        "English": {
+          "subject": "1999–2000 Serie A",
+          "value": "SS Lazio",
+          "valueAliases": [
+            "Lazio Calcio",
+            "Lazio Sport Society",
+            "Lazio Sports Society",
+            "S.S. Lazio",
+            "S.S.L.",
+            "S.S.Lazio",
+            "SSLazio",
+            "Societa Sportiva Lazio",
+            "Società Sportiva Lazio",
+            "Sport Society Lazio",
+            "Sports Society Lazio"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q755519",
+      "sitelinks": 26,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "2003–04 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q781037",
+      "sitelinks": 26,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1965–66 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q841939",
+      "sitelinks": 26,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1958–59 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q843502",
+      "sitelinks": 26,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1953–54 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q843507",
+      "sitelinks": 26,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1952–53 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q843569",
+      "sitelinks": 26,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1993–94 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q844321",
+      "sitelinks": 26,
+      "value": "Q1457",
+      "labels": {
+        "English": {
+          "subject": "1990–91 Serie A",
+          "value": "U.C. Sampdoria",
+          "valueAliases": [
+            "Samp",
+            "Sampdoria Football Union",
+            "Sampdoria of Genoa",
+            "UC Sampdoria"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1990–91",
+          "value": "U.C. Sampdoria",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q847794",
+      "sitelinks": 26,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1962–63 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q849500",
+      "sitelinks": 26,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1957–58 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q853386",
+      "sitelinks": 26,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1951–52 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q903558",
+      "sitelinks": 26,
+      "value": "Q1900",
+      "labels": {
+        "English": {
+          "subject": "1969–70 Serie A",
+          "value": "Cagliari Calcio",
+          "valueAliases": [
+            "Cagliari"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1414848",
+      "sitelinks": 25,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1972–73 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q202657",
+      "sitelinks": 25,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1987–88 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q512141",
+      "sitelinks": 25,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1954–55 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q644108",
+      "sitelinks": 25,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1995–96 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q691294",
+      "sitelinks": 25,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "2002–03 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q763249",
+      "sitelinks": 25,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1931–32 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Seria A 1931-32",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q772832",
+      "sitelinks": 25,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1996–97 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q838282",
+      "sitelinks": 25,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1994–95 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q843573",
+      "sitelinks": 25,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1992–93 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1992–93",
+          "value": "A.C. Milan",
+          "valueAliases": [
+            "AC Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q853368",
+      "sitelinks": 25,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1949–50 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q853396",
+      "sitelinks": 25,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1956–57 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q903585",
+      "sitelinks": 25,
+      "value": "Q2052",
+      "labels": {
+        "English": {
+          "subject": "1968–69 Serie A",
+          "value": "ACF Fiorentina",
+          "valueAliases": [
+            "A.C. Fiorentina",
+            "A.C.F.Fiorentina",
+            "AC Fiorentina",
+            "Associazione Calcio Fiorentina",
+            "Fiorentina",
+            "Florentia Viola"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q904986",
+      "sitelinks": 25,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1961–62 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q905007",
+      "sitelinks": 25,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1967–68 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q907715",
+      "sitelinks": 25,
+      "value": "Q2641",
+      "labels": {
+        "English": {
+          "subject": "1989–90 Serie A",
+          "value": "SSC Napoli",
+          "valueAliases": [
+            "Napoli",
+            "S.S.C. Napoli",
+            "S.S.C.N.",
+            "SSC Naples",
+            "Societa Sportiva Calcio Napoli",
+            "Società Sportiva Calcio Napoli"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1989–90",
+          "value": "S.S.C. Napoli",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q909161",
+      "sitelinks": 25,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1985–86 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q960412",
+      "sitelinks": 25,
+      "value": "Q2074",
+      "labels": {
+        "English": {
+          "subject": "1899 Italian Football Championship",
+          "value": "Genoa CFC",
+          "valueAliases": [
+            "Genoa",
+            "Genoa C.F.C.",
+            "Genoa Cricket and Football Club s.p.a"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1338341",
+      "sitelinks": 24,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1971–72 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1414835",
+      "sitelinks": 24,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1974–75 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q540570",
+      "sitelinks": 24,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1933–34 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1933-34",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q548311",
+      "sitelinks": 24,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1939–40 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q597492",
+      "sitelinks": 24,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1930–31 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Seria A 1930-31",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q614207",
+      "sitelinks": 24,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1932–33 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1932-33",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q637287",
+      "sitelinks": 24,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1950–51 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q727425",
+      "sitelinks": 24,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1988–89 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q748529",
+      "sitelinks": 24,
+      "value": "Q8639",
+      "labels": {
+        "English": {
+          "subject": "1984–85 Serie A",
+          "value": "Hellas Verona FC",
+          "valueAliases": [
+            "H.V.F.C.",
+            "Hellas",
+            "Hellas Verona",
+            "Hellas Verona F.C.",
+            "Hellas Verona Football Club",
+            "HellasVerona",
+            "Verona"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q776012",
+      "sitelinks": 24,
+      "value": "Q2641",
+      "labels": {
+        "English": {
+          "subject": "1986–87 Serie A",
+          "value": "SSC Napoli",
+          "valueAliases": [
+            "Napoli",
+            "S.S.C. Napoli",
+            "S.S.C.N.",
+            "SSC Naples",
+            "Societa Sportiva Calcio Napoli",
+            "Società Sportiva Calcio Napoli"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q844759",
+      "sitelinks": 24,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1937–38 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1937-38",
+          "value": "Football Club Internazionale Milano",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q853376",
+      "sitelinks": 24,
+      "value": "Q2768",
+      "labels": {
+        "English": {
+          "subject": "1947–48 Serie A",
+          "value": "Torino FC",
+          "valueAliases": [
+            "Torino",
+            "Torino F.C.",
+            "Torino Football Club",
+            "TorinoF.C.",
+            "TorinoFC",
+            "Turin F.C.",
+            "Turin FC",
+            "Turin Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q900512",
+      "sitelinks": 24,
+      "value": "Q1893",
+      "labels": {
+        "English": {
+          "subject": "1935–36 Serie A",
+          "value": "Bologna F.C. 1909",
+          "valueAliases": [
+            "Bologna",
+            "Bologna Football Club"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1935-36",
+          "value": "Bologna F.C. 1909",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q909441",
+      "sitelinks": 24,
+      "value": "Q2768",
+      "labels": {
+        "English": {
+          "subject": "1948–49 Serie A",
+          "value": "Torino FC",
+          "valueAliases": [
+            "Torino",
+            "Torino F.C.",
+            "Torino Football Club",
+            "TorinoF.C.",
+            "TorinoFC",
+            "Turin F.C.",
+            "Turin FC",
+            "Turin Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1414829",
+      "sitelinks": 23,
+      "value": "Q2768",
+      "labels": {
+        "English": {
+          "subject": "1975–76 Serie A",
+          "value": "Torino FC",
+          "valueAliases": [
+            "Torino",
+            "Torino F.C.",
+            "Torino Football Club",
+            "TorinoF.C.",
+            "TorinoFC",
+            "Turin F.C.",
+            "Turin FC",
+            "Turin Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1414841",
+      "sitelinks": 23,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1976–77 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1414855",
+      "sitelinks": 23,
+      "value": "Q2609",
+      "labels": {
+        "English": {
+          "subject": "1973–74 Serie A",
+          "value": "SS Lazio",
+          "valueAliases": [
+            "Lazio Calcio",
+            "Lazio Sport Society",
+            "Lazio Sports Society",
+            "S.S. Lazio",
+            "S.S.L.",
+            "S.S.Lazio",
+            "SSLazio",
+            "Societa Sportiva Lazio",
+            "Società Sportiva Lazio",
+            "Sport Society Lazio",
+            "Sports Society Lazio"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q254550",
+      "sitelinks": 23,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1934–35 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1934-35",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q425774",
+      "sitelinks": 23,
+      "value": "Q2768",
+      "labels": {
+        "English": {
+          "subject": "1946–47 Serie A",
+          "value": "Torino FC",
+          "valueAliases": [
+            "Torino",
+            "Torino F.C.",
+            "Torino Football Club",
+            "TorinoF.C.",
+            "TorinoFC",
+            "Turin F.C.",
+            "Turin FC",
+            "Turin Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q731654",
+      "sitelinks": 23,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1979–80 Serie A",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q903567",
+      "sitelinks": 23,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1959–60 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q903593",
+      "sitelinks": 23,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1960–61 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q907631",
+      "sitelinks": 23,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1980–81 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q907646",
+      "sitelinks": 23,
+      "value": "Q2739",
+      "labels": {
+        "English": {
+          "subject": "1982–83 Serie A",
+          "value": "AS Roma",
+          "valueAliases": [
+            "A.S. Roma",
+            "A.S. Rome",
+            "A.S.R",
+            "A.S.Roma",
+            "A.S.Rome",
+            "ASRoma",
+            "Associazione Sportiva Roma",
+            "La Roma",
+            "Rome Sport Association",
+            "The Wolfs"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q909140",
+      "sitelinks": 23,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1981–82 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q909152",
+      "sitelinks": 23,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1983–84 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q910660",
+      "sitelinks": 23,
+      "value": "Q2768",
+      "labels": {
+        "English": {
+          "subject": "1942–43 Serie A",
+          "value": "Torino FC",
+          "valueAliases": [
+            "Torino",
+            "Torino F.C.",
+            "Torino Football Club",
+            "TorinoF.C.",
+            "TorinoFC",
+            "Turin F.C.",
+            "Turin FC",
+            "Turin Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q910671",
+      "sitelinks": 23,
+      "value": "Q2739",
+      "labels": {
+        "English": {
+          "subject": "1941–42 Serie A",
+          "value": "AS Roma",
+          "valueAliases": [
+            "A.S. Roma",
+            "A.S. Rome",
+            "A.S.R",
+            "A.S.Roma",
+            "A.S.Rome",
+            "ASRoma",
+            "Associazione Sportiva Roma",
+            "La Roma",
+            "Rome Sport Association",
+            "The Wolfs"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q911097",
+      "sitelinks": 23,
+      "value": "Q1893",
+      "labels": {
+        "English": {
+          "subject": "1936–37 Serie A",
+          "value": "Bologna F.C. 1909",
+          "valueAliases": [
+            "Bologna",
+            "Bologna Football Club"
+          ]
+        },
+        "Albanian": {
+          "subject": "Serie A 1936-37",
+          "value": "Bologna F.C. 1909",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q911330",
+      "sitelinks": 23,
+      "value": "Q1893",
+      "labels": {
+        "English": {
+          "subject": "1940–41 Serie A",
+          "value": "Bologna F.C. 1909",
+          "valueAliases": [
+            "Bologna",
+            "Bologna Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1071938",
+      "sitelinks": 22,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1901 Italian Football Championship",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1086966",
+      "sitelinks": 22,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1906 Italian Football Championship",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1087005",
+      "sitelinks": 22,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1905 Italian Football Championship",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        },
+        "Albanian": {
+          "subject": "Kampionati Italian i Futbollit 1905",
+          "value": "Juventus FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q1087012",
+      "sitelinks": 22,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1907 Italian Football Championship",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1087017",
+      "sitelinks": 22,
+      "value": "Q2074",
+      "labels": {
+        "English": {
+          "subject": "1904 Italian Football Championship",
+          "value": "Genoa CFC",
+          "valueAliases": [
+            "Genoa",
+            "Genoa C.F.C.",
+            "Genoa Cricket and Football Club s.p.a"
+          ]
+        },
+        "Albanian": {
+          "subject": "Kampionati Italian i Futbollit 1904",
+          "value": "Genoa C.F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q1415486",
+      "sitelinks": 22,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1977–78 Serie A",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q221932",
+      "sitelinks": 22,
+      "value": "Q2074",
+      "labels": {
+        "English": {
+          "subject": "1900 Italian Football Championship",
+          "value": "Genoa CFC",
+          "valueAliases": [
+            "Genoa",
+            "Genoa C.F.C.",
+            "Genoa Cricket and Football Club s.p.a"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q246661",
+      "sitelinks": 22,
+      "value": "Q2074",
+      "labels": {
+        "English": {
+          "subject": "1903 Italian Football Championship",
+          "value": "Genoa CFC",
+          "valueAliases": [
+            "Genoa",
+            "Genoa C.F.C.",
+            "Genoa Cricket and Football Club s.p.a"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q538427",
+      "sitelinks": 22,
+      "value": "Q1543",
+      "labels": {
+        "English": {
+          "subject": "1978–79 Serie A",
+          "value": "AC Milan",
+          "valueAliases": [
+            "A.C. Milan",
+            "A.C.M.",
+            "A.C.Milan",
+            "ACMilan",
+            "Association Football Milan",
+            "Associazione Calcio Milan",
+            "Milan"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q205482",
+      "sitelinks": 21,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1909–10 Italian Football Championship",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q784344",
+      "sitelinks": 21,
+      "value": "Q2074",
+      "labels": {
+        "English": {
+          "subject": "1902 Italian Football Championship",
+          "value": "Genoa CFC",
+          "valueAliases": [
+            "Genoa",
+            "Genoa C.F.C.",
+            "Genoa Cricket and Football Club s.p.a"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q795597",
+      "sitelinks": 21,
+      "value": "Q8455",
+      "labels": {
+        "English": {
+          "subject": "1908 Italian Football Championship",
+          "value": "F.C. Pro Vercelli 1892",
+          "valueAliases": [
+            "Pro Vercelli",
+            "U.S. Pro Vercelli Calcio",
+            "Unione sportiva pro Vercelli calcio"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q911089",
+      "sitelinks": 21,
+      "value": "Q1893",
+      "labels": {
+        "English": {
+          "subject": "1938–39 Serie A",
+          "value": "Bologna F.C. 1909",
+          "valueAliases": [
+            "Bologna",
+            "Bologna Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q928795",
+      "sitelinks": 21,
+      "value": "Q8455",
+      "labels": {
+        "English": {
+          "subject": "1909 Italian Football Championship",
+          "value": "F.C. Pro Vercelli 1892",
+          "valueAliases": [
+            "Pro Vercelli",
+            "U.S. Pro Vercelli Calcio",
+            "Unione sportiva pro Vercelli calcio"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1083345",
+      "sitelinks": 20,
+      "value": "Q8455",
+      "labels": {
+        "English": {
+          "subject": "1910–11 Italian Football Championship",
+          "value": "F.C. Pro Vercelli 1892",
+          "valueAliases": [
+            "Pro Vercelli",
+            "U.S. Pro Vercelli Calcio",
+            "Unione sportiva pro Vercelli calcio"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q377420",
+      "sitelinks": 20,
+      "value": "Q8455",
+      "labels": {
+        "English": {
+          "subject": "1911–12 Italian Football Championship",
+          "value": "F.C. Pro Vercelli 1892",
+          "valueAliases": [
+            "Pro Vercelli",
+            "U.S. Pro Vercelli Calcio",
+            "Unione sportiva pro Vercelli calcio"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1601519",
+      "sitelinks": 19,
+      "value": "Q2768",
+      "labels": {
+        "English": {
+          "subject": "1927–28 Divisione Nazionale",
+          "value": "Torino FC",
+          "valueAliases": [
+            "Torino",
+            "Torino F.C.",
+            "Torino Football Club",
+            "TorinoF.C.",
+            "TorinoFC",
+            "Turin F.C.",
+            "Turin FC",
+            "Turin Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1675097",
+      "sitelinks": 19,
+      "value": "Q16334",
+      "labels": {
+        "English": {
+          "subject": "1913–14 Italian Football Championship",
+          "value": "Casale FBC",
+          "valueAliases": [
+            "Casale Calcio"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q655649",
+      "sitelinks": 19,
+      "value": "Q8455",
+      "labels": {
+        "English": {
+          "subject": "1912–13 Italian Football Championship",
+          "value": "F.C. Pro Vercelli 1892",
+          "valueAliases": [
+            "Pro Vercelli",
+            "U.S. Pro Vercelli Calcio",
+            "Unione sportiva pro Vercelli calcio"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1675098",
+      "sitelinks": 17,
+      "value": "Q2074",
+      "labels": {
+        "English": {
+          "subject": "1914–15 Italian Football Championship",
+          "value": "Genoa CFC",
+          "valueAliases": [
+            "Genoa",
+            "Genoa C.F.C.",
+            "Genoa Cricket and Football Club s.p.a"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1675119",
+      "sitelinks": 17,
+      "value": "Q1893",
+      "labels": {
+        "English": {
+          "subject": "1928–29 Divisione Nazionale",
+          "value": "Bologna F.C. 1909",
+          "valueAliases": [
+            "Bologna",
+            "Bologna Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q516954",
+      "sitelinks": 17,
+      "value": "Q1422",
+      "labels": {
+        "English": {
+          "subject": "1925–26 Prima Divisione",
+          "value": "Juventus FC",
+          "valueAliases": [
+            "J.F.C.",
+            "Juventus F.C.",
+            "Juventus Turin",
+            "Juventus of Turin",
+            "JuventusF.C.",
+            "JuventusFC",
+            "JuventusFootballClub"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1675092",
+      "sitelinks": 16,
+      "value": "Q8455",
+      "labels": {
+        "English": {
+          "subject": "1920–21 Italian Football Championship",
+          "value": "F.C. Pro Vercelli 1892",
+          "valueAliases": [
+            "Pro Vercelli",
+            "U.S. Pro Vercelli Calcio",
+            "Unione sportiva pro Vercelli calcio"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1675095",
+      "sitelinks": 16,
+      "value": "Q631",
+      "labels": {
+        "English": {
+          "subject": "1919–20 Italian Football Championship",
+          "value": "Inter Milan",
+          "valueAliases": [
+            "F.C. Inter",
+            "F.C. Inter Milan",
+            "F.C.I.M.",
+            "FC Inter",
+            "FC Internazionale Milano",
+            "FCInter",
+            "Football Club Inter",
+            "Football Club Inter Milan",
+            "Football Club Internazionale Milano",
+            "I M",
+            "Inter",
+            "Inter Club",
+            "Inter FC",
+            "Inter Football Club",
+            "Inter Milano",
+            "Inter of Milan",
+            "Inter soccer club",
+            "Internazionale",
+            "Internazionale Milano",
+            "The Inter"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1675111",
+      "sitelinks": 16,
+      "value": "Q1893",
+      "labels": {
+        "English": {
+          "subject": "1924–25 Prima Divisione",
+          "value": "Bologna F.C. 1909",
+          "valueAliases": [
+            "Bologna",
+            "Bologna Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q581109",
+      "sitelinks": 16,
+      "value": "Q2768",
+      "labels": {
+        "English": {
+          "subject": "1945–46 Serie A–B",
+          "value": "Torino FC",
+          "valueAliases": [
+            "Torino",
+            "Torino F.C.",
+            "Torino Football Club",
+            "TorinoF.C.",
+            "TorinoFC",
+            "Turin F.C.",
+            "Turin FC",
+            "Turin Football Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1675091",
+      "sitelinks": 14,
+      "value": "Q16339",
+      "labels": {
+        "English": {
+          "subject": "1921–22 Prima Categoria",
+          "value": "U.S.D. Novese",
+          "valueAliases": [
+            "Novese Calcio",
+            "Unione Sportiva Dilettantistica Novese"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1675105",
+      "sitelinks": 14,
+      "value": "Q2074",
+      "labels": {
+        "English": {
+          "subject": "1922–23 Prima Divisione",
+          "value": "Genoa CFC",
+          "valueAliases": [
+            "Genoa",
+            "Genoa C.F.C.",
+            "Genoa Cricket and Football Club s.p.a"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1675106",
+      "sitelinks": 14,
+      "value": "Q2074",
+      "labels": {
+        "English": {
+          "subject": "1923–24 Prima Divisione",
+          "value": "Genoa CFC",
+          "valueAliases": [
+            "Genoa",
+            "Genoa C.F.C.",
+            "Genoa Cricket and Football Club s.p.a"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q2245619",
+      "sitelinks": 12,
+      "value": "Q8455",
+      "labels": {
+        "English": {
+          "subject": "1921–22 Prima Divisione",
+          "value": "F.C. Pro Vercelli 1892",
+          "valueAliases": [
+            "Pro Vercelli",
+            "U.S. Pro Vercelli Calcio",
+            "Unione sportiva pro Vercelli calcio"
+          ]
+        }
+      }
+    }
+  ]
+}

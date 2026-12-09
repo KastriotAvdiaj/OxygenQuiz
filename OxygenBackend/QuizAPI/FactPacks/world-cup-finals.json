@@ -1,0 +1,861 @@
+{
+  "$comment": "A fact pack (docs/quiz/fact-quizzes.md, docs/quiz/fact-grounding.md). Everything above \"builtAt\" is written by hand and reviewed like code; \"builtAt\" and \"facts\" are written by `npm run facts:build -- world-cup-finals` and reviewed as a diff.",
+  "slug": "world-cup-finals",
+  "title": {
+    "English": "World Cup finals",
+    "Albanian": "Finalet e Kupës së Botës"
+  },
+  "description": {
+    "English": "Every men's FIFA World Cup final: who won, who lost, the score and where it was played.",
+    "Albanian": "Çdo finale e Kupës së Botës për meshkuj: fituesi, finalisti, rezultati dhe stadiumi."
+  },
+  "category": "Sports",
+  "editorialNote": "Every men's World Cup final from 1930 to 2026. 1950 is not here: it had a final group, not a final. Teams are named as they were at the time (West Germany, Czechoslovakia). Venues are as openfootball writes them, sometimes with today's name of the stadium.",
+  "kind": "record",
+  "uses": [
+    "grounding"
+  ],
+  "source": "openfootball",
+  "sourceUrl": "https://github.com/openfootball/worldcup.json",
+  "licence": "CC0 1.0 (public domain)",
+  "dataset": {
+    "$comment": "One file per World Cup; the final is the match whose round is \"Final\". ref is the branch read — pin a commit to make a rebuild byte-identical.",
+    "raw": "https://raw.githubusercontent.com/openfootball/worldcup.json/{ref}/{season}/worldcup.json",
+    "ref": "master",
+    "seasons": [
+      "1930",
+      "1934",
+      "1938",
+      "1950",
+      "1954",
+      "1958",
+      "1962",
+      "1966",
+      "1970",
+      "1974",
+      "1978",
+      "1982",
+      "1986",
+      "1990",
+      "1994",
+      "1998",
+      "2002",
+      "2006",
+      "2010",
+      "2014",
+      "2018",
+      "2022",
+      "2026"
+    ],
+    "round": "Final"
+  },
+  "topics": {
+    "English": [
+      "world cup",
+      "fifa",
+      "football",
+      "soccer"
+    ],
+    "Albanian": [
+      "kupa e botes",
+      "kampionati boteror",
+      "boterori",
+      "futboll"
+    ]
+  },
+  "phrases": {
+    "$comment": "How the build says a final's name and its score in each language.",
+    "English": {
+      "subject": "{season} World Cup final",
+      "afterExtraTime": "{score} after extra time",
+      "onPenalties": "{penalties} on penalties after a {score} draw"
+    },
+    "Albanian": {
+      "subject": "Finalja e Kupës së Botës {season}",
+      "afterExtraTime": "{score} pas kohës shtesë",
+      "onPenalties": "{penalties} me penallti, pas barazimit {score}"
+    }
+  },
+  "names": {
+    "$comment": "Teams' names by language — English only where the data's own name reads badly in a sentence; every other language needs every team, nominative and definite — the Albanian statement is written so no other case is needed. Written 2026-12-09; a native speaker's review is the check. A team missing here leaves its finals out of that language.",
+    "English": {
+      "Netherlands": "the Netherlands"
+    },
+    "Albanian": {
+      "Argentina": "Argjentina",
+      "Brazil": "Brazili",
+      "Croatia": "Kroacia",
+      "Czechoslovakia": "Çekosllovakia",
+      "England": "Anglia",
+      "France": "Franca",
+      "Germany": "Gjermania",
+      "Hungary": "Hungaria",
+      "Italy": "Italia",
+      "Netherlands": "Holanda",
+      "Spain": "Spanja",
+      "Sweden": "Suedia",
+      "Uruguay": "Uruguai",
+      "West Germany": "Gjermania Perëndimore"
+    }
+  },
+  "templates": {
+    "English": {
+      "statement": "The {season} World Cup final, at {venue}, was won by {winner}, who beat {runnerUp} {score}."
+    },
+    "Albanian": {
+      "statement": "Finalja e Kupës së Botës {season} ({venue}): fitoi {winner}, finalist ishte {runnerUp}, rezultati {score}."
+    }
+  },
+  "builtAt": "2026-12-09",
+  "facts": [
+    {
+      "subject": "world-cup-finals-1930",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1930",
+        "winner": "Uruguay",
+        "runnerUp": "Argentina",
+        "score": "4–2",
+        "venue": "Estadio Centenario, Montevideo",
+        "date": "1930-07-30"
+      },
+      "labels": {
+        "English": {
+          "subject": "1930 World Cup final",
+          "fields": {
+            "season": "1930",
+            "winner": "Uruguay",
+            "runnerUp": "Argentina",
+            "score": "4–2",
+            "venue": "Estadio Centenario, Montevideo"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1930",
+          "fields": {
+            "season": "1930",
+            "winner": "Uruguai",
+            "runnerUp": "Argjentina",
+            "score": "4–2",
+            "venue": "Estadio Centenario, Montevideo"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1934",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1934",
+        "winner": "Italy",
+        "runnerUp": "Czechoslovakia",
+        "score": "2–1 after extra time",
+        "venue": "Stadio Nazionale PNF, Rome",
+        "date": "1934-06-10"
+      },
+      "labels": {
+        "English": {
+          "subject": "1934 World Cup final",
+          "fields": {
+            "season": "1934",
+            "winner": "Italy",
+            "runnerUp": "Czechoslovakia",
+            "score": "2–1 after extra time",
+            "venue": "Stadio Nazionale PNF, Rome"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1934",
+          "fields": {
+            "season": "1934",
+            "winner": "Italia",
+            "runnerUp": "Çekosllovakia",
+            "score": "2–1 pas kohës shtesë",
+            "venue": "Stadio Nazionale PNF, Rome"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1938",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1938",
+        "winner": "Italy",
+        "runnerUp": "Hungary",
+        "score": "4–2",
+        "venue": "Stade Olympique de Colombes, Paris",
+        "date": "1938-06-19"
+      },
+      "labels": {
+        "English": {
+          "subject": "1938 World Cup final",
+          "fields": {
+            "season": "1938",
+            "winner": "Italy",
+            "runnerUp": "Hungary",
+            "score": "4–2",
+            "venue": "Stade Olympique de Colombes, Paris"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1938",
+          "fields": {
+            "season": "1938",
+            "winner": "Italia",
+            "runnerUp": "Hungaria",
+            "score": "4–2",
+            "venue": "Stade Olympique de Colombes, Paris"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1954",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1954",
+        "winner": "West Germany",
+        "runnerUp": "Hungary",
+        "score": "3–2",
+        "venue": "Wankdorf Stadium, Bern",
+        "date": "1954-07-04"
+      },
+      "labels": {
+        "English": {
+          "subject": "1954 World Cup final",
+          "fields": {
+            "season": "1954",
+            "winner": "West Germany",
+            "runnerUp": "Hungary",
+            "score": "3–2",
+            "venue": "Wankdorf Stadium, Bern"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1954",
+          "fields": {
+            "season": "1954",
+            "winner": "Gjermania Perëndimore",
+            "runnerUp": "Hungaria",
+            "score": "3–2",
+            "venue": "Wankdorf Stadium, Bern"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1958",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1958",
+        "winner": "Brazil",
+        "runnerUp": "Sweden",
+        "score": "5–2",
+        "venue": "Råsunda Stadium, Solna",
+        "date": "1958-06-29"
+      },
+      "labels": {
+        "English": {
+          "subject": "1958 World Cup final",
+          "fields": {
+            "season": "1958",
+            "winner": "Brazil",
+            "runnerUp": "Sweden",
+            "score": "5–2",
+            "venue": "Råsunda Stadium, Solna"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1958",
+          "fields": {
+            "season": "1958",
+            "winner": "Brazili",
+            "runnerUp": "Suedia",
+            "score": "5–2",
+            "venue": "Råsunda Stadium, Solna"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1962",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1962",
+        "winner": "Brazil",
+        "runnerUp": "Czechoslovakia",
+        "score": "3–1",
+        "venue": "Estadio Nacional, Santiago",
+        "date": "1962-06-17"
+      },
+      "labels": {
+        "English": {
+          "subject": "1962 World Cup final",
+          "fields": {
+            "season": "1962",
+            "winner": "Brazil",
+            "runnerUp": "Czechoslovakia",
+            "score": "3–1",
+            "venue": "Estadio Nacional, Santiago"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1962",
+          "fields": {
+            "season": "1962",
+            "winner": "Brazili",
+            "runnerUp": "Çekosllovakia",
+            "score": "3–1",
+            "venue": "Estadio Nacional, Santiago"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1966",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1966",
+        "winner": "England",
+        "runnerUp": "West Germany",
+        "score": "4–2 after extra time",
+        "venue": "Wembley Stadium, London",
+        "date": "1966-07-30"
+      },
+      "labels": {
+        "English": {
+          "subject": "1966 World Cup final",
+          "fields": {
+            "season": "1966",
+            "winner": "England",
+            "runnerUp": "West Germany",
+            "score": "4–2 after extra time",
+            "venue": "Wembley Stadium, London"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1966",
+          "fields": {
+            "season": "1966",
+            "winner": "Anglia",
+            "runnerUp": "Gjermania Perëndimore",
+            "score": "4–2 pas kohës shtesë",
+            "venue": "Wembley Stadium, London"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1970",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1970",
+        "winner": "Brazil",
+        "runnerUp": "Italy",
+        "score": "4–1",
+        "venue": "Estadio Azteca, Mexico City",
+        "date": "1970-06-21"
+      },
+      "labels": {
+        "English": {
+          "subject": "1970 World Cup final",
+          "fields": {
+            "season": "1970",
+            "winner": "Brazil",
+            "runnerUp": "Italy",
+            "score": "4–1",
+            "venue": "Estadio Azteca, Mexico City"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1970",
+          "fields": {
+            "season": "1970",
+            "winner": "Brazili",
+            "runnerUp": "Italia",
+            "score": "4–1",
+            "venue": "Estadio Azteca, Mexico City"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1974",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1974",
+        "winner": "West Germany",
+        "runnerUp": "Netherlands",
+        "score": "2–1",
+        "venue": "Olympiastadion, München",
+        "date": "1974-07-07"
+      },
+      "labels": {
+        "English": {
+          "subject": "1974 World Cup final",
+          "fields": {
+            "season": "1974",
+            "winner": "West Germany",
+            "runnerUp": "the Netherlands",
+            "score": "2–1",
+            "venue": "Olympiastadion, München"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1974",
+          "fields": {
+            "season": "1974",
+            "winner": "Gjermania Perëndimore",
+            "runnerUp": "Holanda",
+            "score": "2–1",
+            "venue": "Olympiastadion, München"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1978",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1978",
+        "winner": "Argentina",
+        "runnerUp": "Netherlands",
+        "score": "3–1 after extra time",
+        "venue": "Estadio Monumental, Buenos Aires",
+        "date": "1978-06-25"
+      },
+      "labels": {
+        "English": {
+          "subject": "1978 World Cup final",
+          "fields": {
+            "season": "1978",
+            "winner": "Argentina",
+            "runnerUp": "the Netherlands",
+            "score": "3–1 after extra time",
+            "venue": "Estadio Monumental, Buenos Aires"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1978",
+          "fields": {
+            "season": "1978",
+            "winner": "Argjentina",
+            "runnerUp": "Holanda",
+            "score": "3–1 pas kohës shtesë",
+            "venue": "Estadio Monumental, Buenos Aires"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1982",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1982",
+        "winner": "Italy",
+        "runnerUp": "West Germany",
+        "score": "3–1",
+        "venue": "Estadio Santiago Bernabéu",
+        "date": "1982-07-11"
+      },
+      "labels": {
+        "English": {
+          "subject": "1982 World Cup final",
+          "fields": {
+            "season": "1982",
+            "winner": "Italy",
+            "runnerUp": "West Germany",
+            "score": "3–1",
+            "venue": "Estadio Santiago Bernabéu"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1982",
+          "fields": {
+            "season": "1982",
+            "winner": "Italia",
+            "runnerUp": "Gjermania Perëndimore",
+            "score": "3–1",
+            "venue": "Estadio Santiago Bernabéu"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1986",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1986",
+        "winner": "Argentina",
+        "runnerUp": "West Germany",
+        "score": "3–2",
+        "venue": "Estadio Azteca, Mexico City",
+        "date": "1986-06-29"
+      },
+      "labels": {
+        "English": {
+          "subject": "1986 World Cup final",
+          "fields": {
+            "season": "1986",
+            "winner": "Argentina",
+            "runnerUp": "West Germany",
+            "score": "3–2",
+            "venue": "Estadio Azteca, Mexico City"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1986",
+          "fields": {
+            "season": "1986",
+            "winner": "Argjentina",
+            "runnerUp": "Gjermania Perëndimore",
+            "score": "3–2",
+            "venue": "Estadio Azteca, Mexico City"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1990",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1990",
+        "winner": "West Germany",
+        "runnerUp": "Argentina",
+        "score": "1–0",
+        "venue": "Stadio Olimpico, Rome",
+        "date": "1990-07-08"
+      },
+      "labels": {
+        "English": {
+          "subject": "1990 World Cup final",
+          "fields": {
+            "season": "1990",
+            "winner": "West Germany",
+            "runnerUp": "Argentina",
+            "score": "1–0",
+            "venue": "Stadio Olimpico, Rome"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1990",
+          "fields": {
+            "season": "1990",
+            "winner": "Gjermania Perëndimore",
+            "runnerUp": "Argjentina",
+            "score": "1–0",
+            "venue": "Stadio Olimpico, Rome"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1994",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1994",
+        "winner": "Brazil",
+        "runnerUp": "Italy",
+        "score": "3–2 on penalties after a 0–0 draw",
+        "venue": "Rose Bowl, Pasadena",
+        "date": "1994-07-17"
+      },
+      "labels": {
+        "English": {
+          "subject": "1994 World Cup final",
+          "fields": {
+            "season": "1994",
+            "winner": "Brazil",
+            "runnerUp": "Italy",
+            "score": "3–2 on penalties after a 0–0 draw",
+            "venue": "Rose Bowl, Pasadena"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1994",
+          "fields": {
+            "season": "1994",
+            "winner": "Brazili",
+            "runnerUp": "Italia",
+            "score": "3–2 me penallti, pas barazimit 0–0",
+            "venue": "Rose Bowl, Pasadena"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-1998",
+      "sitelinks": 0,
+      "fields": {
+        "season": "1998",
+        "winner": "France",
+        "runnerUp": "Brazil",
+        "score": "3–0",
+        "venue": "Stade de France, Saint-Denis",
+        "date": "1998-07-12"
+      },
+      "labels": {
+        "English": {
+          "subject": "1998 World Cup final",
+          "fields": {
+            "season": "1998",
+            "winner": "France",
+            "runnerUp": "Brazil",
+            "score": "3–0",
+            "venue": "Stade de France, Saint-Denis"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 1998",
+          "fields": {
+            "season": "1998",
+            "winner": "Franca",
+            "runnerUp": "Brazili",
+            "score": "3–0",
+            "venue": "Stade de France, Saint-Denis"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-2002",
+      "sitelinks": 0,
+      "fields": {
+        "season": "2002",
+        "winner": "Brazil",
+        "runnerUp": "Germany",
+        "score": "2–0",
+        "venue": "International Stadium Yokohama, Yokohama",
+        "date": "2002-06-30"
+      },
+      "labels": {
+        "English": {
+          "subject": "2002 World Cup final",
+          "fields": {
+            "season": "2002",
+            "winner": "Brazil",
+            "runnerUp": "Germany",
+            "score": "2–0",
+            "venue": "International Stadium Yokohama, Yokohama"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 2002",
+          "fields": {
+            "season": "2002",
+            "winner": "Brazili",
+            "runnerUp": "Gjermania",
+            "score": "2–0",
+            "venue": "International Stadium Yokohama, Yokohama"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-2006",
+      "sitelinks": 0,
+      "fields": {
+        "season": "2006",
+        "winner": "Italy",
+        "runnerUp": "France",
+        "score": "5–3 on penalties after a 1–1 draw",
+        "venue": "Olympiastadion, Berlin",
+        "date": "2006-07-09"
+      },
+      "labels": {
+        "English": {
+          "subject": "2006 World Cup final",
+          "fields": {
+            "season": "2006",
+            "winner": "Italy",
+            "runnerUp": "France",
+            "score": "5–3 on penalties after a 1–1 draw",
+            "venue": "Olympiastadion, Berlin"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 2006",
+          "fields": {
+            "season": "2006",
+            "winner": "Italia",
+            "runnerUp": "Franca",
+            "score": "5–3 me penallti, pas barazimit 1–1",
+            "venue": "Olympiastadion, Berlin"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-2010",
+      "sitelinks": 0,
+      "fields": {
+        "season": "2010",
+        "winner": "Spain",
+        "runnerUp": "Netherlands",
+        "score": "1–0 after extra time",
+        "venue": "Soccer City, Johannesburg",
+        "date": "2010-07-11"
+      },
+      "labels": {
+        "English": {
+          "subject": "2010 World Cup final",
+          "fields": {
+            "season": "2010",
+            "winner": "Spain",
+            "runnerUp": "the Netherlands",
+            "score": "1–0 after extra time",
+            "venue": "Soccer City, Johannesburg"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 2010",
+          "fields": {
+            "season": "2010",
+            "winner": "Spanja",
+            "runnerUp": "Holanda",
+            "score": "1–0 pas kohës shtesë",
+            "venue": "Soccer City, Johannesburg"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-2014",
+      "sitelinks": 0,
+      "fields": {
+        "season": "2014",
+        "winner": "Germany",
+        "runnerUp": "Argentina",
+        "score": "1–0 after extra time",
+        "venue": "Estádio do Maracanã, Rio de Janeiro",
+        "date": "2014-07-13"
+      },
+      "labels": {
+        "English": {
+          "subject": "2014 World Cup final",
+          "fields": {
+            "season": "2014",
+            "winner": "Germany",
+            "runnerUp": "Argentina",
+            "score": "1–0 after extra time",
+            "venue": "Estádio do Maracanã, Rio de Janeiro"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 2014",
+          "fields": {
+            "season": "2014",
+            "winner": "Gjermania",
+            "runnerUp": "Argjentina",
+            "score": "1–0 pas kohës shtesë",
+            "venue": "Estádio do Maracanã, Rio de Janeiro"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-2018",
+      "sitelinks": 0,
+      "fields": {
+        "season": "2018",
+        "winner": "France",
+        "runnerUp": "Croatia",
+        "score": "4–2",
+        "venue": "Luzhniki Stadium, Moscow",
+        "date": "2018-07-15"
+      },
+      "labels": {
+        "English": {
+          "subject": "2018 World Cup final",
+          "fields": {
+            "season": "2018",
+            "winner": "France",
+            "runnerUp": "Croatia",
+            "score": "4–2",
+            "venue": "Luzhniki Stadium, Moscow"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 2018",
+          "fields": {
+            "season": "2018",
+            "winner": "Franca",
+            "runnerUp": "Kroacia",
+            "score": "4–2",
+            "venue": "Luzhniki Stadium, Moscow"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-2022",
+      "sitelinks": 0,
+      "fields": {
+        "season": "2022",
+        "winner": "Argentina",
+        "runnerUp": "France",
+        "score": "4–2 on penalties after a 3–3 draw",
+        "venue": "Lusail Iconic Stadium, Lusail",
+        "date": "2022-12-18"
+      },
+      "labels": {
+        "English": {
+          "subject": "2022 World Cup final",
+          "fields": {
+            "season": "2022",
+            "winner": "Argentina",
+            "runnerUp": "France",
+            "score": "4–2 on penalties after a 3–3 draw",
+            "venue": "Lusail Iconic Stadium, Lusail"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 2022",
+          "fields": {
+            "season": "2022",
+            "winner": "Argjentina",
+            "runnerUp": "Franca",
+            "score": "4–2 me penallti, pas barazimit 3–3",
+            "venue": "Lusail Iconic Stadium, Lusail"
+          }
+        }
+      }
+    },
+    {
+      "subject": "world-cup-finals-2026",
+      "sitelinks": 0,
+      "fields": {
+        "season": "2026",
+        "winner": "Spain",
+        "runnerUp": "Argentina",
+        "score": "1–0 after extra time",
+        "venue": "New York/New Jersey (East Rutherford)",
+        "date": "2026-07-19"
+      },
+      "labels": {
+        "English": {
+          "subject": "2026 World Cup final",
+          "fields": {
+            "season": "2026",
+            "winner": "Spain",
+            "runnerUp": "Argentina",
+            "score": "1–0 after extra time",
+            "venue": "New York/New Jersey (East Rutherford)"
+          }
+        },
+        "Albanian": {
+          "subject": "Finalja e Kupës së Botës 2026",
+          "fields": {
+            "season": "2026",
+            "winner": "Spanja",
+            "runnerUp": "Argjentina",
+            "score": "1–0 pas kohës shtesë",
+            "venue": "New York/New Jersey (East Rutherford)"
+          }
+        }
+      }
+    }
+  ],
+  "$topicsComment": "topics: phrases that send a typed topic here (docs/quiz/fact-grounding.md). Every word of one must be in the topic."
+}

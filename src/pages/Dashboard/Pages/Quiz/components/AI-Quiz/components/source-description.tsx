@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, BookOpen, Info, type LucideIcon } from "lucide-react";
 
-import type { AiGrounding } from "../../../api/generate-ai-quiz";
+import type { AiGroundedFactPack, AiGrounding } from "../../../api/generate-ai-quiz";
 
 import { sourceLabel, sourceNames } from "./source-labels";
 
@@ -19,6 +19,10 @@ const CHECK = "Check the answers before you publish.";
  * - **Written from several articles** — a broad topic such as "General knowledge" (flow doc §2f).
  *   Every article is named and linked, for the same two reasons one is: the author can see what
  *   the quiz covers, and each link is that article's attribution.
+ * - **Written from checked facts** — the topic reached fact packs and no article fitted
+ *   (docs/quiz/fact-grounding.md). Each pack is named and linked to its query or dataset, its
+ *   attribution. When facts were read *beside* an article, the article's line says so and names
+ *   the packs the same way.
  * - **A source was down and the author went ahead** — amber. They were warned a step ago, but
  *   the review is where they read the questions, so it is said again here.
  * - **From memory for another reason** — no fitting article, a stub, "none of these", no source
@@ -42,6 +46,29 @@ export interface SourceDescription {
   detail: string;
 }
 
+const link = (title: string, url: string | null) =>
+  url ? (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="underline underline-offset-2 hover:text-primary"
+    >
+      {title}
+    </a>
+  ) : (
+    title
+  );
+
+/** "World Cup finals, Ballon d'Or winners" — each pack linked to where its facts came from. */
+const packList = (packs: AiGroundedFactPack[]) =>
+  packs.map((pack, index) => (
+    <span key={pack.slug}>
+      {index > 0 && ", "}
+      {link(pack.title, pack.url)}
+    </span>
+  ));
+
 export const describeSource = (grounding: AiGrounding | null): SourceDescription | null => {
   if (!grounding || (grounding.status !== "Grounded" && grounding.status !== "Ungrounded")) return null;
 
@@ -52,7 +79,28 @@ export const describeSource = (grounding: AiGrounding | null): SourceDescription
   let detail: string;
   let chip = warn ? "Written from memory — source was down" : "From the AI's own knowledge";
   const parts = grounding.status === "Grounded" ? (grounding.source?.parts ?? []) : [];
-  if (grounding.status === "Grounded" && grounding.source && parts.length > 1) {
+  const packs = grounding.status === "Grounded" ? (grounding.source?.factPacks ?? []) : [];
+  const packFacts = grounding.status === "Grounded" ? (grounding.source?.factPackFacts ?? 0) : 0;
+  // Facts read beside an article: said after the article, so the author knows some answers come
+  // from them and where they came from.
+  const besideArticle =
+    packFacts > 0 && packs.length > 0 ? (
+      <>
+        {`, and ${packFacts} checked facts from `}
+        {packList(packs)}
+      </>
+    ) : null;
+
+  if (grounding.status === "Grounded" && grounding.source?.provider === "factpacks") {
+    lead = (
+      <>
+        {`Written from ${packFacts} checked facts: `}
+        {packList(packs)}
+      </>
+    );
+    detail = "No article fitted this topic, so each answer comes from one of those facts — still worth a read before you publish.";
+    chip = `${packFacts} checked facts`;
+  } else if (grounding.status === "Grounded" && grounding.source && parts.length > 1) {
     lead = (
       <>
         {`Written from ${parts.length} ${sourceLabel(grounding.source.provider)} articles: `}
@@ -73,6 +121,7 @@ export const describeSource = (grounding: AiGrounding | null): SourceDescription
             )}
           </span>
         ))}
+        {besideArticle}
       </>
     );
     detail = "Each answer is backed by a sentence from one of them — still worth a read before you publish.";
@@ -98,6 +147,7 @@ export const describeSource = (grounding: AiGrounding | null): SourceDescription
         ) : (
           title
         )}
+        {besideArticle}
       </>
     );
     detail = facts

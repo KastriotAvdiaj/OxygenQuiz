@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using QuizAPI.Services.Facts;
 
 namespace QuizAPI.Services.Ai.Sources
 {
@@ -39,8 +40,25 @@ namespace QuizAPI.Services.Ai.Sources
     /// Wikipedia article — the facts Wikidata holds about its subject (<see cref="WikidataFacts"/>).</param>
     public sealed record GroundedSource(string Provider, string Title, string? Url, string Text, string Language)
     {
+        /// <summary>
+        /// The provider of a source made of fact-pack facts alone — no article fitted, or the
+        /// article source was down, and the topic reached a pack (docs/quiz/fact-grounding.md).
+        /// </summary>
+        public const string FactPacksProvider = "factpacks";
+
         /// <summary>How many Wikidata facts follow the article in <see cref="Text"/>; 0 when none.</summary>
         public int WikidataFacts { get; init; }
+
+        /// <summary>
+        /// How many fact-pack facts are in <see cref="Text"/> — after the article(s), or the whole
+        /// text when <see cref="Provider"/> is <see cref="FactPacksProvider"/>. 0 when none.
+        /// </summary>
+        public int FactPackFacts { get; init; }
+
+        /// <summary>The packs those facts came from, in the order they appear: what the review names, links and credits.</summary>
+        public IReadOnlyList<GroundedFactPack> FactPacks { get; init; } = Array.Empty<GroundedFactPack>();
+
+        public bool IsFactPacksOnly => Provider == FactPacksProvider;
 
         /// <summary>
         /// A broad topic's articles (docs/quiz/ai-quiz-generation-flow.md §2f). When set, this is a
@@ -153,14 +171,19 @@ namespace QuizAPI.Services.Ai.Sources
 
         private readonly IWikidataFacts? _facts;
         private readonly ITopicPlanner? _planner;
+        private readonly IFactPackGrounding? _factPacks;
 
         /// <param name="facts">Adds Wikidata's facts under a Wikipedia article. Optional: without it
         /// the article goes alone, which is also what happens when Wikidata doesn't answer in time.</param>
         /// <param name="planner">Tells a broad topic from a single subject. Optional: without it
         /// every topic is one subject, as before 2026-11-12.</param>
+        /// <param name="factPacks">Adds reviewed facts from the packs a topic reaches, and grounds a
+        /// topic on them alone when no article fits (ADR 0051). Optional: without it, articles only,
+        /// as before 2026-12-09.</param>
         public QuizGrounding(
             IEnumerable<IQuizSourceProvider> providers, IOptions<SourceOptions> options,
             IWikidataFacts? facts = null, ITopicPlanner? planner = null,
+            IFactPackGrounding? factPacks = null,
             // For tests: a seeded excerpt. The container has no Random registered, so this is null there.
             Random? random = null)
         {
@@ -168,6 +191,7 @@ namespace QuizAPI.Services.Ai.Sources
             _options = options.Value;
             _facts = facts;
             _planner = planner;
+            _factPacks = factPacks;
             _random = random ?? Random.Shared;
         }
 
@@ -187,6 +211,45 @@ namespace QuizAPI.Services.Ai.Sources
                 : source with { Text = $"{source.Text}\n\n{block.Text}", WikidataFacts = block.Count };
         }
 
+        /// <summary>
+        /// The source with the facts of every pack the topic reaches added after it
+        /// (docs/quiz/fact-grounding.md). In the same text for the same reason Wikidata's facts are:
+        /// the prompt reads them as material and the quote check finds a question's quote in them.
+        /// </summary>
+        private GroundedSource WithFactPacks(GroundedSource source, string topic, IReadOnlyList<string>? subtopics = null)
+        {
+            var sample = _factPacks?.Sample(topic, source.Language, subtopics);
+            return sample is null
+                ? source
+                : source with { Text = $"{source.Text}\n\n{sample.Text}", FactPackFacts = sample.Count, FactPacks = sample.Packs };
+        }
+
+        /// <summary>
+        /// Grounded on fact-pack facts alone, when no article could be used and the topic reaches
+        /// packs with at least <see cref="FactPackGroundingOptions.MinFactsAlone"/> facts to say —
+        /// or null, and the caller goes on as it would have. "World Cup finals" has no article that
+        /// holds every final, and a quiz from the pack beats one from memory.
+        /// </summary>
+        private GroundingResult? FromFactPacks(
+            string topic, string language, IReadOnlyList<string>? subtopics = null, IReadOnlyList<string>? unreachable = null)
+        {
+            var sample = _factPacks?.Sample(topic, language, subtopics);
+            if (sample is null || sample.Count < Math.Max(1, _options.FactPacks.MinFactsAlone)) return null;
+            return new GroundingResult
+            {
+                Status = GroundingStatus.Grounded,
+                Language = language,
+                Unreachable = unreachable ?? Array.Empty<string>(),
+                Source = new GroundedSource(
+                    GroundedSource.FactPacksProvider, topic.Trim(),
+                    sample.Packs.Count == 1 ? sample.Packs[0].Url : null, sample.Text, language)
+                {
+                    FactPackFacts = sample.Count,
+                    FactPacks = sample.Packs,
+                },
+            };
+        }
+
         public async Task<GroundingResult> GroundAsync(string topic, GroundingAnswers answers, CancellationToken ct)
         {
             if (!_options.Enabled || string.IsNullOrWhiteSpace(topic)) return GroundingResult.Off;
@@ -194,7 +257,8 @@ namespace QuizAPI.Services.Ai.Sources
             // ── Language. A language the author named is an instruction: one with no source means
             // no grounding, not a guess at another language (proposal §4d — no translating).
             if (!string.IsNullOrWhiteSpace(answers.Language) && Supported(answers.Language) is null)
-                return Ungrounded(answers.Language.Trim(), "no-source-for-language");
+                return FromFactPacks(topic, answers.Language.Trim())
+                       ?? Ungrounded(answers.Language.Trim(), "no-source-for-language");
 
             var language = Supported(answers.Language) ?? TopicLanguage.Guess(topic)
                            ?? await LanguageFromTitlesAsync(topic, ct);
@@ -205,14 +269,16 @@ namespace QuizAPI.Services.Ai.Sources
                     Languages = SourceLanguageDetector.Supported,
                 };
 
-            if (answers.Declined) return Ungrounded(language, "declined");
+            // "None of these" turns down the articles, not the facts: a pack the topic reaches is
+            // still the better material than memory.
+            if (answers.Declined) return FromFactPacks(topic, language) ?? Ungrounded(language, "declined");
 
             // ── Source. The first source for the language (Wikipedia) is asked; the others only
             // when it isn't sure (ADR 0039), and SourceRouting picks between what came back. A
             // picked article goes back to the source it came from.
             var providers = _providers.Where(p => p.SupportsLanguage(language)).ToList();
             if (providers.Count == 0)
-                return Ungrounded(language, "no-source-for-language");
+                return FromFactPacks(topic, language) ?? Ungrounded(language, "no-source-for-language");
 
             // ── Broad or single. Only while no article has been picked: a pick answers a question
             // that is only ever asked about a single subject.
@@ -251,8 +317,10 @@ namespace QuizAPI.Services.Ai.Sources
                 {
                     Status = GroundingStatus.Grounded,
                     Language = language,
-                    Source = await WithFactsAsync(
-                        new GroundedSource(routed.Provider!, lookup.Title!, lookup.Url, lookup.Text!, language), ct),
+                    Source = WithFactPacks(
+                        await WithFactsAsync(
+                            new GroundedSource(routed.Provider!, lookup.Title!, lookup.Url, lookup.Text!, language), ct),
+                        topic),
                 },
                 SourceOutcome.NeedsDisambiguation => new GroundingResult
                 {
@@ -260,17 +328,21 @@ namespace QuizAPI.Services.Ai.Sources
                     Language = language,
                     Candidates = lookup.Candidates,
                 },
-                SourceOutcome.TooThin => Ungrounded(language, "too-thin") with { ConsideredTitle = lookup.Title },
-                SourceOutcome.Unavailable => answers.AcceptFromMemory
-                    ? Ungrounded(language, "unavailable") with { Unreachable = routed.Unreachable }
-                    : new GroundingResult
-                    {
-                        Status = GroundingStatus.SourceUnavailable,
-                        Language = language,
-                        Reason = "unavailable",
-                        Unreachable = routed.Unreachable,
-                    },
-                _ => Ungrounded(language, "not-found"),
+                SourceOutcome.TooThin => FromFactPacks(topic, language)
+                                         ?? Ungrounded(language, "too-thin") with { ConsideredTitle = lookup.Title },
+                // The packs are files beside the app, so a topic that reaches them has material even
+                // while the article sources are down — no need to ask whether to write from memory.
+                SourceOutcome.Unavailable => FromFactPacks(topic, language, unreachable: routed.Unreachable)
+                    ?? (answers.AcceptFromMemory
+                        ? Ungrounded(language, "unavailable") with { Unreachable = routed.Unreachable }
+                        : new GroundingResult
+                        {
+                            Status = GroundingStatus.SourceUnavailable,
+                            Language = language,
+                            Reason = "unavailable",
+                            Unreachable = routed.Unreachable,
+                        }),
+                _ => FromFactPacks(topic, language) ?? Ungrounded(language, "not-found"),
             };
         }
 
@@ -312,10 +384,12 @@ namespace QuizAPI.Services.Ai.Sources
                 {
                     Status = GroundingStatus.Grounded,
                     Language = language,
-                    Source = new GroundedSource(provider.Name, topic.Trim(), null, text, language)
-                    {
-                        Parts = parts.Select(p => p.Part).ToList(),
-                    },
+                    Source = WithFactPacks(
+                        new GroundedSource(provider.Name, topic.Trim(), null, text, language)
+                        {
+                            Parts = parts.Select(p => p.Part).ToList(),
+                        },
+                        topic, subtopics),
                 };
             }
 
@@ -323,6 +397,8 @@ namespace QuizAPI.Services.Ai.Sources
             if (down * 2 > lookups.Count)
             {
                 var unreachable = new[] { provider.Name };
+                var fromPacks = FromFactPacks(topic, language, subtopics, unreachable);
+                if (fromPacks is not null) return fromPacks;
                 return answers.AcceptFromMemory
                     ? Ungrounded(language, "unavailable") with { Unreachable = unreachable }
                     : new GroundingResult
@@ -334,7 +410,7 @@ namespace QuizAPI.Services.Ai.Sources
                     };
             }
 
-            return Ungrounded(language, "too-few-articles");
+            return FromFactPacks(topic, language, subtopics) ?? Ungrounded(language, "too-few-articles");
         }
 
         /// <summary>

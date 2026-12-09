@@ -423,6 +423,9 @@ builder.Services.AddScoped<QuizAPI.Services.Ai.Sources.ITopicPlanner, QuizAPI.Se
 builder.Services.AddScoped<QuizAPI.Services.Ai.Sources.IQuizGrounding, QuizAPI.Services.Ai.Sources.QuizGrounding>();
 // Fact packs (docs/quiz/fact-quizzes.md): read once from FactPacks/*.json beside the app.
 builder.Services.AddSingleton<QuizAPI.Services.Facts.IFactPackCatalog, QuizAPI.Services.Facts.FactPackCatalog>();
+// …and sampled into a grounded generation when its topic reaches a pack (docs/quiz/fact-grounding.md,
+// ADR 0051). Off with Ai:Source:FactPacks:Enabled=false; QuizGrounding takes it optionally.
+builder.Services.AddSingleton<QuizAPI.Services.Facts.IFactPackGrounding, QuizAPI.Services.Facts.FactPackGrounding>();
 builder.Services.AddScoped<QuizAPI.Services.Ai.AiReservationSweeper>();
 builder.Services.AddScoped<QuizAPI.Services.AbandonedSessionSweeper>();
 builder.Services.AddScoped<QuizAPI.Services.AccountAnonymisationSweeper>();

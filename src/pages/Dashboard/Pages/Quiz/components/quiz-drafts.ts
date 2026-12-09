@@ -196,6 +196,21 @@ const aiQuizDraftSchema = z.object({
           parts: z
             .array(z.object({ provider: z.string(), title: z.string(), url: z.string().nullable() }))
             .nullish(),
+          // Fact-pack facts (docs/quiz/fact-grounding.md) — listed for the same reason as parts:
+          // dropped, a restored draft would lose which packs its answers came from.
+          factPackFacts: z.number().optional(),
+          factPacks: z
+            .array(
+              z.object({
+                slug: z.string(),
+                title: z.string(),
+                url: z.string().nullable(),
+                source: z.string(),
+                licence: z.string().nullish(),
+                facts: z.number(),
+              }),
+            )
+            .nullish(),
         })
         .nullish(),
     })

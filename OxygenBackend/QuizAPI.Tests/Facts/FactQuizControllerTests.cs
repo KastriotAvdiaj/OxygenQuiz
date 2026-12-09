@@ -36,6 +36,17 @@ public class FactQuizControllerTests
     }
 
     [Fact]
+    public void A_grounding_only_pack_is_neither_listed_nor_built()
+    {
+        var packs = (List<FactPackDTO>)((OkObjectResult)Controller.GetPacks().Result!).Value!;
+
+        // Record packs feed generation (ADR 0051); the fact-quiz builder has no styles for them.
+        Assert.DoesNotContain(packs, p => p.Slug == "world-cup-finals");
+        Assert.Contains(packs, p => p.Slug == "premier-league-champions");
+        Assert.Throws<NotFoundException>(() => Controller.Build(Request("world-cup-finals")));
+    }
+
+    [Fact]
     public void A_quiz_comes_back_grounded_in_Wikidata_with_the_facts_as_its_source()
     {
         var response = (FactQuizResponseDTO)((OkObjectResult)Controller.Build(Request()).Result!).Value!;

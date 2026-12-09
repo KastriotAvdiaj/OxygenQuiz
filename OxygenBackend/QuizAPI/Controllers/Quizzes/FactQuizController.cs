@@ -31,13 +31,15 @@ namespace QuizAPI.Controllers.Quizzes
 
         [HttpGet("fact-packs")]
         public ActionResult<List<FactPackDTO>> GetPacks() =>
-            Ok(_catalog.All.Select(FactPackDTO.From).ToList());
+            // Record packs (and any marked grounding-only) feed generation, not this page (ADR 0051).
+            Ok(_catalog.All.Where(p => p.OffersQuiz).Select(FactPackDTO.From).ToList());
 
         [HttpPost("fact-quiz")]
         public ActionResult<FactQuizResponseDTO> Build([FromBody] FactQuizRequestDTO request)
         {
-            var pack = _catalog.Find(request.PackSlug)
-                       ?? throw new NotFoundException($"There's no fact pack called \"{request.PackSlug}\".");
+            var pack = _catalog.Find(request.PackSlug) is { OffersQuiz: true } found
+                       ? found
+                       : throw new NotFoundException($"There's no fact pack called \"{request.PackSlug}\".");
 
             FactQuizResult result;
             try
@@ -67,8 +69,10 @@ namespace QuizAPI.Controllers.Quizzes
                     Source = new AiGroundedSourceDTO
                     {
                         Provider = "wikidata",
+                        // A quiz-capable pack from another source would be credited by its dataset;
+                        // every one today is Wikidata's, linked to its query.
                         Title = title,
-                        Url = pack.QueryUrl,
+                        Url = pack.LinkUrl,
                         Text = result.SourceText,
                         Language = request.LanguageName.Trim(),
                     },

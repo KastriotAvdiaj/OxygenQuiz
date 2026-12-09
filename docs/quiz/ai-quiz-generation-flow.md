@@ -475,6 +475,17 @@ At most 800 characters (`Ai:Source:WikidataFacts:MaxChars`, about 200 tokens), i
 review not mentioning facts. Learn pages get none — they have no Wikidata item. Off with
 `Ai:Source:WikidataFacts:Enabled=false`.
 
+**Facts from fact packs (2026-12-09).** When the topic reaches a fact pack — by the phrases the
+pack lists for the language — a sample of the pack's reviewed facts follows the article (and any
+Wikidata facts), one numbered sentence per fact (`[F1] …`) under a heading naming the pack; with no
+usable article, or with the article sources down, the facts are the whole material (provider
+`factpacks`). Code picks the packs and the facts; the sentence is the pack's own template, so the quote
+check matches it like an article's sentence. The prompt names them in its opening and adds one rule:
+keep every name, number, score and date as written, one question per fact at most. Everything about
+it — matching, sampling, the review's line, settings — is in [`fact-grounding.md`](./fact-grounding.md);
+the decision is [ADR 0051](../adr/0051-fact-packs-ground-generation-and-code-picks-the-facts.md). A
+broad topic (§2f) reaches packs through its planned subtopics too.
+
 **One article per single subject.** A topic that names two things ("C# 12 *and* .NET 8",
 "comparing programming languages") is asked about and grounded in the one picked — unless the
 planner calls it a selection across subjects, in which case §2f reads several Wikipedia articles.
@@ -517,7 +528,7 @@ referring to it in any language.
 URL, and anything but a Learn documentation URL is refused unfetched), `sourceDeclined` or
 `sourceAcceptFromMemory`. A question comes back as **409 `SourceNeedsChoice`** with `grounding`
 holding the options — candidates carry `provider` and `key`; an outage carries `unreachable`; every grounded or ungrounded response carries `grounding` with the article (title,
-URL, text — the text is what the quote check needs; for a broad topic also `parts`, §2f) or the reason there is none. `ai-prompt`
+URL, text — the text is what the quote check needs; for a broad topic also `parts`, §2f; with fact-pack facts also `factPackFacts` and `factPacks`, each pack's slug, title, link, source, licence and count) or the reason there is none. `ai-prompt`
 grounds only when the request says `ground: true` — the eval does; the own-AI page doesn't yet.
 
 ## 2f. Broad topics — planned by the model, written from several articles

@@ -147,6 +147,66 @@ export const GroundedOnWikidata: Story = {
   },
 };
 
+const finalsPack = {
+  slug: "world-cup-finals",
+  title: "World Cup finals",
+  url: "https://github.com/openfootball/worldcup.json",
+  source: "openfootball",
+  licence: "CC0 1.0 (public domain)",
+  facts: 14,
+};
+
+/**
+ * No article fitted, and the topic reached fact packs (docs/quiz/fact-grounding.md): written from
+ * checked facts alone, each pack named and linked to its dataset or query.
+ */
+export const GroundedOnFactPacks: Story = {
+  args: {
+    grounding: {
+      status: "Grounded",
+      language: "English",
+      source: {
+        provider: "factpacks",
+        title: "World Cup finals",
+        url: finalsPack.url,
+        text: "…",
+        language: "English",
+        factPackFacts: 26,
+        factPacks: [
+          finalsPack,
+          {
+            slug: "premier-league-champions",
+            title: "Premier League champions",
+            url: "https://query.wikidata.org/#SELECT%20%3Fitem",
+            source: "wikidata",
+            licence: "CC0 1.0 (Wikidata)",
+            facts: 12,
+          },
+        ],
+      },
+    },
+  },
+};
+
+/** An article with fact-pack facts after it: the article's line names the packs too. */
+export const GroundedWithFactPacks: Story = {
+  args: {
+    grounding: {
+      status: "Grounded",
+      language: "English",
+      source: {
+        provider: "wikipedia",
+        title: "FIFA World Cup",
+        url: "https://en.wikipedia.org/wiki/FIFA_World_Cup",
+        text: "…",
+        language: "English",
+        factPackFacts: 14,
+        factPacks: [finalsPack],
+      },
+    },
+  },
+};
+
 /** Wikipedia was down and the author went ahead: the one amber notice. */
 export const FromMemoryWikipediaDown: Story = {
   args: {

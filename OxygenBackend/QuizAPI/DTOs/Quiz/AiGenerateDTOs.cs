@@ -184,6 +184,13 @@ namespace QuizAPI.DTOs.Quiz
                 Text = g.Source.Text,
                 Language = g.Source.Language,
                 WikidataFacts = g.Source.WikidataFacts,
+                FactPackFacts = g.Source.FactPackFacts,
+                FactPacks = g.Source.FactPacks.Count > 0
+                    ? g.Source.FactPacks.Select(p => new AiGroundedFactPackDTO
+                    {
+                        Slug = p.Slug, Title = p.Title, Url = p.Url, Source = p.Source, Licence = p.Licence, Facts = p.Facts,
+                    }).ToList()
+                    : null,
                 Parts = g.Source.IsCompound
                     ? g.Source.Parts.Select(p => new AiGroundedSourcePartDTO
                     {
@@ -216,12 +223,34 @@ namespace QuizAPI.DTOs.Quiz
         public int WikidataFacts { get; set; }
 
         /// <summary>
+        /// How many fact-pack facts are in <see cref="Text"/> (docs/quiz/fact-grounding.md): after the
+        /// article(s), or all of it when <see cref="Provider"/> is <c>factpacks</c>.
+        /// </summary>
+        public int FactPackFacts { get; set; }
+
+        /// <summary>The packs those facts came from — named, linked and credited by the review. Null when none.</summary>
+        public List<AiGroundedFactPackDTO>? FactPacks { get; set; }
+
+        /// <summary>
         /// A broad topic's articles, in the order they appear in <see cref="Text"/> — what the
         /// review names and links. Null for an ordinary one-article source, where
         /// <see cref="Title"/> and <see cref="Url"/> are the article's own; here Title is the
         /// author's topic and Url is null (docs/quiz/ai-quiz-generation-flow.md §2f).
         /// </summary>
         public List<AiGroundedSourcePartDTO>? Parts { get; set; }
+    }
+
+    public class AiGroundedFactPackDTO
+    {
+        public string Slug { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        /// <summary>The pack's Wikidata query or dataset — the attribution.</summary>
+        public string? Url { get; set; }
+        /// <summary>Where the facts were fetched from: "wikidata" or "openfootball".</summary>
+        public string Source { get; set; } = string.Empty;
+        public string? Licence { get; set; }
+        /// <summary>How many of its facts the generation read.</summary>
+        public int Facts { get; set; }
     }
 
     public class AiGroundedSourcePartDTO

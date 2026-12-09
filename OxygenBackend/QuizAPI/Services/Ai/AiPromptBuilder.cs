@@ -147,15 +147,24 @@ namespace QuizAPI.Services.Ai
             var isTopic = request.Mode == AiGenerationMode.Topic && grounding is null;
             var material = grounding?.Text ?? request.SourceText;
 
+            // Fact-pack facts after the article(s) (docs/quiz/fact-grounding.md) — named in the
+            // opening so the model knows the "[F1]" lines are part of the material.
+            var andFacts = grounding is { FactPackFacts: > 0, IsFactPacksOnly: false }
+                ? $", followed by {grounding.FactPackFacts} checked facts on the same topic, each on a line starting with a marker such as \"[F1]\""
+                : "";
+
             var sb = new StringBuilder();
             sb.AppendLine(isTopic
                 ? $"You are a quiz-generation engine. Produce EXACTLY {request.QuestionCount} quiz question(s) about the SUBJECT given at the end of this message."
+                : grounding is { IsFactPacksOnly: true }
+                    // No article fitted, and the topic reached fact packs: the facts are the material.
+                    ? $"You are a quiz-generation engine. The author asked for a quiz about \"{request.Topic?.Trim()}\". Read the SOURCE MATERIAL at the end of this message — {grounding.FactPackFacts} checked facts, one per line, each starting with a marker such as \"[F1]\" — and produce EXACTLY {request.QuestionCount} quiz question(s) for that quiz based ONLY on it."
                 : grounding is { IsCompound: true }
                     // A broad topic (§2f): excerpts of several articles in one text. Still "based ONLY
                     // on it" with a quote per question, so nothing downstream tells it from one article.
-                    ? $"You are a quiz-generation engine. The author asked for a quiz about \"{request.Topic?.Trim()}\". Read the SOURCE MATERIAL at the end of this message — excerpts from {grounding.Parts.Count} {SourceName(grounding.Provider)} articles, each under a marker line such as \"[S1] Title\" — and produce EXACTLY {request.QuestionCount} quiz question(s) for that quiz based ONLY on it."
+                    ? $"You are a quiz-generation engine. The author asked for a quiz about \"{request.Topic?.Trim()}\". Read the SOURCE MATERIAL at the end of this message — excerpts from {grounding.Parts.Count} {SourceName(grounding.Provider)} articles, each under a marker line such as \"[S1] Title\"{andFacts} — and produce EXACTLY {request.QuestionCount} quiz question(s) for that quiz based ONLY on it."
                 : grounding is not null
-                    ? $"You are a quiz-generation engine. The author asked for a quiz about \"{request.Topic?.Trim()}\". Read the SOURCE MATERIAL at the end of this message — the opening of the {SourceName(grounding.Provider)} article \"{grounding.Title}\"{(grounding.WikidataFacts > 0 ? ", followed by facts about the same subject from Wikidata" : "")} — and produce EXACTLY {request.QuestionCount} quiz question(s) about that subject based ONLY on it."
+                    ? $"You are a quiz-generation engine. The author asked for a quiz about \"{request.Topic?.Trim()}\". Read the SOURCE MATERIAL at the end of this message — the opening of the {SourceName(grounding.Provider)} article \"{grounding.Title}\"{(grounding.WikidataFacts > 0 ? ", followed by facts about the same subject from Wikidata" : "")}{andFacts} — and produce EXACTLY {request.QuestionCount} quiz question(s) about that subject based ONLY on it."
                     : $"You are a quiz-generation engine. Read the SOURCE MATERIAL at the end of this message and produce EXACTLY {request.QuestionCount} quiz question(s) based ONLY on it.");
             sb.AppendLine();
             sb.AppendLine("OUTPUT RULES — follow these precisely:");
@@ -270,6 +279,20 @@ namespace QuizAPI.Services.Ai
                     + "Each question must stand on its own and be answerable from ONE article. "
                     + "The marker lines (\"[S1] Title\") only show where an article starts — never mention the markers or the articles in a question, an option or an explanation, and never copy a marker line as a quote. "
                     + "The \"title\" names the quiz the author asked for, not one of the articles.");
+            }
+
+            if (r.Mode == AiGenerationMode.Topic && r.Grounding is { FactPackFacts: > 0 } withFacts)
+            {
+                // Fact-pack facts (docs/quiz/fact-grounding.md). Reviewed records, so the model's
+                // job is the wording: it must not "correct" a score or a year from memory, and one
+                // fact should not become three near-identical questions.
+                rules.Add(
+                    (withFacts.IsFactPacksOnly
+                        ? "The SOURCE MATERIAL is a list of checked facts, one per line. Base each question on ONE fact and use a different fact for every question. "
+                        : "The lines that start with a marker such as \"[F1]\" are checked facts, one per line. A question may be based on one of them or on the article text. Use each fact for at most one question. ")
+                    + "Keep every name, number, score and date exactly as the fact states it — never change one from your own knowledge. "
+                    + "The heading lines (\"Facts — …:\") and the markers only organise the material — never mention them, and never copy a heading or a marker into a question, an option, an explanation or a quote. "
+                    + "When a fact proves the answer, its \"" + SourceQuoteField + "\" is the fact's sentence, without the marker.");
             }
 
             if (!isTopic)
@@ -397,6 +420,7 @@ namespace QuizAPI.Services.Ai
         {
             "wikipedia" => "Wikipedia",
             Sources.MicrosoftLearnSourceProvider.ProviderName => "Microsoft Learn",
+            Sources.GroundedSource.FactPacksProvider => "fact pack",
             _ => provider,
         };
 

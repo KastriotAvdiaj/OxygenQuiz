@@ -1,0 +1,1538 @@
+{
+  "$comment": "A fact pack (docs/quiz/fact-quizzes.md, docs/quiz/fact-grounding.md). Everything above \"builtAt\" is written by hand and reviewed like code; \"builtAt\" and \"facts\" are written by `npm run facts:build -- ligue-1-champions` and reviewed as a diff.",
+  "slug": "ligue-1-champions",
+  "title": {
+    "English": "Ligue 1 champions"
+  },
+  "description": {
+    "English": "Every French top-flight season and the club that won it."
+  },
+  "category": "Sports",
+  "editorialNote": "Every season of the French top flight since 1932–33, under its names of the time (Division 1). A season Wikidata gives two champions for is left out (it is a data error: 2025–26 lists a women's team beside the men's champion).",
+  "kind": "entity",
+  "source": "wikidata",
+  "licence": "CC0 1.0 (Wikidata)",
+  "query": "SELECT ?item ?value ?sitelinks WHERE { ?item wdt:P3450 wd:Q13394; wdt:P1346 ?value; wikibase:sitelinks ?sitelinks. }",
+  "minSitelinks": 0,
+  "topics": {
+    "English": [
+      "ligue 1",
+      "french football",
+      "french league",
+      "football",
+      "soccer",
+      "league champions"
+    ]
+  },
+  "templates": {
+    "English": {
+      "plain": [
+        "Who won the {subject}?",
+        "The {subject} was won by _____."
+      ],
+      "trueFalse": [
+        "{value} won the {subject}."
+      ],
+      "typed": [
+        "Who won the {subject}? Type the club."
+      ],
+      "statement": "{value} won the {subject}."
+    }
+  },
+  "builtAt": "2026-12-09",
+  "facts": [
+    {
+      "subject": "Q104555110",
+      "sitelinks": 32,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2021–22 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q725987",
+      "sitelinks": 32,
+      "value": "Q19516",
+      "labels": {
+        "English": {
+          "subject": "2010–11 Ligue 1",
+          "value": "Lille OSC",
+          "valueAliases": [
+            "Lille",
+            "Lille Olympique Sporting Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q124742150",
+      "sitelinks": 31,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2024–25 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        },
+        "Albanian": {
+          "subject": "Ligue 1 2024–25",
+          "value": "Paris Saint-Germain F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q29042845",
+      "sitelinks": 31,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2017–18 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q916955",
+      "sitelinks": 31,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2012–13 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q92604658",
+      "sitelinks": 31,
+      "value": "Q19516",
+      "labels": {
+        "English": {
+          "subject": "2020–21 Ligue 1",
+          "value": "Lille OSC",
+          "valueAliases": [
+            "Lille",
+            "Lille Olympique Sporting Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q112744803",
+      "sitelinks": 30,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2022–23 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q117008002",
+      "sitelinks": 30,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2023–24 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q22683328",
+      "sitelinks": 30,
+      "value": "Q180305",
+      "labels": {
+        "English": {
+          "subject": "2016–17 Ligue 1",
+          "value": "AS Monaco FC",
+          "valueAliases": [
+            "A.S. Monaco",
+            "A.S. Monaco F.C.",
+            "A.S.M.F.C.",
+            "AS Monaco",
+            "AS Monaco F.C.",
+            "AS Monaco Football Club",
+            "ASMonaco",
+            "Association Sportive de Monaco Football Club",
+            "Monaco"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q51546683",
+      "sitelinks": 29,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2018–19 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q61862323",
+      "sitelinks": 29,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2019–20 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q636985",
+      "sitelinks": 29,
+      "value": "Q19513",
+      "labels": {
+        "English": {
+          "subject": "2011–12 Ligue 1",
+          "value": "Montpellier Hérault Sport Club",
+          "valueAliases": [
+            "Montpellier HSC",
+            "Montpellier Herault Sport Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q738257",
+      "sitelinks": 29,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "2009–10 Ligue 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q9022515",
+      "sitelinks": 29,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2013–14 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q16335962",
+      "sitelinks": 28,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2014–15 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q19820211",
+      "sitelinks": 27,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "2015–16 Ligue 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q643911",
+      "sitelinks": 26,
+      "value": "Q172476",
+      "labels": {
+        "English": {
+          "subject": "2008–09 Ligue 1",
+          "value": "FC Girondins de Bordeaux",
+          "valueAliases": [
+            "Bordeaux FC",
+            "Bordeaux Girondins F.C.",
+            "F.C. Girondins de Bordeaux",
+            "Football Club des Girondins de Bordeaux"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q519120",
+      "sitelinks": 25,
+      "value": "Q704",
+      "labels": {
+        "English": {
+          "subject": "2007–08 Ligue 1",
+          "value": "Olympique Lyonnais",
+          "valueAliases": [
+            "Lyon",
+            "O. Lyon",
+            "O. Lyonnais",
+            "O.L."
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1142993",
+      "sitelinks": 23,
+      "value": "Q704",
+      "labels": {
+        "English": {
+          "subject": "2006–07 Ligue 1",
+          "value": "Olympique Lyonnais",
+          "valueAliases": [
+            "Lyon",
+            "O. Lyon",
+            "O. Lyonnais",
+            "O.L."
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1332538",
+      "sitelinks": 22,
+      "value": "Q704",
+      "labels": {
+        "English": {
+          "subject": "2005–06 Ligue 1",
+          "value": "Olympique Lyonnais",
+          "valueAliases": [
+            "Lyon",
+            "O. Lyon",
+            "O. Lyonnais",
+            "O.L."
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1351840",
+      "sitelinks": 20,
+      "value": "Q704",
+      "labels": {
+        "English": {
+          "subject": "2004–05 Ligue 1",
+          "value": "Olympique Lyonnais",
+          "valueAliases": [
+            "Lyon",
+            "O. Lyon",
+            "O. Lyonnais",
+            "O.L."
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q665505",
+      "sitelinks": 20,
+      "value": "Q704",
+      "labels": {
+        "English": {
+          "subject": "2002–03 Ligue 1",
+          "value": "Olympique Lyonnais",
+          "valueAliases": [
+            "Lyon",
+            "O. Lyon",
+            "O. Lyonnais",
+            "O.L."
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q728156",
+      "sitelinks": 20,
+      "value": "Q704",
+      "labels": {
+        "English": {
+          "subject": "2003–04 Ligue 1",
+          "value": "Olympique Lyonnais",
+          "valueAliases": [
+            "Lyon",
+            "O. Lyon",
+            "O. Lyonnais",
+            "O.L."
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q616704",
+      "sitelinks": 19,
+      "value": "Q2338486",
+      "labels": {
+        "English": {
+          "subject": "1932–33 French Division 1",
+          "value": "Olympique Lillois",
+          "valueAliases": [
+            "L'OL"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q954595",
+      "sitelinks": 18,
+      "value": "Q704",
+      "labels": {
+        "English": {
+          "subject": "2001–02 French Division 1",
+          "value": "Olympique Lyonnais",
+          "valueAliases": [
+            "Lyon",
+            "O. Lyon",
+            "O. Lyonnais",
+            "O.L."
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q527334",
+      "sitelinks": 17,
+      "value": "Q208228",
+      "labels": {
+        "English": {
+          "subject": "1954–55 French Division 1",
+          "value": "Stade de Reims",
+          "valueAliases": [
+            "Stade Reims",
+            "club creado por coquelin"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q616604",
+      "sitelinks": 17,
+      "value": "Q19512",
+      "labels": {
+        "English": {
+          "subject": "1934–35 French Division 1",
+          "value": "FC Sochaux-Montbéliard",
+          "valueAliases": [
+            "F.C. Sochaux-Montbeliard",
+            "FC Sochaux-Montbeliard"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230864",
+      "sitelinks": 16,
+      "value": "Q185163",
+      "labels": {
+        "English": {
+          "subject": "1955–56 French Division 1",
+          "value": "OGC Nice",
+          "valueAliases": [
+            "Olympique Gymnaste Club Nice Côte d'Azur"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230966",
+      "sitelinks": 16,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "1971–72 French Division 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231043",
+      "sitelinks": 16,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "1988–89 French Division 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231091",
+      "sitelinks": 16,
+      "value": "Q180305",
+      "labels": {
+        "English": {
+          "subject": "1996–97 French Division 1",
+          "value": "AS Monaco FC",
+          "valueAliases": [
+            "A.S. Monaco",
+            "A.S. Monaco F.C.",
+            "A.S.M.F.C.",
+            "AS Monaco",
+            "AS Monaco F.C.",
+            "AS Monaco Football Club",
+            "ASMonaco",
+            "Association Sportive de Monaco Football Club",
+            "Monaco"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231109",
+      "sitelinks": 16,
+      "value": "Q180305",
+      "labels": {
+        "English": {
+          "subject": "1999–2000 French Division 1",
+          "value": "AS Monaco FC",
+          "valueAliases": [
+            "A.S. Monaco",
+            "A.S. Monaco F.C.",
+            "A.S.M.F.C.",
+            "AS Monaco",
+            "AS Monaco F.C.",
+            "AS Monaco Football Club",
+            "ASMonaco",
+            "Association Sportive de Monaco Football Club",
+            "Monaco"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q337934",
+      "sitelinks": 16,
+      "value": "Q940001",
+      "labels": {
+        "English": {
+          "subject": "1933–34 French Division 1",
+          "value": "FC Sète",
+          "valueAliases": [
+            "SC Sétois"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q531055",
+      "sitelinks": 16,
+      "value": "Q208228",
+      "labels": {
+        "English": {
+          "subject": "1957–58 French Division 1",
+          "value": "Stade de Reims",
+          "valueAliases": [
+            "Stade Reims",
+            "club creado por coquelin"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q532980",
+      "sitelinks": 16,
+      "value": "Q191843",
+      "labels": {
+        "English": {
+          "subject": "1997–98 French Division 1",
+          "value": "R.C. Lens",
+          "valueAliases": [
+            "Lens",
+            "RC Lens",
+            "Racing Club de Lens"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q762265",
+      "sitelinks": 16,
+      "value": "Q185163",
+      "labels": {
+        "English": {
+          "subject": "1958–59 French Division 1",
+          "value": "OGC Nice",
+          "valueAliases": [
+            "Olympique Gymnaste Club Nice Côte d'Azur"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q941377",
+      "sitelinks": 16,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "1990–91 French Division 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1228571",
+      "sitelinks": 15,
+      "value": "Q208228",
+      "labels": {
+        "English": {
+          "subject": "1952–53 French Division 1",
+          "value": "Stade de Reims",
+          "valueAliases": [
+            "Stade Reims",
+            "club creado por coquelin"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230781",
+      "sitelinks": 15,
+      "value": "Q982889",
+      "labels": {
+        "English": {
+          "subject": "1935–36 French Division 1",
+          "value": "Racing Club de France Football",
+          "valueAliases": [
+            "RC Paris",
+            "RCF Paris",
+            "Racing Club de Paris",
+            "Racing Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230784",
+      "sitelinks": 15,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "1936–37 French Division 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230791",
+      "sitelinks": 15,
+      "value": "Q940001",
+      "labels": {
+        "English": {
+          "subject": "1938–39 French Division 1",
+          "value": "FC Sète",
+          "valueAliases": [
+            "SC Sétois"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230834",
+      "sitelinks": 15,
+      "value": "Q1024190",
+      "labels": {
+        "English": {
+          "subject": "1946–47 French Division 1",
+          "value": "CO Roubaix-Tourcoing",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q1230836",
+      "sitelinks": 15,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "1947–48 French Division 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230871",
+      "sitelinks": 15,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1956–57 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230884",
+      "sitelinks": 15,
+      "value": "Q180305",
+      "labels": {
+        "English": {
+          "subject": "1960–61 French Division 1",
+          "value": "AS Monaco FC",
+          "valueAliases": [
+            "A.S. Monaco",
+            "A.S. Monaco F.C.",
+            "A.S.M.F.C.",
+            "AS Monaco",
+            "AS Monaco F.C.",
+            "AS Monaco Football Club",
+            "ASMonaco",
+            "Association Sportive de Monaco Football Club",
+            "Monaco"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230895",
+      "sitelinks": 15,
+      "value": "Q180305",
+      "labels": {
+        "English": {
+          "subject": "1962–63 French Division 1",
+          "value": "AS Monaco FC",
+          "valueAliases": [
+            "A.S. Monaco",
+            "A.S. Monaco F.C.",
+            "A.S.M.F.C.",
+            "AS Monaco",
+            "AS Monaco F.C.",
+            "AS Monaco Football Club",
+            "ASMonaco",
+            "Association Sportive de Monaco Football Club",
+            "Monaco"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230909",
+      "sitelinks": 15,
+      "value": "Q192071",
+      "labels": {
+        "English": {
+          "subject": "1964–65 French Division 1",
+          "value": "FC Nantes",
+          "valueAliases": [
+            "F.C. Nantes",
+            "F.C.Nantes",
+            "FCNantes",
+            "Football Club of Nantes"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230958",
+      "sitelinks": 15,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "1970–71 French Division 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230991",
+      "sitelinks": 15,
+      "value": "Q180305",
+      "labels": {
+        "English": {
+          "subject": "1977–78 French Division 1",
+          "value": "AS Monaco FC",
+          "valueAliases": [
+            "A.S. Monaco",
+            "A.S. Monaco F.C.",
+            "A.S.M.F.C.",
+            "AS Monaco",
+            "AS Monaco F.C.",
+            "AS Monaco Football Club",
+            "ASMonaco",
+            "Association Sportive de Monaco Football Club",
+            "Monaco"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230998",
+      "sitelinks": 15,
+      "value": "Q192071",
+      "labels": {
+        "English": {
+          "subject": "1979–80 French Division 1",
+          "value": "FC Nantes",
+          "valueAliases": [
+            "F.C. Nantes",
+            "F.C.Nantes",
+            "FCNantes",
+            "Football Club of Nantes"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231013",
+      "sitelinks": 15,
+      "value": "Q172476",
+      "labels": {
+        "English": {
+          "subject": "1983–84 French Division 1",
+          "value": "FC Girondins de Bordeaux",
+          "valueAliases": [
+            "Bordeaux FC",
+            "Bordeaux Girondins F.C.",
+            "F.C. Girondins de Bordeaux",
+            "Football Club des Girondins de Bordeaux"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231030",
+      "sitelinks": 15,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "1985–86 French Division 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231065",
+      "sitelinks": 15,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "1991–92 French Division 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231072",
+      "sitelinks": 15,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "1992–93 French Division 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231114",
+      "sitelinks": 15,
+      "value": "Q192071",
+      "labels": {
+        "English": {
+          "subject": "2000–01 French Division 1",
+          "value": "FC Nantes",
+          "valueAliases": [
+            "F.C. Nantes",
+            "F.C.Nantes",
+            "FCNantes",
+            "Football Club of Nantes"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q203003",
+      "sitelinks": 15,
+      "value": "Q208228",
+      "labels": {
+        "English": {
+          "subject": "1959–60 French Division 1",
+          "value": "Stade de Reims",
+          "valueAliases": [
+            "Stade Reims",
+            "club creado por coquelin"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q264683",
+      "sitelinks": 15,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1967–68 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q368925",
+      "sitelinks": 15,
+      "value": "Q172476",
+      "labels": {
+        "English": {
+          "subject": "1949–50 French Division 1",
+          "value": "FC Girondins de Bordeaux",
+          "valueAliases": [
+            "Bordeaux FC",
+            "Bordeaux Girondins F.C.",
+            "F.C. Girondins de Bordeaux",
+            "Football Club des Girondins de Bordeaux"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q384689",
+      "sitelinks": 15,
+      "value": "Q208228",
+      "labels": {
+        "English": {
+          "subject": "1948–49 French Division 1",
+          "value": "Stade de Reims",
+          "valueAliases": [
+            "Stade Reims",
+            "club creado por coquelin"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q473099",
+      "sitelinks": 15,
+      "value": "Q19516",
+      "labels": {
+        "English": {
+          "subject": "1953–54 French Division 1",
+          "value": "Lille OSC",
+          "valueAliases": [
+            "Lille",
+            "Lille Olympique Sporting Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q530762",
+      "sitelinks": 15,
+      "value": "Q172476",
+      "labels": {
+        "English": {
+          "subject": "1998–99 French Division 1",
+          "value": "FC Girondins de Bordeaux",
+          "valueAliases": [
+            "Bordeaux FC",
+            "Bordeaux Girondins F.C.",
+            "F.C. Girondins de Bordeaux",
+            "Football Club des Girondins de Bordeaux"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q547723",
+      "sitelinks": 15,
+      "value": "Q192071",
+      "labels": {
+        "English": {
+          "subject": "1972–73 French Division 1",
+          "value": "FC Nantes",
+          "valueAliases": [
+            "F.C. Nantes",
+            "F.C.Nantes",
+            "FCNantes",
+            "Football Club of Nantes"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q116245",
+      "sitelinks": 14,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1974–75 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230844",
+      "sitelinks": 14,
+      "value": "Q185163",
+      "labels": {
+        "English": {
+          "subject": "1951–52 French Division 1",
+          "value": "OGC Nice",
+          "valueAliases": [
+            "Olympique Gymnaste Club Nice Côte d'Azur"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230891",
+      "sitelinks": 14,
+      "value": "Q208228",
+      "labels": {
+        "English": {
+          "subject": "1961–62 French Division 1",
+          "value": "Stade de Reims",
+          "valueAliases": [
+            "Stade Reims",
+            "club creado por coquelin"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230916",
+      "sitelinks": 14,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1963–64 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230930",
+      "sitelinks": 14,
+      "value": "Q192071",
+      "labels": {
+        "English": {
+          "subject": "1965–66 French Division 1",
+          "value": "FC Nantes",
+          "valueAliases": [
+            "F.C. Nantes",
+            "F.C.Nantes",
+            "FCNantes",
+            "Football Club of Nantes"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230939",
+      "sitelinks": 14,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1968–69 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230944",
+      "sitelinks": 14,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1969–70 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230988",
+      "sitelinks": 14,
+      "value": "Q192071",
+      "labels": {
+        "English": {
+          "subject": "1976–77 French Division 1",
+          "value": "FC Nantes",
+          "valueAliases": [
+            "F.C. Nantes",
+            "F.C.Nantes",
+            "FCNantes",
+            "Football Club of Nantes"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230993",
+      "sitelinks": 14,
+      "value": "Q126334",
+      "labels": {
+        "English": {
+          "subject": "1978–79 French Division 1",
+          "value": "RC Strasbourg Alsace",
+          "valueAliases": [
+            "Racing",
+            "Racing Club de Strasbourg",
+            "Racing Club de Strasbourg Alsace",
+            "Racing Strasbourg",
+            "Strasbourg"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231023",
+      "sitelinks": 14,
+      "value": "Q172476",
+      "labels": {
+        "English": {
+          "subject": "1984–85 French Division 1",
+          "value": "FC Girondins de Bordeaux",
+          "valueAliases": [
+            "Bordeaux FC",
+            "Bordeaux Girondins F.C.",
+            "F.C. Girondins de Bordeaux",
+            "Football Club des Girondins de Bordeaux"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231036",
+      "sitelinks": 14,
+      "value": "Q180305",
+      "labels": {
+        "English": {
+          "subject": "1987–88 French Division 1",
+          "value": "AS Monaco FC",
+          "valueAliases": [
+            "A.S. Monaco",
+            "A.S. Monaco F.C.",
+            "A.S.M.F.C.",
+            "AS Monaco",
+            "AS Monaco F.C.",
+            "AS Monaco Football Club",
+            "ASMonaco",
+            "Association Sportive de Monaco Football Club",
+            "Monaco"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231055",
+      "sitelinks": 14,
+      "value": "Q132885",
+      "labels": {
+        "English": {
+          "subject": "1989–90 French Division 1",
+          "value": "Olympique de Marseille",
+          "valueAliases": [
+            "Marseille",
+            "O Marseille",
+            "Olympic Marseille",
+            "Olympic of Marseille",
+            "Olympique Marseille"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231076",
+      "sitelinks": 14,
+      "value": "Q483020",
+      "labels": {
+        "English": {
+          "subject": "1993–94 French Division 1",
+          "value": "Paris Saint-Germain FC",
+          "valueAliases": [
+            "Paris"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1231080",
+      "sitelinks": 14,
+      "value": "Q182876",
+      "labels": {
+        "English": {
+          "subject": "1995–96 French Division 1",
+          "value": "AJ Auxerre",
+          "valueAliases": [
+            "Association de la Jeunesse Auxerroise",
+            "Association de la Jeunesse auxerroise",
+            "Auxerre",
+            "Les Icaunais"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q185779",
+      "sitelinks": 14,
+      "value": "Q192071",
+      "labels": {
+        "English": {
+          "subject": "1982–83 French Division 1",
+          "value": "FC Nantes",
+          "valueAliases": [
+            "F.C. Nantes",
+            "F.C.Nantes",
+            "FCNantes",
+            "Football Club of Nantes"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q514882",
+      "sitelinks": 14,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1973–74 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q567732",
+      "sitelinks": 14,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1966–67 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q590695",
+      "sitelinks": 14,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1980–81 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q637570",
+      "sitelinks": 14,
+      "value": "Q19516",
+      "labels": {
+        "English": {
+          "subject": "1945–46 French Division 1",
+          "value": "Lille OSC",
+          "valueAliases": [
+            "Lille",
+            "Lille Olympique Sporting Club"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q770642",
+      "sitelinks": 14,
+      "value": "Q185163",
+      "labels": {
+        "English": {
+          "subject": "1950–51 French Division 1",
+          "value": "OGC Nice",
+          "valueAliases": [
+            "Olympique Gymnaste Club Nice Côte d'Azur"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q781448",
+      "sitelinks": 14,
+      "value": "Q192071",
+      "labels": {
+        "English": {
+          "subject": "1994–95 French Division 1",
+          "value": "FC Nantes",
+          "valueAliases": [
+            "F.C. Nantes",
+            "F.C.Nantes",
+            "FCNantes",
+            "Football Club of Nantes"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q910722",
+      "sitelinks": 14,
+      "value": "Q19521",
+      "labels": {
+        "English": {
+          "subject": "1975–76 French Division 1",
+          "value": "AS Saint-Étienne",
+          "valueAliases": [
+            "A.S. Saint Etienne",
+            "A.S. Saint Étienne",
+            "A.S. Saint-Etienne",
+            "A.S. Saint-Étienne",
+            "AS Saint Etienne",
+            "AS Saint-Etienne",
+            "Association Sportive de Saint-Étienne Loire",
+            "Saint-Etienne",
+            "Saint-Étienne"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q962508",
+      "sitelinks": 14,
+      "value": "Q172476",
+      "labels": {
+        "English": {
+          "subject": "1986–87 French Division 1",
+          "value": "FC Girondins de Bordeaux",
+          "valueAliases": [
+            "Bordeaux FC",
+            "Bordeaux Girondins F.C.",
+            "F.C. Girondins de Bordeaux",
+            "Football Club des Girondins de Bordeaux"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q970254",
+      "sitelinks": 14,
+      "value": "Q180305",
+      "labels": {
+        "English": {
+          "subject": "1981–82 French Division 1",
+          "value": "AS Monaco FC",
+          "valueAliases": [
+            "A.S. Monaco",
+            "A.S. Monaco F.C.",
+            "A.S.M.F.C.",
+            "AS Monaco",
+            "AS Monaco F.C.",
+            "AS Monaco Football Club",
+            "ASMonaco",
+            "Association Sportive de Monaco Football Club",
+            "Monaco"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q1230782",
+      "sitelinks": 13,
+      "value": "Q19512",
+      "labels": {
+        "English": {
+          "subject": "1937–38 French Division 1",
+          "value": "FC Sochaux-Montbéliard",
+          "valueAliases": [
+            "F.C. Sochaux-Montbeliard",
+            "FC Sochaux-Montbeliard"
+          ]
+        }
+      }
+    }
+  ]
+}

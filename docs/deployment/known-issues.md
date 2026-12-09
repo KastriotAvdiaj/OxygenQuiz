@@ -1611,12 +1611,47 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
 
 ## Fact quizzes (2026-11-08)
 
-- **P3 — Two fact packs, 64 facts.** *Capitals of Europe* (49) and *Peaks of Albania* (15) are
-  all there is, so a 15-question quiz on a pack draws from the same few dozen facts every time and
+- **P3 — Few fact packs.** Seven offered on the fact-quiz page since 2026-12-09 — *Capitals of Europe*
+  (49), *Peaks of Albania* (15) and five leagues' champions (33–122 each, English only). Until then
+  *Capitals* and *Peaks* were all there was, so a 15-question quiz on a pack draws from the same few dozen facts every time and
   two authors' quizzes are much the same. Limited to Admins, SuperAdmins and Teachers until that
   changes. _Before reopening it to players:_ enough packs, each large enough that two quizzes on it
   differ — and a pack's size shown before building. → `docs/quiz/fact-quizzes.md`,
   `OxygenBackend/QuizAPI/Controllers/Quizzes/FactQuizController.cs`
+
+## Fact sources and fact grounding (2026-12-09)
+
+- **P2 — Non-commercial sources must be dropped or licensed the day the app charges.** No pack uses
+  one today (all CC0), but [`../data/fact-sources.md`](../data/fact-sources.md) lists the tempting ones
+  (Jolpica F1, Sackmann tennis, TMDB, OMDb, The Trivia API, football-data.org's free tier). Before
+  paid tiers launch: check every pack's `licence`, and have the share-alike rows (TVmaze, Open Trivia
+  DB, "On this day") reviewed. → `docs/data/fact-sources.md`
+- **P2 — Wikidata's old query endpoint is retired around 2027-06-30** (may degrade from February
+  2027). The build script already defaults to `query-next.wikidata.org`; the app's own Wikidata calls
+  (`WikidataFacts`, the entity API) are unaffected. If the new backend starts requiring a token, the
+  build needs one. → `scripts/facts/sources/wikidata.mjs`
+- **P3 — No memory of which pack facts an author already drew.** The draw is random by popularity
+  tier, so repeats are unlikely in the league packs (33–122 facts) and likely within a few quizzes on
+  *World Cup finals* (22). Same remedy as the broad-topic pool (`UsedMemoryDays`) if it matters.
+  → `Services/Facts/FactPackGrounding.cs`
+- **P3 — Not measured against the real model.** What reaches the prompt is unit-tested; whether
+  DeepSeek keeps scores and years exactly as written, and spreads its questions across the facts, is
+  not. Add football topics to the eval set (`eval/`) and compare wrong-answer rates with and without
+  `Ai:Source:FactPacks:Enabled`. → `docs/development/ai-eval.md`
+- **P3 — Football packs measured but not built:** Champions League finals (needs a hand-written
+  override table for shootout-inflated scores, the 1974 replay, venues and a vandalised label; 2026
+  final missing), Ballon d'Or (hand-curate: undated and misfiled statements), Kosovo and Albania
+  champions (no champions recorded after ~2018–2021), clubs and players (need curated id lists).
+  Details and the working queries' findings: [`../data/fact-sources.md`](../data/fact-sources.md).
+- **P3 — The World Cup finals' Albanian wording and team names were written without a native
+  speaker's review** (`world-cup-finals.json`: `names`, `phrases`, the `statement` template — written
+  to need only the nominative). Review once, then this goes.
+- **P3 — *Capitals of Europe* was not rebuilt (2026-12-09):** Oslo has no English label on Wikidata
+  today, so a rebuild would drop Norway from English. Rebuild once the label is back (or add
+  `labelOverrides` `Q585` English "Oslo"). The league packs lost one season each where Wikidata lists two
+  champions (2025–26 Premier League and Ligue 1, 2024–25 Bundesliga) — rebuild when Wikidata is fixed.
+- **P3 — openfootball is read from `master`.** Set `dataset.ref` in `world-cup-finals.json` to a commit
+  to make a rebuild byte-identical; the diff review catches an upstream change either way.
 
 ## Screenshot import (built 2026-11-10, on since 2026-12-09)
 

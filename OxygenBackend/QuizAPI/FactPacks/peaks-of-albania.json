@@ -52,6 +52,19 @@
       "statement": "{subject} ka lartësi {value} m."
     }
   },
+  "$topicsComment": "topics: phrases that send a typed topic to this pack when generation is grounded (docs/quiz/fact-grounding.md). Every word of one must be in the topic. Added 2026-12-09; the facts are unchanged.",
+  "topics": {
+    "English": [
+      "albanian mountains",
+      "mountains of albania",
+      "peaks of albania"
+    ],
+    "Albanian": [
+      "malet e shqiperise",
+      "majat e shqiperise",
+      "malet shqiptare"
+    ]
+  },
   "builtAt": "2026-11-01",
   "facts": [
     {

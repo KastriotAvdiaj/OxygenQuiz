@@ -58,6 +58,13 @@ namespace QuizAPI.Services.Facts
                         logger.LogWarning("Fact pack {File} has no slug or no facts — skipped. Run scripts/facts/build.mjs.", file);
                         continue;
                     }
+                    // A record has no sentence of its own: without a statement template it can't
+                    // be said in any language, so it could only ever ground nothing.
+                    if (pack.IsRecord && !pack.Templates.Values.Any(t => t.ContainsKey(FactStyles.Statement)))
+                    {
+                        logger.LogWarning("Record fact pack {File} has no \"statement\" template — skipped.", file);
+                        continue;
+                    }
                     packs.Add(pack);
                 }
                 catch (JsonException ex)

@@ -1,0 +1,969 @@
+{
+  "$comment": "A fact pack (docs/quiz/fact-quizzes.md, docs/quiz/fact-grounding.md). Everything above \"builtAt\" is written by hand and reviewed like code; \"builtAt\" and \"facts\" are written by `npm run facts:build -- premier-league-champions` and reviewed as a diff.",
+  "slug": "premier-league-champions",
+  "title": {
+    "English": "Premier League champions"
+  },
+  "description": {
+    "English": "Every Premier League season since 1992–93 and the club that won it."
+  },
+  "category": "Sports",
+  "editorialNote": "Seasons since the Premier League began in 1992–93. Earlier English champions (the First Division) are not in this pack. A season Wikidata gives two champions for is left out (it is a data error: 2025–26 lists a women's team beside the men's champion).",
+  "kind": "entity",
+  "source": "wikidata",
+  "licence": "CC0 1.0 (Wikidata)",
+  "query": "SELECT ?item ?value ?sitelinks WHERE { ?item wdt:P3450 wd:Q9448; wdt:P1346 ?value; wikibase:sitelinks ?sitelinks. }",
+  "minSitelinks": 0,
+  "topics": {
+    "English": [
+      "premier league",
+      "english football",
+      "english league",
+      "football",
+      "soccer",
+      "league champions"
+    ]
+  },
+  "templates": {
+    "English": {
+      "plain": [
+        "Who won the {subject}?",
+        "The {subject} was won by _____."
+      ],
+      "trueFalse": [
+        "{value} won the {subject}."
+      ],
+      "typed": [
+        "Who won the {subject}? Type the club."
+      ],
+      "statement": "{value} won the {subject}."
+    }
+  },
+  "builtAt": "2026-12-09",
+  "facts": [
+    {
+      "subject": "Q16011788",
+      "sitelinks": 49,
+      "value": "Q9616",
+      "labels": {
+        "English": {
+          "subject": "2014–15 Premier League",
+          "value": "Chelsea F.C.",
+          "valueAliases": [
+            "Chelsea",
+            "Chelsea FC",
+            "Chelsea Football Club",
+            "The Blues",
+            "The Pensioners"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2014–15",
+          "value": "Chelsea F.C",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q28842253",
+      "sitelinks": 49,
+      "value": "Q50602",
+      "labels": {
+        "English": {
+          "subject": "2017–18 Premier League",
+          "value": "Manchester City F.C.",
+          "valueAliases": [
+            "Citizens",
+            "City",
+            "Man City",
+            "Manchester City",
+            "Manchester City F.C. Soccer",
+            "Manchester City FC",
+            "Manchester City Football Club",
+            "Sky Blues",
+            "The Blues",
+            "The Citizens",
+            "The Sky Blues"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2017–18",
+          "value": "Manchester City F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q388682",
+      "sitelinks": 49,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "2012–13 Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2012–13",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q39052816",
+      "sitelinks": 49,
+      "value": "Q50602",
+      "labels": {
+        "English": {
+          "subject": "2018–19 Premier League",
+          "value": "Manchester City F.C.",
+          "valueAliases": [
+            "Citizens",
+            "City",
+            "Man City",
+            "Manchester City",
+            "Manchester City F.C. Soccer",
+            "Manchester City FC",
+            "Manchester City Football Club",
+            "Sky Blues",
+            "The Blues",
+            "The Citizens",
+            "The Sky Blues"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2018–19",
+          "value": "Manchester City F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q60439913",
+      "sitelinks": 49,
+      "value": "Q1130849",
+      "labels": {
+        "English": {
+          "subject": "2019–20 Premier League",
+          "value": "Liverpool F.C.",
+          "valueAliases": [
+            "L.F.C.",
+            "Liverpool",
+            "LiverpoolF.C.",
+            "LiverpoolFC",
+            "The Kop",
+            "The Reds"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2019–20",
+          "value": "Liverpool FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q186869",
+      "sitelinks": 48,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "2008–09 Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2008–09",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q19346732",
+      "sitelinks": 48,
+      "value": "Q19481",
+      "labels": {
+        "English": {
+          "subject": "2015–16 Premier League",
+          "value": "Leicester City F.C.",
+          "valueAliases": [
+            "City",
+            "L.C.F.C.",
+            "Leicester",
+            "Leicester City",
+            "Leicester City FC",
+            "Leicester City Football Club",
+            "Leicester Fosse",
+            "Leicester Fosse FC",
+            "Leicester Fosse Football Club",
+            "The Foxes"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2015–16",
+          "value": "Leicester City F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q23009701",
+      "sitelinks": 48,
+      "value": "Q9616",
+      "labels": {
+        "English": {
+          "subject": "2016–17 Premier League",
+          "value": "Chelsea F.C.",
+          "valueAliases": [
+            "Chelsea",
+            "Chelsea FC",
+            "Chelsea Football Club",
+            "The Blues",
+            "The Pensioners"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2016–17",
+          "value": "Chelsea F.C",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q186980",
+      "sitelinks": 47,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "2010–11 Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2010–11",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q111134726",
+      "sitelinks": 46,
+      "value": "Q50602",
+      "labels": {
+        "English": {
+          "subject": "2022–23 Premier League",
+          "value": "Manchester City F.C.",
+          "valueAliases": [
+            "Citizens",
+            "City",
+            "Man City",
+            "Manchester City",
+            "Manchester City F.C. Soccer",
+            "Manchester City FC",
+            "Manchester City Football Club",
+            "Sky Blues",
+            "The Blues",
+            "The Citizens",
+            "The Sky Blues"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2022–23",
+          "value": "Manchester City F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q11607290",
+      "sitelinks": 46,
+      "value": "Q50602",
+      "labels": {
+        "English": {
+          "subject": "2013–14 Premier League",
+          "value": "Manchester City F.C.",
+          "valueAliases": [
+            "Citizens",
+            "City",
+            "Man City",
+            "Manchester City",
+            "Manchester City F.C. Soccer",
+            "Manchester City FC",
+            "Manchester City Football Club",
+            "Sky Blues",
+            "The Blues",
+            "The Citizens",
+            "The Sky Blues"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2013–14",
+          "value": "Manchester City F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q1489492",
+      "sitelinks": 46,
+      "value": "Q50602",
+      "labels": {
+        "English": {
+          "subject": "2011–12 Premier League",
+          "value": "Manchester City F.C.",
+          "valueAliases": [
+            "Citizens",
+            "City",
+            "Man City",
+            "Manchester City",
+            "Manchester City F.C. Soccer",
+            "Manchester City FC",
+            "Manchester City Football Club",
+            "Sky Blues",
+            "The Blues",
+            "The Citizens",
+            "The Sky Blues"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2011–12",
+          "value": "Manchester City F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q188937",
+      "sitelinks": 45,
+      "value": "Q9616",
+      "labels": {
+        "English": {
+          "subject": "2009–10 Premier League",
+          "value": "Chelsea F.C.",
+          "valueAliases": [
+            "Chelsea",
+            "Chelsea FC",
+            "Chelsea Football Club",
+            "The Blues",
+            "The Pensioners"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2009–10",
+          "value": "Chelsea F.C",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q187376",
+      "sitelinks": 44,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "2007–08 Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2007–08",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q105718943",
+      "sitelinks": 43,
+      "value": "Q50602",
+      "labels": {
+        "English": {
+          "subject": "2021–22 Premier League",
+          "value": "Manchester City F.C.",
+          "valueAliases": [
+            "Citizens",
+            "City",
+            "Man City",
+            "Manchester City",
+            "Manchester City F.C. Soccer",
+            "Manchester City FC",
+            "Manchester City Football Club",
+            "Sky Blues",
+            "The Blues",
+            "The Citizens",
+            "The Sky Blues"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2021–22",
+          "value": "Manchester City F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q190112",
+      "sitelinks": 43,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "2006–07 FA Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 2006–07",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q124371422",
+      "sitelinks": 42,
+      "value": "Q1130849",
+      "labels": {
+        "English": {
+          "subject": "2024–25 Premier League",
+          "value": "Liverpool F.C.",
+          "valueAliases": [
+            "L.F.C.",
+            "Liverpool",
+            "LiverpoolF.C.",
+            "LiverpoolFC",
+            "The Kop",
+            "The Reds"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2024–25",
+          "value": "Liverpool FC",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q116977381",
+      "sitelinks": 41,
+      "value": "Q50602",
+      "labels": {
+        "English": {
+          "subject": "2023–24 Premier League",
+          "value": "Manchester City F.C.",
+          "valueAliases": [
+            "Citizens",
+            "City",
+            "Man City",
+            "Manchester City",
+            "Manchester City F.C. Soccer",
+            "Manchester City FC",
+            "Manchester City Football Club",
+            "Sky Blues",
+            "The Blues",
+            "The Citizens",
+            "The Sky Blues"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2023–24",
+          "value": "Manchester City F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q69622172",
+      "sitelinks": 41,
+      "value": "Q50602",
+      "labels": {
+        "English": {
+          "subject": "2020–21 Premier League",
+          "value": "Manchester City F.C.",
+          "valueAliases": [
+            "Citizens",
+            "City",
+            "Man City",
+            "Manchester City",
+            "Manchester City F.C. Soccer",
+            "Manchester City FC",
+            "Manchester City Football Club",
+            "Sky Blues",
+            "The Blues",
+            "The Citizens",
+            "The Sky Blues"
+          ]
+        },
+        "Albanian": {
+          "subject": "Premier League 2020–21",
+          "value": "Manchester City F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q817262",
+      "sitelinks": 39,
+      "value": "Q9617",
+      "labels": {
+        "English": {
+          "subject": "2003–04 FA Premier League",
+          "value": "Arsenal F.C.",
+          "valueAliases": [
+            "A.F.C.",
+            "Arsenal Football Club",
+            "Arsenal London",
+            "The Ars",
+            "The Arsenal",
+            "The Arsenal F.C.",
+            "The Arsenal FC"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 2003–04",
+          "value": "Arsenal F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q269486",
+      "sitelinks": 38,
+      "value": "Q9616",
+      "labels": {
+        "English": {
+          "subject": "2005–06 FA Premier League",
+          "value": "Chelsea F.C.",
+          "valueAliases": [
+            "Chelsea",
+            "Chelsea FC",
+            "Chelsea Football Club",
+            "The Blues",
+            "The Pensioners"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 2005–06",
+          "value": "Chelsea F.C",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q456869",
+      "sitelinks": 38,
+      "value": "Q9616",
+      "labels": {
+        "English": {
+          "subject": "2004–05 FA Premier League",
+          "value": "Chelsea F.C.",
+          "valueAliases": [
+            "Chelsea",
+            "Chelsea FC",
+            "Chelsea Football Club",
+            "The Blues",
+            "The Pensioners"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 2004–05",
+          "value": "Chelsea F.C",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q817255",
+      "sitelinks": 37,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "2002–03 FA Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 2002–03",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q338385",
+      "sitelinks": 36,
+      "value": "Q9617",
+      "labels": {
+        "English": {
+          "subject": "2001–02 FA Premier League",
+          "value": "Arsenal F.C.",
+          "valueAliases": [
+            "A.F.C.",
+            "Arsenal Football Club",
+            "Arsenal London",
+            "The Ars",
+            "The Arsenal",
+            "The Arsenal F.C.",
+            "The Arsenal FC"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 2001–02",
+          "value": "Arsenal F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q628453",
+      "sitelinks": 36,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "1998–99 FA Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 1998–99",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q837731",
+      "sitelinks": 35,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "1992–93 FA Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 1992–93",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q18991",
+      "sitelinks": 34,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "1999–2000 FA Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 1999–00",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q225273",
+      "sitelinks": 34,
+      "value": "Q19446",
+      "labels": {
+        "English": {
+          "subject": "1994–95 FA Premier League",
+          "value": "Blackburn Rovers F.C.",
+          "valueAliases": [
+            "Blackburn",
+            "Blackburn Rovers",
+            "Blackburn Rovers FC",
+            "Blackburn Rovers Football Club",
+            "Rovers"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 1994–95",
+          "value": "Blackburn Rovers F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q533191",
+      "sitelinks": 34,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "1996–97 FA Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 1996–97",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q833562",
+      "sitelinks": 34,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "2000–01 FA Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 2000–01",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q841266",
+      "sitelinks": 34,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "1995–96 FA Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 1995–96",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    },
+    {
+      "subject": "Q18995",
+      "sitelinks": 33,
+      "value": "Q9617",
+      "labels": {
+        "English": {
+          "subject": "1997–98 FA Premier League",
+          "value": "Arsenal F.C.",
+          "valueAliases": [
+            "A.F.C.",
+            "Arsenal Football Club",
+            "Arsenal London",
+            "The Ars",
+            "The Arsenal",
+            "The Arsenal F.C.",
+            "The Arsenal FC"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 1997–98",
+          "value": "Arsenal F.C.",
+          "valueAliases": []
+        }
+      }
+    },
+    {
+      "subject": "Q841303",
+      "sitelinks": 33,
+      "value": "Q18656",
+      "labels": {
+        "English": {
+          "subject": "1993–94 FA Premier League",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Man U",
+            "Man United",
+            "Man Utd",
+            "Manchester United",
+            "Manchester United FC",
+            "Manchester United Football Club",
+            "Red Devils"
+          ]
+        },
+        "Albanian": {
+          "subject": "FA Premier League 1993–94",
+          "value": "Manchester United F.C.",
+          "valueAliases": [
+            "Djajtë e Kuq",
+            "FC Mançester Junajtid",
+            "KF Mançester Junajtid",
+            "Klubi i Futbollit Mançester Junajtid",
+            "Mançester Junajtid"
+          ]
+        }
+      }
+    }
+  ]
+}
