@@ -59,13 +59,15 @@ export function MixedQuestionsNotice() {
           Don&apos;t show this again
         </label>
         <DialogFooter className="gap-2 sm:gap-0">
-          <LiftedButton onClick={close} className="flex items-center gap-2 py-1 text-sm">
+          <LiftedButton type="button" size="sm" onClick={close} className="flex items-center gap-2">
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             Keep {many ? "them" : "it"}
           </LiftedButton>
           <LiftedButton
+            type="button"
+            size="sm"
             onClick={removeAdded}
-            className="flex items-center gap-2 border border-foreground/30 bg-background py-1 text-sm text-foreground"
+            className="flex items-center gap-2 border border-foreground/30 bg-background text-foreground"
             liftColor="muted"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

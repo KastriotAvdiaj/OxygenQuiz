@@ -6,7 +6,7 @@ import type {
   UseFormReturn,
   UseFormSetValue,
 } from "react-hook-form";
-import { ArrowLeft, ArrowRight, Brain, Info, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Brain, CircleHelp, Info, Plus, X } from "lucide-react";
 
 import { Form, Input, Label, Textarea } from "@/components/ui/form";
 import { Separator } from "@/components/ui/separator";
@@ -39,6 +39,8 @@ import { LanguageSelect } from "../../../Question/Entities/Language/components/s
 import { isUnspecifiedLookup } from "../../../Question/Entities/lookup-visibility";
 import { useQuizForm } from "../Create-Quiz-Form/use-quiz-form";
 import { PickedEditNotice, editUnpicks } from "@/features/reports/components/picked-edit-notice";
+import { BoardExplainer } from "./board-explainer";
+import { boardExplainerFlag } from "./board-explainer-flag";
 import {
   associationQuizFormSchema,
   BOARD_MAX_OTHER_SPELLINGS,
@@ -226,6 +228,9 @@ const BoardFields = ({
   const navigate = useNavigate();
   const { queryData } = useQuizForm();
   const { data: user } = useUser();
+  // How a board works (board-explainer.tsx): opens by itself on a new board until its "Don't show
+  // this again" is ticked; the header's "How boards work" opens it any time.
+  const [explainerOpen, setExplainerOpen] = useState(() => !edit && !boardExplainerFlag.seen());
 
   const { errors } = formState;
 
@@ -333,6 +338,7 @@ const BoardFields = ({
         onCancel={cancelNavigation}
         draftSaved={draftSavedAt !== null}
       />
+      <BoardExplainer open={explainerOpen} onOpenChange={setExplainerOpen} />
 
       {/* Header: its own way back, because full-width builder routes hide the nav. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -345,20 +351,25 @@ const BoardFields = ({
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-2xl font-bold">
-              {edit
-                ? `Edit board — ${edit.quiz.title}`
-                : "New Associations board"}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Four columns of four clues. Each column has a solution; the four
-              solutions lead to the final one.
-            </p>
-          </div>
+          <h1 className="min-w-0 truncate text-2xl font-bold">
+            {edit
+              ? `Edit board — ${edit.quiz.title}`
+              : "New Associations board"}
+          </h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <DraftSavedIndicator savedAt={draftSavedAt} />
+          {/* What the grey line under the title used to say, shown rather than told — and no
+              paragraph under a page title (CLAUDE.md). Secondary beside Create, so muted. */}
+          <LiftedButton
+            type="button"
+            className="flex items-center gap-2 bg-muted text-foreground"
+            liftColor="muted-foreground"
+            onClick={() => setExplainerOpen(true)}
+          >
+            <CircleHelp className="h-4 w-4" aria-hidden="true" />
+            How boards work
+          </LiftedButton>
           {/* The arrow on Create: it is the step forward out of the builder, as the Classic
               builder's Publish is (create-quiz.tsx). Save board keeps the plain label. */}
           <LiftedButton

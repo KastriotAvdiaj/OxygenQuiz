@@ -49,7 +49,7 @@ Teachers only, while it is tested. **Not shipped** = built in part, not reachabl
 | Feature | Status | What it is | Detail |
 |---|---|---|---|
 | Associations format | Preview | A Board of four Columns of four hidden Tiles; open Tiles, guess each Column's solution, then the Final solution. A whole second quiz format, not a question type. | [associations.md](quiz/associations.md), [ADR 0018](adr/0018-quiz-formats-are-separate-verticals.md) |
-| Board builder | Preview | Build and edit a Board, with drafts restored after a refresh. | [associations.md](quiz/associations.md) |
+| Board builder | Preview | Build and edit a Board, with drafts restored after a refresh. A short animated *How a board works* opens on a first board, and from the header any time. | [associations.md](quiz/associations.md) |
 | Solo | Preview | One player against a board timer. | [associations.md](quiz/associations.md) |
 | Duel | Preview | Two players taking turns on one Board, as in the show, ending in a guess-only endgame; a player who drops is forfeited. | [associations.md](quiz/associations.md) §10, [ADR 0021](adr/0021-a-duel-is-forfeited-when-the-lobby-drops-the-player.md) |
 | A game is its move log | Preview | Board state is never stored; it is replayed from the moves, which is what makes undo and review exact. | [ADR 0020](adr/0020-an-associations-game-is-its-move-log.md) |
