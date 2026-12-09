@@ -185,7 +185,7 @@ export const ActiveSessionView = ({
               disabled={isLoading}
               outerClassName="w-full"
               className="flex w-full items-center justify-center gap-2 bg-muted text-foreground"
-              liftColor="muted-foreground">
+              liftColor="muted">
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Start over
             </LiftedButton>

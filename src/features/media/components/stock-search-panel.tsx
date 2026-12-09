@@ -165,7 +165,7 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
               type="button"
               size="sm"
               className="flex items-center gap-2 bg-muted text-foreground"
-              liftColor="muted-foreground"
+              liftColor="muted"
               disabled={search.isFetchingNextPage}
               onClick={() => search.fetchNextPage()}
             >

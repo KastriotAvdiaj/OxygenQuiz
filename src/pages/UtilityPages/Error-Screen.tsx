@@ -133,7 +133,7 @@ export function ErrorAction({
   return (
     <LiftedButton
       {...props}
-      liftColor={secondary ? "muted-foreground" : props.liftColor}
+      liftColor={secondary ? "muted" : props.liftColor}
       className={cn(
         "gap-2 px-6 text-base sm:px-8 sm:text-lg",
         secondary && "bg-muted text-foreground",

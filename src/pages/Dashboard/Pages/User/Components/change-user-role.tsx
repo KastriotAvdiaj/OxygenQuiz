@@ -150,7 +150,7 @@ export const ChangeUserRole = ({
             <SaveIcon className="h-4 w-4" aria-hidden="true" />
             Save
           </LiftedButton>
-          <LiftedButton className="text-sm bg-muted border border-input text-foreground" liftColor="muted-foreground" onClick={close}>
+          <LiftedButton className="text-sm bg-muted border border-input text-foreground" liftColor="muted" onClick={close}>
             Cancel
           </LiftedButton>
         </DialogFooter>

@@ -257,7 +257,7 @@ export const SourceChoiceCard = ({
                 type="button"
                 outerClassName="w-full sm:w-auto"
                 className="flex w-full items-center justify-center gap-2 bg-muted py-1 text-sm text-foreground"
-                liftColor="muted-foreground"
+                liftColor="muted"
                 onClick={onWriteFromMemory}
                 disabled={busy}
               >

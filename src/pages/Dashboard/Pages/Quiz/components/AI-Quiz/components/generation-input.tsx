@@ -298,7 +298,7 @@ const SourceField = ({
               type="button"
               size="sm"
               className="flex items-center gap-2 bg-muted text-foreground"
-              liftColor="muted-foreground"
+              liftColor="muted"
               outerClassName="shrink-0"
               disabled={locked}
               onClick={() => fileInput.current?.click()}

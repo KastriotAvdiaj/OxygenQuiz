@@ -94,7 +94,7 @@ export const DuplicatePreview = ({ questionId, onUseExisting, onSaveMine }: Dupl
           <LiftedButton
             type="button"
             className="flex items-center gap-2 bg-muted py-1 text-sm text-foreground"
-            liftColor="muted-foreground"
+            liftColor="muted"
             onClick={() => choose(onSaveMine)}
           >
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />

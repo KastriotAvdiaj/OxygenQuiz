@@ -133,7 +133,7 @@ const UsernameForm = ({
         <LiftedButton
           type="button"
           className="text-sm bg-muted-foreground dark:bg-muted"
-          liftColor="muted-foreground"
+          liftColor="muted"
           onClick={onDone}
         >
           Cancel

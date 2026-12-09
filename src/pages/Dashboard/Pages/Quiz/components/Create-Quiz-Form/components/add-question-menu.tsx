@@ -113,7 +113,7 @@ export const AddQuestionMenu = ({
               ? {
                   size: "sm" as const,
                   className: "flex items-center justify-center gap-1.5 bg-muted text-foreground",
-                  liftColor: "muted-foreground",
+                  liftColor: "muted",
                 }
               : { className: "flex items-center gap-2" })}
           >

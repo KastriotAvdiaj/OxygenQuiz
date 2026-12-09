@@ -245,7 +245,7 @@ export function QuizStartModal({
                 type="button"
                 outerClassName="rounded-none p-1"
                 className="gap-2 rounded-none px-4 py-2.5 bg-muted text-foreground"
-                liftColor="muted-foreground"
+                liftColor="muted"
                 onClick={() => {
                   onClose();
                   navigate(`/my-dashboard/host?quizId=${quiz.id}`);

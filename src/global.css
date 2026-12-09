@@ -113,6 +113,9 @@ body {
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 230 50% 93.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
+    /* The depth under a muted LiftedButton (liftColor="muted": secondary buttons, cards like
+       the question-type picker's). The muted surface itself in light mode; see .dark. */
+    --lift-muted: 230 50% 93.1%;
     --accent: 210 40% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
     --destructive: 0 84.2% 60.2%;
@@ -170,6 +173,9 @@ body {
     --secondary-foreground: 240 10% 96%;
     --muted: 240 5% 15%;
     --muted-foreground: 240 6% 65%;
+    /* Not --muted here: darkened for the edge, 15% lands on the 7% background and the lift
+       vanishes. Lighter, with a hint of the primary's blue, so the edge reads (2026-12-09). */
+    --lift-muted: 230 18% 44%;
     --accent: 240 5% 18%;             /* hover/active surface, a touch lighter */
     --accent-foreground: 240 10% 98%;
     /* The light theme's red, not a darker one. The old 0 62.8% 37.6% (a dark brick red) was

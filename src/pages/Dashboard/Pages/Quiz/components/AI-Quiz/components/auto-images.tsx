@@ -45,7 +45,7 @@ export function AutoImagesProgress({
       <LiftedButton
         size="sm"
         className="flex items-center gap-2 bg-muted text-foreground"
-        liftColor="muted-foreground"
+        liftColor="muted"
         onClick={onSkip}
       >
         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

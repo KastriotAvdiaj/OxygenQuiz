@@ -126,7 +126,7 @@ export const PasteQuestions = ({
           type="button"
           outerClassName={outerClassName}
           className="flex items-center gap-2 bg-muted text-foreground"
-          liftColor="muted-foreground"
+          liftColor="muted"
           onClick={() => setOpen(true)}
         >
           <ClipboardPaste className="h-4 w-4" aria-hidden="true" />

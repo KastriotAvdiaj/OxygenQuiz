@@ -60,7 +60,7 @@ export const SavedQuestionNotice = ({
         size="sm"
         outerClassName="shrink-0 self-start sm:self-auto"
         className="flex items-center gap-2 bg-muted text-foreground"
-        liftColor="muted-foreground"
+        liftColor="muted"
         onClick={() => requestEditCopy(questionId, onCopied)}
       >
         <EditPencil className="h-3.5 w-3.5" aria-hidden="true" />

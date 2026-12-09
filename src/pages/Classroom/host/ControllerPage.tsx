@@ -237,7 +237,7 @@ const Controller = ({
               Play again, same teams
             </LiftedButton>
             <Link to="/my-dashboard/host" tabIndex={-1}>
-              <LiftedButton className="bg-muted text-foreground hover:bg-muted" liftColor="muted-foreground">
+              <LiftedButton className="bg-muted text-foreground hover:bg-muted" liftColor="muted">
                 <Presentation className="h-4 w-4" aria-hidden="true" />
                 Host another board
               </LiftedButton>

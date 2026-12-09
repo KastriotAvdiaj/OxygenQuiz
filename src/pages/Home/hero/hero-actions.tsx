@@ -34,7 +34,7 @@ export function HeroActions() {
         <Link to="/multiplayer-menu" tabIndex={-1}>
           <SecondaryButton
             className="bg-muted text-foreground"
-            liftColor="muted-foreground"
+            liftColor="muted"
           >
             <Users className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
             Play together

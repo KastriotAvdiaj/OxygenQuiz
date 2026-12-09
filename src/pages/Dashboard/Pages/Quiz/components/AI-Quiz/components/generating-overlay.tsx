@@ -153,7 +153,7 @@ export const GeneratingOverlay = ({
                 tabIndex={isDone ? -1 : undefined}
                 outerClassName="mt-4 w-full"
                 className="flex items-center justify-center gap-2 bg-muted text-foreground"
-                liftColor="muted-foreground"
+                liftColor="muted"
               >
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 Keep browsing

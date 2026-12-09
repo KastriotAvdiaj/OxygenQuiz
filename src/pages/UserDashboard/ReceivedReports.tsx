@@ -95,7 +95,7 @@ function Respond({ target }: { target: ReportTarget }) {
         <LiftedButton
           size="sm"
           className="flex items-center gap-2 bg-muted text-foreground"
-          liftColor="muted-foreground"
+          liftColor="muted"
           onClick={() => setExplaining((x) => !x)}
         >
           <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />

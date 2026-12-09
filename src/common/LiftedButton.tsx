@@ -101,6 +101,10 @@ const resolveLiftColor = (
 ): string => {
   if (!liftColor) return "hsl(var(--primary))";
 
+  // A muted lift has its own variable: the muted surface is too dark in dark mode to darken
+  // into a visible edge (global.css, --lift-muted).
+  if (liftColor === "muted") return "hsl(var(--lift-muted))";
+
   if ((LIFT_COLOR_TOKENS as readonly string[]).includes(liftColor)) {
     return `hsl(var(--${liftColor}))`;
   }
@@ -290,10 +294,11 @@ export const LiftedButton = React.forwardRef<
             front.rest,
             `transition-transform [transition-duration:600ms] ${springOut}`,
             !isDisabled && cn(front.hover, front.active, springHover, snapActive),
-            // The muted (secondary) button — `bg-muted` on a `muted-foreground` lift — has a face
-            // the same grey as the surfaces it sits on, so it gets a hairline edge here, once,
-            // rather than in every caller. Before `className`, so a caller can still override it.
-            liftColor === "muted-foreground" && "border border-foreground/20",
+            // A muted lift — the secondary button (`bg-muted` face), a card, Cancel — has a face
+            // close to the surfaces it sits on, so it gets a hairline edge here, once, rather
+            // than in every caller. Before `className`, so a caller can still override it
+            // (Cancel and the cards use `border-foreground/30`).
+            liftColor === "muted" && "border border-foreground/20",
             className
           )}
         >

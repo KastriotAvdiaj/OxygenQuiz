@@ -539,7 +539,7 @@ export const ScreenshotImportDialog = ({
                 <LiftedButton
                   type="button"
                   className={readIsPrimary ? primary : muted}
-                  liftColor={readIsPrimary ? undefined : "muted-foreground"}
+                  liftColor={readIsPrimary ? undefined : "muted"}
                   disabled={waiting === 0 || reading}
                   onClick={readAll}
                 >
@@ -609,7 +609,7 @@ export const ScreenshotImportDialog = ({
           <LiftedButton
             type="button"
             className={hasRows ? primary : muted}
-            liftColor={hasRows ? undefined : "muted-foreground"}
+            liftColor={hasRows ? undefined : "muted"}
             disabled={toSave.length === 0 || saving || reading}
             onClick={save}
           >
