@@ -21,6 +21,7 @@ import {
   limitFrom,
   moveHandle,
   NUDGE_MS,
+  nudgeTo,
   precheckVideo,
   skipBackTo,
   skipForwardTo,
@@ -236,7 +237,13 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   /** Where the preview is, read from the video itself — the playhead state lags a frame behind. */
   const at = () => (videoRef.current?.currentTime ?? 0) * 1000;
 
-  const nudge = (deltaMs: number) => seek(Math.min(durationMs, Math.max(0, at() + deltaMs)));
+  /** −5 / +5: five seconds, but a press that would cross the stop point stops on it (`nudgeTo`). */
+  const nudge = (deltaMs: number) => {
+    if (!times) return seek(Math.min(durationMs, Math.max(0, at() + deltaMs)));
+    const to = nudgeTo(at(), deltaMs, times, durationMs);
+    if (to === "stopMs") seekToHandle("stopMs");
+    else seek(to);
+  };
 
   const changeRate = (next: Rate) => {
     setRate(next);

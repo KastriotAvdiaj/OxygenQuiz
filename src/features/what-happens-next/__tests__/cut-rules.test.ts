@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultCut, formatMs, frameAt, limitFrom, MAX_CUT_MS, moveHandle, skipBackTo, skipForwardTo, validateCut, type CutTimes } from "../cut-rules";
+import { defaultCut, formatMs, frameAt, limitFrom, MAX_CUT_MS, moveHandle, NUDGE_MS, nudgeTo, skipBackTo, skipForwardTo, validateCut, type CutTimes } from "../cut-rules";
 
 /**
  * The editor's handles obey the API's cut rules (VideoCutRules.Validate) — the same table as
@@ -89,5 +89,31 @@ describe("⏮ and ⏭", () => {
     expect(skipBackTo(14_000, cut)).toBe("stopMs");
     expect(skipBackTo(6_000, cut)).toBe("startMs");
     expect(skipBackTo(frameAt("stopMs", cut), cut)).toBe("startMs"); // parked on the stop point
+  });
+});
+
+describe("−5 and +5", () => {
+  // The case it was asked for: at 15 s, the reveal starting at 16 s.
+  const cut = { startMs: 0, stopMs: 16_000, endMs: 21_000 };
+  const duration = 30_000;
+
+  it("+5 from before the stop point lands on it, not past it; the next +5 goes on", () => {
+    expect(nudgeTo(15_000, NUDGE_MS, cut, duration)).toBe("stopMs");
+    expect(nudgeTo(frameAt("stopMs", cut), NUDGE_MS, cut, duration)).toBe(20_999); // parked: past it
+    expect(nudgeTo(16_000, NUDGE_MS, cut, duration)).toBe(21_000); // on the line: past it
+  });
+
+  it("−5 from inside the reveal lands on the stop point; the next −5 goes on back", () => {
+    expect(nudgeTo(18_000, -NUDGE_MS, cut, duration)).toBe("stopMs");
+    expect(nudgeTo(frameAt("stopMs", cut), -NUDGE_MS, cut, duration)).toBe(10_999);
+  });
+
+  it("is five seconds wherever it doesn't cross the stop point, inside the video", () => {
+    expect(nudgeTo(4_000, NUDGE_MS, cut, duration)).toBe(9_000);
+    expect(nudgeTo(10_000, NUDGE_MS, cut, duration)).toBe(15_000); // short of it
+    expect(nudgeTo(11_000, NUDGE_MS, cut, duration)).toBe("stopMs"); // exactly onto it
+    expect(nudgeTo(26_000, -NUDGE_MS, cut, duration)).toBe(21_000); // both sides past the stop point
+    expect(nudgeTo(2_000, -NUDGE_MS, cut, duration)).toBe(0);
+    expect(nudgeTo(28_000, NUDGE_MS, cut, duration)).toBe(30_000);
   });
 });

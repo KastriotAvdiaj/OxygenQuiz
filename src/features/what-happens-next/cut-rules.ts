@@ -107,6 +107,27 @@ export const limitFrom = (atMs: number, times: CutTimes): "stopMs" | "endMs" | n
 /** What −5 / +5 move the preview by. */
 export const NUDGE_MS = 5_000;
 
+/**
+ * Where −5 / +5 take the preview from `atMs`: five seconds on or back — but never across the stop
+ * point in one press. A press that would cross it lands on it instead (its frame, as ⏭ and ⏮ do:
+ * the lead-up's last, the one the player freezes on), and the next press goes on past (asked
+ * 2026-12-09). The line between the lead-up and the reveal is the one an author is checking, so
+ * a coarse step shouldn't jump over it. Parked on the stop point counts as on it, both ways.
+ */
+export const nudgeTo = (
+  atMs: number,
+  deltaMs: number,
+  times: CutTimes,
+  durationMs: number,
+): number | "stopMs" => {
+  const target = Math.min(durationMs, Math.max(0, atMs + deltaMs));
+  const before = (ms: number) => ms < times.stopMs - PARK_MS;
+  const after = (ms: number) => ms > times.stopMs + PARK_MS;
+  if (deltaMs > 0 && before(atMs) && !before(target)) return "stopMs";
+  if (deltaMs < 0 && after(atMs) && !after(target)) return "stopMs";
+  return target;
+};
+
 const LANDMARKS = ["startMs", "stopMs", "endMs"] as const;
 
 /**

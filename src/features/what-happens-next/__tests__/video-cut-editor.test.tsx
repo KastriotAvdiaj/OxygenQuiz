@@ -274,6 +274,29 @@ describe("video cut editor", () => {
     expect(video.currentTime).toBe(5);
   });
 
+  it("±5 stops on the stop point rather than jumping over it, then goes on", async () => {
+    render(editorFor());
+    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    loadMetadata(30); // the cut: 0 → 18.75 s → 25 s
+    const video = document.querySelector("video")!;
+    const controls = within(screen.getByRole("group", { name: "Preview controls" }));
+    const on = () => userEvent.click(controls.getByRole("button", { name: "On 5 seconds" }));
+    const back = () => userEvent.click(controls.getByRole("button", { name: "Back 5 seconds" }));
+
+    await on();
+    await on();
+    await on();
+    expect(video.currentTime).toBe(15);
+    await on(); // 20 s would be past the stop point: lands on it
+    expect(video.currentTime).toBeCloseTo(18.749);
+    await on(); // from the stop point: on into the reveal
+    expect(video.currentTime).toBeCloseTo(23.749);
+    await back(); // 18.7 s would be before it: lands on it
+    expect(video.currentTime).toBeCloseTo(18.749);
+    await back();
+    expect(video.currentTime).toBeCloseTo(13.749);
+  });
+
   it("says where the cut is in one line while the preview shows; the card is for when it can't", async () => {
     const cut = { cutId: "cut-1", startMs: 0, stopMs: 7_400, endMs: 11_000, stopFrameUrl: "https://media.test/f.webp" };
     const withValue = (value: typeof cut | null) => (
