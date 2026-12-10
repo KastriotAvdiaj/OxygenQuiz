@@ -255,6 +255,41 @@ public class TopicPlannerTests
     }
 
     [Fact]
+    public void A_set_of_things_is_asked_for_by_its_members_and_with_wikipedias_qualifiers()
+    {
+        // 2026-12-10: "Pixar films" was read from the composer's, the directors' and Disney's
+        // articles, and from "Ratatouille" — the dish — and "Soul", the idea in religion.
+        var prompt = TopicPlanner.BuildPrompt("Pixar films", "English", 30);
+
+        Assert.Contains("every subtopic is one MEMBER of that set", prompt);
+        Assert.Contains("\"Ratatouille (film)\", not \"Ratatouille\"", prompt);
+        Assert.Contains("\"anchor\": string | null", prompt);
+        Assert.Contains("\"Pixar\" for \"Pixar films\"", prompt);
+    }
+
+    [Fact]
+    public async Task The_anchor_comes_with_every_draw_from_the_pool()
+    {
+        var h = Build(reply: """{"kind":"broad","subtopics":["Toy Story","Up (2009 film)","Coco (2017 film)"],"anchor":"Pixar"}""");
+
+        var first = await h.Planner.PlanAsync("Pixar films", "English", h.User, default);
+        var second = await h.Planner.PlanAsync("Pixar films", "English", h.User, default);
+
+        Assert.Equal("Pixar", first!.Anchor);
+        Assert.Equal("Pixar", second!.Anchor);
+    }
+
+    [Theory]
+    [InlineData("""{"kind":"broad","subtopics":["A","B"],"anchor":"Pixar"}""", "Pixar")]
+    [InlineData("""{"kind":"broad","subtopics":["A","B"],"anchor":"  Beatles "}""", "Beatles")]
+    [InlineData("""{"kind":"broad","subtopics":["A","B"],"anchor":null}""", null)]
+    [InlineData("""{"kind":"broad","subtopics":["A","B"],"anchor":""}""", null)]
+    [InlineData("""{"kind":"broad","subtopics":["A","B"],"anchor":7}""", null)]
+    [InlineData("""{"kind":"broad","subtopics":["A","B"]}""", null)]
+    public void The_anchor_is_read_when_there_is_one(string reply, string? anchor) =>
+        Assert.Equal(anchor, TopicPlanner.Parse(reply, 10)!.Anchor);
+
+    [Fact]
     public async Task The_model_is_asked_for_a_pool_and_a_quiz_draws_part_of_it()
     {
         var h = Build(reply: Pool(30));
