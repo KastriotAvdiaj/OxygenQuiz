@@ -929,6 +929,32 @@ first and starts nothing: a double press, or a second tab, spends once.
 - **Collected means done.** When the outcome reaches the page it calls
   `POST /quiz/ai-jobs/{id}/seen`; the job is then neither offered again nor owed a notification.
 
+#### Coming back to one later
+
+> **Status: implemented (2026-12-10).**
+
+The two ways back above both run out. The notification can be deleted, and the pickup offers a job
+only until it is collected and only for 24 hours (`CollectWindow`) — after which the questions
+lived only in that browser's draft, gone with a *Discard* or cleared storage, although the server
+kept the row for a week. So under the wizard's form, **Recent generations** lists the author's
+generations that wrote questions, newest first, from the same `Ai:JobRetentionDays` the sweep
+deletes by (`GET /quiz/ai-jobs/recent`), each marked *Not opened yet* until a browser has had it.
+
+- **Opening one is joining a job.** The row's id goes to `GET /quiz/ai-jobs/{id}`, which answers
+  whether or not the job was collected, and the job goes to the same `run({ attach })` the pickup
+  uses — the questions arrive in the review as if just written, and the job is marked seen.
+- **Only on the form.** Every other screen of the wizard is already a generation's — the review,
+  a question from grounding — so the list never has a draft of questions to overwrite.
+- **Successes only.** A failure or an unanswered question from grounding has nothing to open, and
+  a running job is the pickup's.
+- **The list carries no questions.** The repository projects id, topic, dates; the result and the
+  source text are read only for the one opened.
+- **A generation, not a quiz.** Opening one gives draft questions to review again; saving them is
+  what makes a quiz, and saving twice makes two.
+
+The list lives in `RecentGenerations` (`components/recent-generations.tsx`), placed by the view as
+a slot; the container fetches it (`useRecentAiJobs`) and opens an entry.
+
 #### Why the queue is in this process
 
 Hangfire is already here and would survive a restart, but its PostgreSQL storage polls for work
@@ -950,7 +976,8 @@ topic plan, which used to read `ICurrentUserService`.
 
 A job row holds the request, the questions and the source text they were written from. It is
 the author's own (it goes with the account), and the sweep deletes it after
-`Ai:JobRetentionDays` (7). The browser has its own copy — the draft — as soon as it collects.
+`Ai:JobRetentionDays` (7). The browser has its own copy — the draft — as soon as it collects;
+the row is what *Recent generations* reopens until then.
 
 #### Known limits
 

@@ -216,7 +216,8 @@ namespace QuizAPI.Services.Ai
         /// <summary>
         /// How long a finished job's row — the questions, and the article text they were written
         /// from — is kept before the sweeper deletes it. The author's browser has its own copy as
-        /// soon as it collects the result; this is only for a result nobody came back for.
+        /// soon as it collects the result; this is the copy behind the wizard's "Recent generations"
+        /// list, for a result nobody came back for or a draft discarded by mistake.
         /// </summary>
         public int JobRetentionDays { get; set; } = 7;
 

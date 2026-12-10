@@ -17,6 +17,13 @@ namespace QuizAPI.Repositories.Interfaces
         /// </summary>
         Task<AiGenerationJob?> GetUncollectedAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default);
 
+        /// <summary>
+        /// The user's generations that wrote questions, created since <paramref name="sinceUtc"/>,
+        /// newest first — collected or not. Projected: the request and the result stay in the table.
+        /// </summary>
+        Task<List<AiGenerationJobSummary>> GetRecentSucceededAsync(
+            Guid userId, DateTime sinceUtc, int take, CancellationToken ct = default);
+
         /// <summary>The user's job that is queued or running, if any. One at a time.</summary>
         Task<AiGenerationJob?> GetUnfinishedAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default);
 
@@ -28,4 +35,7 @@ namespace QuizAPI.Repositories.Interfaces
 
         Task<int> SaveChangesAsync(CancellationToken ct = default);
     }
+
+    /// <summary>One row of the author's recent generations: enough to recognise it, not its questions.</summary>
+    public sealed record AiGenerationJobSummary(Guid Id, string? Topic, DateTime CreatedAt, DateTime? SeenAt);
 }

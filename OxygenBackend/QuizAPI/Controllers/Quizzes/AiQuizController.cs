@@ -165,6 +165,22 @@ namespace QuizAPI.Controllers.Quizzes
         }
 
         /// <summary>
+        /// The author's generations that wrote questions, from the last
+        /// <c>Ai:JobRetentionDays</c>, newest first — the wizard's "Recent generations" list. Opening
+        /// one fetches it as a job (<c>GET ai-jobs/{id}</c>), which answers whether or not it was
+        /// collected. Not rate-limited as <c>ai</c>: it spends nothing.
+        /// </summary>
+        [HttpGet("ai-jobs/recent")]
+        [ProducesResponseType(typeof(List<AiRecentGenerationDTO>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetRecentJobs(CancellationToken ct)
+        {
+            var userId = _currentUser.UserId;
+            if (userId is null) return Unauthorized();
+
+            return Ok(await _jobs.GetRecentAsync(userId.Value, ct));
+        }
+
+        /// <summary>
         /// One job, polled while its card is on screen. 404 for another user's id, the same as for
         /// one that never existed. Asking is also how the server knows somebody is watching.
         /// </summary>

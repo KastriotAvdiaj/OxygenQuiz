@@ -95,6 +95,23 @@ namespace QuizAPI.Services.Ai.Jobs
         }
     }
 
+    /// <summary>
+    /// One of the author's recent generations, for the list they reopen it from. Its questions are
+    /// fetched as a job (<c>GET ai-jobs/{id}</c>) when it is opened, not carried here.
+    /// </summary>
+    public sealed class AiRecentGenerationDTO
+    {
+        public Guid Id { get; set; }
+
+        /// <summary>What the author typed. Null for a quiz written from their own material.</summary>
+        public string? Topic { get; set; }
+
+        public DateTime CreatedAt { get; set; }
+
+        /// <summary>Whether it ever reached the author's browser — false is one nobody came back for.</summary>
+        public bool Opened { get; set; }
+    }
+
     public interface IAiGenerationJobService
     {
         /// <summary>
@@ -110,6 +127,13 @@ namespace QuizAPI.Services.Ai.Jobs
         /// <summary>The caller's newest job still theirs to collect — running, or finished and not yet taken.</summary>
         Task<AiGenerationJobDTO?> GetUncollectedAsync(Guid userId, CancellationToken ct = default);
 
+        /// <summary>
+        /// The author's generations that wrote questions and are still kept
+        /// (<see cref="AiOptions.JobRetentionDays"/>), newest first — collected or not, so a draft
+        /// discarded by mistake, or a notification deleted, is not the end of them.
+        /// </summary>
+        Task<List<AiRecentGenerationDTO>> GetRecentAsync(Guid userId, CancellationToken ct = default);
+
         /// <summary>The browser has the result. False when there is no such job of theirs.</summary>
         Task<bool> MarkSeenAsync(Guid userId, Guid jobId, CancellationToken ct = default);
     }
@@ -118,6 +142,9 @@ namespace QuizAPI.Services.Ai.Jobs
     {
         /// <summary>How far back an uncollected job is still offered. Older ones are the sweeper's.</summary>
         internal static readonly TimeSpan CollectWindow = TimeSpan.FromHours(24);
+
+        /// <summary>How many recent generations are listed. A week at the daily quota is well under it.</summary>
+        internal const int RecentLimit = 50;
 
         internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -181,6 +208,23 @@ namespace QuizAPI.Services.Ai.Jobs
             if (job is null) return null;
             _queue.Watched(job.Id);
             return AiGenerationJobDTO.From(job);
+        }
+
+        public async Task<List<AiRecentGenerationDTO>> GetRecentAsync(Guid userId, CancellationToken ct = default)
+        {
+            // The sweeper's own cutoff, so the list never offers a row that is about to vanish —
+            // nor hides one the server still has.
+            var since = DateTime.UtcNow.AddDays(-Math.Max(1, _options.JobRetentionDays));
+            var rows = await _jobs.GetRecentSucceededAsync(userId, since, RecentLimit, ct);
+            return rows
+                .Select(r => new AiRecentGenerationDTO
+                {
+                    Id = r.Id,
+                    Topic = r.Topic,
+                    CreatedAt = r.CreatedAt,
+                    Opened = r.SeenAt is not null,
+                })
+                .ToList();
         }
 
         public async Task<bool> MarkSeenAsync(Guid userId, Guid jobId, CancellationToken ct = default)

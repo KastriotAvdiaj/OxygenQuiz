@@ -235,6 +235,55 @@ public class AiGenerationJobTests
         Assert.Null(after);
     }
 
+    [Fact]
+    public async Task Recent_lists_the_successes_newest_first_whether_or_not_they_were_collected()
+    {
+        // The second of three generations fails; the other two write questions.
+        var call = 0;
+        var h = Build(_ => Task.FromResult(Interlocked.Increment(ref call) == 2
+            ? AiGenerationOutcome.Fail(AiErrorCodes.QuotaExceeded, "Used up.")
+            : AiGenerationOutcome.Ok("""{"questions":[]}""", new AiTokenUsage(700, 300), 1)));
+        var user = Guid.NewGuid();
+        var ids = new List<Guid>();
+        foreach (var topic in new[] { "Volcanoes", "Rivers", "Deserts" })
+        {
+            var job = await h.Start(user, topic);
+            await h.Runner.RunAsync(job.Id, default);
+            ids.Add(job.Id);
+        }
+        await h.InScope(sp => sp.GetRequiredService<IAiGenerationJobService>().MarkSeenAsync(user, ids[0]));
+        await h.Start(Guid.NewGuid(), "Someone else's");
+
+        var recent = await h.InScope(sp => sp.GetRequiredService<IAiGenerationJobService>().GetRecentAsync(user));
+
+        Assert.Equal(["Deserts", "Volcanoes"], recent.Select(r => r.Topic));
+        Assert.Equal([ids[2], ids[0]], recent.Select(r => r.Id));
+        Assert.Equal([false, true], recent.Select(r => r.Opened));
+    }
+
+    [Fact]
+    public async Task Recent_stops_where_the_sweeper_starts()
+    {
+        var h = Build();
+        var user = Guid.NewGuid();
+        var old = await h.Start(user, "Old");
+        await h.Runner.RunAsync(old.Id, default);
+        await h.InScope(async sp =>
+        {
+            var jobs = sp.GetRequiredService<IAiGenerationJobRepository>();
+            var row = await jobs.GetTrackedAsync(old.Id);
+            // AiOptions.JobRetentionDays is 7: a day past it is what the sweeper deletes next.
+            row!.CreatedAt = DateTime.UtcNow.AddDays(-8);
+            return await jobs.SaveChangesAsync();
+        });
+        var fresh = await h.Start(user, "Fresh");
+        await h.Runner.RunAsync(fresh.Id, default);
+
+        var recent = await h.InScope(sp => sp.GetRequiredService<IAiGenerationJobService>().GetRecentAsync(user));
+
+        Assert.Equal([fresh.Id], recent.Select(r => r.Id));
+    }
+
     // ── Running ──────────────────────────────────────────────────────────────────────────────
 
     [Fact]
