@@ -68,8 +68,11 @@ namespace QuizAPI.Services.Ai.Sources
             HttpClient http, IMemoryCache cache, IOptions<SourceOptions> options, ILogger<WikipediaTableFacts> logger)
             : this(http, cache, options.Value, logger, Random.Shared) { }
 
-        /// <summary>For tests: a fixed seed.</summary>
-        public WikipediaTableFacts(
+        /// <summary>
+        /// For tests: a fixed seed. Internal, not public — the typed-client factory refuses a type with
+        /// two public constructors that both take an HttpClient.
+        /// </summary>
+        internal WikipediaTableFacts(
             HttpClient http, IMemoryCache cache, SourceOptions options, ILogger<WikipediaTableFacts> logger, Random random)
         {
             _http = http;

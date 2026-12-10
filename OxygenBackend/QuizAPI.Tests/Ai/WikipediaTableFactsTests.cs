@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using QuizAPI.Services.Ai.Sources;
 using Xunit;
@@ -13,6 +14,24 @@ namespace QuizAPI.Tests.Ai;
 /// </summary>
 public class WikipediaTableFactsTests
 {
+    /// <summary>
+    /// Registered as Program.cs registers it. The typed-client factory takes the one public constructor
+    /// that accepts an HttpClient, so a second public one fails every AI request at controller creation.
+    /// </summary>
+    [Fact]
+    public void ResolvesAsATypedHttpClient()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddMemoryCache();
+        services.AddOptions<SourceOptions>();
+        services.AddHttpClient<ITopicFacts, WikipediaTableFacts>();
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<WikipediaTableFacts>(provider.GetRequiredService<ITopicFacts>());
+    }
+
     private static readonly string FinalsHtml =
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Ai", "Fixtures", "wikipedia-world-cup-finals.html"));
 
