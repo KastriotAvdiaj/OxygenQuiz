@@ -31,53 +31,7 @@ public class FactQuizBuilderTests
 
     [Fact]
     public void The_shipped_packs_load() =>
-        Assert.Equal(
-            new[]
-            {
-                "bundesliga-champions", "capitals-of-europe", "la-liga-champions", "ligue-1-champions",
-                "peaks-of-albania", "premier-league-champions", "serie-a-champions", "world-cup-finals",
-            },
-            Catalog.All.Select(p => p.Slug).Order());
-
-    public static IEnumerable<object[]> QuizPacksAndLanguages() =>
-        Catalog.All.Where(p => p.OffersQuiz)
-            .SelectMany(p => p.Templates.Keys.Select(language => new object[] { p.Slug, language }));
-
-    /// <summary>
-    /// Every pack the fact-quiz page offers, in every language it has templates for: whatever the
-    /// seed, a multiple-choice question offers its key once and nothing that reads the same, and a
-    /// true/false question's "true" is its own fact's statement. The league packs (2026-12-09) are
-    /// the reason: a club wins many seasons, so a careless distractor would be the right answer.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(QuizPacksAndLanguages))]
-    public void Every_quiz_pack_builds_questions_with_one_right_answer(string slug, string language)
-    {
-        var pack = Catalog.Find(slug)!;
-        for (var seed = 1; seed <= 25; seed++)
-        {
-            var (payload, result) = Build(pack, language, count: 10, seed: seed);
-            Assert.True(result.QuestionCount > 0, $"{slug} built nothing in {language}");
-            foreach (var q in Questions(payload))
-            {
-                Assert.Contains(q["sourceQuote"]!.GetValue<string>(), result.SourceText);
-                if (q["type"]!.GetValue<string>() != "MultipleChoice") continue;
-                var options = q["answerOptions"]!.AsArray().Select(o => o!.AsObject()).ToList();
-                Assert.Single(options, o => o["isCorrect"]!.GetValue<bool>());
-                Assert.Equal(options.Count, options.Select(o => o["text"]!.GetValue<string>().ToLowerInvariant()).Distinct().Count());
-            }
-        }
-    }
-
-    [Fact]
-    public void A_record_pack_is_grounding_only()
-    {
-        var finals = Catalog.Find("world-cup-finals")!;
-
-        Assert.True(finals.IsRecord);
-        Assert.False(finals.OffersQuiz);
-        Assert.True(finals.Grounds);
-    }
+        Assert.Equal(new[] { "capitals-of-europe", "peaks-of-albania" }, Catalog.All.Select(p => p.Slug).Order());
 
     [Fact]
     public void A_quiz_has_the_shape_of_a_model_reply()

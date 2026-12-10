@@ -147,49 +147,38 @@ export const GroundedOnWikidata: Story = {
   },
 };
 
-const finalsPack = {
-  slug: "world-cup-finals",
-  title: "World Cup finals",
-  url: "https://github.com/openfootball/worldcup.json",
-  source: "openfootball",
-  licence: "CC0 1.0 (public domain)",
-  facts: 14,
+const finalsList = {
+  provider: "wikipedia",
+  title: "List of FIFA World Cup finals",
+  url: "https://en.wikipedia.org/wiki/List_of_FIFA_World_Cup_finals",
+  licence: "CC BY-SA 4.0",
+  facts: 22,
 };
 
 /**
- * No article fitted, and the topic reached fact packs (docs/quiz/fact-grounding.md): written from
- * checked facts alone, each pack named and linked to its dataset or query.
+ * No article fitted, and the topic's Wikipedia list did (docs/quiz/table-facts.md): written from its
+ * rows, the list named and linked.
  */
-export const GroundedOnFactPacks: Story = {
+export const GroundedOnAList: Story = {
   args: {
     grounding: {
       status: "Grounded",
       language: "English",
       source: {
-        provider: "factpacks",
+        provider: "facts",
         title: "World Cup finals",
-        url: finalsPack.url,
+        url: finalsList.url,
         text: "…",
         language: "English",
-        factPackFacts: 26,
-        factPacks: [
-          finalsPack,
-          {
-            slug: "premier-league-champions",
-            title: "Premier League champions",
-            url: "https://query.wikidata.org/#SELECT%20%3Fitem",
-            source: "wikidata",
-            licence: "CC0 1.0 (Wikidata)",
-            facts: 12,
-          },
-        ],
+        factCount: 22,
+        factSources: [finalsList],
       },
     },
   },
 };
 
-/** An article with fact-pack facts after it: the article's line names the packs too. */
-export const GroundedWithFactPacks: Story = {
+/** An article with a list's rows after it: the article's line names the list too. */
+export const GroundedWithAList: Story = {
   args: {
     grounding: {
       status: "Grounded",
@@ -200,8 +189,8 @@ export const GroundedWithFactPacks: Story = {
         url: "https://en.wikipedia.org/wiki/FIFA_World_Cup",
         text: "…",
         language: "English",
-        factPackFacts: 14,
-        factPacks: [finalsPack],
+        factCount: 14,
+        factSources: [{ ...finalsList, facts: 14 }],
       },
     },
   },

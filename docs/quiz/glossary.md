@@ -101,31 +101,6 @@ _Avoid_: quiz page, quiz view, analytics page (fine in prose for what the page s
 The dialog a catalogue card opens to read a quiz before playing it (`quiz-start-modal.tsx`).
 _Avoid_: quiz preview (a link preview is the card a chat app draws), quiz details dialog
 
-## Facts
-
-Behaviour in [`fact-quizzes.md`](./fact-quizzes.md) and [`fact-grounding.md`](./fact-grounding.md).
-
-**Fact pack** (`FactPack`):
-A reviewed set of facts of one kind, fetched offline from one source and committed as a file in
-`FactPacks/` — *Capitals of Europe*, *World Cup finals*. See
-[ADR 0040](../adr/0040-fact-packs-are-built-offline-and-committed.md).
-_Avoid_: dataset (the source's data before it is a pack), fact set, knowledge base
-
-**Record pack**:
-A Fact pack whose facts each have several named fields (a final's season, winner, runner-up, score
-and venue) said through one statement template. Grounds generation only.
-_Avoid_: table pack, multi-fact pack
-
-**Topic phrase**:
-One of a pack's phrases, per language, that routes a typed topic to it (`topics` in the pack file).
-_Avoid_: keyword, tag, alias (aliases are a fact's other accepted answers)
-
-**Fact grounding**:
-Adding a sample of the facts of the packs a topic reaches to a generation's source material, or
-using them as the whole material when no article fits. See
-[ADR 0051](../adr/0051-fact-packs-ground-generation-and-code-picks-the-facts.md).
-_Avoid_: fact quiz (a quiz built from a pack with no model), fact injection, RAG
-
 ## What-happens-next questions
 
 Behaviour in [`what-happens-next-questions.md`](./what-happens-next-questions.md) and

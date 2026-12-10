@@ -84,39 +84,63 @@ namespace QuizAPI.Services.Ai.Sources
         /// <summary><c>Ai:Source:Broad</c> — topics that span many subjects, read from several articles.</summary>
         public BroadTopicOptions Broad { get; set; } = new();
 
-        /// <summary><c>Ai:Source:FactPacks</c> — reviewed facts sampled into the material when a topic reaches a pack.</summary>
-        public FactPackGroundingOptions FactPacks { get; set; } = new();
+        /// <summary><c>Ai:Source:TableFacts</c> — rows of a Wikipedia list article's tables, read at generation time.</summary>
+        public TableFactsOptions TableFacts { get; set; } = new();
     }
 
     /// <summary>
-    /// Facts from the committed fact packs, sampled into a grounded generation when the topic
-    /// reaches a pack (docs/quiz/fact-grounding.md, ADR 0051).
+    /// Facts read from the data tables of a Wikipedia list article at generation time
+    /// (docs/quiz/table-facts.md, ADR 0051): "Roman emperors" → *List of Roman emperors*, its rows as
+    /// numbered fact lines beside the article, or as the whole material when no article fits.
     /// </summary>
-    public sealed class FactPackGroundingOptions
+    public sealed class TableFactsOptions
     {
-        /// <summary>On whenever grounding is. Off: generation reads articles only, as before 2026-12-09.</summary>
+        /// <summary>On whenever grounding is. Off: articles only, as before 2026-12-10.</summary>
         public bool Enabled { get; set; } = true;
 
         /// <summary>
-        /// The most facts one generation is shown, across every pack it reached. A 15-question quiz
-        /// needs 15–22 (research: N to 1.5N facts for N questions, one question per fact); 30
-        /// leaves room for the model to skip a fact it can't make a good question of, and is about
-        /// 3,000 characters.
+        /// Per language, how list articles' titles begin. A language with no entry gets no table
+        /// facts. The search asks for the title's first word, and a candidate must begin with the
+        /// whole prefix — "Holy Roman Emperor" is no list.
+        /// </summary>
+        public Dictionary<string, string> ListPrefixes { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["English"] = "List of",
+            ["Albanian"] = "Lista e",
+        };
+
+        /// <summary>
+        /// The most rows one generation is shown. A 15-question quiz needs 15–22 (research: N to
+        /// 1.5N facts for N questions); 30 leaves room for rows that make poor questions.
         /// </summary>
         public int MaxFacts { get; set; } = 30;
 
-        /// <summary>The most packs one topic draws from. "Football" reaches every football pack; three keeps each one's share worth having.</summary>
-        public int MaxPacks { get; set; } = 3;
+        /// <summary>How many of the page's tables the rows are drawn from — the biggest first.</summary>
+        public int MaxTables { get; set; } = 3;
 
-        /// <summary>The most the facts may add to the prompt, whatever <see cref="MaxFacts"/> says. A fact that would cross it is left out.</summary>
-        public int MaxChars { get; set; } = 4_000;
+        /// <summary>The most the rows may add to the prompt. A row that would cross it is left out.</summary>
+        public int MaxChars { get; set; } = 5_000;
+
+        /// <summary>A longer row is cut to this; a row is a fact, not a paragraph.</summary>
+        public int MaxRowChars { get; set; } = 260;
+
+        /// <summary>A table with fewer data rows is not a list worth reading (a key, a summary box).</summary>
+        public int MinRows { get; set; } = 4;
+
+        /// <summary>Under this many rows the tables never ground a topic on their own. Beside an article they are still added.</summary>
+        public int MinFactsAlone { get; set; } = 8;
 
         /// <summary>
-        /// Under this many usable facts a topic's packs ground nothing on their own: three facts are
-        /// not a quiz, and a material that thin is what the stub rule (<see cref="SourceOptions.MinSourceWords"/>)
-        /// exists to refuse. Beside an article they are still added.
+        /// The search and the page together. Measured 2026-12-10: the page HTML took 0.9–6.7 s (it is
+        /// 0.4–1.5 MB). It runs while the article is being looked up, so most of it is hidden.
         /// </summary>
-        public int MinFactsAlone { get; set; } = 8;
+        public int TimeoutSeconds { get; set; } = 8;
+
+        /// <summary>A page bigger than this is not read. The largest list measured was 1.5 MB.</summary>
+        public int MaxPageBytes { get; set; } = 4_000_000;
+
+        /// <summary>How long a page's parsed tables are kept: list articles change slowly, and two authors asking for the same topic is the common case.</summary>
+        public int CacheHours { get; set; } = 24;
     }
 
     /// <summary>

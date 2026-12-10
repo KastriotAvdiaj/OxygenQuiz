@@ -184,11 +184,11 @@ namespace QuizAPI.DTOs.Quiz
                 Text = g.Source.Text,
                 Language = g.Source.Language,
                 WikidataFacts = g.Source.WikidataFacts,
-                FactPackFacts = g.Source.FactPackFacts,
-                FactPacks = g.Source.FactPacks.Count > 0
-                    ? g.Source.FactPacks.Select(p => new AiGroundedFactPackDTO
+                FactCount = g.Source.FactCount,
+                FactSources = g.Source.FactSources.Count > 0
+                    ? g.Source.FactSources.Select(p => new AiGroundedFactSourceDTO
                     {
-                        Slug = p.Slug, Title = p.Title, Url = p.Url, Source = p.Source, Licence = p.Licence, Facts = p.Facts,
+                        Provider = p.Provider, Title = p.Title, Url = p.Url, Licence = p.Licence, Facts = p.Facts,
                     }).ToList()
                     : null,
                 Parts = g.Source.IsCompound
@@ -223,13 +223,13 @@ namespace QuizAPI.DTOs.Quiz
         public int WikidataFacts { get; set; }
 
         /// <summary>
-        /// How many fact-pack facts are in <see cref="Text"/> (docs/quiz/fact-grounding.md): after the
-        /// article(s), or all of it when <see cref="Provider"/> is <c>factpacks</c>.
+        /// How many table facts are in <see cref="Text"/> (docs/quiz/table-facts.md): after the
+        /// article(s), or all of it when <see cref="Provider"/> is <c>facts</c>.
         /// </summary>
-        public int FactPackFacts { get; set; }
+        public int FactCount { get; set; }
 
-        /// <summary>The packs those facts came from — named, linked and credited by the review. Null when none.</summary>
-        public List<AiGroundedFactPackDTO>? FactPacks { get; set; }
+        /// <summary>The pages those facts came from — named, linked and credited by the review. Null when none.</summary>
+        public List<AiGroundedFactSourceDTO>? FactSources { get; set; }
 
         /// <summary>
         /// A broad topic's articles, in the order they appear in <see cref="Text"/> — what the
@@ -240,16 +240,15 @@ namespace QuizAPI.DTOs.Quiz
         public List<AiGroundedSourcePartDTO>? Parts { get; set; }
     }
 
-    public class AiGroundedFactPackDTO
+    public class AiGroundedFactSourceDTO
     {
-        public string Slug { get; set; } = string.Empty;
+        /// <summary>"wikipedia" today.</summary>
+        public string Provider { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
-        /// <summary>The pack's Wikidata query or dataset — the attribution.</summary>
+        /// <summary>The page — the attribution.</summary>
         public string? Url { get; set; }
-        /// <summary>Where the facts were fetched from: "wikidata" or "openfootball".</summary>
-        public string Source { get; set; } = string.Empty;
         public string? Licence { get; set; }
-        /// <summary>How many of its facts the generation read.</summary>
+        /// <summary>How many of its rows the generation read.</summary>
         public int Facts { get; set; }
     }
 

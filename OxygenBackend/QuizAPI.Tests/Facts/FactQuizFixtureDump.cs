@@ -27,10 +27,8 @@ public class FactQuizFixtureDump
 
         var catalog = new FactPackCatalog(NullLogger<FactPackCatalog>.Instance);
         var replies = new JsonArray();
-        // The packs the fact-quiz page offers, in the languages each has templates for — a record
-        // pack only grounds generation, and the league packs are English only.
-        foreach (var pack in catalog.All.Where(p => p.OffersQuiz))
-            foreach (var language in pack.Templates.Keys)
+        foreach (var pack in catalog.All)
+            foreach (var language in new[] { "English", "Albanian" })
                 foreach (var seed in new[] { 1, 2 })
                 {
                     var result = FactQuizBuilder.Build(

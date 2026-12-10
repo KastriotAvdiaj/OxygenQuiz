@@ -475,16 +475,14 @@ At most 800 characters (`Ai:Source:WikidataFacts:MaxChars`, about 200 tokens), i
 review not mentioning facts. Learn pages get none — they have no Wikidata item. Off with
 `Ai:Source:WikidataFacts:Enabled=false`.
 
-**Facts from fact packs (2026-12-09).** When the topic reaches a fact pack — by the phrases the
-pack lists for the language — a sample of the pack's reviewed facts follows the article (and any
-Wikidata facts), one numbered sentence per fact (`[F1] …`) under a heading naming the pack; with no
-usable article, or with the article sources down, the facts are the whole material (provider
-`factpacks`). Code picks the packs and the facts; the sentence is the pack's own template, so the quote
-check matches it like an article's sentence. The prompt names them in its opening and adds one rule:
-keep every name, number, score and date as written, one question per fact at most. Everything about
-it — matching, sampling, the review's line, settings — is in [`fact-grounding.md`](./fact-grounding.md);
-the decision is [ADR 0051](../adr/0051-fact-packs-ground-generation-and-code-picks-the-facts.md). A
-broad topic (§2f) reaches packs through its planned subtopics too.
+**Rows from the topic's Wikipedia list (2026-12-10).** While the article is looked up, the topic's
+list article is looked for (`intitle:list <topic>`, a title beginning "List of" / "Lista e" that holds
+the topic's words) and its data tables read; a sample of their rows follows the article, one numbered
+"Column: value" line per row (`[F1] Year: 2010 · Winners: Spain · …`). With no usable article, the rows
+are the whole material (provider `facts`). The prompt names them in its opening and adds one rule: read
+a row as a whole, keep names, numbers and dates as written, one question per row. Finding the list,
+parsing the tables, sampling, the review's line and settings: [`table-facts.md`](./table-facts.md);
+the decision: [ADR 0051](../adr/0051-a-topics-facts-are-read-from-its-wikipedia-list-at-generation-time.md).
 
 **One article per single subject.** A topic that names two things ("C# 12 *and* .NET 8",
 "comparing programming languages") is asked about and grounded in the one picked — unless the
@@ -528,7 +526,7 @@ referring to it in any language.
 URL, and anything but a Learn documentation URL is refused unfetched), `sourceDeclined` or
 `sourceAcceptFromMemory`. A question comes back as **409 `SourceNeedsChoice`** with `grounding`
 holding the options — candidates carry `provider` and `key`; an outage carries `unreachable`; every grounded or ungrounded response carries `grounding` with the article (title,
-URL, text — the text is what the quote check needs; for a broad topic also `parts`, §2f; with fact-pack facts also `factPackFacts` and `factPacks`, each pack's slug, title, link, source, licence and count) or the reason there is none. `ai-prompt`
+URL, text — the text is what the quote check needs; for a broad topic also `parts`, §2f; with a list's rows also `factCount` and `factSources`, each page's title, link, licence and count) or the reason there is none. `ai-prompt`
 grounds only when the request says `ground: true` — the eval does; the own-AI page doesn't yet.
 
 ## 2f. Broad topics — planned by the model, written from several articles

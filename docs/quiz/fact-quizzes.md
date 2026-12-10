@@ -5,12 +5,7 @@
 > `RequireAi`). Two packs hold 64 facts between them, so every quiz from a pack is much the same
 > quiz: not worth offering every player, and briefly it was the card players saw in place of AI.
 > Reopen it to players once the packs are many and large enough that two quizzes on one pack
-> differ (known-issues, "Fact quizzes"). **Since 2026-12-09 packs also ground AI generation** — a topic
-> that reaches a pack gets a sample of its facts as source material
-> ([`fact-grounding.md`](./fact-grounding.md), [ADR 0051](../adr/0051-fact-packs-ground-generation-and-code-picks-the-facts.md)) —
-> and come from more than Wikidata ([`../data/fact-sources.md`](../data/fact-sources.md)). Eight
-> packs: the two below, five leagues' champions (English, offered here) and World Cup finals (a
-> record pack, grounding only). Folds in and replaces the proposal
+> differ (known-issues, "Fact quizzes"). Folds in and replaces the proposal
 > `proposals/wikidata-fact-questions.md` (written 2026-10-30, measured against the live Wikidata
 > Query Service). The decision to build packs offline and commit them is
 > [ADR 0040](../adr/0040-fact-packs-are-built-offline-and-committed.md).
@@ -24,7 +19,7 @@ does: the same parser, the same review, the same save.
 | Piece | Where |
 |---|---|
 | Pack files (query, gates, templates, facts) | [`OxygenBackend/QuizAPI/FactPacks/*.json`](../../OxygenBackend/QuizAPI/FactPacks/) |
-| Build script (source → facts) | [`scripts/facts/build.mjs`](../../scripts/facts/build.mjs), `npm run facts:build -- <slug>` or `-- --all`; one adapter per source in [`scripts/facts/sources/`](../../scripts/facts/sources/) (`wikidata`, `openfootball`) |
+| Build script (Wikidata → facts) | [`scripts/facts/build.mjs`](../../scripts/facts/build.mjs), `npm run facts:build -- <slug>` or `-- --all` |
 | Catalogue, builder | [`Services/Facts/FactPackCatalog.cs`](../../OxygenBackend/QuizAPI/Services/Facts/FactPackCatalog.cs), [`FactQuizBuilder.cs`](../../OxygenBackend/QuizAPI/Services/Facts/FactQuizBuilder.cs) |
 | Endpoints | `GET /api/quiz/fact-packs`, `POST /api/quiz/fact-quiz` — [`FactQuizController.cs`](../../OxygenBackend/QuizAPI/Controllers/Quizzes/FactQuizController.cs) |
 | Page | `…/create-quiz/ai/facts` (admin), `…/create/ai/facts` (user) — `AI-Quiz/fact-quiz.tsx`, `fact-quiz-view.tsx` |
@@ -68,24 +63,7 @@ to Albanian Wikipedia and Wikisource, not here.
 ```
 
 Everything above `builtAt` is written by hand and reviewed like code; `builtAt` and `facts` are
-written by the build script and reviewed as a diff.
-
-**Fields added 2026-12-09** (all optional; a pack without them reads as before):
-
-| Field | Meaning |
-|---|---|
-| `source` | The adapter that builds it: `wikidata` (default) or `openfootball` — [`../data/fact-sources.md`](../data/fact-sources.md) |
-| `sourceUrl` | A non-Wikidata pack's dataset — what the review links to, the attribution (Wikidata packs link their query) |
-| `licence` | The source's licence, as its terms state it. Every shipped pack is CC0 |
-| `topics` | Per language, the phrases that send a typed topic to the pack when generation is grounded ([`fact-grounding.md`](./fact-grounding.md)) |
-| `uses` | `quiz` and/or `grounding`; absent means both. A record pack is grounding only |
-| `kind: "record"` | Several named fields per fact (`fields`, and per language `labels.<language>.fields`), said through the `statement` template (`{season}`, `{winner}`…). Fact quizzes have no styles for it |
-| `excludeItems` | Wikidata items to leave out, each with the reason (a revoked title) |
-| `dataset`, `phrases`, `names` | openfootball packs: which files and match to read; how the subject and the score are said per language; teams' names per language |
-
-A **missing English label in Wikidata drops a fact from English** and the review of the diff is where
-that shows: on 2026-12-09 Oslo had no English label (a rebuild would have dropped Norway from English),
-so *Capitals of Europe* was **not** rebuilt with this change — only its `topics` were added. A refresh that changes a capital or drops a
+written by the build script and reviewed as a diff. A refresh that changes a capital or drops a
 peak's Albanian name shows up in the pull request, not in a quiz.
 
 **What the build drops, rather than guesses** (`build.mjs`):
@@ -194,19 +172,6 @@ Peaks avoid gendered adjectives instead ("Sa metra lartësi ka {subject}?", "ka 
 madhe se" rather than "më e lartë", which would be wrong for *Mali i Dajtit*). A gender form
 would allow the more natural phrasing if wanted.
 
-## The league packs
-
-*Premier League*, *La Liga*, *Serie A*, *Bundesliga* and *Ligue 1 champions* (2026-12-09): every
-season → its champion, from Wikidata's season items — 400 facts, English only (most seasons have no
-Albanian name). Asked as `plain` ("Who won the 2015–16 Serie A?"), `trueFalse` and `typed`; **no
-`reverse` style**, because a club has won many seasons and "Juventus won which season?" has many right
-answers. The builder already keeps a club from being its own distractor (options compared folded), and
-`FactQuizBuilderTests` checks every quiz pack over 25 seeds for a single right answer and no repeated
-option. Wikidata's errors are handled by gates, not hand edits where a gate can do it: a season with two
-champions is dropped (2025–26's women's teams, 2024–25 Bundesliga's two Bayern items), Serie A's revoked
-titles are in `excludeItems`, and `labelOverrides` fixes a mislabelled season ("2018–20 La Liga" is
-2019–20) and names Bayern's two items alike.
-
 ## Why the reply has a model's shape
 
 `POST /quiz/fact-quiz` answers `{ payload, grounding }` — the `payload` is the
@@ -231,7 +196,6 @@ has been hardened the most.
   fact; phrasing stays an option for packs whose forms would be too many to write.
 - **Clue, superlative-by-coordinates and odd-one-out styles** — they need more than one fact per
   item (rivers, coordinates); the pack format allows it when a pack needs it.
-- **Routing a typed topic to a pack here.** On this page the author picks the pack. Routing a typed
-  topic to packs exists for *grounding* (pack `topics`, [`fact-grounding.md`](./fact-grounding.md)),
-  where the model writes the questions.
+- **Routing a typed topic to a pack.** The author picks the pack. Routing waits until there are
+  enough packs to route between.
 - **Packs for Albanian literature.** Nine rows is not a pack.

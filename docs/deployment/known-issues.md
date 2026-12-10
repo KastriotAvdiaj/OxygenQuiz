@@ -1611,47 +1611,37 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
 
 ## Fact quizzes (2026-11-08)
 
-- **P3 — Few fact packs.** Seven offered on the fact-quiz page since 2026-12-09 — *Capitals of Europe*
-  (49), *Peaks of Albania* (15) and five leagues' champions (33–122 each, English only). Until then
-  *Capitals* and *Peaks* were all there was, so a 15-question quiz on a pack draws from the same few dozen facts every time and
+- **P3 — Two fact packs, 64 facts.** *Capitals of Europe* (49) and *Peaks of Albania* (15) are
+  all there is, so a 15-question quiz on a pack draws from the same few dozen facts every time and
   two authors' quizzes are much the same. Limited to Admins, SuperAdmins and Teachers until that
   changes. _Before reopening it to players:_ enough packs, each large enough that two quizzes on it
   differ — and a pack's size shown before building. → `docs/quiz/fact-quizzes.md`,
   `OxygenBackend/QuizAPI/Controllers/Quizzes/FactQuizController.cs`
 
-## Fact sources and fact grounding (2026-12-09)
+## Table facts — a topic's Wikipedia list (prototype, 2026-12-10)
 
-- **P2 — Non-commercial sources must be dropped or licensed the day the app charges.** No pack uses
-  one today (all CC0), but [`../data/fact-sources.md`](../data/fact-sources.md) lists the tempting ones
-  (Jolpica F1, Sackmann tennis, TMDB, OMDb, The Trivia API, football-data.org's free tier). Before
-  paid tiers launch: check every pack's `licence`, and have the share-alike rows (TVmaze, Open Trivia
-  DB, "On this day") reviewed. → `docs/data/fact-sources.md`
-- **P2 — Wikidata's old query endpoint is retired around 2027-06-30** (may degrade from February
-  2027). The build script already defaults to `query-next.wikidata.org`; the app's own Wikidata calls
-  (`WikidataFacts`, the entity API) are unaffected. If the new backend starts requiring a token, the
-  build needs one. → `scripts/facts/sources/wikidata.mjs`
-- **P3 — No memory of which pack facts an author already drew.** The draw is random by popularity
-  tier, so repeats are unlikely in the league packs (33–122 facts) and likely within a few quizzes on
-  *World Cup finals* (22). Same remedy as the broad-topic pool (`UsedMemoryDays`) if it matters.
-  → `Services/Facts/FactPackGrounding.cs`
-- **P3 — Not measured against the real model.** What reaches the prompt is unit-tested; whether
-  DeepSeek keeps scores and years exactly as written, and spreads its questions across the facts, is
-  not. Add football topics to the eval set (`eval/`) and compare wrong-answer rates with and without
-  `Ai:Source:FactPacks:Enabled`. → `docs/development/ai-eval.md`
-- **P3 — Football packs measured but not built:** Champions League finals (needs a hand-written
-  override table for shootout-inflated scores, the 1974 replay, venues and a vandalised label; 2026
-  final missing), Ballon d'Or (hand-curate: undated and misfiled statements), Kosovo and Albania
-  champions (no champions recorded after ~2018–2021), clubs and players (need curated id lists).
-  Details and the working queries' findings: [`../data/fact-sources.md`](../data/fact-sources.md).
-- **P3 — The World Cup finals' Albanian wording and team names were written without a native
-  speaker's review** (`world-cup-finals.json`: `names`, `phrases`, the `statement` template — written
-  to need only the nominative). Review once, then this goes.
-- **P3 — *Capitals of Europe* was not rebuilt (2026-12-09):** Oslo has no English label on Wikidata
-  today, so a rebuild would drop Norway from English. Rebuild once the label is back (or add
-  `labelOverrides` `Q585` English "Oslo"). The league packs lost one season each where Wikidata lists two
-  champions (2025–26 Premier League and Ligue 1, 2024–25 Bundesliga) — rebuild when Wikidata is fixed.
-- **P3 — openfootball is read from `master`.** Set `dataset.ref` in `world-cup-finals.json` to a commit
-  to make a rebuild byte-identical; the diff review catches an upstream change either way.
+- **P2 — Not measured against the real model.** The rows that reach the prompt are unit-tested and page
+  finding was smoke-tested on 18 topics; whether DeepSeek keeps a row's values together and doesn't mix
+  rows is not. Add list topics to the eval (`eval/`) and compare wrong-answer rates with
+  `Ai:Source:TableFacts:Enabled` on and off. → `docs/development/ai-eval.md`
+- **P2 — Non-commercial sources must not be added without their licence recorded**, and any that are
+  dropped or licensed at launch: [`../data/knowledge-sources.md`](../data/knowledge-sources.md). Nothing in use
+  is NC today.
+- **P3 — The list chosen can be a near miss.** "Nobel Prize in Literature" picks *List of nominees for
+  the Nobel Prize in Literature* (3.9 MB, 9.9 s — past the 8 s budget) over *List of Nobel laureates in
+  Literature*, because only the first holds "Prize"; "US presidents" finds nothing ("US" ≠ "United
+  States"). Candidates: weigh the article's size, try the article's own tables first, or let the topic
+  planner name the list. → `TopicFacts.cs` (`PickList`)
+- **P3 — Legend marks are stripped, and their meaning with them**: "2–1†" on the World Cup list means
+  after extra time; the row still says who won. Reading a table's key is possible but not built.
+- **P3 — Only lists, only English and Albanian.** An ordinary article's own tables (a team's honours) are
+  not read; Spanish and French have no list prefix configured ("Anexo:", "Liste des"); topics with no list
+  (most "how does X work" topics) get articles only. Wikidata SPARQL per topic and a web-search fallback
+  are the next sources — [`../data/knowledge-sources.md`](../data/knowledge-sources.md).
+- **P3 — Up to 8 s added** when the list page is slow and the article fast (pages measured 0.7–9.9 s).
+  Mostly hidden behind the article lookup; cached per page for a day.
+- **P3 — No memory of which rows an author already drew.** A random draw per third makes repeats unlikely
+  on long lists, likely on a 22-row one. Same remedy as the broad-topic pool if it matters.
 
 ## Screenshot import (built 2026-11-10, on since 2026-12-09)
 

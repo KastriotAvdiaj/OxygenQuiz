@@ -64,24 +64,23 @@ export interface AiGroundedSourcePart {
 }
 
 /**
- * A fact pack a generation drew facts from (docs/quiz/fact-grounding.md). Mirrors the server's
- * `AiGroundedFactPackDTO`; `url` is the pack's Wikidata query or dataset — its attribution.
+ * A page a generation's table facts came from (docs/quiz/table-facts.md). Mirrors the server's
+ * `AiGroundedFactSourceDTO`; `url` is the page — its attribution.
  */
-export interface AiGroundedFactPack {
-  slug: string;
+export interface AiGroundedFactSource {
+  /** "wikipedia" today. */
+  provider: string;
   title: string;
   url: string | null;
-  /** Where the facts were fetched from: "wikidata" or "openfootball". */
-  source: string;
   licence?: string | null;
-  /** How many of its facts the generation read. */
+  /** How many of its rows the generation read. */
   facts: number;
 }
 
 export interface AiGroundedSource {
   /**
-   * The source: "wikipedia", "microsoft-learn", "wikidata" for a fact quiz, or "factpacks" when
-   * the material is fact-pack facts alone (no article fitted the topic).
+   * The source: "wikipedia", "microsoft-learn", "wikidata" for a fact quiz, or "facts" when the
+   * material is a list article's table rows alone (no article fitted the topic).
    */
   provider: string;
   title: string;
@@ -93,12 +92,12 @@ export interface AiGroundedSource {
   /** How many Wikidata facts followed the article. Absent from drafts saved before 2026-11-05. */
   wikidataFacts?: number;
   /**
-   * How many fact-pack facts are in `text` — after the article(s), or all of it for "factpacks".
-   * Absent from drafts saved before 2026-12-09.
+   * How many table facts are in `text` — after the article(s), or all of it for "facts". Absent
+   * from drafts saved before 2026-12-10.
    */
-  factPackFacts?: number;
-  /** The packs those facts came from, named and linked by the review. */
-  factPacks?: AiGroundedFactPack[] | null;
+  factCount?: number;
+  /** The pages those facts came from, named and linked by the review. */
+  factSources?: AiGroundedFactSource[] | null;
   /**
    * A broad topic ("General knowledge") read from several articles (flow doc §2f): the articles,
    * in the order they appear in `text`. Then `title` is the author's topic, `url` is null, and

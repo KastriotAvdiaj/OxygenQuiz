@@ -23,57 +23,14 @@ namespace QuizAPI.Services.Facts
         /// <summary>A category name as stored in <c>QuestionCategories</c>; the wizard resolves it like the model's.</summary>
         public string? Category { get; set; }
 
-        /// <summary>
-        /// Where the build script fetched the facts from (<see cref="FactSources"/>): <c>wikidata</c>
-        /// (the default — every pack before 2026-12-09) or <c>openfootball</c>. Each has an adapter in
-        /// <c>scripts/facts/sources/</c>; the app reads every pack the same way whatever its source.
-        /// </summary>
-        public string Source { get; set; } = FactSources.Wikidata;
-
-        /// <summary>The SPARQL the facts came from — linked from the review, so anyone can re-run it. Wikidata packs only.</summary>
+        /// <summary>The SPARQL the facts came from — linked from the review, so anyone can re-run it.</summary>
         public string? Query { get; set; }
-
-        /// <summary>
-        /// A non-Wikidata pack's dataset: what the build read, and what the review links to — the
-        /// attribution. Wikidata packs link their query instead (<see cref="QueryUrl"/>).
-        /// </summary>
-        public string? SourceUrl { get; set; }
-
-        /// <summary>
-        /// The licence of the facts, as the source states it ("CC0 1.0", "Public domain"). Written by
-        /// hand from the source's own terms — docs/data/fact-sources.md lists each source's terms and
-        /// whether they still hold once the app charges.
-        /// </summary>
-        public string? Licence { get; set; }
 
         /// <summary>The query, opened in the Wikidata Query Service.</summary>
         public string? QueryUrl => string.IsNullOrWhiteSpace(Query) ? null : "https://query.wikidata.org/#" + Uri.EscapeDataString(Query);
 
-        /// <summary>Where the review links for this pack: the query for Wikidata, the dataset otherwise.</summary>
-        public string? LinkUrl => QueryUrl ?? SourceUrl;
-
-        /// <summary>
-        /// <c>entity</c> (the value is another item: a capital), <c>quantity</c> (a number: an
-        /// elevation) or <c>record</c> (several named fields: a World Cup final's year, winner,
-        /// runner-up, score and venue). Record packs ground generation only — see <see cref="Uses"/>.
-        /// </summary>
+        /// <summary><c>entity</c> (the value is another item: a capital) or <c>quantity</c> (a number: an elevation).</summary>
         public string Kind { get; set; } = FactKinds.Entity;
-
-        /// <summary>
-        /// By language, the words that send a typed topic to this pack when generation is grounded
-        /// (docs/quiz/fact-grounding.md, "Which packs a topic reaches"): "world cup", "football",
-        /// "kampionati botëror". A phrase matches when every one of its words is in the topic.
-        /// No phrases in a language means the pack never grounds a topic in it.
-        /// </summary>
-        public Dictionary<string, List<string>> Topics { get; set; } = new();
-
-        /// <summary>
-        /// What the pack is for: <c>quiz</c> (offered under "From a set of facts", built with no
-        /// model) and/or <c>grounding</c> (sampled into a generation's source material). Absent
-        /// means both for entity and quantity packs. A record pack is grounding only, whatever this
-        /// says: <see cref="FactQuizBuilder"/> has no styles for it.
-        /// </summary>
-        public List<string>? Uses { get; set; }
 
         /// <summary>Quantity packs: the unit the build normalised to, shown after every number.</summary>
         public string? Unit { get; set; }
@@ -99,14 +56,6 @@ namespace QuizAPI.Services.Facts
         public List<Fact> Facts { get; set; } = new();
 
         public bool IsQuantity => string.Equals(Kind, FactKinds.Quantity, StringComparison.OrdinalIgnoreCase);
-
-        public bool IsRecord => string.Equals(Kind, FactKinds.Record, StringComparison.OrdinalIgnoreCase);
-
-        /// <summary>Offered on the fact-quiz page and buildable there.</summary>
-        public bool OffersQuiz => !IsRecord && (Uses is null || Uses.Contains(FactUses.Quiz, StringComparer.OrdinalIgnoreCase));
-
-        /// <summary>Sampled into a grounded generation when a topic matches its <see cref="Topics"/>.</summary>
-        public bool Grounds => Uses is null || Uses.Contains(FactUses.Grounding, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>The Wikidata item a question links to — the subject's page.</summary>
         public static string ItemUrl(string qid) => $"https://www.wikidata.org/wiki/{qid}";
@@ -149,13 +98,6 @@ namespace QuizAPI.Services.Facts
         /// <summary>Quantity packs: the number, in <see cref="FactPack.Unit"/>.</summary>
         public double? Amount { get; set; }
 
-        /// <summary>
-        /// Record packs: the record's fields as fetched — a Wikidata id for a field that names an
-        /// item (<c>"winner": "Q29"</c>), otherwise the text or number itself (<c>"year": "2010"</c>,
-        /// <c>"score": "1–0"</c>). The words a sentence uses are in <see cref="FactLabels.Fields"/>.
-        /// </summary>
-        public Dictionary<string, string>? Fields { get; set; }
-
         /// <summary>By language. A language missing here means no label in it: the fact isn't used in that language.</summary>
         public Dictionary<string, FactLabels> Labels { get; set; } = new();
     }
@@ -167,34 +109,12 @@ namespace QuizAPI.Services.Facts
 
         /// <summary>Other names for the value — accepted for a typed answer.</summary>
         public List<string> ValueAliases { get; set; } = new();
-
-        /// <summary>
-        /// Record packs: every field's words in this language, the names already resolved
-        /// (<c>"winner": "Spain"</c>). A record is used in a language only when every field its
-        /// statement names is here — never filled in from another language.
-        /// </summary>
-        public Dictionary<string, string>? Fields { get; set; }
     }
 
     public static class FactKinds
     {
         public const string Entity = "entity";
         public const string Quantity = "quantity";
-        public const string Record = "record";
-    }
-
-    /// <summary>Where a pack's facts were fetched from; each has a build adapter in <c>scripts/facts/sources/</c>.</summary>
-    public static class FactSources
-    {
-        public const string Wikidata = "wikidata";
-        public const string OpenFootball = "openfootball";
-    }
-
-    /// <summary>What a pack is used for (<see cref="FactPack.Uses"/>).</summary>
-    public static class FactUses
-    {
-        public const string Quiz = "quiz";
-        public const string Grounding = "grounding";
     }
 
     /// <summary>

@@ -6,8 +6,7 @@ const LABELS: Record<string, string> = {
   wikipedia: "Wikipedia",
   "microsoft-learn": "Microsoft Learn",
   wikidata: "Wikidata",
-  factpacks: "fact packs",
-  openfootball: "openfootball",
+  facts: "Wikipedia lists",
 };
 
 export const sourceLabel = (provider?: string | null): string =>

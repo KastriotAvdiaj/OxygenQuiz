@@ -413,40 +413,40 @@ public class AiPromptBuilderTests
         Assert.DoesNotContain("separate articles", prompt);
     }
 
-    // ── Fact-pack facts (docs/quiz/fact-grounding.md) ────────────────────────────────────────
+    // ── Table facts (docs/quiz/table-facts.md) ───────────────────────────────────────────────
 
-    private static readonly IReadOnlyList<QuizAPI.Services.Facts.GroundedFactPack> FinalsPack = new[]
+    private static readonly IReadOnlyList<QuizAPI.Services.Ai.Sources.FactSourceRef> FinalsList = new[]
     {
-        new QuizAPI.Services.Facts.GroundedFactPack("world-cup-finals", "World Cup finals", null, "openfootball", "Public domain", 3),
+        new QuizAPI.Services.Ai.Sources.FactSourceRef("wikipedia", "List of FIFA World Cup finals", null, "CC BY-SA 4.0", 3),
     };
 
     private const string FinalsFacts =
-        "Facts — World Cup finals:\n[F1] In 2010, Spain beat the Netherlands 1–0 in the World Cup final.\n"
-        + "[F2] In 2014, Germany beat Argentina 1–0 in the World Cup final.\n[F3] In 2018, France beat Croatia 4–2 in the World Cup final.";
+        "Table from \"List of FIFA World Cup finals\" — Finals:\n[F1] Year: 2010 · Winners: Spain · Score: 1–0 (a.e.t.) · Runners-up: Netherlands\n"
+        + "[F2] Year: 2014 · Winners: Germany · Score: 1–0 (a.e.t.) · Runners-up: Argentina\n[F3] Year: 2018 · Winners: France · Score: 4–2 · Runners-up: Croatia";
 
     [Fact]
-    public void FactsAlone_AreTheMaterial_OneQuestionPerFact()
+    public void FactsAlone_AreTheMaterial_OneQuestionPerRow()
     {
         var request = InferredRequest() with
         {
             Topic = "World Cup finals",
             Grounding = new QuizAPI.Services.Ai.Sources.GroundedSource(
-                QuizAPI.Services.Ai.Sources.GroundedSource.FactPacksProvider, "World Cup finals", null, FinalsFacts, "English")
+                QuizAPI.Services.Ai.Sources.GroundedSource.FactsProvider, "World Cup finals", null, FinalsFacts, "English")
             {
-                FactPackFacts = 3,
-                FactPacks = FinalsPack,
+                FactCount = 3,
+                FactSources = FinalsList,
             },
         };
 
         var prompt = Builder.Build(request);
 
-        Assert.Contains("3 checked facts, one per line", prompt);
-        Assert.Contains("use a different fact for every question", prompt);
+        Assert.Contains("3 rows from the tables of the Wikipedia page \"List of FIFA World Cup finals\"", prompt);
+        Assert.Contains("use a different row for every question", prompt);
+        Assert.Contains("never combine values from different rows", prompt);
         Assert.Contains("never change one from your own knowledge", prompt);
-        // Still a quote per question, checked against the facts like an article's sentences.
+        // Still a quote per question, checked against the rows like an article's sentences.
         Assert.Contains($"\"{AiPromptBuilder.SourceQuoteField}\": string", prompt);
-        Assert.Contains("[F2] In 2014, Germany beat Argentina", prompt);
-        Assert.DoesNotContain("article \"", prompt);
+        Assert.Contains("[F2] Year: 2014 · Winners: Germany", prompt);
         AssertContiguousRules(prompt);
     }
 
@@ -459,16 +459,16 @@ public class AiPromptBuilderTests
             Grounding = new QuizAPI.Services.Ai.Sources.GroundedSource(
                 "wikipedia", "FIFA World Cup", null, "The FIFA World Cup is a football competition.\n\n" + FinalsFacts, "English")
             {
-                FactPackFacts = 3,
-                FactPacks = FinalsPack,
+                FactCount = 3,
+                FactSources = FinalsList,
             },
         };
 
         var prompt = Builder.Build(request);
 
-        Assert.Contains("the opening of the Wikipedia article \"FIFA World Cup\", followed by 3 checked facts on the same topic", prompt);
+        Assert.Contains("the opening of the Wikipedia article \"FIFA World Cup\", followed by 3 rows from the tables of the Wikipedia page \"List of FIFA World Cup finals\"", prompt);
         Assert.Contains("A question may be based on one of them or on the article text", prompt);
-        Assert.Contains("Use each fact for at most one question", prompt);
+        Assert.Contains("Use each row for at most one question", prompt);
         AssertContiguousRules(prompt);
     }
 
@@ -477,7 +477,7 @@ public class AiPromptBuilderTests
     {
         var prompt = Builder.Build(BroadRequest());
 
-        Assert.DoesNotContain("checked facts", prompt);
+        Assert.DoesNotContain("rows from the tables", prompt);
         Assert.DoesNotContain("[F1]", prompt);
     }
 }
