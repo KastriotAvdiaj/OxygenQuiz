@@ -196,6 +196,20 @@ const aiQuizDraftSchema = z.object({
           parts: z
             .array(z.object({ provider: z.string(), title: z.string(), url: z.string().nullable() }))
             .nullish(),
+          // Table facts (docs/quiz/table-facts.md) — listed for the same reason as parts: dropped,
+          // a restored draft would lose which pages its answers came from.
+          factCount: z.number().optional(),
+          factSources: z
+            .array(
+              z.object({
+                provider: z.string(),
+                title: z.string(),
+                url: z.string().nullable(),
+                licence: z.string().nullish(),
+                facts: z.number(),
+              }),
+            )
+            .nullish(),
         })
         .nullish(),
     })

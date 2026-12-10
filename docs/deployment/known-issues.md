@@ -1618,6 +1618,40 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
   differ — and a pack's size shown before building. → `docs/quiz/fact-quizzes.md`,
   `OxygenBackend/QuizAPI/Controllers/Quizzes/FactQuizController.cs`
 
+## Table facts — a topic's Wikipedia list (prototype, 2026-12-10)
+
+- **P2 — Not measured against the real model.** The rows that reach the prompt are unit-tested and page
+  finding was smoke-tested on 18 topics; whether DeepSeek keeps a row's values together and doesn't mix
+  rows is not. Add list topics to the eval (`eval/`) and compare wrong-answer rates with
+  `Ai:Source:TableFacts:Enabled` on and off. → `docs/development/ai-eval.md`
+- **P2 — Non-commercial sources must not be added without their licence recorded**, and any that are
+  dropped or licensed at launch: [`../data/knowledge-sources.md`](../data/knowledge-sources.md). Nothing in use
+  is NC today.
+- **P3 — The list chosen can be a near miss.** "Nobel Prize in Literature" picks *List of nominees for
+  the Nobel Prize in Literature* (3.9 MB, 9.9 s — past the 8 s budget) over *List of Nobel laureates in
+  Literature*, because only the first holds "Prize"; "US presidents" finds nothing ("US" ≠ "United
+  States"). Candidates: weigh the article's size, try the article's own tables first, or let the topic
+  planner name the list. → `TopicFacts.cs` (`PickList`)
+- **P3 — Legend marks are stripped, and their meaning with them**: "2–1†" on the World Cup list means
+  after extra time; the row still says who won. Reading a table's key is possible but not built.
+- **P3 — Only lists, only English and Albanian.** An ordinary article's own tables (a team's honours) are
+  not read; Spanish and French have no list prefix configured ("Anexo:", "Liste des"); topics with no list
+  (most "how does X work" topics) get articles only. Wikidata SPARQL per topic and a web-search fallback
+  are the next sources — [`../data/knowledge-sources.md`](../data/knowledge-sources.md).
+- **P2 — Wikimedia rate limits may answer 429.** From a shared address about 1 in 5 requests got 429
+  (`Retry-After` 25–55 s) at under one a second; a dedicated VPS should see far fewer. A 429 is "no
+  facts" (no retry inside the request — correct). If it shows in the logs, register an OAuth 2
+  client-credentials app (after 2026-10-19 — earlier registrations were treated as anonymous) and send
+  its token: 10,000 requests an hour instead of a few hundred. → `docs/data/knowledge-sources.md`
+- **P3 — Albanian has few lists.** Only 4 of 9 English lists measured have an Albanian version, and some
+  Albanian sets live inside articles (*Presidenti i Kosovës*). Possible fallbacks: also read the chosen
+  article's own tables; follow an English list's Albanian language link. Not English facts in an
+  Albanian quiz — that is translation (grounding's rule, §2e).
+- **P3 — Up to 8 s added** when the list page is slow and the article fast (pages measured 0.7–9.9 s).
+  Mostly hidden behind the article lookup; cached per page for a day.
+- **P3 — No memory of which rows an author already drew.** A random draw per third makes repeats unlikely
+  on long lists, likely on a 22-row one. Same remedy as the broad-topic pool if it matters.
+
 ## Screenshot import (built 2026-11-10, on since 2026-12-09)
 
 - **Suggested answers aren't checked against a source yet.** Decided (proposal Q30: grounding via

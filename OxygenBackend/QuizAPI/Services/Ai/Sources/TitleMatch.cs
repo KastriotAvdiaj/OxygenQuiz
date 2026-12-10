@@ -58,7 +58,8 @@ namespace QuizAPI.Services.Ai.Sources
         /// <summary>How many topic words a confident match must share: two, or all of them when the topic has fewer.</summary>
         public static int RequiredOverlap(string topic) => Math.Min(2, Math.Max(1, Words(topic).Count));
 
-        private static bool Same(string a, string b) =>
+        /// <summary>Two folded words are the same word: equal, or sharing their first five letters (see above).</summary>
+        internal static bool Same(string a, string b) =>
             a == b || (a.Length >= 5 && b.Length >= 5 && string.CompareOrdinal(a, 0, b, 0, 5) == 0);
 
         private static string Fold(string text)

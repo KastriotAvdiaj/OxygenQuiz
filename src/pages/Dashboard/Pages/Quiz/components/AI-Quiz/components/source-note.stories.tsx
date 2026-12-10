@@ -147,6 +147,55 @@ export const GroundedOnWikidata: Story = {
   },
 };
 
+const finalsList = {
+  provider: "wikipedia",
+  title: "List of FIFA World Cup finals",
+  url: "https://en.wikipedia.org/wiki/List_of_FIFA_World_Cup_finals",
+  licence: "CC BY-SA 4.0",
+  facts: 22,
+};
+
+/**
+ * No article fitted, and the topic's Wikipedia list did (docs/quiz/table-facts.md): written from its
+ * rows, the list named and linked.
+ */
+export const GroundedOnAList: Story = {
+  args: {
+    grounding: {
+      status: "Grounded",
+      language: "English",
+      source: {
+        provider: "facts",
+        title: "World Cup finals",
+        url: finalsList.url,
+        text: "…",
+        language: "English",
+        factCount: 22,
+        factSources: [finalsList],
+      },
+    },
+  },
+};
+
+/** An article with a list's rows after it: the article's line names the list too. */
+export const GroundedWithAList: Story = {
+  args: {
+    grounding: {
+      status: "Grounded",
+      language: "English",
+      source: {
+        provider: "wikipedia",
+        title: "FIFA World Cup",
+        url: "https://en.wikipedia.org/wiki/FIFA_World_Cup",
+        text: "…",
+        language: "English",
+        factCount: 14,
+        factSources: [{ ...finalsList, facts: 14 }],
+      },
+    },
+  },
+};
+
 /** Wikipedia was down and the author went ahead: the one amber notice. */
 export const FromMemoryWikipediaDown: Story = {
   args: {

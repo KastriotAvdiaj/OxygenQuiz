@@ -184,6 +184,13 @@ namespace QuizAPI.DTOs.Quiz
                 Text = g.Source.Text,
                 Language = g.Source.Language,
                 WikidataFacts = g.Source.WikidataFacts,
+                FactCount = g.Source.FactCount,
+                FactSources = g.Source.FactSources.Count > 0
+                    ? g.Source.FactSources.Select(p => new AiGroundedFactSourceDTO
+                    {
+                        Provider = p.Provider, Title = p.Title, Url = p.Url, Licence = p.Licence, Facts = p.Facts,
+                    }).ToList()
+                    : null,
                 Parts = g.Source.IsCompound
                     ? g.Source.Parts.Select(p => new AiGroundedSourcePartDTO
                     {
@@ -216,12 +223,33 @@ namespace QuizAPI.DTOs.Quiz
         public int WikidataFacts { get; set; }
 
         /// <summary>
+        /// How many table facts are in <see cref="Text"/> (docs/quiz/table-facts.md): after the
+        /// article(s), or all of it when <see cref="Provider"/> is <c>facts</c>.
+        /// </summary>
+        public int FactCount { get; set; }
+
+        /// <summary>The pages those facts came from — named, linked and credited by the review. Null when none.</summary>
+        public List<AiGroundedFactSourceDTO>? FactSources { get; set; }
+
+        /// <summary>
         /// A broad topic's articles, in the order they appear in <see cref="Text"/> — what the
         /// review names and links. Null for an ordinary one-article source, where
         /// <see cref="Title"/> and <see cref="Url"/> are the article's own; here Title is the
         /// author's topic and Url is null (docs/quiz/ai-quiz-generation-flow.md §2f).
         /// </summary>
         public List<AiGroundedSourcePartDTO>? Parts { get; set; }
+    }
+
+    public class AiGroundedFactSourceDTO
+    {
+        /// <summary>"wikipedia" today.</summary>
+        public string Provider { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        /// <summary>The page — the attribution.</summary>
+        public string? Url { get; set; }
+        public string? Licence { get; set; }
+        /// <summary>How many of its rows the generation read.</summary>
+        public int Facts { get; set; }
     }
 
     public class AiGroundedSourcePartDTO

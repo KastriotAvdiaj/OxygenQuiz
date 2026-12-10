@@ -83,6 +83,64 @@ namespace QuizAPI.Services.Ai.Sources
 
         /// <summary><c>Ai:Source:Broad</c> — topics that span many subjects, read from several articles.</summary>
         public BroadTopicOptions Broad { get; set; } = new();
+
+        /// <summary><c>Ai:Source:TableFacts</c> — rows of a Wikipedia list article's tables, read at generation time.</summary>
+        public TableFactsOptions TableFacts { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Facts read from the data tables of a Wikipedia list article at generation time
+    /// (docs/quiz/table-facts.md, ADR 0051): "Roman emperors" → *List of Roman emperors*, its rows as
+    /// numbered fact lines beside the article, or as the whole material when no article fits.
+    /// </summary>
+    public sealed class TableFactsOptions
+    {
+        /// <summary>On whenever grounding is. Off: articles only, as before 2026-12-10.</summary>
+        public bool Enabled { get; set; } = true;
+
+        /// <summary>
+        /// Per language, how list articles' titles begin. A language with no entry gets no table
+        /// facts. The search asks for the title's first word, and a candidate must begin with the
+        /// whole prefix — "Holy Roman Emperor" is no list.
+        /// </summary>
+        public Dictionary<string, string> ListPrefixes { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["English"] = "List of",
+            ["Albanian"] = "Lista e",
+        };
+
+        /// <summary>
+        /// The most rows one generation is shown. A 15-question quiz needs 15–22 (research: N to
+        /// 1.5N facts for N questions); 30 leaves room for rows that make poor questions.
+        /// </summary>
+        public int MaxFacts { get; set; } = 30;
+
+        /// <summary>How many of the page's tables the rows are drawn from — the biggest first.</summary>
+        public int MaxTables { get; set; } = 3;
+
+        /// <summary>The most the rows may add to the prompt. A row that would cross it is left out.</summary>
+        public int MaxChars { get; set; } = 5_000;
+
+        /// <summary>A longer row is cut to this; a row is a fact, not a paragraph.</summary>
+        public int MaxRowChars { get; set; } = 260;
+
+        /// <summary>A table with fewer data rows is not a list worth reading (a key, a summary box).</summary>
+        public int MinRows { get; set; } = 4;
+
+        /// <summary>Under this many rows the tables never ground a topic on their own. Beside an article they are still added.</summary>
+        public int MinFactsAlone { get; set; } = 8;
+
+        /// <summary>
+        /// The search and the page together. Measured 2026-12-10: the page HTML took 0.9–6.7 s (it is
+        /// 0.4–1.5 MB). It runs while the article is being looked up, so most of it is hidden.
+        /// </summary>
+        public int TimeoutSeconds { get; set; } = 8;
+
+        /// <summary>A page bigger than this is not read. The largest list measured was 1.5 MB.</summary>
+        public int MaxPageBytes { get; set; } = 4_000_000;
+
+        /// <summary>How long a page's parsed tables are kept: list articles change slowly, and two authors asking for the same topic is the common case.</summary>
+        public int CacheHours { get; set; } = 24;
     }
 
     /// <summary>

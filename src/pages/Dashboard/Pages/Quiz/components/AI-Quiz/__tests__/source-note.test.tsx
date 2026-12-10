@@ -64,6 +64,39 @@ describe("SourceNote", () => {
     expect(noteText()).toContain("too few articles were found for a topic this wide");
   });
 
+  // ── Table facts (docs/quiz/table-facts.md) ─────────────────────────────────────────────
+
+  const finals = {
+    provider: "wikipedia",
+    title: "List of FIFA World Cup finals",
+    url: "https://en.wikipedia.org/wiki/List_of_FIFA_World_Cup_finals",
+    licence: "CC BY-SA 4.0",
+    facts: 20,
+  };
+
+  it("names and links the list a quiz written from its entries alone drew on", () => {
+    render(
+      <SourceNote
+        grounding={grounded({ provider: "facts", title: "World Cup finals", url: finals.url, factCount: 20, factSources: [finals] })}
+      />,
+    );
+
+    expect(noteText()).toContain("Written from 20 entries of the Wikipedia list List of FIFA World Cup finals");
+    expect(noteText()).toContain("No article fitted this topic");
+    // The list's link is its attribution.
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([finals.url]);
+  });
+
+  it("names the list after the article when its entries were read beside it", () => {
+    render(<SourceNote grounding={grounded({ ...article("FIFA World Cup"), factCount: 12, factSources: [finals] })} />);
+
+    expect(noteText()).toContain("Written from the Wikipedia article FIFA World Cup, and 12 entries from List of FIFA World Cup finals");
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "https://en.wikipedia.org/wiki/FIFA_World_Cup",
+      finals.url,
+    ]);
+  });
+
   it("renders nothing when grounding is off", () => {
     const { container } = render(<SourceNote grounding={null} />);
 

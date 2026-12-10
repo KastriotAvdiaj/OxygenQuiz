@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, BookOpen, Info, type LucideIcon } from "lucide-react";
 
-import type { AiGrounding } from "../../../api/generate-ai-quiz";
+import type { AiGroundedFactSource, AiGrounding } from "../../../api/generate-ai-quiz";
 
 import { sourceLabel, sourceNames } from "./source-labels";
 
@@ -19,6 +19,10 @@ const CHECK = "Check the answers before you publish.";
  * - **Written from several articles** — a broad topic such as "General knowledge" (flow doc §2f).
  *   Every article is named and linked, for the same two reasons one is: the author can see what
  *   the quiz covers, and each link is that article's attribution.
+ * - **Written from a list** — no article fitted, and the topic's Wikipedia list article did
+ *   (docs/quiz/table-facts.md): its rows were the material. The list is named and linked, its
+ *   attribution. When rows were read *beside* an article, the article's line says so and names the
+ *   list the same way.
  * - **A source was down and the author went ahead** — amber. They were warned a step ago, but
  *   the review is where they read the questions, so it is said again here.
  * - **From memory for another reason** — no fitting article, a stub, "none of these", no source
@@ -42,6 +46,29 @@ export interface SourceDescription {
   detail: string;
 }
 
+const link = (title: string, url: string | null) =>
+  url ? (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="underline underline-offset-2 hover:text-primary"
+    >
+      {title}
+    </a>
+  ) : (
+    title
+  );
+
+/** "List of FIFA World Cup finals" — each page linked, its attribution. */
+const pageList = (pages: AiGroundedFactSource[]) =>
+  pages.map((page, index) => (
+    <span key={`${page.provider}:${page.title}`}>
+      {index > 0 && ", "}
+      {link(page.title, page.url)}
+    </span>
+  ));
+
 export const describeSource = (grounding: AiGrounding | null): SourceDescription | null => {
   if (!grounding || (grounding.status !== "Grounded" && grounding.status !== "Ungrounded")) return null;
 
@@ -52,7 +79,28 @@ export const describeSource = (grounding: AiGrounding | null): SourceDescription
   let detail: string;
   let chip = warn ? "Written from memory — source was down" : "From the AI's own knowledge";
   const parts = grounding.status === "Grounded" ? (grounding.source?.parts ?? []) : [];
-  if (grounding.status === "Grounded" && grounding.source && parts.length > 1) {
+  const pages = grounding.status === "Grounded" ? (grounding.source?.factSources ?? []) : [];
+  const factCount = grounding.status === "Grounded" ? (grounding.source?.factCount ?? 0) : 0;
+  // Rows read beside an article: said after the article, so the author knows some answers come
+  // from a list and which one.
+  const besideArticle =
+    factCount > 0 && pages.length > 0 ? (
+      <>
+        {`, and ${factCount} entries from `}
+        {pageList(pages)}
+      </>
+    ) : null;
+
+  if (grounding.status === "Grounded" && grounding.source?.provider === "facts") {
+    lead = (
+      <>
+        {`Written from ${factCount} entries of the Wikipedia list `}
+        {pageList(pages)}
+      </>
+    );
+    detail = "No article fitted this topic, so each answer comes from one entry of that list — still worth a read before you publish.";
+    chip = `${factCount} list entries`;
+  } else if (grounding.status === "Grounded" && grounding.source && parts.length > 1) {
     lead = (
       <>
         {`Written from ${parts.length} ${sourceLabel(grounding.source.provider)} articles: `}
@@ -73,6 +121,7 @@ export const describeSource = (grounding: AiGrounding | null): SourceDescription
             )}
           </span>
         ))}
+        {besideArticle}
       </>
     );
     detail = "Each answer is backed by a sentence from one of them — still worth a read before you publish.";
@@ -98,6 +147,7 @@ export const describeSource = (grounding: AiGrounding | null): SourceDescription
         ) : (
           title
         )}
+        {besideArticle}
       </>
     );
     detail = facts

@@ -412,4 +412,72 @@ public class AiPromptBuilderTests
         Assert.Contains("the opening of the Wikipedia article \"French Revolution\"", prompt);
         Assert.DoesNotContain("separate articles", prompt);
     }
+
+    // ── Table facts (docs/quiz/table-facts.md) ───────────────────────────────────────────────
+
+    private static readonly IReadOnlyList<QuizAPI.Services.Ai.Sources.FactSourceRef> FinalsList = new[]
+    {
+        new QuizAPI.Services.Ai.Sources.FactSourceRef("wikipedia", "List of FIFA World Cup finals", null, "CC BY-SA 4.0", 3),
+    };
+
+    private const string FinalsFacts =
+        "Table from \"List of FIFA World Cup finals\" — Finals:\n[F1] Year: 2010 · Winners: Spain · Score: 1–0 (a.e.t.) · Runners-up: Netherlands\n"
+        + "[F2] Year: 2014 · Winners: Germany · Score: 1–0 (a.e.t.) · Runners-up: Argentina\n[F3] Year: 2018 · Winners: France · Score: 4–2 · Runners-up: Croatia";
+
+    [Fact]
+    public void FactsAlone_AreTheMaterial_OneQuestionPerRow()
+    {
+        var request = InferredRequest() with
+        {
+            Topic = "World Cup finals",
+            Grounding = new QuizAPI.Services.Ai.Sources.GroundedSource(
+                QuizAPI.Services.Ai.Sources.GroundedSource.FactsProvider, "World Cup finals", null, FinalsFacts, "English")
+            {
+                FactCount = 3,
+                FactSources = FinalsList,
+            },
+        };
+
+        var prompt = Builder.Build(request);
+
+        Assert.Contains("3 rows from the tables of the Wikipedia page \"List of FIFA World Cup finals\"", prompt);
+        Assert.Contains("use a different row for every question", prompt);
+        Assert.Contains("never combine values from different rows", prompt);
+        Assert.Contains("never change one from your own knowledge", prompt);
+        // Still a quote per question, checked against the rows like an article's sentences.
+        Assert.Contains($"\"{AiPromptBuilder.SourceQuoteField}\": string", prompt);
+        Assert.Contains("[F2] Year: 2014 · Winners: Germany", prompt);
+        AssertContiguousRules(prompt);
+    }
+
+    [Fact]
+    public void FactsBesideAnArticle_AreNamedInTheOpening_AndMayGroundAQuestion()
+    {
+        var request = InferredRequest() with
+        {
+            Topic = "World Cup",
+            Grounding = new QuizAPI.Services.Ai.Sources.GroundedSource(
+                "wikipedia", "FIFA World Cup", null, "The FIFA World Cup is a football competition.\n\n" + FinalsFacts, "English")
+            {
+                FactCount = 3,
+                FactSources = FinalsList,
+            },
+        };
+
+        var prompt = Builder.Build(request);
+
+        Assert.Contains("the opening of the Wikipedia article \"FIFA World Cup\", followed by 3 rows from the tables of the Wikipedia page \"List of FIFA World Cup finals\"", prompt);
+        Assert.Contains("A question may be based on one of them or on the article text", prompt);
+        Assert.Contains("Use each row for at most one question", prompt);
+        AssertContiguousRules(prompt);
+    }
+
+    [Fact]
+    public void NoFacts_NoFactRule()
+    {
+        var prompt = Builder.Build(BroadRequest());
+
+        Assert.DoesNotContain("rows from the tables", prompt);
+        Assert.DoesNotContain("[F1]", prompt);
+    }
 }

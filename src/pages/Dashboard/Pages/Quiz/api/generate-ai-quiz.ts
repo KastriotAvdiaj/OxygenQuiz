@@ -63,8 +63,25 @@ export interface AiGroundedSourcePart {
   url: string | null;
 }
 
+/**
+ * A page a generation's table facts came from (docs/quiz/table-facts.md). Mirrors the server's
+ * `AiGroundedFactSourceDTO`; `url` is the page — its attribution.
+ */
+export interface AiGroundedFactSource {
+  /** "wikipedia" today. */
+  provider: string;
+  title: string;
+  url: string | null;
+  licence?: string | null;
+  /** How many of its rows the generation read. */
+  facts: number;
+}
+
 export interface AiGroundedSource {
-  /** The source: "wikipedia", "microsoft-learn", or "wikidata" for a fact quiz. */
+  /**
+   * The source: "wikipedia", "microsoft-learn", "wikidata" for a fact quiz, or "facts" when the
+   * material is a list article's table rows alone (no article fitted the topic).
+   */
   provider: string;
   title: string;
   /** Carries the CC BY-SA attribution — the review links to it. */
@@ -74,6 +91,13 @@ export interface AiGroundedSource {
   language: string;
   /** How many Wikidata facts followed the article. Absent from drafts saved before 2026-11-05. */
   wikidataFacts?: number;
+  /**
+   * How many table facts are in `text` — after the article(s), or all of it for "facts". Absent
+   * from drafts saved before 2026-12-10.
+   */
+  factCount?: number;
+  /** The pages those facts came from, named and linked by the review. */
+  factSources?: AiGroundedFactSource[] | null;
   /**
    * A broad topic ("General knowledge") read from several articles (flow doc §2f): the articles,
    * in the order they appear in `text`. Then `title` is the author's topic, `url` is null, and

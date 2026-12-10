@@ -423,6 +423,10 @@ builder.Services.AddScoped<QuizAPI.Services.Ai.Sources.ITopicPlanner, QuizAPI.Se
 builder.Services.AddScoped<QuizAPI.Services.Ai.Sources.IQuizGrounding, QuizAPI.Services.Ai.Sources.QuizGrounding>();
 // Fact packs (docs/quiz/fact-quizzes.md): read once from FactPacks/*.json beside the app.
 builder.Services.AddSingleton<QuizAPI.Services.Facts.IFactPackCatalog, QuizAPI.Services.Facts.FactPackCatalog>();
+// A topic's facts from its Wikipedia list article's tables, read at generation time
+// (docs/quiz/table-facts.md, ADR 0051). Off with Ai:Source:TableFacts:Enabled=false; QuizGrounding
+// takes it optionally.
+builder.Services.AddHttpClient<QuizAPI.Services.Ai.Sources.ITopicFacts, QuizAPI.Services.Ai.Sources.WikipediaTableFacts>();
 builder.Services.AddScoped<QuizAPI.Services.Ai.AiReservationSweeper>();
 builder.Services.AddScoped<QuizAPI.Services.AbandonedSessionSweeper>();
 builder.Services.AddScoped<QuizAPI.Services.AccountAnonymisationSweeper>();

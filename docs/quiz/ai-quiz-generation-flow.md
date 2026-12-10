@@ -475,6 +475,15 @@ At most 800 characters (`Ai:Source:WikidataFacts:MaxChars`, about 200 tokens), i
 review not mentioning facts. Learn pages get none — they have no Wikidata item. Off with
 `Ai:Source:WikidataFacts:Enabled=false`.
 
+**Rows from the topic's Wikipedia list (2026-12-10).** While the article is looked up, the topic's
+list article is looked for (`intitle:list <topic>`, a title beginning "List of" / "Lista e" that holds
+the topic's words) and its data tables read; a sample of their rows follows the article, one numbered
+"Column: value" line per row (`[F1] Year: 2010 · Winners: Spain · …`). With no usable article, the rows
+are the whole material (provider `facts`). The prompt names them in its opening and adds one rule: read
+a row as a whole, keep names, numbers and dates as written, one question per row. Finding the list,
+parsing the tables, sampling, the review's line and settings: [`table-facts.md`](./table-facts.md);
+the decision: [ADR 0051](../adr/0051-a-topics-facts-are-read-from-its-wikipedia-list-at-generation-time.md).
+
 **One article per single subject.** A topic that names two things ("C# 12 *and* .NET 8",
 "comparing programming languages") is asked about and grounded in the one picked — unless the
 planner calls it a selection across subjects, in which case §2f reads several Wikipedia articles.
@@ -517,7 +526,7 @@ referring to it in any language.
 URL, and anything but a Learn documentation URL is refused unfetched), `sourceDeclined` or
 `sourceAcceptFromMemory`. A question comes back as **409 `SourceNeedsChoice`** with `grounding`
 holding the options — candidates carry `provider` and `key`; an outage carries `unreachable`; every grounded or ungrounded response carries `grounding` with the article (title,
-URL, text — the text is what the quote check needs; for a broad topic also `parts`, §2f) or the reason there is none. `ai-prompt`
+URL, text — the text is what the quote check needs; for a broad topic also `parts`, §2f; with a list's rows also `factCount` and `factSources`, each page's title, link, licence and count) or the reason there is none. `ai-prompt`
 grounds only when the request says `ground: true` — the eval does; the own-AI page doesn't yet.
 
 ## 2f. Broad topics — planned by the model, written from several articles

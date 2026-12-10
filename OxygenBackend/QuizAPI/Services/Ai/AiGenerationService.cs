@@ -461,6 +461,8 @@ namespace QuizAPI.Services.Ai
                 r.Grounding?.Title ?? string.Empty,
                 // A broad topic's title is the topic itself; its articles are what was read.
                 string.Join('|', r.Grounding?.Parts.Select(p => p.Title) ?? Array.Empty<string>()),
+                // The pages table facts came from; which rows is random, as an excerpt's place is.
+                string.Join('|', r.Grounding?.FactSources.Select(p => p.Title) ?? Array.Empty<string>()),
                 r.AddImages,
                 r.TargetDifficulty ?? string.Empty);
 
