@@ -294,7 +294,7 @@ namespace QuizAPI.Services.Ai.Sources
             {
                 var plan = await _planner.PlanAsync(topic, language, answers.UserId, ct);
                 if (plan is { Kind: TopicKind.Broad })
-                    return await GroundBroadAsync(topic, language, plan.Subtopics, providers[0], answers, facts, ct);
+                    return await GroundBroadAsync(topic, language, plan.Subtopics, UsableAnchor(topic, plan.Anchor), providers[0], answers, facts, ct);
             }
 
             RoutedLookup routed;
@@ -355,6 +355,18 @@ namespace QuizAPI.Services.Ai.Sources
         }
 
         /// <summary>
+        /// The planner's anchor, if this code agrees with it: a name of at least three letters that is
+        /// in the topic as typed. The model proposes the filter; it may not invent one — a word the
+        /// author never wrote could drop every article.
+        /// </summary>
+        internal static string? UsableAnchor(string topic, string? anchor)
+        {
+            var word = anchor?.Trim();
+            if (string.IsNullOrEmpty(word) || word.Count(char.IsLetterOrDigit) < 3) return null;
+            return topic.Contains(word, StringComparison.OrdinalIgnoreCase) ? word : null;
+        }
+
+        /// <summary>
         /// A broad topic: every subtopic the planner named is looked up in the language's first
         /// source, and the ones that come back as a clear, long-enough article are read together.
         ///
@@ -368,7 +380,7 @@ namespace QuizAPI.Services.Ai.Sources
         /// because the source was down, that is the outage question, as for a single article.</para>
         /// </summary>
         private async Task<GroundingResult> GroundBroadAsync(
-            string topic, string language, IReadOnlyList<string> subtopics, IQuizSourceProvider provider,
+            string topic, string language, IReadOnlyList<string> subtopics, string? anchor, IQuizSourceProvider provider,
             GroundingAnswers answers, Task<FactSample?> facts, CancellationToken ct)
         {
             var broad = _options.Broad;
@@ -377,6 +389,10 @@ namespace QuizAPI.Services.Ai.Sources
             var parts = new List<(GroundedSourcePart Part, string Text)>();
             foreach (var lookup in lookups.Where(l => l.Outcome == SourceOutcome.Selected))
             {
+                // Off topic: an exact title can still be the wrong subject — "Ratatouille" is the
+                // dish, "Soul" the idea in religion — and nothing about the title says so. An
+                // article about one of Pixar's films names Pixar.
+                if (anchor is not null && !lookup.Text!.Contains(anchor, StringComparison.OrdinalIgnoreCase)) continue;
                 if (parts.Count >= Math.Max(2, broad.MaxSources)) break;
                 // Two subtopics can redirect to one article ("WWII", "Second World War").
                 if (parts.Any(p => string.Equals(p.Part.Title, lookup.Title, StringComparison.OrdinalIgnoreCase))) continue;

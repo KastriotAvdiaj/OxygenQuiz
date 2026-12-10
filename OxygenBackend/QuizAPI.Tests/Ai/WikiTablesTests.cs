@@ -13,6 +13,35 @@ public class WikiTablesTests
     private static WikiTable Only(string tableHtml) =>
         Assert.Single(WikiTables.Parse($"<html><body><section><h2>Section</h2>{tableHtml}</section></body></html>"));
 
+    [Theory]
+    [InlineData("$1,028,570,889", "$1.03 billion")]
+    [InlineData("$871,014,978", "$871 million")]
+    [InlineData("$51,112,314", "$51.1 million")]
+    [InlineData("US$1,000,000", "US$1 million")]
+    [InlineData("€ 2,500,000,000", "€2.5 billion")]
+    [InlineData("$1,066,969,703.50", "$1.07 billion")]
+    // Under a million, a year, a bare number and an already rounded sum are left as written.
+    [InlineData("$950,000", "$950,000")]
+    [InlineData("1995", "1995")]
+    [InlineData("1,028,570,889", "1,028,570,889")]
+    [InlineData("$200 million", "$200 million")]
+    public void Money_to_the_unit_is_rounded_to_three_figures(string cell, string expected) =>
+        Assert.Equal(expected, WikiTables.RoundMoney(cell));
+
+    [Fact]
+    public void A_box_office_cell_reaches_the_row_rounded()
+    {
+        // 2026-12-10, "Pixar films": four options for the gross, differing only in their digits.
+        var table = Only("""
+            <table class="wikitable">
+              <tr><th>Film</th><th>Worldwide</th></tr>
+              <tr><td>Finding Dory</td><td>$1,028,570,889<sup class="reference">[12]</sup></td></tr>
+            </table>
+            """);
+
+        Assert.Equal(new[] { "Finding Dory", "$1.03 billion" }, table.Rows[0]);
+    }
+
     [Fact]
     public void A_rowspan_repeats_the_value_in_every_row_it_covers()
     {

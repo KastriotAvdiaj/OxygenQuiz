@@ -17,7 +17,10 @@ namespace QuizAPI.Services.Ai.Sources
 
     /// <param name="Subtopics">For <see cref="TopicKind.Broad"/>: article titles the model proposed.
     /// Proposals only — <see cref="QuizGrounding"/> looks each one up and drops what it can't find.</param>
-    public sealed record TopicPlan(TopicKind Kind, IReadOnlyList<string> Subtopics)
+    /// <param name="Anchor">For a broad topic about one thing's set ("Pixar films"): a word from the
+    /// topic every article must mention ("Pixar"). Null when the subjects are unrelated ("General
+    /// knowledge"). A proposal too — <see cref="QuizGrounding.UsableAnchor"/> decides.</param>
+    public sealed record TopicPlan(TopicKind Kind, IReadOnlyList<string> Subtopics, string? Anchor = null)
     {
         public static readonly TopicPlan Single = new(TopicKind.Single, Array.Empty<string>());
     }
@@ -152,7 +155,7 @@ namespace QuizAPI.Services.Ai.Sources
             foreach (var title in draw) used.Add(title);
             _cache.Set(usedKey, used, TimeSpan.FromDays(Math.Max(1, _options.UsedMemoryDays)));
 
-            return new TopicPlan(TopicKind.Broad, draw);
+            return new TopicPlan(TopicKind.Broad, draw, pool.Anchor);
         }
 
         /// <summary>The most earlier titles a new pool is told to leave out — the latest ones.</summary>
@@ -222,20 +225,23 @@ namespace QuizAPI.Services.Ai.Sources
             {{Marker}} An author typed a TOPIC for a quiz. Decide whether ONE encyclopedia article can carry the whole quiz.
 
             Reply with a single json object and NOTHING else:
-            { "kind": "single" | "broad", "subtopics": [string] }
+            { "kind": "single" | "broad", "subtopics": [string], "anchor": string | null }
 
             "single": the topic names ONE subject that has its own Wikipedia article — a person, a place, an event, a work, an organism, a concept, a technology, or one well-defined field. Examples: "Photosynthesis", "World War II", "The human respiratory system", "C# programming language", "Skanderbeg". For "single", "subtopics" is [].
 
             "broad": the topic asks for a selection ACROSS many separate subjects, so no one article answers it. Examples: "General knowledge", "History's most significant events", "Famous scientists", "World capitals", "90s music", "Science trivia". An article ABOUT the phrase itself (the article "General knowledge") is not what the author wants.
 
             For "broad", list exactly {{count}} subtopics:
-            - each is the exact title of a well-known {{language}} Wikipedia article — a real article, never a list page or a category ("Revolution", not "List of revolutions");
-            - make each subject as WIDE as the topic allows, so that many different questions can come from it: the kind of thing rather than one famous example of it — "Volcano" rather than "Mount Vesuvius", "Mountain" rather than "Mount Everest", "Plant" rather than "Photosynthesis", "Renaissance" rather than "Mona Lisa", "Olympic Games" rather than one athlete. Name a single person, place, work or event only when the topic itself asks for those ("Famous scientists", "World capitals"), or for a few that are subjects in their own right;
+            - each is the exact title of a well-known {{language}} Wikipedia article — a real article, never a list page or a category ("Revolution", not "List of revolutions"). Include Wikipedia's own bracketed qualifier whenever the plain name is the title of something else: "Ratatouille (film)", not "Ratatouille", which is the dish; "Soul (2020 film)", not "Soul"; "Mercury (planet)";
+            - when the topic names a set of things of one kind — a studio's films, a band's albums or songs, a country's cities, a league's clubs, a dynasty's rulers — every subtopic is one MEMBER of that set, not a person, company or idea around it: for "Pixar films", the films themselves ("Toy Story", "Finding Nemo", "Up (2009 film)"), not their directors, composers or the studio;
+            - otherwise make each subject as WIDE as the topic allows, so that many different questions can come from it: the kind of thing rather than one famous example of it — "Volcano" rather than "Mount Vesuvius", "Mountain" rather than "Mount Everest", "Plant" rather than "Photosynthesis", "Renaissance" rather than "Mona Lisa", "Olympic Games" rather than one athlete. Name a single person, place, work or event only when the topic itself asks for those ("Famous scientists", "World capitals"), or for a few that are subjects in their own right;
             - together they cover the topic fairly and with variety; for general knowledge spread them evenly over many different fields — science, medicine, space, history, geography, nature, technology, inventions, literature, art, music, film, architecture, mythology, religion, language, food, sport, economics, everyday life — with no field taking more than a few;
             - pick subjects with long, established articles and lasting facts — nothing about current events, living office-holders or records that change;
             - write every title in {{language}}, spelt as that edition of Wikipedia spells it;
             - no duplicates, and no two that overlap heavily;
             - this is a pool that several different quizzes will be drawn from, so go well beyond the first few subjects everyone thinks of: mix the famous with the less expected that a curious person would still recognise.{{AvoidLine(avoid)}}
+
+            "anchor": for "broad", the one name from the TOPIC that every one of those articles mentions because the topic is about it — "Pixar" for "Pixar films", "Beatles" for "Beatles songs", "Olympic" for "Olympic host cities" — copied exactly as it is written in the TOPIC. null when the subjects have nothing in common to name ("General knowledge", "Famous scientists", "World capitals"), and null for "single".
 
             If in doubt, answer "single".
 
@@ -288,7 +294,12 @@ namespace QuizAPI.Services.Ai.Sources
                     .Take(Math.Max(2, max))
                     .ToList();
 
-                return names.Count >= 2 ? new TopicPlan(TopicKind.Broad, names) : null;
+                var anchor = root.TryGetProperty("anchor", out var a) && a.ValueKind == JsonValueKind.String
+                    ? a.GetString()!.Trim()
+                    : null;
+                return names.Count >= 2
+                    ? new TopicPlan(TopicKind.Broad, names, string.IsNullOrEmpty(anchor) ? null : anchor)
+                    : null;
             }
             catch (JsonException)
             {

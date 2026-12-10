@@ -73,6 +73,12 @@ cached, where `action=parse` took up to 31 s), read up to `MaxPageBytes`, parsed
   column's name;
 - **footnotes, sort keys, edit links, images, styles, legend marks (†, ‡, a trailing \*)** are removed;
   line breaks become " / ";
+- **a sum of money written to the unit, a million or more, is rounded** to three figures —
+  "$1,028,570,889" becomes "$1.03 billion" (`WikiTables.RoundMoney`, 2026-12-10). The first "Pixar
+  films" quiz asked for Finding Dory's gross to the dollar, its options differing only in their
+  digits. Rounded in the cell, so the row the model reads and quotes and the text its quote is
+  checked against agree. Only `$`, `US$`, `€`, `£`, `¥` with comma groups — an Albanian page's
+  "1.028.570.889 $" is left as written;
 - **columns with no facts** ("Ref.", "Notes", "Image", "#", "No.", or empty everywhere) are dropped;
 - **tables of prose** (a third or more of the cells cut at 100 characters) are dropped;
 - **tables with the same columns are joined**, each row keeping its table's label as `Group` —

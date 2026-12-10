@@ -597,7 +597,8 @@ the first had. Three changes, together:
 
 - **The subjects are asked for wide** — "the kind of thing rather than one famous example":
   *Mountain* rather than *Mount Everest*, *Plant* rather than *Photosynthesis*. A single person,
-  place or work is named only when the topic itself asks for those (*Famous scientists*). And
+  place or work is named only when the topic itself asks for those (*Famous scientists*) — or,
+  since 2026-12-10, when the topic names a set of them (below). And
   general knowledge is spread over a longer list of fields, with none taking more than a few.
 - **More articles, less of each** — `MaxSources` 12 (was 8) at `MaxCharsPerSource` 1,800 (was
   2,500), so the prompt is the size it was and a ten-question quiz takes about one question from
@@ -607,6 +608,32 @@ the first had. Three changes, together:
   heading line and never part of a paragraph, because a `sourceQuote` has to be a whole sentence
   of what the model was shown. The stretch is taken from what the source provider returns, which
   is the first `MaxSourceChars` (6,000) of the article — not from the whole article.
+
+### A set's members, and articles that are on the topic
+
+> **Status: implemented (2026-12-10).**
+
+"Pixar films" (2026-12-10) showed two ways the plan goes wrong on a topic that names a *set* of
+things. The wide-subjects rule above sent it past the films to the people around them — Randy
+Newman, Brad Bird, Lee Unkrich, Disney's history — and two of the titles it named, *Ratatouille*
+and *Soul*, are on Wikipedia the dish and the idea in religion: exact titles, so the title rule
+read them, and the quiz asked which religion uses *rūḥ* and *nafs*. Three changes:
+
+- **A set is asked for by its members.** When the topic names things of one kind — a studio's
+  films, a band's songs, a country's cities, a league's clubs — every subtopic is one of them, not
+  a person or idea around them. The wide rule still holds for everything else.
+- **Titles carry Wikipedia's qualifier** when the plain name is something else's: *Ratatouille
+  (film)*, *Soul (2020 film)*, *Mercury (planet)*.
+- **An anchor, checked in code.** The plan also names one word from the topic that every article
+  must mention — *Pixar* for "Pixar films", none for "General knowledge" (`TopicPlan.Anchor`).
+  Grounding leaves out a resolved article whose text never says it. The model only proposes it:
+  `QuizGrounding.UsableAnchor` refuses one that is not in the topic as typed, or shorter than three
+  letters, because a word the author never wrote could drop every article (ADR 0003). A plain
+  substring, so Albanian endings (*Pixar-it*) still match; a topic whose articles spell the anchor
+  differently loses them to *too few*, and is written from memory, as any thin plan is.
+
+The prompt changes are **not yet measured** against the model; the anchor check is code and is
+tested (`QuizGroundingBroadTests`).
 
 ### The compound source
 

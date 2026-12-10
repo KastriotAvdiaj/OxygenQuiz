@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
@@ -40,6 +41,10 @@ namespace QuizAPI.Services.Ai.Sources
     {
         private static readonly Regex Space = new(@"\s+", RegexOptions.Compiled);
         private static readonly Regex Daggers = new(@"[†‡§¶]+|(?<=\d)\*+", RegexOptions.Compiled);
+
+        /// <summary>A sum of money written to the unit, a million or more: "$1,028,570,889".</summary>
+        private static readonly Regex ExactMoney = new(
+            @"(?<cur>US\$|\$|€|£|¥)\s?(?<num>\d{1,3}(?:,\d{3}){2,})(?:\.\d+)?(?!\d)", RegexOptions.Compiled);
         private static readonly Regex Bracketed = new(@"\[(?:\d+|[a-z]|note \d+|nb \d+|citation needed|[A-Z])\]", RegexOptions.Compiled);
         private static readonly Regex NoFacts = new(
             @"^(refs?\.?|references?|sources?|notes?|image|images|photo|picture|portrait|map|#|no\.?|nr\.?|ref\.|cite|citation|referenca|burimi|shënime|foto)$",
@@ -246,8 +251,25 @@ namespace QuizAPI.Services.Ai.Sources
             // Daggers and their kin point at a legend the model never sees ("2–1†" = after extra time).
             text = Daggers.Replace(Bracketed.Replace(text, ""), "").Replace(" / / ", " / ").Trim(' ', '/');
             text = Space.Replace(text, " ").Trim();
+            text = RoundMoney(text);
             return text.Length <= maxChars ? text : text[..maxChars].TrimEnd() + "…";
         }
+
+        /// <summary>
+        /// "$1,028,570,889" → "$1.03 billion", "$51,112,314" → "$51.1 million": three significant
+        /// figures. A quiz asked for the gross to the dollar, with options that differ only in their
+        /// digits — nobody knows that, and nobody should (2026-12-10, "Pixar films"). Done here, so
+        /// the row the model reads and quotes, and the text its quote is checked against, agree.
+        /// </summary>
+        internal static string RoundMoney(string text) =>
+            ExactMoney.Replace(text, m =>
+            {
+                var value = decimal.Parse(m.Groups["num"].Value.Replace(",", ""), CultureInfo.InvariantCulture);
+                var (scaled, unit) = value >= 1_000_000_000m ? (value / 1_000_000_000m, "billion") : (value / 1_000_000m, "million");
+                var decimals = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2;
+                var rounded = Math.Round(scaled, decimals, MidpointRounding.AwayFromZero);
+                return $"{m.Groups["cur"].Value}{rounded.ToString("0.##", CultureInfo.InvariantCulture)} {unit}";
+            });
 
         /// <summary>The caption, else the heading of the section the table is in (Parsoid wraps each section in a <c>section</c>).</summary>
         private static string? Label(IElement table)

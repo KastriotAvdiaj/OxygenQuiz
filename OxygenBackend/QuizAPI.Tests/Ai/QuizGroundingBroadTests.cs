@@ -84,6 +84,46 @@ public class QuizGroundingBroadTests
     }
 
     [Fact]
+    public async Task An_article_that_never_names_the_anchor_is_off_topic_and_left_out()
+    {
+        // "Ratatouille" and "Soul" are exact titles — of the dish and of the idea in religion.
+        var films = new[] { "Toy Story", "Ratatouille", "Finding Nemo", "Soul", "Up (2009 film)" };
+        var source = Source(title => SourceLookup.Selected(
+            title, null,
+            title is "Ratatouille" or "Soul"
+                ? $"{title} is a subject with a long and established article. It has nothing to do with film."
+                : $"{title} is a film produced by Pixar Animation Studios. It has several well-known facts.",
+            5000));
+
+        var result = await Grounding(source, Planner(new TopicPlan(TopicKind.Broad, films, "Pixar")), o => o.Broad.MinSources = 2)
+            .GroundAsync("Pixar films", NoAnswers, default);
+
+        Assert.Equal(GroundingStatus.Grounded, result.Status);
+        Assert.Equal(["Toy Story", "Finding Nemo", "Up (2009 film)"], result.Source!.Parts.Select(p => p.Title));
+    }
+
+    [Fact]
+    public async Task An_anchor_the_author_never_typed_is_ignored()
+    {
+        // The model may propose the filter, not invent one: "Disney" would drop every article here.
+        var result = await Grounding(Source(), Planner(new TopicPlan(TopicKind.Broad, Ten, "Disney")), o => o.Broad.MaxSources = 10)
+            .GroundAsync("General Knowledge", NoAnswers, default);
+
+        Assert.Equal(10, result.Source!.Parts.Count);
+    }
+
+    [Theory]
+    [InlineData("Pixar films", "Pixar", "Pixar")]
+    [InlineData("Pixar films", "pixar", "pixar")]
+    [InlineData("filmat e Pixar", "Pixar", "Pixar")]
+    [InlineData("Pixar films", "Disney", null)]
+    [InlineData("Pixar films", "of", null)]
+    [InlineData("Pixar films", "  ", null)]
+    [InlineData("Pixar films", null, null)]
+    public void An_anchor_is_used_only_when_it_is_in_the_topic(string topic, string? anchor, string? usable) =>
+        Assert.Equal(usable, QuizGrounding.UsableAnchor(topic, anchor));
+
+    [Fact]
     public async Task The_topic_itself_is_never_looked_up_for_a_broad_topic()
     {
         // The whole bug: "General Knowledge" matched the article "General knowledge" exactly.
