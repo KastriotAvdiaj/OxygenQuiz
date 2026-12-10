@@ -37,6 +37,8 @@ rows are the whole material.
    holds "winners" and "league", but apart — refused.
 5. **Most words, then fewest extra words, then search order.** "tallest buildings" → *List of tallest
    buildings*, not *… in Wilmington*.
+6. **A list with no data table** (*List of heads of state of Kosovo* has none) **gives way to the next
+   candidate**, once.
 
 Measured 2026-12-10 (search + page, from a home connection):
 
@@ -66,7 +68,9 @@ cached, where `action=parse` took up to 31 s), read up to `MaxPageBytes`, parsed
 
 - **rowspan and colspan** are laid on a grid, so a spanned value is in every row it covers;
 - **multi-row headers** are merged per column ("Box office US");
-- **a row spanning the table** ("Flavian dynasty") is a group, carried as a `Group` column;
+- **a row spanning the table** ("Flavian dynasty") is a group, carried as a `Group` column — also when
+  it is a `th` right under the header ("Republic of Kosova"), which would otherwise be glued onto every
+  column's name;
 - **footnotes, sort keys, edit links, images, styles, legend marks (†, ‡, a trailing \*)** are removed;
   line breaks become " / ";
 - **columns with no facts** ("Ref.", "Notes", "Image", "#", "No.", or empty everywhere) are dropped;
@@ -78,8 +82,10 @@ A table with fewer than `MinRows` rows is not used.
 
 ## Which rows one generation sees
 
-- **The biggest `MaxTables` tables** (by rows × columns), **shared by size** — the main list gets most
-  rows, a summary beside it a few.
+- **Tables that name the topic's words** (in their caption, section or columns) **first, then the
+  biggest** (rows × columns) — on *President of Kosovo* "Presidents" beats the bigger "First
+  Lady/Gentleman". `MaxTables` of them, **shared by size** — the main list gets most rows, a summary
+  beside it a few.
 - **Drawn from each table's first, middle and last third in turn**, each at random. Lists are mostly
   chronological, so a sample spans eras, and two quizzes on one topic differ.
 - **At most `MaxFacts` rows and `MaxChars` characters**; a row longer than `MaxRowChars` is cut.

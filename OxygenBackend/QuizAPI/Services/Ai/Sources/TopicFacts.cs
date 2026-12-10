@@ -91,10 +91,14 @@ namespace QuizAPI.Services.Ai.Sources
             timeout.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, _options.TimeoutSeconds)));
             try
             {
-                var title = await FindListAsync(domain, prefix, topic, timeout.Token);
-                if (title is null) return null;
-                var tables = await TablesAsync(domain, title, timeout.Token);
-                return tables is null ? null : Sample(title, PageUrl(domain, title), tables);
+                // A list page can hold no data table at all (the research found *List of heads of
+                // state of Kosovo* empty): then the next candidate is tried, once.
+                foreach (var title in (await FindListsAsync(domain, prefix, topic, timeout.Token)).Take(2))
+                {
+                    var tables = await TablesAsync(domain, title, timeout.Token);
+                    if (tables is { Count: > 0 }) return Sample(topic, title, PageUrl(domain, title), tables);
+                }
+                return null;
             }
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException or OperationCanceledException or JsonException)
             {
@@ -106,8 +110,8 @@ namespace QuizAPI.Services.Ai.Sources
 
         // ── The page ─────────────────────────────────────────────────────────────────────────
 
-        /// <summary>The list article for the topic, or null when none is a good enough match.</summary>
-        private async Task<string?> FindListAsync(string domain, string prefix, string topic, CancellationToken ct)
+        /// <summary>The list articles for the topic, best first; empty when none is a good enough match.</summary>
+        private async Task<IReadOnlyList<string>> FindListsAsync(string domain, string prefix, string topic, CancellationToken ct)
         {
             var firstWord = prefix.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
             var query = $"intitle:{firstWord} {topic.Trim()}";
@@ -118,8 +122,12 @@ namespace QuizAPI.Services.Ai.Sources
                              .OfType<string>()
                              .ToList()
                          ?? new List<string>();
-            return PickList(topic, prefix, titles);
+            return RankLists(topic, prefix, titles);
         }
+
+        /// <summary>The best list title among search results, or null — <see cref="RankLists"/>'s first.</summary>
+        internal static string? PickList(string topic, string prefix, IReadOnlyList<string> titles) =>
+            RankLists(topic, prefix, titles).FirstOrDefault();
 
         /// <summary>
         /// The best list title for a topic among search results: it must begin with the list prefix
@@ -131,10 +139,10 @@ namespace QuizAPI.Services.Ai.Sources
         /// both. Most words first, then the fewest extra words (the world's tallest buildings, not
         /// Wilmington's), then the search's own order. Pure, for tests.
         /// </summary>
-        internal static string? PickList(string topic, string prefix, IReadOnlyList<string> titles)
+        internal static IReadOnlyList<string> RankLists(string topic, string prefix, IReadOnlyList<string> titles)
         {
             var wanted = TitleMatch.Words(topic);
-            if (wanted.Count == 0) return null;
+            if (wanted.Count == 0) return Array.Empty<string>();
             var needed = wanted.Count <= 2 ? wanted.Count : (int)Math.Ceiling(wanted.Count * 2 / 3.0);
 
             return titles
@@ -153,7 +161,7 @@ namespace QuizAPI.Services.Ai.Sources
                 .ThenBy(t => t.extra)
                 .ThenBy(t => t.rank)
                 .Select(t => t.title)
-                .FirstOrDefault();
+                .ToList();
         }
 
         /// <summary>Whether two words next to each other in the topic are next to each other, in order, in the title.</summary>
@@ -215,11 +223,20 @@ namespace QuizAPI.Services.Ai.Sources
         /// <see cref="TableFactsOptions.MaxChars"/>. Null when no table has a row. Pure apart from
         /// the Random, for tests.
         /// </summary>
-        internal FactSample? Sample(string title, string? url, IReadOnlyList<WikiTable> tables)
+        internal FactSample? Sample(string topic, string title, string? url, IReadOnlyList<WikiTable> tables)
         {
+            // Tables that name the topic's words (in their label or columns) first, then the biggest:
+            // on *President of Kosovo* the "First Lady/Gentleman" table is bigger than "Presidents".
+            var wanted = TitleMatch.Words(topic);
+            int Named(WikiTable t)
+            {
+                var words = TitleMatch.Words($"{t.Label} {string.Join(" ", t.Columns)}");
+                return wanted.Count(w => words.Any(x => TitleMatch.Same(w, x)));
+            }
             var chosen = tables
                 .Where(t => t.Rows.Count >= _options.MinRows)
-                .OrderByDescending(t => t.Rows.Count * Math.Min(t.Columns.Count, 6))
+                .OrderByDescending(Named)
+                .ThenByDescending(t => t.Rows.Count * Math.Min(t.Columns.Count, 6))
                 .Take(Math.Max(1, _options.MaxTables))
                 .ToList();
             if (chosen.Count == 0) return null;

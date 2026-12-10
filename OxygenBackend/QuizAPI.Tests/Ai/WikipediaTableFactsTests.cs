@@ -133,6 +133,24 @@ public class WikipediaTableFactsTests
         Assert.True(sections[0].Count(c => c == '\n') > sections[1].Count(c => c == '\n'));
     }
 
+    [Fact]
+    public void A_table_naming_the_topic_comes_before_a_bigger_one()
+    {
+        // *President of Kosovo*: "First Lady/Gentleman" is bigger than "Presidents".
+        static IReadOnlyList<IReadOnlyList<string>> Rows(int n) =>
+            Enumerable.Range(1, n).Select(i => (IReadOnlyList<string>)new[] { $"Name {i}", $"{1990 + i}" }).ToList();
+        var tables = new[]
+        {
+            new WikiTable("First Lady/Gentleman", new[] { "Spouse", "Years" }, Rows(12)),
+            new WikiTable("Presidents", new[] { "President", "Took office" }, Rows(6)),
+        };
+        var facts = Facts(new FakeWikipedia(FinalsSearch), new TableFactsOptions { MaxTables = 1 });
+
+        var sample = facts.Sample("presidents of Kosovo", "President of Kosovo", null, tables)!;
+
+        Assert.StartsWith("Table from \"President of Kosovo\" — Presidents:", sample.Text);
+    }
+
     // ── Misses and failures ──────────────────────────────────────────────────────────────────
 
     [Fact]

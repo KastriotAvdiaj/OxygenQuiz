@@ -117,8 +117,12 @@ namespace QuizAPI.Services.Ai.Sources
             var width = grid.Max(r => r.Count);
             if (width < 2) return null;
 
-            // The header: the leading rows made only of th.
-            var headerRows = grid.TakeWhile(r => r.Count > 0 && r.All(c => c is null || c.IsHeader)).ToList();
+            // The header: the leading rows made only of th — but not a th spanning the whole table
+            // ("Republic of Kosova" right under the header on *President of Kosovo*): that is a
+            // group, and merged into the header it would be glued onto every column's name.
+            var headerRows = grid
+                .TakeWhile(r => r.Count > 0 && r.All(c => c is null || c.IsHeader) && !(width > 2 && SpansAll(r)))
+                .ToList();
             if (headerRows.Count == 0) return null;
             var columns = Enumerable.Range(0, width).Select(c =>
             {
@@ -177,6 +181,10 @@ namespace QuizAPI.Services.Ai.Sources
 
             return new WikiTable(Label(table), named, kept);
         }
+
+        private static bool SpansAll(List<Cell?> row) =>
+            row.Where(c => c is not null).Select(c => c!.Text).Where(t => t.Length > 0).Distinct(StringComparer.Ordinal).Count() == 1
+            && row.All(c => c is not null);
 
         /// <summary>The table laid on a grid, rowspan and colspan expanded.</summary>
         private static List<List<Cell?>> Grid(IHtmlTableElement table, int maxCellChars)

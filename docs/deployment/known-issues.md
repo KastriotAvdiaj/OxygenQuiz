@@ -1638,6 +1638,15 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
   not read; Spanish and French have no list prefix configured ("Anexo:", "Liste des"); topics with no list
   (most "how does X work" topics) get articles only. Wikidata SPARQL per topic and a web-search fallback
   are the next sources — [`../data/knowledge-sources.md`](../data/knowledge-sources.md).
+- **P2 — Wikimedia rate limits may answer 429.** From a shared address about 1 in 5 requests got 429
+  (`Retry-After` 25–55 s) at under one a second; a dedicated VPS should see far fewer. A 429 is "no
+  facts" (no retry inside the request — correct). If it shows in the logs, register an OAuth 2
+  client-credentials app (after 2026-10-19 — earlier registrations were treated as anonymous) and send
+  its token: 10,000 requests an hour instead of a few hundred. → `docs/data/knowledge-sources.md`
+- **P3 — Albanian has few lists.** Only 4 of 9 English lists measured have an Albanian version, and some
+  Albanian sets live inside articles (*Presidenti i Kosovës*). Possible fallbacks: also read the chosen
+  article's own tables; follow an English list's Albanian language link. Not English facts in an
+  Albanian quiz — that is translation (grounding's rule, §2e).
 - **P3 — Up to 8 s added** when the list page is slow and the article fast (pages measured 0.7–9.9 s).
   Mostly hidden behind the article lookup; cached per page for a day.
 - **P3 — No memory of which rows an author already drew.** A random draw per third makes repeats unlikely

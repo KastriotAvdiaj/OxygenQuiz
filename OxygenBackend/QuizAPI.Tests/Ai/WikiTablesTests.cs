@@ -79,6 +79,22 @@ public class WikiTablesTests
     }
 
     [Fact]
+    public void A_full_width_heading_right_under_the_header_is_a_group_not_part_of_the_header()
+    {
+        var table = Only("""
+            <table class="wikitable">
+              <tr><th>No.</th><th>President</th><th>Took office</th></tr>
+              <tr><th colspan="3">Republic of Kosova</th></tr>
+              <tr><td>1</td><td>Ibrahim Rugova</td><td>1992</td></tr>
+              <tr><td>2</td><td>Fatmir Sejdiu</td><td>2006</td></tr>
+            </table>
+            """);
+
+        Assert.Equal(new[] { "President", "Took office", "Group" }, table.Columns);
+        Assert.Equal(new[] { "Ibrahim Rugova", "1992", "Republic of Kosova" }, table.Rows[0]);
+    }
+
+    [Fact]
     public void Footnotes_sort_keys_and_legend_marks_never_reach_a_cell()
     {
         var table = Only("""
