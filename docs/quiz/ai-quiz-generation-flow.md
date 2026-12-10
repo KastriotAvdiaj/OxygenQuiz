@@ -953,7 +953,9 @@ deletes by (`GET /quiz/ai-jobs/recent`), each marked *Not opened yet* until a br
   what makes a quiz, and saving twice makes two.
 
 The list lives in `RecentGenerations` (`components/recent-generations.tsx`), placed by the view as
-a slot; the container fetches it (`useRecentAiJobs`) and opens an entry.
+a slot; the container fetches it (`useRecentAiJobs`) and opens an entry. Its states are stories in
+Storybook under `Dashboard/Quiz/AI/RecentGenerations`, and in place under the form as
+`AiQuizWizardView` → `WithRecentGenerations`.
 
 #### Why the queue is in this process
 
