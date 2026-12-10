@@ -587,6 +587,16 @@ timeLimit` points, i.e. ~33 pts on a 30s question but ~100 pts (10% of base) on 
 
 ## Operations / deployment
 
+- **P2 — The API is deployed by hand, from a machine with the SSH key, and nothing checks the tests
+  first (found 2026-12-10).** An AI change that broke every AI request passed review; it was caught
+  only because it was tried on a second machine, and a production fix then waited on a device with
+  the key. The suites now cover AI (`e2e/ai-generation.spec.ts`), but a deploy still doesn't wait for
+  them. Fix: a GitHub Actions job that runs after *Tests* goes green on `main`, SSHes in with a
+  **deploy-only key** kept as a repository secret, and runs the documented `git pull` + `up -d --build`
+  with `--env-file .env.prod` — then calls a health URL and fails loudly if the API doesn't answer.
+  Needs the key made on the server, its public half in `authorized_keys` limited to that command,
+  and the private half added to GitHub's secrets.
+  → `.github/workflows/`, [`production-topology.md`](production-topology.md)
 - **P2 — No database backup, and none off the server (found the hard way, 2026-12).** The old
   Hetzner server was lost with its database and its `.env.prod`; nothing had ever been copied off it,
   so production restarted empty on the netcup server (2026-12-06, [`server-setup.md`](server-setup.md)).

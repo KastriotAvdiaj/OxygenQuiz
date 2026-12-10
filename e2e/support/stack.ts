@@ -84,8 +84,15 @@ export function apiServerEnv(): Record<string, string> {
 
     // Hermetic: nothing in a test run may reach a third party.
     Email__Brevo__ApiKey: "",
-    Ai__Enabled: "false",
+    // AI on, with the offline stub as the model (FakeQuizAiProvider; refused in Production). The
+    // AI controllers are then built and called like any other — the endpoints failed on every
+    // request on 2026-12-10 (a service the container couldn't construct) and no test made one.
+    // Everything but the model runs for real: quota, the job worker, the parser, the review.
+    // No Wikipedia: grounding's lookups would leave the machine.
+    Ai__Enabled: "true",
+    Ai__Provider: "Fake",
     Ai__ApiKey: "",
+    Ai__Source__Enabled: "false",
     Auth__BreachedPasswordCheck__Enabled: "false",
     Authentication__Google__Enabled: "false",
     Authentication__Microsoft__Enabled: "false",

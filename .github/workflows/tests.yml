@@ -1,9 +1,8 @@
 name: Tests
 
-# Deploy gate: runs the backend, frontend and end-to-end test suites on every push and pull
-# request to main. Re-enable the deploy workflows in .github/workflows.disabled and
-# add `needs: [backend-tests, frontend-tests, e2e-tests]` to their jobs so a red suite blocks a
-# deploy. See docs/development/testing.md.
+# Runs the backend, frontend and end-to-end test suites on every push and pull request to main.
+# Nothing deploys from here: the API is deployed by hand over SSH, so a green run is what to check
+# before deploying. See docs/development/testing.md §6.
 
 on:
   push:

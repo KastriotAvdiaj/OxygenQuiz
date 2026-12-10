@@ -96,6 +96,21 @@ export class AdminApi {
     await this.http.dispose();
   }
 
+  /**
+   * Collects the admin's generation left behind by an earlier run that stopped half way, so the
+   * wizard opens on its form instead of joining that job. The server keeps one generation per
+   * author, and only the seeded admin can generate here (it needs a verified email, which no
+   * account made by the suite has) — so the AI spec takes turns with itself (`takeTurns`).
+   */
+  async collectLeftBehindGeneration(): Promise<void> {
+    const response = await this.http.get(`${API_URL}/quiz/ai-jobs/active`);
+    if (response.status() === 204) return;
+    const job = await ok<{ id: string }>(response, "Asking for the admin's left-behind generation");
+    await ok<unknown>(await this.http.post(`${API_URL}/quiz/ai-jobs/${job.id}/seen`), "Collecting it").catch(
+      () => undefined,
+    );
+  }
+
   /** A single-use, plain ("User" role) invite code. Signup is invite-only (Signup:RequireInviteCode). */
   async mintInviteCode(): Promise<string> {
     const { codes } = await ok<{ codes: string[] }>(

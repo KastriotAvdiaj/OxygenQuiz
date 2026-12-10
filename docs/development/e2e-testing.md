@@ -84,6 +84,10 @@ The API is started with environment variables, which beat both `appsettings*.jso
 - **blank every third-party secret** (Brevo, AI) and switch off the breached-password lookup and
   Google/Microsoft sign-in. A test run must not send email, spend AI budget, or depend on
   someone else's service being up. Emails are written to the API log instead.
+- **turn AI on with the `Fake` provider**, and grounding off (since 2026-12-10). Off, no test
+  called an AI endpoint, and on 2026-12-10 every one of them failed — a service the container
+  couldn't construct — with every suite green. The stub is the model; quota, the job worker, the
+  parser and the review run for real, and nothing leaves the machine.
 - keep `ASPNETCORE_ENVIRONMENT=Development`, so `DbSeeder` adds the sample lookups the tests
   build quizzes from (Science, English, Easy).
 
@@ -125,6 +129,7 @@ The next run recreates and migrates it.
 | `e2e/guest-play.spec.ts` | A signed-out visitor plays one free quiz and sees the "won't be saved" result; the second attempt goes through `/login?…&guestUsed=1`, and signing in there returns to the quiz. |
 | `e2e/quiz-listing.spec.ts` | A Public quiz's link with an old slug lands on its canonical `/q/:id/:slug` — named as the page's canonical link, with the API's listing answer marked `noindex` — shows the title, description and question count, and Play starts it for a signed-out visitor. The stack has no Worker, so this is the app's half of the listing; the Worker's half is unit-tested. |
 | `e2e/reports.spec.ts` | A player reports a wrong answer from the play screen (the dialog asks for the correct one); a second report on it is refused in the dialog by the API. The admin, in a browser of their own, finds it in the queue's *Needs attention* lane — a house quiz skips the author — rejects it, and finds it under *Resolved*. Its question text is unique per run: the database outlives a run, and the queue shows question text. See [`moderation.md`](../media/moderation.md). |
+| `e2e/ai-generation.spec.ts` | The admin generates a quiz with AI from a topic: the wizard starts a job, the worker runs it with the `Fake` model, the page polls, and *Sample generated question 1?* arrives in the review. Then, with the browser's draft cleared, the generation is reopened from *Recent generations* and the questions arrive again. Fails with the 2026-12-10 startup bug put back (a second public constructor on `WikipediaTableFacts`). Only the seeded admin may generate — a verified email, which no account the suite makes has — and the server runs one generation per author, so the test **takes turns with its own repeats** (`take-turns.ts`, a directory lock) and first collects any generation a dead run left behind (`admin.collectLeftBehindGeneration()`). |
 | `e2e/question-bank.spec.ts` | The admin adds two multiple-choice questions in a row without the drawer closing — the first with an explanation, whose *Add an explanation* button once closed the drawer: after the first save the drawer says *Question created*, the form is empty with the cursor in the question, and the category, difficulty and language carry over — the second is saved without choosing them. Escape closes the drawer and the type chooser behind it; both questions are in the bank. |
 | `e2e/what-happens-next.spec.ts` | The admin uploads a video through the API (the stack stores media on disk), asks for a cut and waits for the API's own ffmpeg, saves a What happens next? question and a Public quiz; a player plays it — the four options over the stopped frame, pick and lock in, *Correct!* — and the review offers *Watch the whole clip*. Every play payload is searched for the reveal's URL, taken from the answer's response. Playwright's Chromium can't decode H.264, so the clips don't play: the player's can't-play path is what runs (unit-tested apart from that). **Needs ffmpeg on PATH** for the API. Found a real race on its first parallel runs: a refused autoplay followed by an undecodable clip left the player at *Tap to start*. Since 2026-11-30 it also fetches the clip and stop frame the payload names and checks they are the files (relative disk URLs had made both load nothing while it passed), and taps *Tap to start* when asked — a clip that loads is only found undecodable once it is played. |
 
@@ -134,7 +139,7 @@ but only after the page's own loader has called `GET /api/users` and shown a 403
 they 404". Remove the `fixme` with the fix; the test fails today.
 
 **Not covered yet**, roughly in order of value: Classic multiplayer (the recipe in §9 is the
-shape), the quiz builder (by hand and the AI wizard with the `Fake` provider), password reset and
+shape), the quiz builder by hand (the AI wizard is `ai-generation.spec.ts`), password reset and
 email confirmation (they need the link — see §9), account settings and closure, the Associations
 format, sharing an Unlisted quiz by link.
 
@@ -405,7 +410,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
 | Fixture | What it is |
 | --- | --- |
-| `admin` | `AdminApi` — the API as the seeded SuperAdmin (one per worker). `createPlayer(context?)`, `mintInviteCode()`, `createClassicQuiz(title, questions)`. |
+| `admin` | `AdminApi` — the API as the seeded SuperAdmin (one per worker). `createPlayer(context?)`, `mintInviteCode()`, `createClassicQuiz(title, questions)`, `collectLeftBehindGeneration()`. |
 | `player` | A new account, **with the test's browser already signed in to it**. Its value is the `Credentials` (email, username, password). |
 | `sampleQuiz` | A new Public Classic quiz, one question of each type (`sample-quiz.ts`), 60 s a question, instant feedback on. |
 | `loginPage` | `LoginPage` — `/login`. |

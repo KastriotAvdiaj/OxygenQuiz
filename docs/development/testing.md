@@ -482,20 +482,16 @@ the filtering helpers (`src/lib/filtering`) on the frontend.
 runs PostgreSQL as a service and uploads the Playwright report as an artifact —
 [`e2e-testing.md`](e2e-testing.md) §5.
 
-To make tests **block deploys**:
+**Nothing blocks a deploy today.** The frontend deploys itself (Cloudflare builds `main`, and the
+`Production build` step above mirrors it), but the API is deployed by hand: SSH to the server,
+`git pull`, rebuild the container ([`production-topology.md`](../deployment/production-topology.md)).
+There are no deploy workflows to gate — the `.github/workflows.disabled/` folder this section used
+to point at does not exist. So the check is a habit: **deploy only a commit whose *Tests* run is
+green.** An automatic deploy after a green run is the open item in
+[`known-issues.md`](../deployment/known-issues.md), "Operations / deployment".
 
-1. Re-enable the workflows in `.github/workflows.disabled/`.
-2. Add a dependency on the test jobs:
-
-   ```yaml
-   jobs:
-     build-and-push-frontend:
-       needs: [frontend-tests, backend-tests, e2e-tests]
-   ```
-
-3. Optionally protect `main` (GitHub → Settings → Branches) and mark
-   **Backend (.NET) tests**, **Frontend (Vitest) tests** and **End-to-end (Playwright) tests** as
-   required status checks.
+Optionally protect `main` (GitHub → Settings → Branches) and mark **Backend (.NET) tests**,
+**Frontend (Vitest) tests** and **End-to-end (Playwright) tests** as required status checks.
 
 ---
 
