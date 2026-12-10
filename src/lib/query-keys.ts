@@ -58,6 +58,18 @@ export const matchKeys = {
   mine: (page: number, pageSize: number) => [...matchKeys.all, "mine", page, pageSize] as const,
 };
 
+/**
+ * AI generations as jobs on the server (docs/quiz/ai-quiz-generation-flow.md §3c) — ["ai-job", …].
+ * `active` is the one left behind, asked once per visit to the wizard; `recent` is the wizard's
+ * "Recent generations" list. A finished generation invalidates `recent` alone: refetching `active`
+ * would offer the page the job it has just collected.
+ */
+export const aiJobKeys = {
+  all: ["ai-job"] as const,
+  active: () => [...aiJobKeys.all, "active"] as const,
+  recent: () => [...aiJobKeys.all, "recent"] as const,
+};
+
 /** What-happens-next video cuts, polled while they process (docs/media/video-cuts.md) — ["videoCuts", …]. */
 export const videoCutKeys = {
   all: ["videoCuts"] as const,

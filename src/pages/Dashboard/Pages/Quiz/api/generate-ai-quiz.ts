@@ -1,4 +1,5 @@
 import { apiService } from "@/lib/Api-client";
+import { aiJobKeys } from "@/lib/query-keys";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 
@@ -390,6 +391,39 @@ export const getActiveAiJob = async (): Promise<AiJob | null> => {
   return job && typeof job === "object" ? job : null;
 };
 
+/** One of the author's recent generations — enough to recognise it. Its questions come with the job. */
+export interface AiRecentGeneration {
+  id: string;
+  /** What the author typed; `null` for a quiz written from their own material. */
+  topic: string | null;
+  createdAt: string;
+  /** Whether it ever reached a browser. `false` is one nobody came back for. */
+  opened: boolean;
+}
+
+/**
+ * The author's generations that wrote questions, from the last week (`Ai:JobRetentionDays`),
+ * newest first — collected or not. Each opens with `getAiJob`, which answers either way.
+ */
+export const getRecentAiJobs = (): Promise<AiRecentGeneration[]> =>
+  apiService.get<AiRecentGeneration[]>("/quiz/ai-jobs/recent", {
+    skipErrorToast: true,
+    timeout: AI_TIMEOUTS_MS.job,
+  });
+
+/**
+ * The wizard's "Recent generations" list. Decoration like the quota: a failure hides the list
+ * rather than replacing the page (`throwOnError: false`, as `useAiQuota` explains).
+ */
+export const useRecentAiJobs = ({ enabled = true }: { enabled?: boolean } = {}) =>
+  useQuery({
+    queryKey: aiJobKeys.recent(),
+    queryFn: getRecentAiJobs,
+    enabled,
+    retry: false,
+    throwOnError: false,
+  });
+
 /** The result is in the browser now: don't offer it again, and no notification is owed. */
 export const markAiJobSeen = (id: string): Promise<void> =>
   apiService.post<void>(`/quiz/ai-jobs/${id}/seen`, undefined, {
@@ -400,7 +434,7 @@ export const markAiJobSeen = (id: string): Promise<void> =>
 /** Asked once when the wizard opens, so a generation left behind is picked back up. */
 export const useActiveAiJob = ({ enabled = true }: { enabled?: boolean } = {}) =>
   useQuery({
-    queryKey: ["ai-job", "active"],
+    queryKey: aiJobKeys.active(),
     queryFn: getActiveAiJob,
     enabled,
     retry: false,

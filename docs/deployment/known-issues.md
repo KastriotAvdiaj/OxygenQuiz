@@ -1164,7 +1164,8 @@ are actually *in* the feature.
   0046). An interrupted job ends as a readable failure and its quota slot is released, but the
   author has to press Generate again. Move the queue out of process before running a second
   instance.
-- **P3 — A job picked up on another device arrives without its form.** The questions are
+- **P3 — A job picked up on another device arrives without its form.** The same for one opened
+  from *Recent generations* (2026-12-10). The questions are
   delivered, but the topic and options live in the first browser's draft; answering a question
   from grounding there would send an empty topic. Return the job's request with it, or refuse
   to rejoin a `NeedsChoice` job whose draft is missing.

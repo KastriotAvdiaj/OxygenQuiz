@@ -18,6 +18,7 @@ import { ImageIcon } from "lucide-react";
 import { describeSource } from "./components/source-description";
 import { SourceDetail, SourceNote } from "./components/source-note";
 import { ReviewChips } from "./components/review-chips";
+import { RecentGenerations } from "./components/recent-generations";
 import { PictureDetail } from "./components/auto-images";
 import { describePictures } from "./components/picture-description";
 import type { ParseResult } from "./parse-ai-output";
@@ -295,6 +296,31 @@ export const Empty: Story = {};
 /** Generate lights up as soon as there's a topic — no other field is required. */
 export const TopicEntered: Story = {
   args: { topic: "The French Revolution" },
+};
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 60 * 60 * 1000).toISOString();
+
+/**
+ * The week's generations under the form — the way back to one whose notification was deleted
+ * or whose draft was discarded. One was never opened, one came from material, and there are
+ * more than five, so "Show all" is there.
+ */
+export const WithRecentGenerations: Story = {
+  args: {
+    recentGenerations: (
+      <RecentGenerations
+        onOpen={fn()}
+        generations={[
+          { id: "1", topic: "The French Revolution", createdAt: hoursAgo(0.2), opened: false },
+          { id: "2", topic: "Volcanoes of Iceland", createdAt: hoursAgo(5), opened: true },
+          { id: "3", topic: null, createdAt: hoursAgo(26), opened: true },
+          { id: "4", topic: "World Cup finals", createdAt: hoursAgo(50), opened: true },
+          { id: "5", topic: "Photosynthesis", createdAt: hoursAgo(75), opened: true },
+          { id: "6", topic: "Roman emperors", createdAt: hoursAgo(120), opened: true },
+        ]}
+      />
+    ),
+  },
 };
 
 /**

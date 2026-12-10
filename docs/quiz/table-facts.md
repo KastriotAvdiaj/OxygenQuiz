@@ -1,6 +1,6 @@
 # Table facts — a topic's Wikipedia list, read while the quiz is made
 
-> **Status: prototype, built 2026-12-10 on `feature/fact-sources`, on with grounding
+> **Status: implemented 2026-12-10 (merged into `main`), on with grounding
 > (`Ai:Source:TableFacts:Enabled`).** Unit-tested against real Wikipedia HTML and smoke-tested for
 > page finding on 18 topics; **not yet measured end to end against the real model.** Decision:
 > [ADR 0051](../adr/0051-a-topics-facts-are-read-from-its-wikipedia-list-at-generation-time.md).

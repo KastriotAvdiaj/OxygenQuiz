@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { aiJobKeys } from "@/lib/query-keys";
 
 import {
+  getAiJob,
   isAiJobFinished,
   markAiJobSeen,
   useActiveAiJob,
+  useRecentAiJobs,
   useAiQuota,
   useReadAiSource,
   AiGenerateError,
@@ -14,6 +19,7 @@ import {
 import type { SourceFileInfo } from "./components/generation-input";
 
 import { AiQuizWizardView } from "./ai-quiz-wizard-view";
+import { RecentGenerations } from "./components/recent-generations";
 import { useAiQuizDraft } from "./use-ai-quiz-draft";
 import { useAiGenerationJob, type AiJobRun } from "./use-ai-generation-job";
 
@@ -42,6 +48,7 @@ export const AiQuizWizard = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const readSource = useReadAiSource();
+  const queryClient = useQueryClient();
 
   /**
    * Which file the material box's text came from. Wizard-only state: the own-AI page has no
@@ -98,6 +105,8 @@ export const AiQuizWizard = () => {
         setSourceChoice(null);
         draft.setPayload(result.payload, result.grounding ?? null);
         void quotaQuery.refetch();
+        // A new entry, or an old one now opened. `recent` alone: see `aiJobKeys`.
+        void queryClient.invalidateQueries({ queryKey: aiJobKeys.recent() });
       },
       onError: (error) => {
         // Stopped watching (a newer run replaced this one): not an outcome.
@@ -154,6 +163,26 @@ export const AiQuizWizard = () => {
     // `run` and `draft` are new each render; this is keyed on the job alone, on purpose.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leftBehind]);
+
+  /**
+   * The author's generations from the last week, and opening one. Opening fetches it as a job —
+   * which the server answers whether or not it was ever collected — and hands it to `run`, the
+   * same way a job left behind is joined: its questions arrive in the review as if just written.
+   * Shown only on the form, so there is never a draft of questions for it to overwrite.
+   */
+  const recent = useRecentAiJobs();
+  const openRecent = useMutation({ mutationFn: getAiJob });
+  const handleOpenRecent = (id: string) => {
+    openRecent.mutate(id, {
+      onSuccess: (job) => {
+        setGenerateError(null);
+        handleDismissSourceChoice();
+        run({ attach: job });
+      },
+      // Swept between the list and the click, or the request failed: the list may be stale.
+      onError: () => void recent.refetch(),
+    });
+  };
 
   /**
    * "Keep browsing": leave the wizard with the job still running. Nothing else to do — the
@@ -234,6 +263,19 @@ export const AiQuizWizard = () => {
       onStartOver={handleStartOver}
       parseResult={draft.parseResult}
       builderSlot={draft.builderSlot}
+      recentGenerations={
+        <RecentGenerations
+          generations={recent.data ?? []}
+          onOpen={handleOpenRecent}
+          openingId={openRecent.isPending ? openRecent.variables : null}
+          openError={
+            openRecent.isError
+              ? "That generation couldn't be opened. It may have been removed after a week — try another, or generate again."
+              : null
+          }
+          disabled={generation.isPending}
+        />
+      }
     />
   );
 };

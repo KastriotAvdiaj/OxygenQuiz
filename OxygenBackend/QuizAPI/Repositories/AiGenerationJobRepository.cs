@@ -30,6 +30,15 @@ namespace QuizAPI.Repositories
                 .OrderByDescending(j => j.CreatedAt)
                 .FirstOrDefaultAsync(ct);
 
+        public Task<List<AiGenerationJobSummary>> GetRecentSucceededAsync(
+            Guid userId, DateTime sinceUtc, int take, CancellationToken ct = default) =>
+            _context.AiGenerationJobs.AsNoTracking()
+                .Where(j => j.UserId == userId && j.Status == AiGenerationJobStatus.Succeeded && j.CreatedAt >= sinceUtc)
+                .OrderByDescending(j => j.CreatedAt)
+                .Take(take)
+                .Select(j => new AiGenerationJobSummary(j.Id, j.Topic, j.CreatedAt, j.SeenAt))
+                .ToListAsync(ct);
+
         public Task<AiGenerationJob?> GetUnfinishedAsync(Guid userId, DateTime sinceUtc, CancellationToken ct = default) =>
             _context.AiGenerationJobs.AsNoTracking()
                 .Where(j => j.UserId == userId && j.CreatedAt >= sinceUtc

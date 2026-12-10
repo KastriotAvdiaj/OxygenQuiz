@@ -158,6 +158,12 @@ export interface AiQuizWizardViewProps {
    * stand-in. See docs/development/storybook.md ("Slot props").
    */
   builderSlot?: ReactNode;
+  /**
+   * The author's recent generations (`RecentGenerations`), under the form. A slot like
+   * `builderSlot`: the container fetches the list and opens an entry, the view only places it —
+   * under the form, and nowhere else, since every other screen here is already a generation's.
+   */
+  recentGenerations?: ReactNode;
 }
 
 /**
@@ -229,6 +235,7 @@ export const AiQuizWizardView = ({
   onStartOver,
   parseResult,
   builderSlot,
+  recentGenerations,
 }: AiQuizWizardViewProps) => {
   const navigate = useNavigate();
 
@@ -497,156 +504,159 @@ export const AiQuizWizardView = ({
         // Advanced drawer became the visible `AdvancedOptions` form below.
         // The dashboard card (CLAUDE.md, "Inside a dashboard"): on the muted page a plain
         // hairline frame, not the primary one — the card needs an edge, not emphasis.
-        <Card className="bg-card border border-border dark:border-foreground/30">
-          <CardContent className="space-y-8 pt-6 short:space-y-6 short:pt-3">
-            <div ref={inputRegion}>
-              <GenerationInput
-                mode={mode}
-                topic={topic}
-                onTopicChange={onTopicChange}
-                sourceData={sourceData}
-                onSourceDataChange={onSourceDataChange}
-                // No upload while the mode is closed: the server would refuse the file anyway.
-                onUploadFile={sourceModeClosed ? undefined : onUploadFile}
-                isReadingFile={isReadingFile}
-                sourceFile={sourceFile}
-                uploadError={uploadError}
-                disabled={isGenerating}
-                error={showValidation ? (topicMessage ?? undefined) : undefined}
-                // The same wrapper the button uses, so Enter cannot skip validation.
-                onSubmit={runWhenValid(onGenerate)}
-              />
-            </div>
-
-            <div ref={optionsRegion}>
-              <AdvancedOptions
-                questionCount={questionCount}
-                onQuestionCountChange={onQuestionCountChange}
-                allowedTypes={allowedTypes}
-                onToggleType={onToggleType}
-                typesError={showValidation ? (typesMessage ?? undefined) : undefined}
-                extraInstructions={extraInstructions}
-                onExtraInstructionsChange={onExtraInstructionsChange}
-                addImages={addImages}
-                onAddImagesChange={onAddImagesChange}
-                difficultyLevels={difficultyLevels}
-                difficultyId={difficultyId}
-                onDifficultyChange={onDifficultyChange}
-              />
-            </div>
-
-            {generateError && <GenerateErrorPanel error={generateError} />}
-
-            {/* The row always renders. Generate goes *disabled* rather than missing when
-                generation is unavailable (kill switch, quota spent, unverified email): a
-                button that could only fail shouldn't be pressable, but removing it left the
-                card with no visible primary action and nothing to explain the gap. The link
-                below is the way through, and `title` carries the reason for a pointer user —
-                the error panel above says it in full whenever the cause raised one. */}
-            {/* Left cell carries every quiet line about *whether* you can generate —
-                the allowance, the model, why the button is dead, and the way around it.
-                They used to be stacked down the card with a `Separator` between; that
-                cost ~40px of a screen whose primary action was already below the fold,
-                to separate a footnote from the thing it footnotes.
-
-                `min-w-0` on the cell and `shrink-0` on the button: flex shrink takes
-                width out of an item's *content* box while its padding stays, so without
-                these a long quota line squeezes the button's label instead of wrapping
-                its own text (docs/RESPONSIVE.md, "Rows of buttons"). */}
-            <div className="flex items-end justify-between gap-4 pt-1">
-              <div className="min-w-0 space-y-1">
-                <QuotaNote quota={quota} />
-
-                {/* One way out, not three. "Create manually instead" left with the mode
-                    tabs — that decision belongs to the method dialog, and repeating it
-                    here is what made this card read as a menu. This one stays because it
-                    isn't the same question: it's this exact job with someone else's
-                    model, and it only becomes interesting once you're already looking at
-                    the form.
-
-                    It also has to stay for a hard reason. When the button beside it is
-                    disabled (kill switch, quota spent, unverified email) there is
-                    otherwise no way forward from this page except Back — so in that state
-                    the link stops being quiet and takes the primary colour, with a line
-                    above it saying why. Moving it into this row changed where it sits,
-                    not that behaviour: see docs/quiz/ai-quiz-two-paths.md §2. */}
-                {/* Since 2026-10-17 the link shows only in that blocked state. The rest of the
-                    time it was an offer competing with Generate; when Generate is dead it is
-                    the only way off this page, and the only entry to the own-AI page at all. */}
-                {generationBlocked && (
-                  <>
-                    <p className="text-muted-foreground text-xs">
-                      {sourceModeClosed
-                        ? "Creating a quiz from your own material isn't available yet."
-                        : "Generating in the app isn't available right now."}
-                    </p>
-                    {/* The own-AI page is topic-only; offering it in Source mode would drop the
-                        material, so the way out there is the topic wizard. */}
-                    {mode === "Source" ? (
-                      topicPath && (
-                        <Link
-                          to={topicPath}
-                          className="block text-sm font-medium text-primary hover:underline"
-                        >
-                          Create from a topic instead
-                        </Link>
-                      )
-                    ) : (
-                      <Link
-                        to={ownAiPath}
-                        className="block text-sm font-medium text-primary hover:underline"
-                      >
-                        Use your own AI instead (free)
-                      </Link>
-                    )}
-                  </>
-                )}
+        <>
+          <Card className="bg-card border border-border dark:border-foreground/30">
+            <CardContent className="space-y-8 pt-6 short:space-y-6 short:pt-3">
+              <div ref={inputRegion}>
+                <GenerationInput
+                  mode={mode}
+                  topic={topic}
+                  onTopicChange={onTopicChange}
+                  sourceData={sourceData}
+                  onSourceDataChange={onSourceDataChange}
+                  // No upload while the mode is closed: the server would refuse the file anyway.
+                  onUploadFile={sourceModeClosed ? undefined : onUploadFile}
+                  isReadingFile={isReadingFile}
+                  sourceFile={sourceFile}
+                  uploadError={uploadError}
+                  disabled={isGenerating}
+                  error={showValidation ? (topicMessage ?? undefined) : undefined}
+                  // The same wrapper the button uses, so Enter cannot skip validation.
+                  onSubmit={runWhenValid(onGenerate)}
+                />
               </div>
 
-              <WizardButton
-                type="button"
-                className="shrink-0"
-                // Not while a file is being read: Generate would send the text it is about to replace.
-                disabled={isGenerating || generationBlocked || isReadingFile}
-                title={
-                  sourceModeClosed
-                    ? "Creating a quiz from your own material isn't available yet."
-                    : generationBlocked
-                      ? "Generating in the app isn't available right now — use your own AI below."
-                      : undefined
-                }
-                onClick={runWhenValid(onGenerate)}
-              >
-                <span className="flex items-center gap-2">
-                  {generationStarting ? (
+              <div ref={optionsRegion}>
+                <AdvancedOptions
+                  questionCount={questionCount}
+                  onQuestionCountChange={onQuestionCountChange}
+                  allowedTypes={allowedTypes}
+                  onToggleType={onToggleType}
+                  typesError={showValidation ? (typesMessage ?? undefined) : undefined}
+                  extraInstructions={extraInstructions}
+                  onExtraInstructionsChange={onExtraInstructionsChange}
+                  addImages={addImages}
+                  onAddImagesChange={onAddImagesChange}
+                  difficultyLevels={difficultyLevels}
+                  difficultyId={difficultyId}
+                  onDifficultyChange={onDifficultyChange}
+                />
+              </div>
+
+              {generateError && <GenerateErrorPanel error={generateError} />}
+
+              {/* The row always renders. Generate goes *disabled* rather than missing when
+                  generation is unavailable (kill switch, quota spent, unverified email): a
+                  button that could only fail shouldn't be pressable, but removing it left the
+                  card with no visible primary action and nothing to explain the gap. The link
+                  below is the way through, and `title` carries the reason for a pointer user —
+                  the error panel above says it in full whenever the cause raised one. */}
+              {/* Left cell carries every quiet line about *whether* you can generate —
+                  the allowance, the model, why the button is dead, and the way around it.
+                  They used to be stacked down the card with a `Separator` between; that
+                  cost ~40px of a screen whose primary action was already below the fold,
+                  to separate a footnote from the thing it footnotes.
+
+                  `min-w-0` on the cell and `shrink-0` on the button: flex shrink takes
+                  width out of an item's *content* box while its padding stays, so without
+                  these a long quota line squeezes the button's label instead of wrapping
+                  its own text (docs/RESPONSIVE.md, "Rows of buttons"). */}
+              <div className="flex items-end justify-between gap-4 pt-1">
+                <div className="min-w-0 space-y-1">
+                  <QuotaNote quota={quota} />
+
+                  {/* One way out, not three. "Create manually instead" left with the mode
+                      tabs — that decision belongs to the method dialog, and repeating it
+                      here is what made this card read as a menu. This one stays because it
+                      isn't the same question: it's this exact job with someone else's
+                      model, and it only becomes interesting once you're already looking at
+                      the form.
+
+                      It also has to stay for a hard reason. When the button beside it is
+                      disabled (kill switch, quota spent, unverified email) there is
+                      otherwise no way forward from this page except Back — so in that state
+                      the link stops being quiet and takes the primary colour, with a line
+                      above it saying why. Moving it into this row changed where it sits,
+                      not that behaviour: see docs/quiz/ai-quiz-two-paths.md §2. */}
+                  {/* Since 2026-10-17 the link shows only in that blocked state. The rest of the
+                      time it was an offer competing with Generate; when Generate is dead it is
+                      the only way off this page, and the only entry to the own-AI page at all. */}
+                  {generationBlocked && (
                     <>
-                      <Spinner size="sm" /> Generation started…
-                    </>
-                  ) : isGenerating ? (
-                    <>
-                      <Spinner size="sm" /> Writing questions…
-                    </>
-                  ) : (
-                    <>
-                      {/* "Generate quiz", not "Generate". The button sits in a row with a
-                          quota note and a link to another generator, and the sparkle is
-                          decoration — it names the vibe, not the object. Naming the noun
-                          also survives the screen-reader case, where the icon says
-                          nothing at all. */}
-                      <Sparkles className="h-4 w-4" /> Generate quiz
+                      <p className="text-muted-foreground text-xs">
+                        {sourceModeClosed
+                          ? "Creating a quiz from your own material isn't available yet."
+                          : "Generating in the app isn't available right now."}
+                      </p>
+                      {/* The own-AI page is topic-only; offering it in Source mode would drop the
+                          material, so the way out there is the topic wizard. */}
+                      {mode === "Source" ? (
+                        topicPath && (
+                          <Link
+                            to={topicPath}
+                            className="block text-sm font-medium text-primary hover:underline"
+                          >
+                            Create from a topic instead
+                          </Link>
+                        )
+                      ) : (
+                        <Link
+                          to={ownAiPath}
+                          className="block text-sm font-medium text-primary hover:underline"
+                        >
+                          Use your own AI instead (free)
+                        </Link>
+                      )}
                     </>
                   )}
-                </span>
-              </WizardButton>
-            </div>
+                </div>
 
-            {/* No "this takes 10-30 seconds" line here any more. It only rendered while
-                `isGenerating`, which is exactly when `GeneratingOverlay` is covering this
-                card — so it was written for a reader who could not see it. The overlay
-                carries the same sentence, where it is actually on top. */}
+                <WizardButton
+                  type="button"
+                  className="shrink-0"
+                  // Not while a file is being read: Generate would send the text it is about to replace.
+                  disabled={isGenerating || generationBlocked || isReadingFile}
+                  title={
+                    sourceModeClosed
+                      ? "Creating a quiz from your own material isn't available yet."
+                      : generationBlocked
+                        ? "Generating in the app isn't available right now — use your own AI below."
+                        : undefined
+                  }
+                  onClick={runWhenValid(onGenerate)}
+                >
+                  <span className="flex items-center gap-2">
+                    {generationStarting ? (
+                      <>
+                        <Spinner size="sm" /> Generation started…
+                      </>
+                    ) : isGenerating ? (
+                      <>
+                        <Spinner size="sm" /> Writing questions…
+                      </>
+                    ) : (
+                      <>
+                        {/* "Generate quiz", not "Generate". The button sits in a row with a
+                            quota note and a link to another generator, and the sparkle is
+                            decoration — it names the vibe, not the object. Naming the noun
+                            also survives the screen-reader case, where the icon says
+                            nothing at all. */}
+                        <Sparkles className="h-4 w-4" /> Generate quiz
+                      </>
+                    )}
+                  </span>
+                </WizardButton>
+              </div>
 
-          </CardContent>
-        </Card>
+              {/* No "this takes 10-30 seconds" line here any more. It only rendered while
+                  `isGenerating`, which is exactly when `GeneratingOverlay` is covering this
+                  card — so it was written for a reader who could not see it. The overlay
+                  carries the same sentence, where it is actually on top. */}
+
+            </CardContent>
+          </Card>
+          {recentGenerations}
+        </>
       )}
 
       {generatingOverlay}
