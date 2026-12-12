@@ -4,23 +4,15 @@
     "Weight": 1
   },
   {
-    "Level": "Medium-Easy",
+    "Level": "Medium",
     "Weight": 2
   },
   {
-    "Level": "Medium",
+    "Level": "Hard",
     "Weight": 3
   },
   {
-    "Level": "Medium-Hard",
-    "Weight": 4
-  },
-  {
-    "Level": "Hard",
-    "Weight": 5
-  },
-  {
     "Level": "Expert",
-    "Weight": 6
+    "Weight": 4
   }
 ]
