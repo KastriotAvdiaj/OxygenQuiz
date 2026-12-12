@@ -25,6 +25,7 @@ import type { ParseResult } from "./parse-ai-output";
 
 import { AdvancedOptions } from "./components/advanced-options";
 import type { DifficultyLevel } from "./components/difficulty-slider";
+import { describeCatalogueGap, type CatalogueList } from "./catalogue-gap";
 import { ConfirmDetailsCard } from "./components/confirm-details-card";
 import { GenerateErrorPanel } from "./components/generate-error-panel";
 import { GeneratingOverlay } from "./components/generating-overlay";
@@ -164,6 +165,13 @@ export interface AiQuizWizardViewProps {
    * under the form, and nowhere else, since every other screen here is already a generation's.
    */
   recentGenerations?: ReactNode;
+  /**
+   * Lookups this instance has none of that generation needs (`missingCatalogue`). Any at all and
+   * Generate is blocked with a line saying which, rather than sent to be refused.
+   */
+  missingLookups?: CatalogueList[];
+  /** Where an admin adds them; absent for someone who can't, who is told to ask. */
+  lookupsPath?: string;
 }
 
 /**
@@ -236,6 +244,8 @@ export const AiQuizWizardView = ({
   parseResult,
   builderSlot,
   recentGenerations,
+  missingLookups = [],
+  lookupsPath,
 }: AiQuizWizardViewProps) => {
   const navigate = useNavigate();
 
@@ -306,7 +316,10 @@ export const AiQuizWizardView = ({
    */
   const sourceModeClosed = mode === "Source" && quota?.sourceModeEnabled === false;
 
+  const catalogueMissing = missingLookups.length > 0;
+
   const generationBlocked =
+    catalogueMissing ||
     sourceModeClosed ||
     quota?.enabled === false ||
     generateError?.code === "FeatureDisabled" ||
@@ -581,7 +594,19 @@ export const AiQuizWizardView = ({
                   {/* Since 2026-10-17 the link shows only in that blocked state. The rest of the
                       time it was an offer competing with Generate; when Generate is dead it is
                       the only way off this page, and the only entry to the own-AI page at all. */}
-                  {generationBlocked && (
+                  {catalogueMissing && (
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {`This site has no ${describeCatalogueGap(missingLookups)} yet, and every quiz needs them. `}
+                      {lookupsPath ? (
+                        <Link to={lookupsPath} className="font-medium text-primary hover:underline">
+                          Add them in the dashboard
+                        </Link>
+                      ) : (
+                        "Ask an administrator to add them."
+                      )}
+                    </p>
+                  )}
+                  {generationBlocked && !catalogueMissing && (
                     <>
                       <p className="text-muted-foreground text-xs">
                         {sourceModeClosed
@@ -617,7 +642,9 @@ export const AiQuizWizardView = ({
                   // Not while a file is being read: Generate would send the text it is about to replace.
                   disabled={isGenerating || generationBlocked || isReadingFile}
                   title={
-                    sourceModeClosed
+                    catalogueMissing
+                      ? `Add ${describeCatalogueGap(missingLookups)} first.`
+                      : sourceModeClosed
                       ? "Creating a quiz from your own material isn't available yet."
                       : generationBlocked
                         ? "Generating in the app isn't available right now — use your own AI below."

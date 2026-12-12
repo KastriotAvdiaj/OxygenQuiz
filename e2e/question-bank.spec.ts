@@ -46,7 +46,7 @@ test("an admin adds two questions in a row without leaving the drawer", async ({
   await drawer.getByRole("button", { name: /Add an explanation/ }).click();
   await drawer.getByLabel(/Explanation/).fill("Mars looks red because of iron oxide dust.");
   await choose(page, drawer, "Select category", "Science");
-  await choose(page, drawer, "Select difficulty", "Unspecified");
+  await choose(page, drawer, "Select difficulty", "Easy");
   await choose(page, drawer, "Select language", "English");
   await drawer.getByRole("button", { name: "Submit" }).click();
 

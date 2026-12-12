@@ -17,6 +17,7 @@ import CreateQuizForm from "../Create-Quiz-Form/create-quiz";
 import { QuizQuestionProvider } from "../Create-Quiz-Form/Quiz-questions-context";
 import { useQuizForm } from "../Create-Quiz-Form/use-quiz-form";
 import { isUnspecifiedLookup } from "../../../Question/Entities/lookup-visibility";
+import { missingCatalogue, type CatalogueList } from "./catalogue-gap";
 import {
   AiQuizDraft,
   QUIZ_DRAFT_SLOTS,
@@ -231,6 +232,18 @@ export const useAiQuizDraft = () => {
   };
 
   const { categories, difficulties, languages } = queryData;
+
+  /**
+   * The lookups generation can't do without that this instance has none of. Empty while they
+   * load or failed to: "you have no categories" is only true once the lists have arrived.
+   */
+  const missingLookups: CatalogueList[] = useMemo(
+    () =>
+      queryData.isLoading || queryData.error
+        ? []
+        : missingCatalogue({ categories, difficulties, languages }),
+    [queryData.isLoading, queryData.error, categories, difficulties, languages],
+  );
 
   /**
    * The ratings a quiz can be aimed at, easiest first — the difficulty slider's stops, and the
@@ -575,6 +588,7 @@ export const useAiQuizDraft = () => {
     categories,
     difficulties,
     languages,
+    missingLookups,
     /**
      * No `hasEntityError` companion to this. The three lookups are what these pages are
      * made of — you can't pick a category the list never loaded, and `buildInput` sends

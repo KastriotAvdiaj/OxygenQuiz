@@ -36,8 +36,8 @@ The project has three parts:
 | **An IDE** | — | Development | Visual Studio 2022 recommended for the backend; VS Code / Rider also fine |
 
 You do **not** need to install EF Core tools or run migrations by hand — the API applies
-pending migrations and seeds reference data (roles, permissions, a default admin, and, in
-Development, sample data) on startup.
+pending migrations and seeds reference data (roles, permissions, a default admin, the starter
+categories, difficulties and languages — ADR 0052 — and, in Development, sample questions) on startup.
 
 > The data export/import feature adds two NuGet packages, **ClosedXML** and **CsvHelper**.
 > These restore automatically on `dotnet restore` / first build — no manual step.

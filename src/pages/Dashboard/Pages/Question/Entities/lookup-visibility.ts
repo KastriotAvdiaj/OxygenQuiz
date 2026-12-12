@@ -4,11 +4,11 @@ import { ROLES } from "@/lib/authorization";
 /**
  * Visibility rules for the shared question lookups (category / difficulty / language).
  *
- * The backend seeds an "Unspecified" row for each lookup (see
- * OxygenBackend/QuizAPI/Services/DbSeeder.cs). It exists as an internal default the app can
- * assign automatically — e.g. a question's difficulty before anyone rates it — but it is not
- * a meaningful choice for end users. Admins who curate the catalog still need to see and pick
- * it; everyone else should not be offered it in a dropdown.
+ * An "Unspecified" row may exist in a lookup: Development databases seeded before 2026-12-12 have
+ * one in each, and an admin can make one. Nothing assigns it — the starter catalogue seeded since
+ * (ADR 0052) has none — and it is not a meaningful choice for end users, so only catalog admins
+ * see and can pick it; everyone else is never offered it, and the server refuses a quiz or a
+ * question filed under it where that matters.
  */
 
 /** Display name of the seeded system default, matched case-insensitively. */

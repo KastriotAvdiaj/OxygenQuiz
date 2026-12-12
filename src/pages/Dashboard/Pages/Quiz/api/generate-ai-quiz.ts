@@ -291,10 +291,21 @@ interface ServerErrorBody {
   message?: string;
   retryAfter?: string;
   grounding?: AiGrounding | null;
+  /** ProblemDetails, from `GlobalExceptionHandler` or ASP.NET's own model validation. */
+  title?: string;
+  errors?: Record<string, string[]>;
 }
 
-const toAiGenerateError = (error: unknown): AiGenerateError => {
-  const body = (error as AxiosError<ServerErrorBody>)?.response?.data;
+/**
+ * Says what went wrong in words that send the reader to the right place. Every failure without
+ * one of our AI codes used to read "Couldn't reach the quiz generator. Check your connection" —
+ * including a server that answered at once with a 400, which is what production's missing
+ * difficulty levels looked like on 2026-12-12: the reader checked their connection.
+ */
+export const toAiGenerateError = (error: unknown): AiGenerateError => {
+  const axiosError = error as AxiosError<ServerErrorBody> | undefined;
+  const response = axiosError?.response;
+  const body = response?.data;
 
   if (body?.code) {
     return new AiGenerateError(
@@ -308,17 +319,68 @@ const toAiGenerateError = (error: unknown): AiGenerateError => {
   // Distinguish "we gave up waiting" from "it never connected": one means try again in a
   // minute, the other means check your connection, and telling someone the wrong one sends
   // them to debug the wrong thing. Axios reports both timeouts and aborts as ECONNABORTED.
-  if ((error as AxiosError)?.code === "ECONNABORTED") {
+  if (axiosError?.code === "ECONNABORTED") {
     return new AiGenerateError(
       "Unknown",
       "The server took too long to answer. It may be having a moment — try again shortly.",
     );
   }
 
-  // No structured body: a network failure, a proxy page, or the request never landed.
+  // No response at all: the request never landed. The only case where the connection is the
+  // likely culprit.
+  if (!response) {
+    return new AiGenerateError(
+      "Unknown",
+      "Couldn't reach the server. Check your connection and try again.",
+    );
+  }
+
+  const status = response.status;
+
+  // Refused as asked: the server's own reason is the useful part. Model validation puts it
+  // under `errors`; a domain rule (AppValidationException, ConflictException) under `title`.
+  if (status === 400 || status === 409 || status === 422) {
+    const reason = Object.values(body?.errors ?? {}).flat()[0] ?? body?.title;
+    return new AiGenerateError(
+      "Unknown",
+      reason
+        ? `The server refused the request: ${reason}`
+        : "The server refused the request. Try again, and if it keeps happening, tell us.",
+    );
+  }
+
+  if (status === 403) {
+    return new AiGenerateError("Unknown", "Your account can't generate quizzes with AI.");
+  }
+
+  // The site deploys itself; the API is deployed by hand. An endpoint the page knows and the
+  // server doesn't is the two being different versions.
+  if (status === 404) {
+    return new AiGenerateError(
+      "Unknown",
+      "This part of the quiz generator isn't on the server yet. Try again after the next update.",
+    );
+  }
+
+  if (status === 429) {
+    return new AiGenerateError(
+      "Unknown",
+      "Too many requests in a short time. Wait a minute and try again.",
+      response.headers?.["retry-after"] as string | undefined,
+    );
+  }
+
+  // 502/503/504 come from nginx or Cloudflare: the API is down or restarting, not broken.
+  if (status === 502 || status === 503 || status === 504) {
+    return new AiGenerateError(
+      "Unknown",
+      "The server is restarting or unavailable. Try again in a minute.",
+    );
+  }
+
   return new AiGenerateError(
     "Unknown",
-    "Couldn't reach the quiz generator. Check your connection and try again.",
+    "The server hit an error while starting the quiz. It's been logged — try again, and if it keeps happening, tell us.",
   );
 };
 
