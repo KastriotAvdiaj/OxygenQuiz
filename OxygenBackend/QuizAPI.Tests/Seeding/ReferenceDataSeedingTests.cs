@@ -26,7 +26,7 @@ public class ReferenceDataSeedingTests
         await Seeder(db, Environments.Production).SeedAsync();
 
         Assert.Equal(
-            ["Easy", "Medium-Easy", "Medium", "Medium-Hard", "Hard", "Expert"],
+            ["Easy", "Medium", "Hard", "Expert"],
             await db.QuestionDifficulties.OrderBy(d => d.Weight).Select(d => d.Level).ToListAsync());
         Assert.Equal(
             ["English", "Albanian", "Spanish", "French"],
@@ -47,7 +47,7 @@ public class ReferenceDataSeedingTests
         await Seeder(db, Environments.Production).SeedAsync();
         await Seeder(db, Environments.Production).SeedAsync();
 
-        Assert.Equal(6, await db.QuestionDifficulties.CountAsync());
+        Assert.Equal(4, await db.QuestionDifficulties.CountAsync());
         Assert.Equal(4, await db.QuestionLanguages.CountAsync());
         Assert.Equal(24, await db.QuestionCategories.CountAsync());
     }
@@ -75,7 +75,7 @@ public class ReferenceDataSeedingTests
         await Seeder(db, Environments.Development).SeedAsync();
 
         Assert.True(await db.Questions.IgnoreQueryFilters().AnyAsync());
-        Assert.Equal(6, await db.QuestionDifficulties.CountAsync());
+        Assert.Equal(4, await db.QuestionDifficulties.CountAsync());
     }
 
     private static ApplicationDbContext NewDatabase()

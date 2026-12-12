@@ -79,6 +79,13 @@ namespace QuizAPI.Middleware
         internal const int MediaSearchesPerHour = 120;
 
         /// <summary>
+        /// The admin's test email (System checks → Email): a real message to any address, so few —
+        /// enough to check twice after a fix, not enough to make the site a mailer.
+        /// </summary>
+        public const string EmailCheckPolicy = "email-check";
+        internal const int EmailChecksPerTenMinutes = 5;
+
+        /// <summary>
         /// Config key that turns every limit here off (<c>false</c>). Missing means on, so a
         /// production box can never lose its limits to a forgotten setting;
         /// <c>appsettings.Development.json</c> sets it to <c>false</c>, because local work (hot
@@ -101,7 +108,7 @@ namespace QuizAPI.Middleware
                     // for them by name, and an unknown policy name throws) but never limits.
                     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(
                         _ => RateLimitPartition.GetNoLimiter("disabled"));
-                    foreach (var policy in new[] { AuthPolicy, GuestPolicy, AiPolicy, ScreenshotPolicy, MediaUploadPolicy, MediaSearchPolicy })
+                    foreach (var policy in new[] { AuthPolicy, GuestPolicy, AiPolicy, ScreenshotPolicy, MediaUploadPolicy, MediaSearchPolicy, EmailCheckPolicy })
                         options.AddPolicy(policy, _ => RateLimitPartition.GetNoLimiter("disabled"));
                     return;
                 }
@@ -204,6 +211,16 @@ namespace QuizAPI.Middleware
                         {
                             PermitLimit = MediaSearchesPerHour,
                             Window = TimeSpan.FromHours(1),
+                            QueueLimit = 0,
+                        }));
+
+                options.AddPolicy(EmailCheckPolicy, httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: UserOrIp(httpContext),
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = EmailChecksPerTenMinutes,
+                            Window = TimeSpan.FromMinutes(10),
                             QueueLimit = 0,
                         }));
 

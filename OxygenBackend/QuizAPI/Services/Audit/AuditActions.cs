@@ -61,6 +61,8 @@ namespace QuizAPI.Services.Audit
         /// pairing this with the QuizCreated entry that follows it.
         /// </summary>
         public const string AiQuizGenerated = "AiQuizGenerated";
+        /// <summary>An admin's email check sent a real message (System checks → Email).</summary>
+        public const string TestEmailSent = "TestEmailSent";
         /// <summary>An admin had one image's questions read (docs/quiz/screenshot-import.md). The
         /// questions they keep are logged as QuestionCreated when saved.</summary>
         public const string ScreenshotRead = "ScreenshotRead";

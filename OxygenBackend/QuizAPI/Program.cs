@@ -235,6 +235,10 @@ else
     builder.Services.AddScoped<QuizAPI.Services.Email.IEmailSender,
                                QuizAPI.Services.Email.LoggingEmailSender>();
 }
+// The admin's email check, from whichever sender is configured — the same instance, so it tests
+// the key, the client and the From address real email uses.
+builder.Services.AddScoped<QuizAPI.Services.Email.IEmailDiagnostics>(sp =>
+    (QuizAPI.Services.Email.IEmailDiagnostics)sp.GetRequiredService<QuizAPI.Services.Email.IEmailSender>());
 builder.Services.AddScoped<IQuizService, QuizService>();
 builder.Services.AddScoped<IQuestionService, QuestionService>();
 builder.Services.AddScoped<ITestQuestionService, TestQuestionService>();

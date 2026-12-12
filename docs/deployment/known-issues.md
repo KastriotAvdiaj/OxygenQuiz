@@ -504,7 +504,7 @@ timeLimit` points, i.e. ~33 pts on a 30s question but ~100 pts (10% of base) on 
   categories view (which uses `useSearchQuestionCategories` + `PaginationControls`),
   `difficulty-view.tsx` and `language-view.tsx` call `useQuestionDifficultyData({})` /
   `useQuestionLanguageData({})` — endpoints that return the **entire** lookup table — and
-  render every row. Fine today (6 difficulties, 4 languages, and a fresh instance starts
+  render every row. Fine today (4 difficulties, 4 languages, and a fresh instance starts
   with fewer; see *Seed / reference data* below) and it means nothing is hidden, but the
   page grows without bound and there's no search or filter to narrow it.
   Surfaced on 2026-08-05 when `DataTable`'s internal pager was removed: until then these

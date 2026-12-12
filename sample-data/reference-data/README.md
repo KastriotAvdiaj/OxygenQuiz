@@ -15,7 +15,7 @@ the lookup lists every question and quiz is tagged with.
 | File | Rows | Admin page |
 |---|---|---|
 | `categories.json` | 24 categories, each with a themed colour palette | Dashboard → Questions → **Categories** |
-| `difficulties.json` | 6 levels (`Easy` → `Expert`), weighted 1–6 | Dashboard → Questions → **Difficulties** |
+| `difficulties.json` | 4 levels — Easy, Medium, Hard, Expert — weighted 1–4 (six until 2026-12-12; the two in-between levels made the AI wizard's slider fiddly for no gain) | Dashboard → Questions → **Difficulties** |
 | `languages.json` | 4 languages (English, Albanian, Spanish, French) | Dashboard → Questions → **Languages** |
 
 They are still the import format: to bring them into an instance that has its own catalogue, use
@@ -38,7 +38,7 @@ files reaches only databases seeded after it.
 - `Gradient` — when `true`, the palette renders as a left-to-right linear gradient; when
   `false`, the colours show as solid swatches.
 
-**difficulties.json** — `{ "Level": "Medium-Hard", "Weight": 4 }`. `Weight` orders the
+**difficulties.json** — `{ "Level": "Hard", "Weight": 3 }`. `Weight` orders the
 levels (ascending = harder) and can be used to balance quizzes.
 
 **languages.json** — `{ "Language": "Albanian" }`.
