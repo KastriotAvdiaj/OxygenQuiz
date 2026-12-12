@@ -1,7 +1,7 @@
 // Uniform outline icon set (lucide-react) — consistent stroke weight across
 // the whole sidebar, matching the premium Cloudflare / GitHub look.
 import {
-  LineChart,
+  Activity,
   Folder,
   MessageSquareText,
   Users,
@@ -57,8 +57,9 @@ export type DashboardNavItem = {
 export const adminDashboardNavButtons: DashboardNavItem[] = [
   {
     id: "application",
-    label: "Application",
-    icon: LineChart,
+    // The landing page holds the system checks (email first); the id stays, it is the URL.
+    label: "System checks",
+    icon: Activity,
     roles: ["Admin", "SuperAdmin"],
     group: "Overview",
   },

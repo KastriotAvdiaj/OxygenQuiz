@@ -80,21 +80,54 @@ And one flag on the user:
 
 ## Email sending
 
-Introduce an abstraction so the provider is swappable and dev doesn't send real mail:
+Mail goes out through `IEmailSender` (`Services/Email/`), which has two implementations:
 
-```csharp
-public interface IEmailSender
-{
-    Task SendAsync(string toEmail, string subject, string htmlBody, CancellationToken ct = default);
-}
-```
+- **`BrevoEmailSender`** — Brevo's transactional API (`POST /v3/smtp/email`), when
+  `Email__Brevo__ApiKey` is set. API rather than SMTP; its doc comment gives the three reasons.
+- **`LoggingEmailSender`** — when the key is blank: writes the message, link included, to the API
+  log. Development and the end-to-end suite run this way.
 
-- **Dev:** a no-op/console implementation (log the link), or MailHog over SMTP.
-- **Prod (recommended):** a transactional provider with good deliverability —
-  **Resend, Postmark, or SendGrid**. Plain SMTP works but lands in spam more often.
-- **Config & secrets:** follow the existing pattern — API key from **user-secrets** in dev
-  and the **environment** in prod (same as `Jwt:Key`; see `appsettings.example.json`). Fail
-  fast at startup if a required key is missing in prod.
+**Real email never throws, on purpose.** Signup sends after the account is committed, and password
+reset must answer the same for a known and an unknown address — a throw would break both (the
+doc comment on `BrevoEmailSender.SendAsync`). So a failure is logged and swallowed, and from
+inside the app a wrong key, an unverified sender domain and a blank key all look like silence.
+The check below is how to tell them apart.
+
+The From address must be on a domain verified in Brevo (SPF/DKIM — a DNS step), or Brevo refuses
+every message. The key comes from user-secrets in development and the environment in production.
+
+## Checking that email arrives
+
+> **Status: implemented (2026-12-12).**
+
+**System checks → Email** in the admin dashboard sends a real test message to an address (the
+admin's own by default) and follows it, so "do our emails arrive?" is answered in a minute rather
+than by a user who never got their verification link.
+
+1. **The send reports what happened** (`IEmailDiagnostics.SendTestAsync` →
+   `POST /api/admin/email-check`). Brevo accepted it, with its `messageId`; or refused it, in its
+   own words — `Brevo refused it (401): Key not found`; or couldn't be reached; or **no provider is
+   configured**, which is the finding on a server whose every email so far was only logged. It is
+   the same sender instance real mail uses — key, client, From address — and the same template as
+   the verification email, so it meets the same spam filters.
+2. **Delivery is followed through Brevo's events** (`GET /api/admin/email-check/delivery` →
+   Brevo's `GET /v3/smtp/statistics/events?messageId=`), every five seconds for up to three
+   minutes. The status is the furthest the message got: *Delivered* (the recipient's mail server
+   took it), *Deferred* (it said "later" — greylisting — and Brevo retries), *Bounced*, *Blocked*,
+   *Invalid*, *Spam* or *Error*. Arrival wins: a message deferred and then delivered is delivered.
+3. **Delivered is as far as anyone can see.** Brevo knows the recipient's server took it, not
+   whether it went to the inbox or the spam folder — so the result says to check both.
+
+Five test emails per admin per ten minutes (`email-check` rate limit), each one written to the
+audit log (`TestEmailSent`). Admin and SuperAdmin only.
+
+**Why not an automated test that opens an inbox.** It would need a mailbox the suite can read
+(IMAP credentials, or a paid service such as Mailosaur), and it would fail whenever Brevo or the
+mailbox did — a test of someone else's service, in every CI run. The end-to-end suite instead
+checks the page and the API with no provider (`e2e/email-check.spec.ts`), and the backend tests
+check the Brevo half against a stub (`EmailCheckTests`). The real check is a button, pressed
+after a deploy or a DNS change. A scheduled run of it (a GitHub Action calling the endpoint daily)
+is the next step if one is wanted.
 
 ## Endpoints (extend `Controllers/Authentication/Authentication.cs`)
 

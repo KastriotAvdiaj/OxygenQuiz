@@ -54,6 +54,7 @@ still succeeds. So treat the trail as best-effort, not transactional.
 | `QuestionCreated` / `QuestionUpdated` / `QuestionDeleted` | Question | `QuestionsController` |
 | `QuizCreated` / `QuizUpdated` / `QuizDeleted` | Quiz | `QuizController` |
 | `RoleCreated` / `RoleUpdated` / `RoleDeleted` | Role | `RolesController` |
+| `TestEmailSent` (provider, accepted, error; Brevo's message id as the entity id) | Email | `EmailCheckController` |
 
 For question update/delete the snapshot includes `ByOwner` (and `OwnerId`) — `false` means an admin
 acted on **someone else's** content via an `:any` permission, which is the case most worth reviewing.

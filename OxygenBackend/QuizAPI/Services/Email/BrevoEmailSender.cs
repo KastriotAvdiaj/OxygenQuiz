@@ -14,17 +14,20 @@ namespace QuizAPI.Services.Email
     /// with a JSON body says what went wrong, where an SMTP code makes you guess. This also reuses
     /// the <c>AddHttpClient</c> pattern already in Program.cs.</para>
     /// </summary>
-    public sealed class BrevoEmailSender : IEmailSender
+    public sealed class BrevoEmailSender : IEmailSender, IEmailDiagnostics
     {
         private readonly HttpClient _http;
         private readonly EmailOptions _options;
+        private readonly IConfiguration _configuration;
         private readonly ILogger<BrevoEmailSender> _logger;
 
         public BrevoEmailSender(
-            HttpClient http, IOptions<EmailOptions> options, ILogger<BrevoEmailSender> logger)
+            HttpClient http, IOptions<EmailOptions> options, IConfiguration configuration,
+            ILogger<BrevoEmailSender> logger)
         {
             _http = http;
             _options = options.Value;
+            _configuration = configuration;
             _logger = logger;
         }
 
@@ -44,9 +47,18 @@ namespace QuizAPI.Services.Email
         /// fixed. <c>LoggingEmailSender</c> never throws either, which is why nothing downstream was
         /// ever written to expect it to.</para>
         /// </summary>
-        public async Task SendAsync(
+        public Task SendAsync(
             string toEmail, string subject, string htmlBody, string? textBody = null,
-            CancellationToken ct = default)
+            CancellationToken ct = default) =>
+            TrySendAsync(toEmail, subject, htmlBody, textBody, ct);
+
+        /// <summary>
+        /// The send itself, reporting what happened instead of only logging it — for the admin's
+        /// email check, which has to say "the key is wrong" rather than nothing. Never throws, for
+        /// <see cref="SendAsync"/>'s reasons.
+        /// </summary>
+        internal async Task<EmailSendResult> TrySendAsync(
+            string toEmail, string subject, string htmlBody, string? textBody, CancellationToken ct)
         {
             var payload = new
             {
@@ -76,7 +88,7 @@ namespace QuizAPI.Services.Email
                     _logger.LogInformation(
                         "[Email] Sent \"{Subject}\" to {Recipient}. Brevo accepted: {Response}",
                         subject, Mask(toEmail), accepted.Trim());
-                    return;
+                    return new EmailSendResult(Provider, true, ReadString(accepted, "messageId"), null);
                 }
 
                 // Brevo puts a machine-readable {code, message} in the body, and it is the
@@ -89,12 +101,101 @@ namespace QuizAPI.Services.Email
                     "401/403 usually means the API key or the authorized-IP list; 400 with " +
                     "'sender' in it usually means the From domain is not verified yet.",
                     Mask(toEmail), (int)response.StatusCode, body);
+                return new EmailSendResult(
+                    Provider, false, null,
+                    $"Brevo refused it ({(int)response.StatusCode}): {ReadString(body, "message") ?? body.Trim()}");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex,
                     "[Email] Sending to {Recipient} failed. The message is lost; the user can " +
                     "request another.", Mask(toEmail));
+                return new EmailSendResult(
+                    Provider, false, null,
+                    ex is TaskCanceledException && !ct.IsCancellationRequested
+                        ? "Brevo didn't answer in time."
+                        : $"Couldn't reach Brevo: {ex.Message}");
+            }
+        }
+
+        private const string Provider = "brevo";
+
+        public Task<EmailSendResult> SendTestAsync(string toEmail, CancellationToken ct = default)
+        {
+            var (html, text) = TestEmail.Build(AppLinks.FrontendBaseUrl(_configuration), DateTimeOffset.UtcNow);
+            return TrySendAsync(toEmail, TestEmail.Subject, html, text, ct);
+        }
+
+        /// <summary>
+        /// Brevo's events for one message (<c>GET /v3/smtp/statistics/events?messageId=</c>), oldest
+        /// first. They arrive seconds to a minute after the send, so an empty list is "not yet", not
+        /// "lost". Throws when Brevo can't be asked — the caller is an admin who wants to know.
+        /// </summary>
+        public async Task<EmailDelivery?> GetDeliveryAsync(string messageId, CancellationToken ct = default)
+        {
+            var url = $"v3/smtp/statistics/events?messageId={Uri.EscapeDataString(messageId)}&days=7&sort=asc&limit=50";
+            using var response = await _http.GetAsync(url, ct);
+            var body = await response.Content.ReadAsStringAsync(ct);
+            if (!response.IsSuccessStatusCode)
+                throw new InvalidOperationException(
+                    $"Brevo refused the delivery lookup ({(int)response.StatusCode}): {ReadString(body, "message") ?? body.Trim()}");
+
+            var events = new List<EmailEvent>();
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("events", out var list)
+                && list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var e in list.EnumerateArray())
+                {
+                    var name = e.TryGetProperty("event", out var ev) ? ev.GetString() : null;
+                    if (string.IsNullOrEmpty(name)) continue;
+                    var at = e.TryGetProperty("date", out var d) && DateTimeOffset.TryParse(d.GetString(), out var parsed)
+                        ? parsed
+                        : DateTimeOffset.MinValue;
+                    var reason = e.TryGetProperty("reason", out var r) ? r.GetString() : null;
+                    events.Add(new EmailEvent(name, at, string.IsNullOrWhiteSpace(reason) ? null : reason));
+                }
+            }
+            return Summarise(events.OrderBy(e => e.At).ToList());
+        }
+
+        /// <summary>
+        /// The furthest a message got, from Brevo's event names. Arrival wins over everything — a
+        /// message deferred and then delivered is delivered — and a hard failure over "still trying".
+        /// </summary>
+        internal static EmailDelivery Summarise(IReadOnlyList<EmailEvent> events)
+        {
+            bool Any(params string[] names) =>
+                events.Any(e => names.Contains(e.Event, StringComparer.OrdinalIgnoreCase));
+
+            var opened = Any("opened", "uniqueOpened", "clicks", "loadedByProxy");
+            var status =
+                Any("delivered") || opened ? "Delivered"
+                : Any("hardBounces", "hard_bounce", "bounces") ? "Bounced"
+                : Any("blocked") ? "Blocked"
+                : Any("invalid", "invalid_email") ? "Invalid"
+                : Any("spam") ? "Spam"
+                : Any("error") ? "Error"
+                : Any("deferred", "softBounces", "soft_bounce") ? "Deferred"
+                : "Pending";
+            return new EmailDelivery(status, opened, events);
+        }
+
+        private static string? ReadString(string json, string property)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                return doc.RootElement.ValueKind == JsonValueKind.Object
+                    && doc.RootElement.TryGetProperty(property, out var value)
+                    && value.ValueKind == JsonValueKind.String
+                        ? value.GetString()
+                        : null;
+            }
+            catch (JsonException)
+            {
+                return null;
             }
         }
 

@@ -31,6 +31,7 @@ Switched by `RateLimiting:Enabled` (default on; off in Development — see "In d
 | **`auth`** policy | 20 requests | 1 min sliding, per IP | `login`, `signup`, `external-login`/`-signup`, `validate-invite-code`, `verify-email`, `resend-verification`, password reset |
 | **`guest`** policy | 20 requests | 1 min sliding, per IP | `POST /api/guest-quiz-sessions` (guest session creation) |
 | **`ai`** policy | 6 requests | 1 min sliding, **per user** | `POST /api/quiz/ai-generate` and `POST /api/quiz/ai-jobs` — the two calls that start a generation |
+| **`email-check`** policy | 5 requests | 10 minutes fixed, **per user** | `POST /api/admin/email-check` — the admin's test email. A real message to any address, so few ([`../auth/email-verification.md`](../auth/email-verification.md), "Checking that email arrives") |
 | **`media-search`** policy | 120 requests | 1 hour fixed, **per user** | `GET /api/media/stock/search` — searching Wikimedia Commons and Pexels. Results are cached an hour, but Pexels allows 200 requests an hour for the whole site, so one account mustn't spend it ([`../media/media-pipeline.md`](../media/media-pipeline.md) §7) |
 | **`media-upload`** policy | 30 requests | 1 hour fixed, **per user** | `POST /api/media` and `POST /api/media/stock/import` (an import stores a file too). The media quota counts saves, not uploads, so this is what stops a script uploading thousands of files nobody saves ([`../media/media-pipeline.md`](../media/media-pipeline.md) §5) |
 
