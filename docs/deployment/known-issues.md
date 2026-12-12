@@ -535,17 +535,12 @@ timeLimit` points, i.e. ~33 pts on a 30s question but ~100 pts (10% of base) on 
 
 ## Seed / reference data
 
-- **P3 — Only a small amount of reference data ships, and none of it is seeded.** The
-  categories / difficulties / languages that every question and quiz depend on are provided as
-  **importable starter files** only (`sample-data/reference-data/` — 24 categories, 6 difficulties,
-  4 languages), brought in through the admin Data Import UI. A fresh instance therefore starts with
-  an essentially empty set of these lookups until someone imports them. The `DbSeeder` seeds roles,
-  permissions, and a default admin, but deliberately **not** this catalogue data. _Options for later:_
-  grow the starter files, and/or promote a curated baseline (e.g. the core categories + the six
-  difficulty levels) into `DbSeeder` so a brand-new deployment has a sensible catalogue with no manual
-  import step. Keep the colour palettes (see `sample-data/reference-data/README.md`) if seeding
-  categories, so the quiz-select cards stay visually distinct.
-  → `sample-data/reference-data/`, `OxygenBackend/QuizAPI/Services/DbSeeder.cs`
+- ~~**P3 — Only a small amount of reference data ships, and none of it is seeded.**~~ **Fixed
+  2026-12-12** — production restarted empty on 2026-12-06, nobody imported the starter files, and AI
+  generation failed on the missing difficulties six days later. The starter categories, difficulties
+  and languages are now seeded in every environment, into a table that has never had a row
+  ([ADR 0052](../adr/0052-the-starter-lookups-are-seeded-in-every-environment.md)), from
+  `OxygenBackend/QuizAPI/Data/ReferenceData/`. Still open: growing the starter set.
 
 ## Repo hygiene
 

@@ -11,7 +11,10 @@ namespace QuizAPI.Services
     /// Runtime (startup) seeding for data that can't live in migrations:
     ///  - the admin/superadmin account, whose BCrypt hash is non-deterministic and whose
     ///    password must come from configuration/secrets (never source control);
-    ///  - Development-only sample lookups and questions, so a fresh dev DB isn't empty.
+    ///  - the starter categories, difficulties and languages (<c>Data/ReferenceData/</c>), in every
+    ///    environment, into a table that has never had a row — every question, quiz and AI
+    ///    generation needs them (ADR 0052);
+    ///  - Development-only sample questions, so a fresh dev DB isn't empty.
     ///
     /// Static reference data (roles, permissions) is seeded via HasData in the model and is
     /// NOT handled here. Every step is idempotent (check-then-insert), so running it on every
@@ -42,6 +45,7 @@ namespace QuizAPI.Services
         {
             var admin = await EnsureAdminAsync(ct);
             await EnsureGuestAccountAsync(ct);
+            await EnsureReferenceDataAsync(admin.Id, ct);
 
             if (_env.IsDevelopment())
             {
@@ -151,44 +155,70 @@ namespace QuizAPI.Services
         }
 
         /// <summary>
-        /// Development-only sample content: lookups (languages/difficulties/categories) and a few
-        /// questions. Each block is guarded so re-running never duplicates rows.
+        /// The starter lookups, from the files in <c>Data/ReferenceData/</c> — the same ones the admin
+        /// Import accepts. Each table is filled only if it has never had a row, deleted ones included
+        /// (<c>IgnoreQueryFilters</c>): a fresh database gets a working catalogue, and a lookup an
+        /// admin removed later is never brought back. Production started empty on 2026-12-06 and
+        /// AI generation failed on the missing difficulties until it was noticed (ADR 0052).
         /// </summary>
-        private async Task EnsureSampleDataAsync(Guid adminUserId, CancellationToken ct)
+        internal async Task EnsureReferenceDataAsync(Guid adminUserId, CancellationToken ct = default)
         {
-            if (!await _db.QuestionLanguages.IgnoreQueryFilters().AnyAsync(ct))
-            {
-                _db.QuestionLanguages.AddRange(
-                    new QuestionLanguage { Language = "Unspecified", UserId = adminUserId, CreatedAt = DateTime.UtcNow },
-                    new QuestionLanguage { Language = "English", UserId = adminUserId, CreatedAt = DateTime.UtcNow },
-                    new QuestionLanguage { Language = "Spanish", UserId = adminUserId, CreatedAt = DateTime.UtcNow },
-                    new QuestionLanguage { Language = "German", UserId = adminUserId, CreatedAt = DateTime.UtcNow },
-                    new QuestionLanguage { Language = "French", UserId = adminUserId, CreatedAt = DateTime.UtcNow });
-                await _db.SaveChangesAsync(ct);
-            }
+            var now = DateTime.UtcNow;
 
             if (!await _db.QuestionDifficulties.IgnoreQueryFilters().AnyAsync(ct))
             {
-                _db.QuestionDifficulties.AddRange(
-                    new QuestionDifficulty { Level = "Unspecified", Weight = 0, UserId = adminUserId, CreatedAt = DateTime.UtcNow },
-                    new QuestionDifficulty { Level = "Easy", Weight = 1, UserId = adminUserId, CreatedAt = DateTime.UtcNow },
-                    new QuestionDifficulty { Level = "Medium", Weight = 2, UserId = adminUserId, CreatedAt = DateTime.UtcNow },
-                    new QuestionDifficulty { Level = "Hard", Weight = 3, UserId = adminUserId, CreatedAt = DateTime.UtcNow },
-                    new QuestionDifficulty { Level = "Expert", Weight = 4, UserId = adminUserId, CreatedAt = DateTime.UtcNow });
+                _db.QuestionDifficulties.AddRange(ReadReferenceFile<DifficultyRow>("difficulties.json")
+                    .Select(d => new QuestionDifficulty { Level = d.Level, Weight = d.Weight, UserId = adminUserId, CreatedAt = now }));
                 await _db.SaveChangesAsync(ct);
+                _logger.LogInformation("Seeded the starter difficulties.");
+            }
+
+            if (!await _db.QuestionLanguages.IgnoreQueryFilters().AnyAsync(ct))
+            {
+                _db.QuestionLanguages.AddRange(ReadReferenceFile<LanguageRow>("languages.json")
+                    .Select(l => new QuestionLanguage { Language = l.Language, UserId = adminUserId, CreatedAt = now }));
+                await _db.SaveChangesAsync(ct);
+                _logger.LogInformation("Seeded the starter languages.");
             }
 
             if (!await _db.QuestionCategories.IgnoreQueryFilters().AnyAsync(ct))
             {
-                _db.QuestionCategories.AddRange(
-                    new QuestionCategory { Name = "Unspecified", UserId = adminUserId, CreatedAt = DateTime.UtcNow },
-                    new QuestionCategory { Name = "Science", UserId = adminUserId, CreatedAt = DateTime.UtcNow, ColorPaletteJson = JsonSerializer.Serialize(new[] { "#2196F3", "#BBDEFB" }), Gradient = true },
-                    new QuestionCategory { Name = "History", UserId = adminUserId, CreatedAt = DateTime.UtcNow, ColorPaletteJson = JsonSerializer.Serialize(new[] { "#A1887F", "#D7CCC8" }) },
-                    new QuestionCategory { Name = "Technology", UserId = adminUserId, CreatedAt = DateTime.UtcNow, ColorPaletteJson = JsonSerializer.Serialize(new[] { "#455A64", "#CFD8DC" }), Gradient = true },
-                    new QuestionCategory { Name = "Geography", UserId = adminUserId, CreatedAt = DateTime.UtcNow, ColorPaletteJson = JsonSerializer.Serialize(new[] { "#4CAF50", "#C8E6C9" }) });
+                _db.QuestionCategories.AddRange(ReadReferenceFile<CategoryRow>("categories.json")
+                    .Select(c => new QuestionCategory
+                    {
+                        Name = c.Name,
+                        Gradient = c.Gradient,
+                        ColorPaletteJson = c.ColorPaletteJson,
+                        UserId = adminUserId,
+                        CreatedAt = now,
+                    }));
                 await _db.SaveChangesAsync(ct);
+                _logger.LogInformation("Seeded the starter categories.");
             }
+        }
 
+        /// <summary>
+        /// A starter file, copied beside the app at build time. Missing or unreadable is a broken
+        /// build, not something to start without — so it throws, and the API doesn't come up quietly
+        /// without a catalogue.
+        /// </summary>
+        private static List<T> ReadReferenceFile<T>(string name)
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "Data", "ReferenceData", name);
+            return JsonSerializer.Deserialize<List<T>>(File.ReadAllText(path))
+                ?? throw new InvalidOperationException($"Reference data file {name} is empty.");
+        }
+
+        private sealed record DifficultyRow(string Level, int? Weight);
+        private sealed record LanguageRow(string Language);
+        private sealed record CategoryRow(string Name, bool Gradient, string? ColorPaletteJson);
+
+        /// <summary>
+        /// Development-only sample questions, on the starter lookups above. Guarded so re-running
+        /// never duplicates rows.
+        /// </summary>
+        private async Task EnsureSampleDataAsync(Guid adminUserId, CancellationToken ct)
+        {
             if (!await _db.Questions.IgnoreQueryFilters().AnyAsync(ct))
             {
                 var englishLangId = await _db.QuestionLanguages.IgnoreQueryFilters().Where(l => l.Language == "English").Select(l => l.Id).FirstAsync(ct);

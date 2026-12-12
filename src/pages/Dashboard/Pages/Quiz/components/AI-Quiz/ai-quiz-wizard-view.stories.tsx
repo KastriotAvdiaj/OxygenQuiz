@@ -324,6 +324,32 @@ export const WithRecentGenerations: Story = {
 };
 
 /**
+ * This site has no difficulty levels or languages — a fresh database before ADR 0052, or an admin
+ * who removed them. Generate is blocked and says which, with the way to add them, instead of
+ * sending a request the server refuses (production, 2026-12-12).
+ */
+export const NoCatalogue: Story = {
+  args: {
+    topic: "Pixar films",
+    missingLookups: ["difficulty levels", "languages"],
+    lookupsPath: "/dashboard/difficulties",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("button", { name: /Generate quiz/ })).toBeDisabled();
+    await expect(
+      canvas.getByText("This site has no difficulty levels and languages yet", { exact: false }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Add them in the dashboard" })).toBeInTheDocument();
+  },
+};
+
+/** The same for a Teacher, who can't add them: told who can. */
+export const NoCatalogueForATeacher: Story = {
+  args: { topic: "Pixar films", missingLookups: ["difficulty levels"] },
+};
+
+/**
  * Every optional field filled in. There is no drawer to open any more — the details form is
  * part of the screen — so this story is just the filled state of the page, and the old
  * `AdvancedDrawerOpen` twin that clicked the trigger went with the drawer.

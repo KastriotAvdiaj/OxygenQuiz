@@ -883,7 +883,23 @@ raises no error: the kill switch reports `quota.enabled === false`, `QuotaNote` 
 on `!enabled`, so the whole row vanished and the wizard offered no way forward and no reason.
 Disabled keeps the shape of the screen, the error panel above still carries the server's
 message for the three causes that have one, and a `title` covers the fourth for pointer users.
-The way through is the own-AI link, which sits in the same place in every state. The copy-paste
+The way through is the own-AI link, which sits in the same place in every state.
+
+**With no categories, difficulty levels or languages, Generate is blocked too** (2026-12-12), with
+a line naming what is missing and a link to the dashboard page that adds them (or, for a Teacher,
+who to ask) — `missingCatalogue` in `catalogue-gap.ts`. The server refuses a request with no
+difficulty names, and the review can't place a question without a category and a language, so a
+request could only fail. Production had none of them for six days (ADR 0052); the slider hid itself
+and Generate said *Couldn't reach the quiz generator*.
+
+**A failure says whose it is** (`toAiGenerateError`, 2026-12-12). Every failure without an AI code
+used to read *check your connection*, a server that answered 400 at once included. Now a refused
+request gives the server's reason (model validation's `errors`, or a domain rule's `title`); a 500
+is the server's error; 502–504 is the API restarting; 404 is the site, which deploys itself, and the
+API, deployed by hand, being different versions; 429 is too many requests; only no response at all
+blames the connection.
+
+The copy-paste
 path is a page of its own in the
 router now (`own-ai-quiz.tsx`), reached by that link. It was an inline disclosure, then a
 drawer, and both were the same mistake: a second flow hidden inside the first. See

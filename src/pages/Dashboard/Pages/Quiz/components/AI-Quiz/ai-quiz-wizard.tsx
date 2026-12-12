@@ -263,6 +263,9 @@ export const AiQuizWizard = () => {
       onStartOver={handleStartOver}
       parseResult={draft.parseResult}
       builderSlot={draft.builderSlot}
+      missingLookups={draft.missingLookups}
+      // The lookup pages are the admin dashboard's; a Teacher is told who can add them.
+      lookupsPath={location.pathname.startsWith("/dashboard") ? "/dashboard/difficulties" : undefined}
       recentGenerations={
         <RecentGenerations
           generations={recent.data ?? []}

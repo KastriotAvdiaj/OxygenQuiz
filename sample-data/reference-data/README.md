@@ -1,32 +1,27 @@
-# Reference data (importable)
+# Reference data
 
-Starter **categories**, **difficulties**, and **languages** for a fresh Oxygen Quiz
-instance. These are the lookup lists every question and quiz is tagged with, so importing
-them first gives you something to build on without hand-creating each entry.
+Starter **categories**, **difficulties**, and **languages** for a fresh Oxygen Quiz instance —
+the lookup lists every question and quiz is tagged with.
 
-These files are **not seeded automatically** — they're meant to be brought in through the
-admin **Data Import** UI (the same import that backs the questions/quizzes samples in the
-parent folder). Import order doesn't matter, but importing all three before creating
-questions/quizzes is the natural flow.
+> **Moved and seeded (2026-12-12).** The files now live in
+> [`OxygenBackend/QuizAPI/Data/ReferenceData/`](../../OxygenBackend/QuizAPI/Data/ReferenceData/),
+> and the API seeds them on startup **in every environment**, into a table that has never had a row
+> ([ADR 0052](../../docs/adr/0052-the-starter-lookups-are-seeded-in-every-environment.md)). Nothing
+> needs importing on a new instance. They used to live here as import-only files; production
+> restarted empty, nobody imported them, and AI generation failed on the missing difficulties.
 
 ## Files
 
-| File | Rows | Goes to |
+| File | Rows | Admin page |
 |---|---|---|
 | `categories.json` | 24 categories, each with a themed colour palette | Dashboard → Questions → **Categories** |
 | `difficulties.json` | 6 levels (`Easy` → `Expert`), weighted 1–6 | Dashboard → Questions → **Difficulties** |
 | `languages.json` | 4 languages (English, Albanian, Spanish, French) | Dashboard → Questions → **Languages** |
 
-## How to import
-
-1. Sign in as an **Admin** or **SuperAdmin**.
-2. Open the relevant admin list (Categories / Difficulties / Languages).
-3. Use the **Import** control and upload the matching `.json` file.
-4. The importer reports how many rows were added and skips any that already exist
-   (matched case-insensitively by name / level / language), so re-running is safe.
-
-> The import also accepts `.csv` and `.xlsx`; JSON is used here because a category's colour
-> palette is itself a small JSON array (see below), which travels most cleanly as JSON.
+They are still the import format: to bring them into an instance that has its own catalogue, use
+the **Import** control on the matching admin page. The importer skips rows that already exist
+(matched case-insensitively by name / level / language), so re-running is safe. A change to these
+files reaches only databases seeded after it.
 
 ## Field reference
 
