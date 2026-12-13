@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { MemoryRouter } from "react-router-dom";
 
 import { VideoCutEditor } from "./video-cut-editor";
 import { videoCutKeys } from "@/lib/query-keys";
@@ -20,11 +21,14 @@ const withCut = (cut: Partial<VideoCut> | null) => (Story: () => JSX.Element) =>
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   if (cut) client.setQueryData(videoCutKeys.detail(selection.cutId), { id: selection.cutId, ...selection, ...cut });
   return (
-    <QueryClientProvider client={client}>
-      <div className="mx-auto max-w-xl">
-        <Story />
-      </div>
-    </QueryClientProvider>
+    // A router for the rights box's "What can I upload?" link.
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <div className="mx-auto max-w-xl">
+          <Story />
+        </div>
+      </QueryClientProvider>
+    </MemoryRouter>
   );
 };
 

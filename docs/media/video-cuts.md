@@ -11,6 +11,14 @@ which this extends rather than replaces.
 > (`RoleRules.VideoQuestionRoles`). `POST /api/media` still refuses video: a video is only ever a
 > cut's part, never loose question media.
 
+**The author confirms they may use the video** before choosing it: the editor's drop zone stays
+disabled until *I filmed this video, or I have the right to use it* is ticked, and both
+`POST /media/video-sources` and `POST /media/video-cuts` refuse a request without
+`rightsConfirmed: true`. The cut keeps when (`RightsConfirmedAt`) and the source's hash
+(`SourceContentHash`), so a takedown can block the file after the source is swept. A moderator's
+*Remove media* on any part takes the whole cut. Both: [`copyright.md`](copyright.md),
+[ADR 0052](../adr/0052-uploaders-answer-for-their-media-and-notices-are-acted-on.md).
+
 ---
 
 ## 1. The shape of it
@@ -18,12 +26,13 @@ which this extends rather than replaces.
 ```
  editor                                   API                                      storage
  ──────                                   ───                                      ───────
+ tick "I filmed this / may use it"
  choose a file (plays from disk)
-   POST /media/video-sources ───────────▶ size ≤ 200 MB? ≤ 3 waiting? ─▶ signed PUT URL (R2)
+   POST /media/video-sources ───────────▶ rights? size ≤ 200 MB? ≤ 3 waiting? ─▶ signed PUT URL (R2)
    PUT the bytes ─────────────────────────────────────────────────────▶ incoming/{user}/{upload}
    POST …/{upload}/complete ────────────▶ ffprobe: a video, ≤ 3 min? → MediaAsset (Kind=Video, no URL)
  set start / stop / end, preview
-   POST /media/video-cuts ──────────────▶ times valid? → VideoCut(Processing) → in-process queue
+   POST /media/video-cuts ──────────────▶ rights? times valid? → VideoCut(Processing) → in-process queue
                                           worker: download → ffmpeg ×3 → lead-up, reveal, stop frame
    GET /media/video-cuts/{id} (polled) ◀─ Ready / Failed                    videos/{sha256}.mp4 …
  save the question { videoCutId } ──────▶ MediaAttachmentService.ApplyVideoCutAsync

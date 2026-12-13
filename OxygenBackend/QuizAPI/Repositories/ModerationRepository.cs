@@ -52,6 +52,12 @@ namespace QuizAPI.Repositories.Interfaces
         Task<List<QuestionBase>> GetQuestionsUsingAssetAsync(Guid assetId, CancellationToken ct = default);
         Task<List<Quiz>> GetQuizzesUsingAssetAsync(Guid assetId, CancellationToken ct = default);
 
+        /// <summary>Video cuts with the asset as one of their parts (lead-up, reveal or stop frame). Tracked.</summary>
+        Task<List<QuizAPI.Models.Media.VideoCut>> GetVideoCutsUsingAssetAsync(Guid assetId, CancellationToken ct = default);
+
+        /// <summary>What-happens-next questions playing one of these cuts. Tracked, unfiltered.</summary>
+        Task<List<WhatHappensNextQuestion>> GetQuestionsPlayingCutsAsync(IReadOnlyCollection<Guid> cutIds, CancellationToken ct = default);
+
         /// <summary>Usernames by id, for the queue's "by" column.</summary>
         Task<Dictionary<Guid, string>> GetUsernamesAsync(IEnumerable<Guid> ids, CancellationToken ct = default);
 
@@ -164,6 +170,14 @@ namespace QuizAPI.Repositories
 
         public Task<List<Quiz>> GetQuizzesUsingAssetAsync(Guid assetId, CancellationToken ct = default) =>
             db.Quizzes.IgnoreQueryFilters().Where(q => q.CoverAssetId == assetId).ToListAsync(ct);
+
+        public Task<List<QuizAPI.Models.Media.VideoCut>> GetVideoCutsUsingAssetAsync(Guid assetId, CancellationToken ct = default) =>
+            db.VideoCuts.Where(c => c.LeadUpAssetId == assetId || c.RevealAssetId == assetId || c.StopFrameAssetId == assetId)
+                .ToListAsync(ct);
+
+        public Task<List<WhatHappensNextQuestion>> GetQuestionsPlayingCutsAsync(IReadOnlyCollection<Guid> cutIds, CancellationToken ct = default) =>
+            db.WhatHappensNextQuestions.IgnoreQueryFilters()
+                .Where(q => q.VideoCutId != null && cutIds.Contains(q.VideoCutId.Value)).ToListAsync(ct);
 
         public async Task<Dictionary<Guid, string>> GetUsernamesAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
         {

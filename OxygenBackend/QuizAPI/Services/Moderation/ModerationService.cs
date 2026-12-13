@@ -3,6 +3,7 @@ using QuizAPI.Controllers.Notifications.Services;
 using QuizAPI.DTOs.Moderation;
 using QuizAPI.Exceptions;
 using QuizAPI.Models;
+using QuizAPI.Models.Media;
 using QuizAPI.Models.Moderation;
 using QuizAPI.Repositories.Interfaces;
 using QuizAPI.Services.Audit;
@@ -247,38 +248,108 @@ namespace QuizAPI.Services.Moderation
         /// Removes a file everywhere: every question and cover pointing at it loses it, the object is
         /// deleted from storage, and the row stays as a tombstone so the same bytes can't simply be
         /// uploaded again. Not undoable.
+        ///
+        /// <para><b>A video part never goes alone.</b> Removing a what-happens-next lead-up while its
+        /// reveal and stop frame stayed served would leave the answer — and, for a copyright takedown,
+        /// most of the infringing clip — online. So a part takes its whole cut with it: all three
+        /// parts are removed, the questions playing it lose their video (and their cut, which is
+        /// marked failed so no save can re-attach it), and the cut's source file is tombstoned by its
+        /// hash so the same upload is refused (ADR 0052).</para>
         /// </summary>
         public async Task RemoveMediaAsync(Guid moderatorId, Guid assetId, CancellationToken ct = default)
         {
             var asset = await media.GetAsync(assetId, ct) ?? throw new NotFoundException("File not found.");
             var now = clock.GetUtcNow().UtcDateTime;
 
-            foreach (var q in await repo.GetQuestionsUsingAssetAsync(assetId, ct))
+            var cuts = await repo.GetVideoCutsUsingAssetAsync(assetId, ct);
+            var assets = new List<MediaAsset> { asset };
+            foreach (var partId in cuts
+                .SelectMany(c => new[] { c.LeadUpAssetId, c.RevealAssetId, c.StopFrameAssetId })
+                .OfType<Guid>().Distinct().Where(id => id != assetId))
+                if (await media.GetAsync(partId, ct) is { } part) assets.Add(part);
+
+            foreach (var a in assets)
             {
-                q.MediaAssetId = null;
-                q.MediaUrl = null;
-                q.MediaType = QuestionMediaType.None;
-                q.MediaCredit = null;
-                q.MediaCreditUrl = null;
-                q.MediaHiddenAt = null;
+                foreach (var q in await repo.GetQuestionsUsingAssetAsync(a.Id, ct))
+                {
+                    q.MediaAssetId = null;
+                    q.MediaUrl = null;
+                    q.MediaType = QuestionMediaType.None;
+                    q.MediaCredit = null;
+                    q.MediaCreditUrl = null;
+                    q.MediaHiddenAt = null;
+                }
+                foreach (var z in await repo.GetQuizzesUsingAssetAsync(a.Id, ct))
+                {
+                    z.CoverAssetId = null;
+                    z.ImageUrl = null;
+                    z.CoverCredit = null;
+                    z.CoverCreditUrl = null;
+                }
+                a.RemovedAt ??= now;
             }
-            foreach (var z in await repo.GetQuizzesUsingAssetAsync(assetId, ct))
+
+            if (cuts.Count > 0)
             {
-                z.CoverAssetId = null;
-                z.ImageUrl = null;
-                z.CoverCredit = null;
-                z.CoverCreditUrl = null;
+                foreach (var q in await repo.GetQuestionsPlayingCutsAsync(cuts.Select(c => c.Id).ToList(), ct))
+                {
+                    q.MediaAssetId = null;
+                    q.MediaUrl = null;
+                    q.MediaType = QuestionMediaType.None;
+                    q.MediaHiddenAt = null;
+                    q.RevealUrl = null;
+                    q.StopFrameUrl = null;
+                    q.LeadUpDurationMs = null;
+                    q.VideoCutId = null;
+                }
+                foreach (var cut in cuts)
+                {
+                    cut.Status = Models.Media.VideoCutStatus.Failed;
+                    cut.Error = "This video was removed by moderators and can't be used.";
+                    await TombstoneSourceAsync(cut, assets, now, ct);
+                }
             }
-            asset.RemovedAt ??= now;
             await repo.SaveChangesAsync(ct);
 
-            foreach (var key in new[] { asset.StorageKey, asset.ThumbKey })
+            foreach (var a in assets)
+                foreach (var key in new[] { a.StorageKey, a.ThumbKey })
+                {
+                    if (string.IsNullOrEmpty(key)) continue;
+                    try { await storage.DeleteAsync(key, ct); }
+                    catch (Exception ex) { logger.LogError(ex, "Removed media {AssetId} but could not delete object {Key}", a.Id, key); }
+                }
+            await audit.LogAsync("moderation.media.remove", "MediaAsset", assetId.ToString(),
+                newValue: assets.Count > 1 ? new { alsoRemoved = assets.Skip(1).Select(a => a.Id) } : null,
+                userId: moderatorId, ct: ct);
+        }
+
+        /// <summary>
+        /// Blocks the cut's source video from being uploaded again: its own row, if the sweep hasn't
+        /// taken it yet (and its file goes with the others), else a new tombstone carrying its hash.
+        /// </summary>
+        private async Task TombstoneSourceAsync(Models.Media.VideoCut cut, List<MediaAsset> removing, DateTime now, CancellationToken ct)
+        {
+            if (cut.SourceAssetId is Guid sourceId && await media.GetAsync(sourceId, ct) is { } source)
             {
-                if (key is null) continue;
-                try { await storage.DeleteAsync(key, ct); }
-                catch (Exception ex) { logger.LogError(ex, "Removed media {AssetId} but could not delete object {Key}", assetId, key); }
+                source.RemovedAt ??= now;
+                if (removing.All(a => a.Id != source.Id)) removing.Add(source);
+                return;
             }
-            await audit.LogAsync("moderation.media.remove", "MediaAsset", assetId.ToString(), userId: moderatorId, ct: ct);
+            if (cut.SourceContentHash is not { Length: 64 } hash || await media.GetByHashAsync(hash, ct) is not null) return;
+            await media.AddAsync(new MediaAsset
+            {
+                Id = Guid.NewGuid(),
+                ContentHash = hash,
+                Kind = Models.Media.MediaKind.Video,
+                // Holds no bytes; the prefix is what a source upload's duplicate check recognises.
+                StorageKey = VideoStorageKeys.SourcePrefix + "removed/" + hash,
+                Url = string.Empty,
+                ContentType = "video/source",
+                ByteSize = 0,
+                UploadedById = cut.RequestedById,
+                CreatedAt = now,
+                RemovedAt = now,
+            }, ct);
         }
 
         public async Task SetQuizPickedAsync(Guid moderatorId, int quizId, bool picked, CancellationToken ct = default)

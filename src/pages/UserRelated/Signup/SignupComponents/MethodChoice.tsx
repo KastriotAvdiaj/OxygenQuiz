@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import React from "react";
 import { Mail } from "lucide-react";
 
@@ -83,6 +84,20 @@ const MethodChoice: React.FC<MethodChoiceProps> = ({
           />
         </>
       )}
+
+      {/* The agreement every account is opened under (ADR 0052): what may be uploaded, and that
+          the uploader answers for it. Shown on the first screen, before any way of signing up. */}
+      <p className="mt-5 text-center text-xs text-muted-foreground">
+        By signing up, you agree to the{" "}
+        <Link to="/terms" target="_blank" className="text-primary underline-offset-2 hover:underline">
+          Terms of use
+        </Link>{" "}
+        and the{" "}
+        <Link to="/copyright" target="_blank" className="text-primary underline-offset-2 hover:underline">
+          Copyright policy
+        </Link>
+        .
+      </p>
 
       {/* {onBack && (
         <Button

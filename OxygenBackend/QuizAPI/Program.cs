@@ -320,6 +320,8 @@ builder.Services.AddScoped<QuizAPI.Repositories.Interfaces.IModerationRepository
 builder.Services.AddScoped<QuizAPI.Services.Moderation.IContentReportService, QuizAPI.Services.Moderation.ContentReportService>();
 builder.Services.AddScoped<QuizAPI.Services.Moderation.IReportFixService, QuizAPI.Services.Moderation.ReportFixService>();
 builder.Services.AddScoped<QuizAPI.Services.Moderation.IModerationService, QuizAPI.Services.Moderation.ModerationService>();
+builder.Services.AddScoped<QuizAPI.Repositories.Interfaces.ICopyrightNoticeRepository, QuizAPI.Repositories.CopyrightNoticeRepository>();
+builder.Services.AddScoped<QuizAPI.Services.Moderation.ICopyrightNoticeService, QuizAPI.Services.Moderation.CopyrightNoticeService>();
 
 // Generic file upload service
 builder.Services.AddScoped<QuizAPI.Controllers.Files.Services.IFileService, QuizAPI.Controllers.Files.Services.FileService>();
@@ -781,4 +783,4 @@ using (var scope = app.Services.CreateScope())
     );
 }
 
-app.Run();
+app.Run();

@@ -122,5 +122,64 @@ namespace QuizAPI.Services.Email
 
             return (html, text);
         }
+            /// <summary>
+        /// A message with no button — a reply to someone who wrote to us (a copyright notice's
+        /// outcome, docs/media/copyright.md). Same frame as <see cref="Action"/>, everything encoded.
+        /// </summary>
+        public static (string Html, string Text) Message(
+            string recipientName, string preheader, IReadOnlyList<string> paragraphs, string footer)
+        {
+            var name = WebUtility.HtmlEncode(recipientName);
+            var pre = WebUtility.HtmlEncode(preheader);
+            var note = WebUtility.HtmlEncode(footer);
+            var body = string.Concat(paragraphs.Select(p =>
+                $"<p style=\"margin:12px 0;white-space:pre-line;\">{WebUtility.HtmlEncode(p)}</p>"));
+
+            var html = $"""
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                  <meta charset="utf-8">
+                  <meta name="viewport" content="width=device-width, initial-scale=1">
+                  <title>Oxygen Quiz</title>
+                </head>
+                <body style="margin:0;padding:0;background:#f4f5f7;">
+                  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{pre}</div>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:24px 12px;">
+                    <tr>
+                      <td align="center">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;border:1px solid #e5e7eb;">
+                          <tr>
+                            <td style="padding:28px 32px 8px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+                              <p style="margin:0 0 4px 0;font-size:15px;font-weight:600;color:{Primary};letter-spacing:.02em;">Oxygen Quiz</p>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td style="padding:0 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#111827;">
+                              <p style="margin:12px 0;">Hi {name},</p>
+                              {body}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td style="padding:16px 32px 28px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#6b7280;border-top:1px solid #f3f4f6;">
+                              <p style="margin:14px 0 0 0;">{note}</p>
+                            </td>
+                          </tr>
+                        </table>
+                        <p style="max-width:520px;margin:14px auto 0 auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;color:#9ca3af;text-align:center;">
+                          Oxygen Quiz &middot; oxygenquiz.com
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </body>
+                </html>
+                """;
+
+            var text = new StringBuilder().AppendLine($"Hi {recipientName},").AppendLine();
+            foreach (var p in paragraphs) text.AppendLine(p).AppendLine();
+            text.AppendLine(footer).AppendLine().AppendLine("— Oxygen Quiz");
+            return (html, text.ToString());
+        }
     }
 }

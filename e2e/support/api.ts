@@ -180,7 +180,7 @@ export class AdminApi {
     const bytes = await readFile(path.join(REPO_ROOT, "src/features/what-happens-next/__fixtures__/lead-up.mp4"));
 
     const upload = await ok<{ uploadId: string; uploadUrl: string; contentType: string; throughApi: boolean }>(
-      await this.http.post(`${API_URL}/media/video-sources`, { data: { byteSize: bytes.length, contentType: "video/mp4" } }),
+      await this.http.post(`${API_URL}/media/video-sources`, { data: { byteSize: bytes.length, contentType: "video/mp4", rightsConfirmed: true } }),
       "Starting the source upload",
     );
     expect(upload.throughApi, "the E2E stack stores media on disk, so uploads go through the API").toBe(true);
@@ -192,7 +192,7 @@ export class AdminApi {
     );
 
     const cut = await ok<{ id: string }>(
-      await this.http.post(`${API_URL}/media/video-cuts`, { data: { sourceAssetId: source.assetId, startMs: 0, stopMs: 2_000, endMs: 3_000 } }),
+      await this.http.post(`${API_URL}/media/video-cuts`, { data: { sourceAssetId: source.assetId, startMs: 0, stopMs: 2_000, endMs: 3_000, rightsConfirmed: true } }),
       "Asking for the cut",
     );
     await expect

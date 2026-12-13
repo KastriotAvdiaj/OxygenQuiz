@@ -64,6 +64,9 @@ namespace QuizAPI.Data
 
         public DbSet<QuizAPI.Models.Moderation.ContentReport> ContentReports { get; set; }
 
+        /// <summary>Rights holders' takedown notices (docs/media/copyright.md).</summary>
+        public DbSet<QuizAPI.Models.Moderation.CopyrightNotice> CopyrightNotices { get; set; }
+
         public DbSet<RefreshToken> RefreshTokens { get; set; }
 
         public DbSet<EmailVerificationToken> EmailVerificationTokens { get; set; }
@@ -380,6 +383,17 @@ namespace QuizAPI.Data
                 e.HasIndex(r => new { r.Status, r.CreatedAt });
                 // "Needs fixing" is looked up by question: upheld, not fixed.
                 e.HasIndex(r => new { r.QuestionId, r.Outcome, r.FixedAt });
+            });
+
+            // A copyright notice points at nothing by foreign key: the quiz or question may be
+            // deleted, and the notice is still the record that the takedown happened (and who it
+            // was against, for counting repeat infringers).
+            modelBuilder.Entity<QuizAPI.Models.Moderation.CopyrightNotice>(e =>
+            {
+                e.Property(n => n.Status).HasConversion<int>();
+                e.Property(n => n.Outcome).HasConversion<int?>();
+                e.HasIndex(n => new { n.Status, n.ReceivedAt });
+                e.HasIndex(n => new { n.AuthorId, n.Outcome });
             });
 
             // Generic file records: index the polymorphic owner for fast lookups.

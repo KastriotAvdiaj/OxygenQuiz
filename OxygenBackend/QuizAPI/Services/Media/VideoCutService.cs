@@ -43,8 +43,14 @@ namespace QuizAPI.Services.Media
         private readonly MediaOptions _media = options.Value;
         private readonly VideoOptions _o = options.Value.Video;
 
+        /// <summary>What the editor's checkbox says, as a refusal. The client requires the box too;
+        /// this is the gate (ADR 0052).</summary>
+        public const string RightsRequired =
+            "Confirm that you filmed this video or have the right to use it.";
+
         public async Task<VideoSourceUploadDTO> StartSourceUploadAsync(Guid userId, VideoSourceUploadCM request, CancellationToken ct = default)
         {
+            if (!request.RightsConfirmed) throw new AppValidationException(RightsRequired);
             if (request.ByteSize <= 0) throw new AppValidationException("The video is empty.");
             if (request.ByteSize > _o.MaxSourceBytes) throw new AppValidationException(TooLarge());
 
@@ -190,6 +196,11 @@ namespace QuizAPI.Services.Media
                 || source.UploadedById != userId || !source.StorageKey.StartsWith(VideoStorageKeys.SourcePrefix))
                 throw new AppValidationException("That video is no longer available. Please upload it again.");
 
+            // An uploaded video needs the author's word that they may use it. (A source imported from a
+            // licensed library will carry its licence instead.)
+            if (source.Source == MediaSource.Upload && !request.RightsConfirmed)
+                throw new AppValidationException(RightsRequired);
+
             VideoCutRules.Validate(request.StartMs, request.StopMs, request.EndMs, source.DurationMs ?? 0, _o);
 
             var cut = new VideoCut
@@ -202,6 +213,8 @@ namespace QuizAPI.Services.Media
                 EndMs = request.EndMs,
                 Status = VideoCutStatus.Processing,
                 CreatedAt = clock.GetUtcNow().UtcDateTime,
+                RightsConfirmedAt = request.RightsConfirmed ? clock.GetUtcNow().UtcDateTime : null,
+                SourceContentHash = source.ContentHash,
             };
             await cuts.AddAsync(cut, ct);
             await cuts.SaveChangesAsync(ct);

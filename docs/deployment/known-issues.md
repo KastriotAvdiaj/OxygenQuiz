@@ -1530,8 +1530,9 @@ fixed in that change; these were not.
   (Stripe does not serve Kosovo-based businesses), and the entitlement design are written up in
   [`proposals/paid-plans-and-payments.md`](../proposals/paid-plans-and-payments.md). Provider
   decided (Paddle, 2026-10-07); tiers and prices open.
-- **P2 — No Terms, Privacy Policy, refund or contact page; Google Fonts load from Google's
-  servers.** Required before a public or paid launch, and before Paddle approves checkout. No
+- **P2 — No Privacy Policy, refund or contact page, and no site footer; Google Fonts load from
+  Google's servers.** (`/terms` v1 and `/copyright` exist since 2026-12-12 — see "Copyright and
+  takedowns" below.) Required before a public or paid launch, and before Paddle approves checkout. No
   cookie banner is needed today (all storage is essential or user-chosen). Write-up:
   [`proposals/legal-and-compliance-for-launch.md`](../proposals/legal-and-compliance-for-launch.md).
 
@@ -1708,3 +1709,42 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
   yet back — while the API was cutting the other workers' videos; at one worker it passes every
   time. _Next:_ time the session start under that load, reproduce with CPU throttling, and check
   the `first-question` presence's exit.
+
+## Copyright and takedowns (2026-12-12 — see docs/media/copyright.md, ADR 0052)
+
+Built: the authors' rights confirmation for video, the Terms (v1), and the notice form with its tab on
+the reports page. Deferred on purpose:
+
+- **P1 — Nobody is alerted to a new notice.** It shows only as a count on the reports page's
+  Copyright tab, and the hosting protection depends on acting quickly. _To fix:_ on receipt, an
+  in-app notification (and an email) to the holders of `moderation:manage`.
+  → `CopyrightNoticeService.SubmitAsync`
+- **P2 — No free licensed video source.** Authors can only upload, so a What happens next? clip is
+  their own footage or nothing honest. _Plan:_ Pexels video in the editor, like the image picker
+  (ADR 0035): `GET /api/media/stock/search` with a video kind (Pexels `/v1/videos/search`), import
+  by provider and id, the server downloading the ≤ 720p file from Pexels' video host into a source
+  `MediaAsset` with `Source = Pexels` and its credit. A cut of it needs no rights box (the source
+  carries its licence: `VideoCutService.RequestCutAsync` already lets it through), and its parts
+  should carry the credit to the question. The editor's sessions are built on a local `File`
+  (`video-cut-sessions.ts`) and need a remote-source variant for the previews. Do this before opening
+  authoring to every user.
+- **P2 — No counter-notice.** An author whose upload was removed by a mistaken or false notice has no
+  formal route back, and the removal can't be undone (the bytes are deleted). _To fix:_ a reply route
+  from the removal notification (their statement, sent to the claimant), and keeping a removed
+  file's bytes for a short grace instead of deleting them at once.
+- **P2 — Terms v1 aren't reviewed and acceptance isn't recorded.** The sign-up line links them;
+  `User.TermsAcceptedAt` / `TermsVersion`, the minimum age, governing law and paid plans are still
+  [`../proposals/legal-and-compliance-for-launch.md`](../proposals/legal-and-compliance-for-launch.md)
+  §2.1–2.3. Have a lawyer read `/terms` and `/copyright` before paid plans.
+- **P2 — Not registered as a DMCA agent.** For US visitors, the US safe harbour also asks for a
+  designated agent registered with the US Copyright Office (online, a small fee, renewed every three
+  years), named on the site. An operational step, not code: register, then add the agent's details
+  to `/copyright`.
+- **P3 — Closing a repeat infringer's account is by hand.** The count shows on each piece of their
+  media in later notices; an admin decides and uses the administrative delete. No threshold closes an
+  account on its own, on purpose.
+- **P3 — Notices aren't verified.** Anyone can claim to own anything; the two statements and the
+  typed signature are what a false claim is held to. A moderator rejects one that doesn't hold up.
+- **P3 — Videos uploaded before 2026-12-12 have no recorded confirmation**
+  (`VideoCut.RightsConfirmedAt` null) or source hash, so a takedown of one can't block its source
+  file. Nothing to backfill.

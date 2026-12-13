@@ -229,6 +229,8 @@ its fields are shared with the bank's edit form). The bank lists them under thei
 ([question-bank.md](./question-bank.md), "Creating").
 
 **The video editor** ([`video-cut-editor.tsx`](../../src/features/what-happens-next/components/video-cut-editor.tsx)):
+tick *I filmed this video, or I have the right to use it* (the drop zone waits for it, and the API
+refuses an upload or a cut without it — [`../media/copyright.md`](../media/copyright.md) §2), then
 choose a video from your device; it plays from your own disk the whole time (the uploaded source is
 never served back — it holds the answer) and uploads in the background while you set the three
 handles of [`cut-scrubber.tsx`](../../src/features/what-happens-next/components/cut-scrubber.tsx):
@@ -349,6 +351,10 @@ of these covers the lead-up and the stop frame (the play payload carries neither
 plays on a plain stage with its text and options, and *Show anyway* returns the lead-up and the stop
 frame. **Not the reveal** — that would show the answer before it is given — so a player who chose
 *Show anyway* gets no reveal (known-issues).
+
+**Removing** any part of the video — from a report or a copyright notice — removes all three and the
+question's cut. The question stays, unplayable, until its author gives it another video
+([`../media/copyright.md`](../media/copyright.md) §4, ADR 0052).
 
 ## 9. Tests
 

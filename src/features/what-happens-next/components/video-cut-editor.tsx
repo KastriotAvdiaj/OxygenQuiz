@@ -11,7 +11,9 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/utils/cn";
 import { useVideoCut, type VideoCutSelection } from "../api/video-cuts";
 import {
@@ -106,6 +108,13 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   /** What the walkthrough keeps sharp: the scrubber. */
   const spotRef = useRef<HTMLDivElement>(null);
   const cutStatus = useVideoCut(value?.cutId);
+  /**
+   * The author's word that they filmed the video or may use it (ADR 0052). Asked before the file
+   * is chosen, so nothing reaches storage without it; the API refuses an upload and a cut that
+   * don't carry it (`VideoCutService.RightsRequired`) — this box is the fast half of that rule.
+   */
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const rightsId = useId();
 
   // The session store is outside React: tell it which question's editor is showing, what that
   // question's cut is and where a new one goes — and, when this editor goes, that it was left.
@@ -267,26 +276,48 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   return (
     <div className="space-y-3">
       {!session && !value && (
-        <label
-          className={cn(
-            "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/30 px-4 py-8 text-center transition-colors hover:border-primary/50",
-            "focus-within:ring-2 focus-within:ring-ring",
-          )}
-        >
-          <Clapperboard className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
-          <span className="flex items-center gap-2 font-medium text-foreground">
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            Upload a video
-          </span>
-          <span className="text-xs text-muted-foreground">MP4, MOV or WebM — up to 3 minutes and 200 MB. You'll pick the 25 seconds to use.</span>
-          <input
-            type="file"
-            accept="video/*"
-            className="sr-only"
-            aria-label="Upload a video"
-            onChange={(e) => choose(e.target.files?.[0])}
-          />
-        </label>
+        <div className="space-y-2">
+          <div className="flex items-start gap-2 text-sm">
+            <Checkbox
+              id={rightsId}
+              checked={rightsConfirmed}
+              onCheckedChange={(checked) => setRightsConfirmed(checked === true)}
+              className="mt-0.5"
+            />
+            <label htmlFor={rightsId} className="cursor-pointer text-foreground">
+              I filmed this video, or I have the right to use it.{" "}
+              <Link to="/copyright" target="_blank" className="text-primary underline-offset-2 hover:underline">
+                What can I upload?
+              </Link>
+            </label>
+          </div>
+          <label
+            className={cn(
+              "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/30 px-4 py-8 text-center transition-[opacity,border-color] duration-200",
+              "focus-within:ring-2 focus-within:ring-ring",
+              rightsConfirmed ? "cursor-pointer hover:border-primary/50" : "cursor-not-allowed opacity-50",
+            )}
+          >
+            <Clapperboard className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
+            <span className="flex items-center gap-2 font-medium text-foreground">
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Upload a video
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {rightsConfirmed
+                ? "MP4, MOV or WebM — up to 3 minutes and 200 MB. You'll pick the 25 seconds to use."
+                : "Tick the box above first."}
+            </span>
+            <input
+              type="file"
+              accept="video/*"
+              className="sr-only"
+              aria-label="Upload a video"
+              disabled={!rightsConfirmed}
+              onChange={(e) => choose(e.target.files?.[0])}
+            />
+          </label>
+        </div>
       )}
 
       {session && (

@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using QuizAPI.DTOs.Moderation;
+using QuizAPI.Middleware;
+using QuizAPI.Models.Moderation;
 using QuizAPI.Exceptions;
 using QuizAPI.Services.CurrentUserService;
 using QuizAPI.Services.Moderation;
@@ -80,7 +83,7 @@ namespace QuizAPI.Controllers.Moderation
     [Route("api/moderation")]
     [Authorize]
     public sealed class ModerationController(
-        IModerationService moderation, IPermissionService permissions, ICurrentUserService current) : ControllerBase
+        IModerationService moderation, ICopyrightNoticeService copyright, IPermissionService permissions, ICurrentUserService current) : ControllerBase
     {
         private async Task<Guid> RequireAsync(string permission)
         {
@@ -105,7 +108,28 @@ namespace QuizAPI.Controllers.Moderation
         public async Task<ActionResult<Dictionary<string, int>>> Counts(CancellationToken ct)
         {
             await RequireAsync(ModerationPermissions.Manage);
-            return Ok(await moderation.LaneCountsAsync(ct));
+            var counts = await moderation.LaneCountsAsync(ct);
+            // The copyright notices' tab sits beside the lanes on the same page.
+            counts["Copyright"] = await copyright.CountOpenAsync(ct);
+            return Ok(counts);
+        }
+
+        /// <summary>Copyright notices: <c>open</c> (oldest first, with the linked quiz's media) or <c>resolved</c>.</summary>
+        [HttpGet("copyright-notices")]
+        public async Task<ActionResult<List<CopyrightNoticeDTO>>> CopyrightNotices([FromQuery] string status = "open", CancellationToken ct = default)
+        {
+            await RequireAsync(ModerationPermissions.Manage);
+            if (!Enum.TryParse<CopyrightNoticeStatus>(status, true, out var parsed) || !Enum.IsDefined(parsed))
+                throw new AppValidationException("Unknown status.");
+            return Ok(await copyright.ListAsync(parsed, ct));
+        }
+
+        /// <summary>Remove the media a notice is about, or reject it with a reason. The claimant is emailed.</summary>
+        [HttpPost("copyright-notices/{id:guid}/resolve")]
+        public async Task<IActionResult> ResolveCopyrightNotice(Guid id, [FromBody] ResolveCopyrightNoticeCM cm, CancellationToken ct)
+        {
+            await copyright.ResolveAsync(await RequireAsync(ModerationPermissions.Manage), id, cm, ct);
+            return NoContent();
         }
 
         [HttpPost("resolve")]
@@ -164,5 +188,20 @@ namespace QuizAPI.Controllers.Moderation
             await moderation.SetQuizPickedAsync(await RequireAsync(ModerationPermissions.Pick), id, false, ct);
             return NoContent();
         }
+    }
+
+    /// <summary>
+    /// The public half of the takedown channel (docs/media/copyright.md): a rights holder sends a
+    /// notice without an account. Limited per IP — it is an anonymous write.
+    /// </summary>
+    [ApiController]
+    [Route("api/copyright-notices")]
+    [AllowAnonymous]
+    public sealed class CopyrightNoticesController(ICopyrightNoticeService copyright) : ControllerBase
+    {
+        [HttpPost]
+        [EnableRateLimiting(RateLimitingExtensions.CopyrightNoticePolicy)]
+        public async Task<ActionResult<CopyrightNoticeReceiptDTO>> Submit([FromBody] SubmitCopyrightNoticeCM cm, CancellationToken ct) =>
+            StatusCode(StatusCodes.Status201Created, await copyright.SubmitAsync(cm, ct));
     }
 }

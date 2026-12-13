@@ -46,7 +46,9 @@ export async function uploadSourceVideo(
   const start = (
     await api.post<VideoSourceUpload>(
       "/media/video-sources",
-      { byteSize: file.size, contentType: file.type || "video/mp4" },
+      // Reaching this call means the editor's declaration was ticked (ADR 0052); the API refuses
+      // the upload without it.
+      { byteSize: file.size, contentType: file.type || "video/mp4", rightsConfirmed: true },
       { skipErrorToast: true },
     )
   ).data;
@@ -81,8 +83,9 @@ export const useUploadSourceVideo = () =>
       uploadSourceVideo(file, onProgress),
   });
 
+/** Asks for a cut. Carries the same declaration as the upload: the cut is what keeps the record. */
 export const requestCut = async (body: { sourceAssetId: string; startMs: number; stopMs: number; endMs: number }) =>
-  (await api.post<VideoCut>("/media/video-cuts", body, { skipErrorToast: true })).data;
+  (await api.post<VideoCut>("/media/video-cuts", { ...body, rightsConfirmed: true }, { skipErrorToast: true })).data;
 
 export const useRequestCut = () => useMutation({ mutationFn: requestCut });
 

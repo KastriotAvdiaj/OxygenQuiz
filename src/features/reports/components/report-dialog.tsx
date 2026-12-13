@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Check, Flag, LogIn, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { LiftedButton } from "@/common/LiftedButton";
@@ -153,6 +153,17 @@ export function ReportDialog({ open, onOpenChange, questionId, quizId }: ReportD
                   />
                   {reason === "WrongAnswer" && (
                     <p className="mt-1 text-xs text-muted-foreground">The author sees this, but not who sent it.</p>
+                  )}
+                  {/* A player's report flags it for a moderator; the owner of the work has a formal
+                      route that needs no account and gets an answer (docs/media/copyright.md). */}
+                  {reason === "Copyright" && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Is it your work?{" "}
+                      <Link to="/copyright#notice" target="_blank" className="text-primary underline-offset-2 hover:underline">
+                        Send a copyright notice
+                      </Link>{" "}
+                      instead — we'll tell you what we decide.
+                    </p>
                   )}
                 </motion.div>
               )}
