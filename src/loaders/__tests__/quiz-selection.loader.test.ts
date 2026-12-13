@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { QueryClient, hashKey, type QueryKey } from "@tanstack/react-query";
 import { quizSelectionLoader } from "../quiz-selection.loader";
-import { catalogueQueryOptions } from "@/pages/Quiz/catalogue-query";
+import {
+  boardsShelfQueryOptions,
+  catalogueQueryOptions,
+  newPicksQueryOptions,
+} from "@/pages/Quiz/catalogue-query";
 import { DEFAULT_SORT } from "@/pages/Quiz/components/quiz-sort";
 import { rule } from "@/lib/filtering";
 
@@ -72,5 +76,29 @@ describe("quizSelectionLoader", () => {
       catalogue: "picked",
     });
     expect(keys).toContain(hashKey(english.queryKey));
+  });
+
+  // The bug this guards (2026-12-10): the shelves fetched cold after the page painted and dropped
+  // in above the grid mid-entrance, shoving every card down (docs/development/motion.md, "Shelves").
+  it("warms the New picks shelf with the grid's starting filters", async () => {
+    expect(await runLoader()).toContain(hashKey(newPicksQueryOptions([]).queryKey));
+  });
+
+  it("warms the boards shelf only for someone who is shown boards", async () => {
+    const keysFor = async (roles: string[]) => {
+      const queryClient = new QueryClient();
+      queryClient.setQueryData(["authenticated-user"], { roles });
+      const prefetch = vi.spyOn(queryClient, "prefetchQuery").mockResolvedValue(undefined);
+      await quizSelectionLoader(queryClient)({
+        request: new Request("http://localhost/choose-quiz"),
+        params: {},
+        context: {},
+      });
+      return prefetch.mock.calls.map(([options]) => hashKey(options.queryKey as QueryKey));
+    };
+    const boards = hashKey(boardsShelfQueryOptions().queryKey);
+
+    expect(await keysFor(["Admin"])).toContain(boards);
+    expect(await keysFor(["User"])).not.toContain(boards);
   });
 });

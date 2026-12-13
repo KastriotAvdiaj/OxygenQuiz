@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -60,7 +60,9 @@ export function HorizontalScroller({
 
   // Re-measure when the row or anything in it changes size (a chip filtered out, a font loading,
   // the window resizing). The scroll position itself is measured by the onScroll handler.
-  useEffect(() => {
+  // A layout effect, so the first measure lands before the first paint — measured after it, a row
+  // that overflows painted one frame with no fade and then grew one (2026-12-10).
+  useLayoutEffect(() => {
     const el = viewport.current;
     if (!el) return;
     measure();

@@ -69,6 +69,31 @@ as lag:
 `pages/Quiz/components/catalogue-motion.ts` is the reference implementation; copy its shape for
 the next browse page rather than inventing timings.
 
+### Shelves
+
+The catalogue's sideways rows of cards above the grid (New picks, Try Associations boards —
+`catalogue-shelf.tsx`, timings in `catalogue-motion.ts`). Stated 2026-12-10, after the shelves
+had no entrance at all: they weren't prefetched, so each fetched cold after the page painted and
+appeared at full size in one frame, above a grid that was mid-wave — every card under it jumped
+down by the shelf's height.
+
+- **Prefetched with the page.** The route loader warms both shelves' queries (the same builders
+  the shelves read, `catalogue-query.ts`), boards only for whoever is shown them. So on arrival a
+  shelf is part of the first render like the grid.
+- **Cached on arrival: the panel fades (200ms), its cards run the wave along the row** — one row,
+  so a card's step is its column, capped like the grid's. The panel itself doesn't move; a
+  container moving with its contents is a second layer.
+- **Cards grow and fade in place** (from 94%, from their left edge) — no rise, no slide. The row
+  is a horizontal scroller, which clips vertically too, so a rise is cut off at the row's bottom;
+  a slide pushes the last card past the row's end, where the scroller reads it as overflow.
+- **Arriving late — fetched cold, or shown again when the filters are cleared — the panel opens
+  from zero height** (280ms, easeOutQuint) so the grid slides down, and the cards follow. "Late"
+  is a shelf that mounts more than 50ms after the page.
+- **Hidden by a filter, it closes the same way** (`AnimatePresence`), and the grid slides up. The
+  shelf keeps its last cards while it closes (`keepPreviousData`) — the filter that hides it also
+  changes its query.
+- **Reduced motion**: a 150ms fade, no height animation.
+
 ## Results entrance
 
 The results page (`quiz-results/`, timings in `results-motion.ts`) is not a browse page and

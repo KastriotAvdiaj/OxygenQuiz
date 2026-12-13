@@ -13,14 +13,18 @@ import type { QuizFormat } from "@/types/quiz-types";
  */
 export const PREVIEW_FORMATS: readonly QuizFormat[] = ["Associations"];
 
+/**
+ * True when someone with `roles` may use `format`. Always true for a released format. The pure
+ * form, for code outside React — the catalogue's route loader reads the cached user with it.
+ */
+export const isFormatAvailableTo = (roles: readonly string[], format: QuizFormat): boolean =>
+  !PREVIEW_FORMATS.includes(format) ||
+  roles.includes(ROLES.Admin) ||
+  roles.includes(ROLES.SuperAdmin) ||
+  roles.includes(ROLES.Teacher);
+
 /** True when the signed-in user may use `format`. Always true for a released format. */
 export const useFormatAvailable = (format: QuizFormat): boolean => {
   const user = useUser();
-  if (!PREVIEW_FORMATS.includes(format)) return true;
-  const roles = user.data?.roles ?? [];
-  return (
-    roles.includes(ROLES.Admin) ||
-    roles.includes(ROLES.SuperAdmin) ||
-    roles.includes(ROLES.Teacher)
-  );
+  return isFormatAvailableTo(user.data?.roles ?? [], format);
 };

@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { QuizCard } from "./components/quiz-card";
 import { DEFAULT_SORT, type SortOption } from "./components/quiz-header";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, SearchX, X } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { QuizStartModal } from "./components/quiz-start-modal";
@@ -236,6 +236,9 @@ export function QuizSelection() {
    */
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const columns = useCatalogueColumns();
+  // When the page mounted — a shelf that mounts well after it is arriving late and opens from
+  // zero height rather than landing on top of the grid (catalogue-shelf.tsx).
+  const [pageMountedAt] = useState(() => performance.now());
   const resultsKey = quizzes.map((q) => q.id).join(",");
 
   // What the visitor chose — the starting English is ours, not theirs, so it doesn't count: it
@@ -444,11 +447,26 @@ export function QuizSelection() {
           </p>
         )}
 
-        {showShelf && <NewPicksShelf filters={filters} onSelect={handleQuizClick} />}
-
-        {showBoardsShelf && (
-          <BoardsShelf onSelect={handleQuizClick} onSeeAll={() => handleFormatChange("Associations")} />
-        )}
+        {/* The shelves open and close (catalogue-motion.ts, "shelfEntrance"); AnimatePresence
+            lets one close when a filter hides it, so the grid slides up instead of jumping. */}
+        <AnimatePresence>
+          {showShelf && (
+            <NewPicksShelf
+              key="new-picks"
+              filters={filters}
+              onSelect={handleQuizClick}
+              pageMountedAt={pageMountedAt}
+            />
+          )}
+          {showBoardsShelf && (
+            <BoardsShelf
+              key="boards"
+              onSelect={handleQuizClick}
+              onSeeAll={() => handleFormatChange("Associations")}
+              pageMountedAt={pageMountedAt}
+            />
+          )}
+        </AnimatePresence>
 
         {(showShelf || showBoardsShelf) && (
           <h2 className="mb-3 text-base font-semibold text-foreground">All picked quizzes</h2>

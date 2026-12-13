@@ -1,4 +1,4 @@
-import type { FilterQuery, FilterRule } from "@/lib/filtering";
+import { rule, type FilterQuery, type FilterRule } from "@/lib/filtering";
 import { searchQuizzesQueryOptions } from "@/pages/Dashboard/Pages/Quiz/api/search-quizzes";
 import { DEFAULT_SORT, SORT_RULES, type SortOption } from "./components/quiz-sort";
 import type { CatalogueChoice } from "./components/catalogue-scope-switch";
@@ -50,3 +50,23 @@ export const buildCatalogueQuery = ({
 
 export const catalogueQueryOptions = (state: CatalogueQueryState) =>
   searchQuizzesQueryOptions("public", buildCatalogueQuery(state), state.catalogue);
+
+/**
+ * The two shelves above the grid (catalogue-shelf.tsx), built here for the same reason as the
+ * grid's query: the route loader prefetches exactly what the shelves read. Until 2026-12-10 it
+ * didn't, so each shelf fetched cold after the page had painted and dropped into place above the
+ * grid mid-entrance, shoving the cards down (docs/development/motion.md, "Shelves").
+ *
+ * `filters` on New picks is the grid's starting language, so the shelf and the grid agree.
+ */
+export const newPicksQueryOptions = (filters: FilterRule[]) =>
+  catalogueQueryOptions({ page: 1, sortBy: "newest", filters, catalogue: "picked" });
+
+/** Boards are few, and the point is to find one — no language filter. */
+export const boardsShelfQueryOptions = () =>
+  catalogueQueryOptions({
+    page: 1,
+    sortBy: "newest",
+    filters: [rule.eq("format", "Associations")],
+    catalogue: "picked",
+  });
