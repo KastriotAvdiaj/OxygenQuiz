@@ -101,17 +101,19 @@ export function QuestionMedia({ mediaUrl, mediaType, hidden = false, questionId,
         transition={{ duration: 0.2 }}
         className={cn(kind === "Image" ? "mx-auto w-fit max-w-full" : "mx-auto w-full max-w-md", className)}
       >
+        {/* Height caps are min(rem, dvh): full size on a tall screen, and on a short laptop the
+            picture gives way so the answers under it stay on screen (docs/RESPONSIVE.md). */}
         {kind === "Audio" ? (
           <audio controls src={url} className="w-full" />
         ) : kind === "Video" ? (
           <video
             controls
             src={url}
-            className="mx-auto max-h-72 w-full rounded-xl border-2 border-primary/20 bg-background object-contain"
+            className="mx-auto max-h-[min(18rem,32dvh)] w-full rounded-xl border-2 border-primary/20 bg-background object-contain"
           />
         ) : (
           <div className="relative overflow-hidden rounded-xl border-2 border-primary/20 bg-background p-1.5">
-            <img src={url} alt={alt} loading="lazy" className="mx-auto max-h-64 w-auto rounded-lg object-contain" />
+            <img src={url} alt={alt} loading="lazy" className="mx-auto max-h-[min(16rem,28dvh)] w-auto rounded-lg object-contain" />
             {credit && (
               <button
                 type="button"

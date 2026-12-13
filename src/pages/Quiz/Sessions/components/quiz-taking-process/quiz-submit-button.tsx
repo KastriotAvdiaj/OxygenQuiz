@@ -17,6 +17,11 @@ interface QuizSubmitButtonProps {
   hint?: string;
   /** Stagger delay for the entrance animation, to match each question layout. */
   motionDelay?: number;
+  /**
+   * Pin the button to the bottom of the screen while the answers run past it (default). Off for
+   * a layout with no page scroll to pin against — the full-screen what-happens-next stage.
+   */
+  pinned?: boolean;
 }
 
 /**
@@ -38,13 +43,22 @@ export function QuizSubmitButton({
   isTimedOut,
   hint,
   motionDelay = 0.3,
+  pinned = true,
 }: QuizSubmitButtonProps) {
   // Hidden once the question is answered (feedback showing) or the timer expired.
   if (answered || isTimedOut) return null;
 
   return (
+    // Pinned: `sticky bottom-0` keeps Submit on screen when a picture or a long question pushes
+    // the answers past the fold — the answer bar of Duolingo and most quiz apps. Where it all fits
+    // it sits in place as before. The fade behind it is the page colour, so it is invisible
+    // until answers scroll under it (docs/quiz/quiz-playing-architecture.md, "Fitting one screen").
     <motion.div
-      className="flex flex-col items-center gap-2 pt-2 sm:pt-4"
+      className={
+        pinned
+          ? "sticky bottom-0 z-20 -mx-3 flex flex-col items-center gap-2 bg-gradient-to-t from-background from-70% to-transparent px-3 pb-3 pt-4 sm:-mx-4 sm:px-4 short:pt-3"
+          : "flex flex-col items-center gap-2 pt-2 sm:pt-4"
+      }
       {...answerEntrance(motionDelay)}
     >
       <LiftedButton
@@ -52,7 +66,7 @@ export function QuizSubmitButton({
         disabled={!canSubmit || isSubmitting}
         // Normal CTA proportions on every size (the old sm:py-6 was a slab);
         // matches the Next button in quiz-interface.tsx (docs/RESPONSIVE.md).
-        className="px-6 py-2.5 sm:px-8 sm:py-3 text-lg sm:text-xl font-semibold rounded-xl min-w-[160px] sm:min-w-[200px] bg-primary text-white"
+        className="px-6 py-2.5 sm:px-8 sm:py-3 short:py-2 text-lg sm:text-xl font-semibold rounded-xl min-w-[160px] sm:min-w-[200px] bg-primary text-white"
       >
         {isSubmitting ? (
           <div className="flex items-center gap-2">

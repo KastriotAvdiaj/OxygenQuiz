@@ -29,7 +29,7 @@ interface QuestionCardProps {
 export function QuestionCard({
   text,
   className = "",
-  textSizeClassName = "text-lg sm:text-2xl md:text-3xl lg:text-4xl",
+  textSizeClassName = "text-lg sm:text-2xl md:text-3xl lg:text-4xl short:text-2xl",
   typeIn = false,
 }: QuestionCardProps) {
   return (
@@ -41,7 +41,7 @@ export function QuestionCard({
       className={`relative ${className}`}>
       {/* Compact base sizes: on phones the whole question screen should fit one
           viewport without scrolling (docs/RESPONSIVE.md). */}
-      <div className="p-3 sm:p-6 md:p-8 text-center relative overflow-hidden rounded-xl border-2 border-primary bg-primary/20">
+      <div className="p-3 sm:p-6 md:p-8 short:px-6 short:py-4 text-center relative overflow-hidden rounded-xl border-2 border-primary bg-primary/20">
         <div className="absolute inset-0 opacity-3" />
         <h2 className={`${textSizeClassName} font-bold leading-snug sm:leading-relaxed relative z-10 tracking-wider`}>
           {typeIn ? (

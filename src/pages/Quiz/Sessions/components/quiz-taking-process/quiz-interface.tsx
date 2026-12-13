@@ -198,18 +198,20 @@ export function QuizInterface({
   };
 
   // After instant feedback: Next (or Finish), with the auto-advance countdown. Over the video's
-  // foot in the full-screen layout, under the question otherwise.
+  // foot in the full-screen layout; in the card layout QuestionDisplay puts it in the pinned panel
+  // under the verdict. One row — the button and the countdown side by side — because stacked they
+  // cost the 50px that put Next under the fold on a laptop screen.
   const nextControls =
     showInstantFeedback && lastAnswerResult && !awaitingReveal ? (
       <motion.div
-        {...answerEntrance(0.8)}
-        className="flex flex-col items-center gap-4">
+        {...answerEntrance(0.5)}
+        className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
         {/* Normal button proportions — the old p-4/p-6 square padding
             made this a slab on phones (docs/RESPONSIVE.md) */}
         <LiftedButton
           onClick={handleNextQuestion}
           disabled={isFetchingNextQuestion}
-          className="px-6 py-2.5 sm:px-8 sm:py-3 text-lg sm:text-xl tracking-wide font-semibold rounded-md transition-shadow duration-200 group bg-primary text-white">
+          className="px-6 py-2.5 sm:px-8 sm:py-3 short:py-2 text-lg sm:text-xl tracking-wide font-semibold rounded-md transition-shadow duration-200 group bg-primary text-white">
           <div className="flex items-center gap-2">
             {isQuizComplete && !isFetchingNextQuestion && <Trophy className="w-4 h-4" />}
             <span>{isQuizComplete ? "Finish" : "Next"}</span>
@@ -224,9 +226,12 @@ export function QuizInterface({
           </div>
         </LiftedButton>
 
-        {/* Auto-advance countdown — hidden on last question */}
-        {!isQuizComplete && !isFetchingNextQuestion && (
-          <div className="flex flex-col items-center gap-1.5 sm:gap-2">
+        {/* Auto-advance countdown — hidden on last question. While the next question loads it
+            keeps its place, invisible, so Next doesn't jump sideways under the pointer. */}
+        {!isQuizComplete && (
+          <div
+            aria-hidden={isFetchingNextQuestion}
+            className={isFetchingNextQuestion ? "invisible flex flex-col items-start gap-1.5" : "flex flex-col items-start gap-1.5"}>
             <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
               Advancing in{" "}
               <span className="font-bold color-primary">
@@ -335,7 +340,7 @@ export function QuizInterface({
           scroll container, which would clip the feedback panel and the timer's glow. clip just
           clips, so a card sliding out cannot give the app shell a horizontal scrollbar
           (docs/RESPONSIVE.md — the page body never scrolls sideways). */}
-      <div className="flex-1 flex items-center justify-center overflow-x-clip px-3 py-3 sm:px-4 sm:py-6 md:py-8">
+      <div className="flex-1 flex items-center justify-center overflow-x-clip px-3 py-3 sm:px-4 sm:py-6 md:py-8 short:py-2">
         <div className="w-full max-w-3xl">
           {/* One card leaves as the next rises into its place. popLayout takes the
               outgoing card out of layout flow so the incoming one does not wait for it — with
@@ -346,7 +351,7 @@ export function QuizInterface({
             {currentQuestion ? (
               <motion.div
                 key={currentQuestion.quizQuestionId}
-                className="space-y-3 sm:space-y-6"
+                className="space-y-3 sm:space-y-6 short:space-y-3"
                 initial={enterFrom}
                 animate={settled}
                 exit={dealtAway}
@@ -360,9 +365,8 @@ export function QuizInterface({
                   onRevealEnded={handleRevealEnded}
                   questionNumber={currentQuestionNumber}
                   totalQuestions={totalQuestions}
+                  footer={nextControls}
                 />
-
-                {nextControls}
               </motion.div>
             ) : (
               /* Only before the FIRST question of a session. After that `currentQuestion` is

@@ -566,6 +566,7 @@ export function WhatHappensNextQuestion({
           answered={phase === "awaitingResult"}
           isTimedOut={isTimedOut}
           hint={selectedId != null ? "Tap your pick again to lock it in" : "What happens next?"}
+          pinned={false}
         />
       )}
 
