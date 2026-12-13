@@ -5,7 +5,9 @@ import { TopNotification } from "./TopNotification";
 
 /**
  * The "top-center" notification variant — an animated, quiz-styled toast (font-quiz,
- * shimmer, pulsing icon, auto-dismiss progress bar) intended for the quiz-facing pages.
+ * shimmer, pulsing icon, auto-dismiss progress bar) intended for the quiz-facing pages. Each
+ * type is one colour throughout: tinted surface, border, icon badge and progress line (the
+ * Time's Up toast is the amber `warning`).
  *
  * It's a pure prop-driven component: give it a `notification` + `onDismiss` and it renders
  * and animates itself, so every type/state is just a set of props. The companion bottom-left
