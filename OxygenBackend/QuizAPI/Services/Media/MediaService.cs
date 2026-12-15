@@ -28,7 +28,10 @@ namespace QuizAPI.Services.Media
         /// against the unsaved pile: the author's source video already was, and the worker must
         /// not fail a finished cut over it. docs/media/video-cuts.md.
         /// </summary>
-        Task<MediaAsset> StoreCutPartAsync(byte[] bytes, MediaKind kind, Guid uploaderId, int? durationMs, CancellationToken ct = default);
+        /// <summary>One part of a video cut, stored content-addressed. <paramref name="credit"/> is the
+        /// source's, when it came from a free library: every part carries it, so the question that
+        /// plays them shows it (docs/media/free-video-sources.md §3).</summary>
+        Task<MediaAsset> StoreCutPartAsync(byte[] bytes, MediaKind kind, Guid uploaderId, int? durationMs, MediaImportCredit? credit = null, CancellationToken ct = default);
     }
 
     /// <summary>
@@ -66,6 +69,7 @@ namespace QuizAPI.Services.Media
                 // running on them: an unsaved file's 24 hours, or a once-used file's 7 days.
                 if (existing.FirstAttachedAt is null) existing.CreatedAt = now;
                 existing.UnreferencedSince = null;
+                if (credit is not null && existing.Source == MediaSource.Upload) ApplyCredit(existing, credit);
                 // The same bytes uploaded earlier by hand, now imported from their source: the
                 // credit is owed either way, so the asset gains it. A credit is never removed.
                 if (credit is not null && existing.Source == MediaSource.Upload) ApplyCredit(existing, credit);
@@ -138,7 +142,7 @@ namespace QuizAPI.Services.Media
             }
         }
 
-        public async Task<MediaAsset> StoreCutPartAsync(byte[] bytes, MediaKind kind, Guid uploaderId, int? durationMs, CancellationToken ct = default)
+        public async Task<MediaAsset> StoreCutPartAsync(byte[] bytes, MediaKind kind, Guid uploaderId, int? durationMs, MediaImportCredit? credit = null, CancellationToken ct = default)
         {
             if (kind == MediaKind.Audio) throw new ArgumentException("A cut has no audio-only part.", nameof(kind));
 
@@ -172,6 +176,7 @@ namespace QuizAPI.Services.Media
             try
             {
                 asset.DurationMs = durationMs;
+                if (credit is not null) ApplyCredit(asset, credit);
                 await WritePartAsync(asset, bytes, kind, written, ct);
                 await media.AddAsync(asset, ct);
                 await media.SaveChangesAsync(ct);
@@ -249,7 +254,7 @@ namespace QuizAPI.Services.Media
             }
         }
 
-        private static void ApplyCredit(MediaAsset asset, MediaImportCredit credit)
+        internal static void ApplyCredit(MediaAsset asset, MediaImportCredit credit)
         {
             asset.Source = credit.Source;
             asset.CreditAuthor = Trim(credit.Author, 200);

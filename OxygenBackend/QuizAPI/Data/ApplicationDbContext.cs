@@ -344,7 +344,7 @@ namespace QuizAPI.Data
                 .HasForeignKey(q => q.CoverAssetId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // What-happens-next videos (docs/media/video-cuts.md). A cut's parts null out when the
+            // Video questions' videos (docs/media/video-cuts.md). A cut's parts null out when the
             // sweep deletes them — it only does for a cut no question points at — while a question
             // restricts the delete of its cut, as it does its media.
             modelBuilder.Entity<QuizAPI.Models.Media.VideoCut>(e =>

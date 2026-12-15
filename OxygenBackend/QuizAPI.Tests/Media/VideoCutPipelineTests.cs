@@ -380,7 +380,7 @@ public class VideoCutPipelineTests
         var cut = await w.Cut(await w.ReadyCut(VideoWorld.Author));
 
         var ex = await Assert.ThrowsAsync<AppValidationException>(() => w.Media.AddQuestion(VideoWorld.Author, cut.RevealAssetId));
-        Assert.Contains("What happens next?", ex.Message);
+        Assert.Contains("Video question", ex.Message);
     }
 
     // ── The sweep ────────────────────────────────────────────────────────────

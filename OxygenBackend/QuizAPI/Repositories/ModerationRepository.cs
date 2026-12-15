@@ -55,7 +55,7 @@ namespace QuizAPI.Repositories.Interfaces
         /// <summary>Video cuts with the asset as one of their parts (lead-up, reveal or stop frame). Tracked.</summary>
         Task<List<QuizAPI.Models.Media.VideoCut>> GetVideoCutsUsingAssetAsync(Guid assetId, CancellationToken ct = default);
 
-        /// <summary>What-happens-next questions playing one of these cuts. Tracked, unfiltered.</summary>
+        /// <summary>Video questions playing one of these cuts. Tracked, unfiltered.</summary>
         Task<List<WhatHappensNextQuestion>> GetQuestionsPlayingCutsAsync(IReadOnlyCollection<Guid> cutIds, CancellationToken ct = default);
 
         /// <summary>Usernames by id, for the queue's "by" column.</summary>

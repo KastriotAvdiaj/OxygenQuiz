@@ -32,7 +32,7 @@ namespace QuizAPI.Models
             "A video in this quiz is still being prepared, or couldn't be. Wait for it, or upload it again, then try once more.";
 
         /// <summary>Why a lobby can't play a quiz containing one (docs/deployment/known-issues.md).</summary>
-        public const string SoloOnlyMessage = "What happens next? questions are solo-only for now.";
+        public const string SoloOnlyMessage = "Video questions are solo-only for now.";
 
         /// <summary>Four options, each with text, exactly one correct. Mirrored by the editor's zod
         /// schema (<c>whatHappensNextSchema</c>); this is the gate.</summary>
@@ -40,7 +40,7 @@ namespace QuizAPI.Models
         {
             var list = options.ToList();
             if (list.Count != OptionCount)
-                throw new AppValidationException($"A What happens next? question has exactly {OptionCount} options.");
+                throw new AppValidationException($"A Video question has exactly {OptionCount} options.");
             if (list.Any(o => string.IsNullOrWhiteSpace(o.Text)))
                 throw new AppValidationException("Every option needs some text.");
             if (list.Count(o => o.IsCorrect) != 1)

@@ -19,6 +19,14 @@ namespace QuizAPI.Services.Media
         /// <summary>The upload has arrived: checks it is a video within the limits and records it.</summary>
         Task<VideoSourceDTO> CompleteSourceUploadAsync(Guid userId, Guid uploadId, CancellationToken ct = default);
 
+        /// <summary>
+        /// A source that comes from a free library instead of the author's device
+        /// (docs/media/free-video-sources.md): the bytes the server downloaded, stored and checked
+        /// exactly as an upload is, and carrying the library's credit. Its length limit is the
+        /// caller's (<paramref name="maxSeconds"/>) — library videos run longer than phone clips.
+        /// </summary>
+        Task<MediaAsset> ImportSourceAsync(Guid userId, Stream body, MediaImportCredit credit, int maxSeconds, CancellationToken ct = default);
+
         /// <summary>Asks for a cut of the caller's source video. Returns at once; the worker cuts it.</summary>
         Task<VideoCutDTO> RequestCutAsync(Guid userId, VideoCutCM request, CancellationToken ct = default);
 
@@ -94,7 +102,36 @@ namespace QuizAPI.Services.Media
             }
         }
 
-        public async Task<VideoSourceDTO> CompleteSourceUploadAsync(Guid userId, Guid uploadId, CancellationToken ct = default)
+        public async Task<VideoSourceDTO> CompleteSourceUploadAsync(Guid userId, Guid uploadId, CancellationToken ct = default) =>
+            ToSourceDto(await FinishSourceAsync(userId, uploadId, credit: null, _o.MaxSourceSeconds, ct));
+
+        public async Task<MediaAsset> ImportSourceAsync(Guid userId, Stream body, MediaImportCredit credit, int maxSeconds, CancellationToken ct = default)
+        {
+            if (await cuts.CountWaitingSourcesAsync(userId, ct) >= _o.MaxWaitingSources)
+                throw new QuotaExceededException(
+                    $"You have {_o.MaxWaitingSources} videos waiting to be used in a question. Save a question with one, or wait a day for them to clear.");
+
+            var uploadId = Guid.NewGuid();
+            var key = VideoStorageKeys.Source(userId, uploadId);
+            await using var limited = new LimitedReadStream(body, _o.MaxSourceBytes);
+            try
+            {
+                await storage.PutStreamAsync(key, limited, "video/mp4", ct);
+            }
+            catch (LimitedReadStream.TooLongException)
+            {
+                await storage.DeleteAsync(key, ct);
+                throw new AppValidationException($"That video is larger than {_o.MaxSourceBytes / (1024 * 1024)} MB. Try a shorter one.");
+            }
+            return await FinishSourceAsync(userId, uploadId, credit, maxSeconds, ct);
+        }
+
+        /// <summary>
+        /// The stored source checked and recorded — an upload's or an import's: within the size and
+        /// length limits, a video ffprobe can read, deduplicated by hash (a removed file stays
+        /// refused), and within the unsaved-uploads cap.
+        /// </summary>
+        private async Task<MediaAsset> FinishSourceAsync(Guid userId, Guid uploadId, MediaImportCredit? credit, int maxSeconds, CancellationToken ct)
         {
             var key = VideoStorageKeys.Source(userId, uploadId);
             var size = await storage.GetSizeAsync(key, ct)
@@ -116,11 +153,12 @@ namespace QuizAPI.Services.Media
                     await storage.DeleteAsync(key, ct);
                     throw new AppValidationException("That file isn't a video we can read. Try an MP4, MOV or WebM.");
                 }
-                if (probe.DurationMs > _o.MaxSourceSeconds * 1000)
+                if (probe.DurationMs > maxSeconds * 1000)
                 {
                     await storage.DeleteAsync(key, ct);
-                    throw new AppValidationException(
-                        $"That video is {probe.DurationMs / 1000} seconds long. Trim it to at most {_o.MaxSourceSeconds / 60} minutes, then upload it.");
+                    throw new AppValidationException(credit is null
+                        ? $"That video is {probe.DurationMs / 1000} seconds long. Trim it to at most {maxSeconds / 60} minutes, then upload it."
+                        : $"That video is {probe.DurationMs / 1000} seconds long — free videos can be at most {maxSeconds / 60} minutes. Try a shorter one.");
                 }
 
                 string hash;
@@ -151,8 +189,11 @@ namespace QuizAPI.Services.Media
                         await storage.DeleteAsync(key, ct);
                     // Someone is about to cut it: restart its 24 hours.
                     existing.CreatedAt = now;
+                    // The same bytes from a library: the licence is now known, so it carries it. A
+                    // library's credit is never replaced by another's, nor taken off by an upload.
+                    if (credit is not null && existing.Source == MediaSource.Upload) MediaService.ApplyCredit(existing, credit);
                     await media.SaveChangesAsync(ct);
-                    return ToSourceDto(existing);
+                    return existing;
                 }
 
                 if (await media.CountUnsavedAsync(userId, ct) >= _media.MaxUnsavedPerUser)
@@ -178,9 +219,10 @@ namespace QuizAPI.Services.Media
                     UploadedById = userId,
                     CreatedAt = now,
                 };
+                if (credit is not null) MediaService.ApplyCredit(asset, credit);
                 await media.AddAsync(asset, ct);
                 await media.SaveChangesAsync(ct);
-                return ToSourceDto(asset);
+                return asset;
             }
             finally
             {
@@ -192,8 +234,11 @@ namespace QuizAPI.Services.Media
         public async Task<VideoCutDTO> RequestCutAsync(Guid userId, VideoCutCM request, CancellationToken ct = default)
         {
             var source = await media.GetAsync(request.SourceAssetId, ct);
+            // Someone's own upload is theirs alone to cut. A library video is the same file for
+            // everyone who imports it (stored once, by hash), so whoever imported it may cut it.
             if (source is null || source.Kind != MediaKind.Video || source.RemovedAt is not null
-                || source.UploadedById != userId || !source.StorageKey.StartsWith(VideoStorageKeys.SourcePrefix))
+                || (source.UploadedById != userId && source.Source == MediaSource.Upload)
+                || !source.StorageKey.StartsWith(VideoStorageKeys.SourcePrefix))
                 throw new AppValidationException("That video is no longer available. Please upload it again.");
 
             // An uploaded video needs the author's word that they may use it. (A source imported from a
@@ -230,7 +275,7 @@ namespace QuizAPI.Services.Media
 
         private string TooLarge() => $"That video is larger than {_o.MaxSourceBytes / (1024 * 1024)} MB. Trim it, then upload it.";
 
-        private static VideoSourceDTO ToSourceDto(MediaAsset a) => new()
+        public static VideoSourceDTO ToSourceDto(MediaAsset a) => new()
         {
             AssetId = a.Id,
             DurationMs = a.DurationMs ?? 0,

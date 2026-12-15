@@ -70,12 +70,16 @@ namespace QuizAPI.Services.Media
 
                 var files = await tools.CutAsync(sourcePath, cut.StartMs, cut.StopMs, cut.EndMs, work, ct);
 
+                // A library video's credit goes onto every part, so it shows wherever they play.
+                var credit = source.Source == MediaSource.Upload ? null : new MediaImportCredit(
+                    source.Source, source.CreditAuthor, source.CreditAuthorUrl, source.CreditSourceUrl,
+                    source.CreditLicense, source.CreditLicenseUrl);
                 var leadUp = await media.StoreCutPartAsync(await File.ReadAllBytesAsync(files.LeadUpPath, ct),
-                    MediaKind.Video, cut.RequestedById, files.LeadUpDurationMs, ct);
+                    MediaKind.Video, cut.RequestedById, files.LeadUpDurationMs, credit, ct);
                 var reveal = await media.StoreCutPartAsync(await File.ReadAllBytesAsync(files.RevealPath, ct),
-                    MediaKind.Video, cut.RequestedById, cut.EndMs - cut.StopMs, ct);
+                    MediaKind.Video, cut.RequestedById, cut.EndMs - cut.StopMs, credit, ct);
                 var stopFrame = await media.StoreCutPartAsync(await File.ReadAllBytesAsync(files.StopFramePath, ct),
-                    MediaKind.Image, cut.RequestedById, null, ct);
+                    MediaKind.Image, cut.RequestedById, null, credit, ct);
 
                 cut.LeadUpAssetId = leadUp.Id;
                 cut.LeadUpAsset = leadUp;
