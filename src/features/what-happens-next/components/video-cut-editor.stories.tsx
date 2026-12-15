@@ -10,7 +10,7 @@ import type { VideoCut, VideoCutSelection } from "../api/video-cuts";
 import stopFrame from "../__fixtures__/stop-frame.png";
 
 /**
- * The editor for a What happens next? question's video (docs/quiz/what-happens-next-questions.md,
+ * The editor for a Video question's video (docs/quiz/what-happens-next-questions.md,
  * "Authoring"). **Empty** takes a real file from your disk and plays it locally — pick a video to
  * see the three handles and the previews; uploading needs the API, so it fails here and says so.
  * The other stories show a cut as the server reports it.

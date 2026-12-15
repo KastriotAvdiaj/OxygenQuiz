@@ -9,7 +9,7 @@ export const ExistingQuestionCard: React.FC<ExistingQuestionCardProps> = (
   props
 ) => {
   switch (props.question.type) {
-    // A What happens next? question is shown like the multiple-choice question it is in the
+    // A Video question is shown like the multiple-choice question it is in the
     // model: its options and its media (the lead-up). Edited in its own card once made a draft.
     case QuestionType.MultipleChoice:
     case QuestionType.WhatHappensNext:

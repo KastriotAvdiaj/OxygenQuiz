@@ -1,6 +1,7 @@
-# Video cuts — the video behind a What happens next? question
+# Video cuts — the video behind a Video question
 
-How a What happens next? question gets its video: the author uploads a **source video**, chooses
+How a Video question gets its video: the author uploads a **source video** — or picks a free one,
+which the server imports as the source ([`free-video-sources.md`](free-video-sources.md)) — chooses
 where it starts, stops and ends, and the server cuts it with ffmpeg into three ordinary media
 assets — the **lead-up**, the **reveal** and the **stop frame**. The question type itself is
 [`../quiz/what-happens-next-questions.md`](../quiz/what-happens-next-questions.md); the rest of the
@@ -11,13 +12,15 @@ which this extends rather than replaces.
 > (`RoleRules.VideoQuestionRoles`). `POST /api/media` still refuses video: a video is only ever a
 > cut's part, never loose question media.
 
-**The author confirms they may use the video** before choosing it: the editor's drop zone stays
+**The author confirms they may use the video** before uploading it: the editor's drop zone stays
 disabled until *I filmed this video, or I have the right to use it* is ticked, and both
 `POST /media/video-sources` and `POST /media/video-cuts` refuse a request without
 `rightsConfirmed: true`. The cut keeps when (`RightsConfirmedAt`) and the source's hash
 (`SourceContentHash`), so a takedown can block the file after the source is swept. A moderator's
 *Remove media* on any part takes the whole cut. Both: [`copyright.md`](copyright.md),
-[ADR 0052](../adr/0052-uploaders-answer-for-their-media-and-notices-are-acted-on.md).
+[ADR 0052](../adr/0052-uploaders-answer-for-their-media-and-notices-are-acted-on.md). A **free
+video** needs no confirmation — its licence is on record — and its credit is copied onto every part
+and onto the question ([ADR 0053](../adr/0053-video-questions-are-general-and-free-videos-are-imported.md)).
 
 ---
 
@@ -64,11 +67,11 @@ both small.
 | Setting | Default | |
 |---|---|---|
 | `MaxSourceBytes` | 200 MB | the upload; checked when asked for and again once it has arrived |
-| `MaxSourceSeconds` | 180 | the upload's length, by ffprobe |
+| `MaxSourceSeconds` | 180 | the upload's length, by ffprobe. A free video may be up to `Media:Stock:MaxImportedVideoSeconds` (600) — [`free-video-sources.md`](free-video-sources.md) §3 |
 | `MaxCutMs` | 25,000 | start → reveal end — the product rule, and what storage costs |
 | `MinPartMs` | 1,000 | the shortest lead-up and the shortest reveal |
 | `MaxShortEdge` | 720 | the stored parts' short side; never upscaled |
-| `MaxWaitingSources` | 3 | sources one account holds that no saved question uses yet |
+| `MaxWaitingSources` | 3 | sources one account holds that no saved question uses yet — uploads and free-video imports together |
 | `DirectUploadMinutes` | 30 | how long a signed upload URL lasts |
 | `MaxConcurrentCuts` | 1 | ffmpeg takes every core it gets; one at a time keeps the small VPS answering play requests |
 | `CutTimeoutSeconds` | 180 | a cut that runs longer is killed and fails |
@@ -151,7 +154,7 @@ relative URL keeps it until its video is cut again — in development, moving a 
 
 ## 5. Attaching
 
-`MediaAttachmentService.ApplyVideoCutAsync` is the only writer of a What happens next? question's
+`MediaAttachmentService.ApplyVideoCutAsync` is the only writer of a Video question's
 media fields, as `ApplyToQuestionAsync` is of every other question's (ADR 0032):
 
 - **Ready:** the lead-up becomes `MediaAssetId` / `MediaUrl` (`MediaType = Video`), the reveal and the
@@ -190,5 +193,6 @@ questions (`AttachPartsAsync` refuses it), and the same source uploaded again is
 | File | Covers |
 |---|---|
 | `Media/VideoCutPipelineTests.cs` (`VideoWorld`, fake ffmpeg) | Signed URL vs through-API; 200 MB and the fourth waiting source refused, a used source freeing a slot; not-a-video refused and deleted; 3 minutes; recorded without a URL; dedup, and dedup onto a record whose file went (source and parts); a part's relative URL healed; someone else's upload; every cut rule; the worker's three assets; a question saved while processing attached later and its author notified; failure notified; an expired source; one charge for three files; whose cut; video refused as loose media; the sweep keeps a saved question's parts and drops its source; an abandoned cut gone after a day |
+| `Media/StockVideoTests.cs` | Free videos — [`free-video-sources.md`](free-video-sources.md) §7 |
 | `Media/DiskMediaStorageTests.cs` | A disk file's URL: the configured base, else the request's origin, else a refusal — never a relative URL |
 | `Media/FfmpegVideoToolsTests.cs` (real ffmpeg; skipped where it isn't installed) | ffprobe's length, size and sound; HTML named `.mp4` and audio-only refused; a frame-accurate cut scaled to 720p with the source's title gone; the stop frame's size; portrait keeps its short side at 720; no upscaling |

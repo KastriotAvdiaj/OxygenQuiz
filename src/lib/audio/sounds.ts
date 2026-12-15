@@ -39,7 +39,7 @@ export const SFX = {
     ]),
   // Final-seconds countdown tick.
   tick: () => makeTone([{ freq: N.A4, dur: 0.05, wave: "sine", vol: 0.35 }]),
-  // A What happens next? clip freezes at its stop point: a shutter-click and a quick drop — the
+  // A Video question freezes at its stop point: a shutter-click and a quick drop — the
   // freeze-frame beat (src/features/what-happens-next, "The freeze").
   freeze: () =>
     makeTone([

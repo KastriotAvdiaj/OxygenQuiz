@@ -22,7 +22,7 @@ const savedVideo = (q: WhatHappensNextQuestion): VideoCutSelection | null =>
     : null;
 
 /**
- * Editing a What happens next? question from the question bank: the create form's fields
+ * Editing a Video question from the question bank: the create form's fields
  * (`WhatHappensNextFields`) in the same bottom drawer, filled with the question. Replacing the
  * video makes a new cut; the old one is swept when nothing points at it (ADR 0033).
  */
@@ -33,7 +33,7 @@ export const UpdateWhatHappensNextQuestionForm: React.FC<{ question: WhatHappens
 
   const updateMutation = useUpdateWhatHappensNextQuestion({
     mutationConfig: {
-      onSuccess: () => addNotification({ type: "success", title: "What Happens Next? Question Updated" }),
+      onSuccess: () => addNotification({ type: "success", title: "Video Question Updated" }),
     },
   });
 

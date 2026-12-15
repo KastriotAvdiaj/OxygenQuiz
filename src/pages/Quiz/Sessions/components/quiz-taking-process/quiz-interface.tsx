@@ -55,7 +55,7 @@ interface QuizInterfaceProps {
    */
   isFetchingNextQuestion?: boolean;
   /**
-   * Every question is a What happens next? clip (`QuizSession.allWhatHappensNext`): the quiz plays
+   * Every question is a Video question (`QuizSession.allWhatHappensNext`): the quiz plays
    * full-screen — the video is the page, Leave sits over its top-left corner, Next over its foot.
    * A mixed quiz keeps this card layout throughout (docs/quiz/what-happens-next-questions.md,
    * "Full-screen").

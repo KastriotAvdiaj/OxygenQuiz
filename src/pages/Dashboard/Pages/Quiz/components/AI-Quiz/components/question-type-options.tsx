@@ -28,7 +28,7 @@ const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   [QuestionType.TypeTheAnswer]: "Type The Answer",
   // Not an AI type — the model can't watch a video — so never in the options row; here because
   // the record is total over QuestionType.
-  [QuestionType.WhatHappensNext]: "What Happens Next?",
+  [QuestionType.WhatHappensNext]: "Video Question",
 };
 
 /**

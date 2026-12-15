@@ -21,7 +21,7 @@ export const canHost = (roles: readonly string[] | undefined): boolean =>
   roles?.some((r) => (HOST_ROLES as readonly string[]).includes(r)) ?? false;
 
 /**
- * Who may make What happens next? questions — upload and cut a video. Mirrors
+ * Who may make Video questions — upload and cut a video. Mirrors
  * `RoleRules.VideoQuestionRoles`, the gate on the server; opening it to every user waits on a cap
  * and paid tiers (docs/deployment/known-issues.md).
  */

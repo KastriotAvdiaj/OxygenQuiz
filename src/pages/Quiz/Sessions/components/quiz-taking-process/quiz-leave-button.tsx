@@ -9,7 +9,7 @@ export interface QuizLeaveButtonProps {
   onLeave: () => void;
   /** Hidden while a submission is in flight, so leaving cannot race an answer being graded. */
   disabled?: boolean;
-  /** Over a video (a full-screen What happens next? quiz): white on a dark chip, so it reads on
+  /** Over a video (a full-screen Video question quiz): white on a dark chip, so it reads on
    *  any picture in either theme. */
   overMedia?: boolean;
 }

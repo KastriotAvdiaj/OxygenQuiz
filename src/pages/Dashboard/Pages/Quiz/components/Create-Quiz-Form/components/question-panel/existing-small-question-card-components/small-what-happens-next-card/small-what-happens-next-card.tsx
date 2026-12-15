@@ -12,7 +12,7 @@ import { SmallVideoThumb } from "../../new-small-question-card-components/new-sm
 const truncateText = (text: string, length: number) =>
   text?.length > length ? `${text.substring(0, length)}...` : text || "";
 
-/** A saved What happens next? question in the builder's list. */
+/** A saved Video question in the builder's list. */
 export const ExistingSmallWhatHappensNextCard: React.FC<ExistingSmallQuestionCardProps> = ({ question }) => {
   const whn = question as WhatHappensNextQuestion;
   return (

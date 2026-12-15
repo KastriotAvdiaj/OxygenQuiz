@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * How loud clips play — the What happens next? player and the results' review clip share it, so
+ * How loud clips play — the Video question player and the results' review clip share it, so
  * a player who turns it down once isn't ambushed by the next clip. Per browser (`localStorage`),
  * like any playback preference; separate from the app's sound effects (`@/lib/audio`), which are
  * a different thing to want off.

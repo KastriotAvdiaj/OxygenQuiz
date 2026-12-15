@@ -77,7 +77,7 @@ const renderList = () =>
     </QueryClientProvider>,
   );
 
-describe("What Happens Next? in the question bank", () => {
+describe("Video Question in the question bank", () => {
   it("lists the question with its video's status and its options", () => {
     renderList();
     expect(screen.getByText(question.text)).toBeInTheDocument();

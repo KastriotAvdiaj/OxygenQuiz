@@ -150,7 +150,7 @@ interface QuizContextType {
    */
   patchDraft: (questionId: number, fields: Partial<NewAnyQuestion>) => void;
   /**
-   * Set when an add made the quiz mix What happens next? clips with other question types — the
+   * Set when an add made the quiz mix Video questions with other question types — the
    * ids just added — until the author answers the notice (`MixedQuestionsNotice`). Never set once
    * they have ticked "Don't show this again" (mixed-questions.ts).
    */
@@ -199,7 +199,7 @@ export const QuizQuestionProvider: React.FC<QuizProviderProps> = ({
     () => initialQuestions?.map(({ question }) => question) ?? []
   );
 
-  // What-happens-next videos being edited outlive their question's editor while the builder is
+  // Video questions' videos being edited outlive their question's editor while the builder is
   // open (video-cut-sessions.ts); they go with it — the store holds files and preview URLs.
   useEffect(() => clearVideoCutSessions, []);
 

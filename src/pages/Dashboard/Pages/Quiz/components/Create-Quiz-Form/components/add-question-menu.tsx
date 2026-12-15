@@ -216,7 +216,7 @@ export const AddQuestionMenu = ({
             {canVideo && (
               <QuestionTypeButton
                 questionType={QuestionType.WhatHappensNext}
-                label="What Happens Next?"
+                label="Video Question"
                 onClick={() => create(newQuestionOfType.whatHappensNext)}
               />
             )}

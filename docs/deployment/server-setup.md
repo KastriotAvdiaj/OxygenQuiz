@@ -24,7 +24,7 @@ from that: see "Backups" at the bottom.
 | Panel | netcup Server Control Panel (SCP). **Screen** tab = a console that works even when SSH doesn't. |
 
 "Shared vCores" means a busy neighbour on the host can slow the box down now and then. Fine at this
-size; the heavy moments are ffmpeg cutting a What happens next? video ([`../media/video-cuts.md`](../media/video-cuts.md)).
+size; the heavy moments are ffmpeg cutting a Video question video ([`../media/video-cuts.md`](../media/video-cuts.md)).
 
 ## Setup, in order
 
@@ -276,7 +276,7 @@ The first start migrates the empty database and seeds the SuperAdmin from `ADMIN
 
 Then test the real site behind the maintenance page with the **preview pass**
 ([`frontend-worker.md`](frontend-worker.md), "Preview pass"): sign in (password and Google), add an
-image to a question (its URL starts `https://media.oxygenquiz.com/`), upload a What happens next?
+image to a question (its URL starts `https://media.oxygenquiz.com/`), upload a Video question
 clip, sign up a second account (Brevo mail), play a quiz through. When it all works, switch
 maintenance mode off.
 

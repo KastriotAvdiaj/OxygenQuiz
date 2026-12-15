@@ -52,7 +52,7 @@ export type QuestionSpec =
   | { type: "TrueFalse"; text: string; answer: boolean }
   | { type: "TypeTheAnswer"; text: string; answer: string };
 
-/** A What happens next? question: four options, one of them what really happens. */
+/** A Video question: four options, one of them what really happens. */
 export interface WhatHappensNextSpec {
   text: string;
   options: { text: string; isCorrect: boolean }[];
@@ -169,7 +169,7 @@ export class AdminApi {
   }
 
   /**
-   * A Public quiz of one What happens next? question, made the way the editor makes one
+   * A Public quiz of one Video question, made the way the editor makes one
    * (docs/media/video-cuts.md): upload a source video — through the API, since the E2E stack
    * stores media on disk — record it, ask for a cut and wait for the server's ffmpeg to finish,
    * then save the question and the quiz. The source is the 3-second test pattern the stories use;
@@ -207,7 +207,7 @@ export class AdminApi {
           videoCutId: cut.id, answerOptions: question.options,
         },
       }),
-      "Creating the What happens next? question",
+      "Creating the Video question",
     );
 
     const quiz = await ok<{ id: number }>(

@@ -1,18 +1,25 @@
-# What happens next? questions — a video stops, the player guesses, the video plays on
+# Video questions — a video stops, a question is asked, the video plays on with the answer
 
-A player starts a Classic quiz. A short video plays: a man carries a cake up the stairs towards a
-sleeping dog. It freezes on the top step. Four options pop up over the frozen frame —
-*he trips*, *the dog takes the cake*, … The player picks one, the options fade out, the video
-plays on and shows what really happened, and only then do they see whether they were right. The
-fun is that these clips are unpredictable. This doc is how the question type behaves and why; the
-video behind it — upload, cut, storage — is [`../media/video-cuts.md`](../media/video-cuts.md),
-the vocabulary is the glossary's "What-happens-next questions", and the decision to make it a
-question type is [ADR 0048](../adr/0048-a-what-happens-next-question-is-a-question-type-not-a-format.md).
+A player starts a Classic quiz. A short video plays: Old Faithful steams and starts to bubble. It
+freezes. *How high does it erupt?* — four options pop up over the frozen frame. The player picks
+one, the options fade out, the video plays on and shows the eruption, and only then do they see
+whether they were right. The answer is *in the footage*: the player watches it happen. This doc is
+how the question type behaves and why; the video behind it — upload or free library, cut, storage —
+is [`../media/video-cuts.md`](../media/video-cuts.md) and
+[`../media/free-video-sources.md`](../media/free-video-sources.md), the vocabulary is the glossary's
+"Video questions", and the decision to make it a question type is
+[ADR 0048](../adr/0048-a-what-happens-next-question-is-a-question-type-not-a-format.md).
+
+**It was *What happens next?* until 2026-12-15** — a prediction game for unpredictable clips from
+shows and the internet. Those clips can't be hosted (ADR 0052); the footage that can — free
+libraries — suits questions *about* what's on screen better than guesses at a twist. So the type
+asks anything ([ADR 0053](../adr/0053-video-questions-are-general-and-free-videos-are-imported.md)).
+Only the name and the wording changed; the code keeps `WhatHappensNext` everywhere.
 
 > **Status: implemented (2026-11-29).** Designed in one session the same day; the proposal it
 > came from is folded in here and deleted. Authoring is for Admins, SuperAdmins and Teachers;
 > play is solo only. What is deliberately not built is in
-> [`../deployment/known-issues.md`](../deployment/known-issues.md), "What-happens-next questions".
+> [`../deployment/known-issues.md`](../deployment/known-issues.md), "Video questions".
 
 ---
 
@@ -26,7 +33,11 @@ question type is [ADR 0048](../adr/0048-a-what-happens-next-question-is-a-questi
 | **Rules** | [`WhatHappensNextRules`](../../OxygenBackend/QuizAPI/Models/Questions/WhatHappensNextRules.cs) — four options with text, one correct; the clock's lead-in; the not-ready and solo-only messages |
 | **Frontend** | [`src/features/what-happens-next/`](../../src/features/what-happens-next/) — the player, the split, the cut editor, the scrubber |
 
-What is guessed is *what happens next* in general — an action as often as the words someone says.
+What is asked is up to the author: what happens next (still a good question), how much, how fast,
+why, what something is called, which of four things is shown. The one rule of thumb: the reveal
+should *show* the answer, or the clip playing on is decoration. The new question's text starts empty
+(`DEFAULT_NEW_WHAT_HAPPENS_NEXT`, which used to say "What happens next?"), and the player's hint
+over the options says *Pick your answer*.
 
 ## 2. Why it is a multiple-choice question in the model
 
@@ -218,17 +229,25 @@ options' `isCorrect`: the bank and the editor are the answer key's own pages.
 
 ## 6. Authoring
 
-In the quiz builder: *Add a question → Create New → What Happens Next?*, offered to the roles the API
+In the quiz builder: *Add a question → Create New → Video Question*, offered to the roles the API
 lets make one (`canMakeVideoQuestions`, mirroring `RoleRules.VideoQuestionRoles` — Admin, SuperAdmin,
 Teacher). [`what-happens-next-question-form.tsx`](../../src/pages/Dashboard/Pages/Quiz/components/Create-Quiz-Form/components/new-display-quiz-question-card/what-happens-next-question-form.tsx)
 is the card: the question text, the video, four options with one *Happens* switch.
 
-In the question bank: *Add Question → What Happens Next?*, the same roles, in a drawer from the
+In the question bank: *Add Question → Video Question*, the same roles, in a drawer from the
 **bottom** that takes most of the screen — the editor needs the room (`create-what-happens-next-question.tsx`;
 its fields are shared with the bank's edit form). The bank lists them under their own tab
 ([question-bank.md](./question-bank.md), "Creating").
 
-**The video editor** ([`video-cut-editor.tsx`](../../src/features/what-happens-next/components/video-cut-editor.tsx)):
+**The video editor** ([`video-cut-editor.tsx`](../../src/features/what-happens-next/components/video-cut-editor.tsx))
+offers two ways in. **Find a free video** (first, because it's the usual one) opens
+[`free-video-dialog.tsx`](../../src/features/what-happens-next/components/free-video-dialog.tsx): a switch
+of the libraries the site has keys for, a search, a grid of results with their length, creator and
+library. Picking one closes the dialog; the editor says *Getting the video from Pexels…* while the
+server imports it, then previews it from the library's own server, shows its title and the credit
+line under the preview, and goes on exactly as for an upload. No rights box: the library's licence
+is on record ([`../media/free-video-sources.md`](../media/free-video-sources.md) §3). *Find another*
+replaces it. **Or upload your own**:
 tick *I filmed this video, or I have the right to use it* (the drop zone waits for it, and the API
 refuses an upload or a cut without it — [`../media/copyright.md`](../media/copyright.md) §2), then
 choose a video from your device; it plays from your own disk the whole time (the uploaded source is
@@ -364,6 +383,7 @@ question's cut. The question stays, unplayable, until its author gives it anothe
 | `QuizAPI.Tests/Questions/WhatHappensNextQuestionTests.cs` | Four options, one correct; the role gates; never in the bank's multiple-choice list or editor; solo-only and not-ready reads |
 | `QuizAPI.Tests/Media/VideoCutPipelineTests.cs`, `FfmpegVideoToolsTests.cs` | The video — see [`video-cuts.md`](../media/video-cuts.md) §8 |
 | `src/features/what-happens-next/__tests__/` | The options popping up one by one, the number clock where they meet, the fade-out on answering and the beat before the replay, the countdown (and which question it is), the freeze (snap and ⏸, moving up for the question) and the question's entrance before the options, the answer panel on a right answer (sent without the key), the 3-second replay, the reveal loaded unseen before it, and the answer — the correct panel itself, centred — appearing at the reveal's first frame (and waiting for a slow answer), the sound control, full-screen (title, no Submit, the answer in the middle); the review clip as one timeline; the phases; the cut rules and `moveHandle` (2,000 random drags); the player as a user meets it; the scrubber by keyboard, the playhead apart from the cut; the editor keeping the preview's file, changing and removing it, the two-step walkthrough (over the page, once per browser, always in development), keeping the work across another question, the cut saving itself (on upload, when the handles rest, on leaving, mid-upload too), each handle's frame shown and the stop point stepped by frames, the speed switch, the sound in the preview bar (mute, volume, kept for the next video — failed with the editor not applying it); where a play stops (`limitFrom`), which frame a handle shows (`frameAt`) and where ⏮ / ⏭ go (`skipBackTo`, `skipForwardTo`) and ±5 (`nudgeTo`: never across the stop point in one press — in the editor too, which failed without it); the controls inside the video; the status as one line beside the preview, the card only without one |
+| `src/features/what-happens-next/__tests__/free-video.test.tsx`, `QuizAPI.Tests/Media/StockVideoTests.cs` | Free videos: found, imported by provider and id without the rights box, credited — see [`free-video-sources.md`](../media/free-video-sources.md) §7. The player's ⓘ credit is in `what-happens-next-question.test.tsx` |
 | `…/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for the reveal, with and without feedback |
 | `QuizAPI.Tests/Playing/WhatHappensNextPlayTests.cs` (full-screen) | `allWhatHappensNext`: clips alone yes, mixed no, only the played version counts |
 | `Create-Quiz-Form/__tests__/mixed-questions*.test.*` | When a quiz becomes mixed; the notice through the builder's own add path — keep, remove, once per mix, "Don't show this again", quiet for clips alone |

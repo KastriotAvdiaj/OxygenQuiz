@@ -27,11 +27,11 @@ interface QuestionDisplayProps {
   isSubmitting: boolean;
   instantFeedback?: boolean;
   answerResult?: InstantFeedbackAnswerResult | null;
-  /** What-happens-next: its reveal has played, so the page may move on. */
+  /** Video question: its reveal has played, so the page may move on. */
   onRevealEnded?: () => void;
-  /** What-happens-next: the quiz is all clips and plays full-screen. */
+  /** Video question: the quiz is all clips and plays full-screen. */
   fullScreen?: boolean;
-  /** What-happens-next: said over its countdown ("Question 2 of 5"). */
+  /** Video question: said over its countdown ("Question 2 of 5"). */
   questionNumber?: number;
   totalQuestions?: number;
   /**

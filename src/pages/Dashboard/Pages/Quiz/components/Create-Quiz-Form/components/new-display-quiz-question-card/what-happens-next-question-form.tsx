@@ -17,7 +17,7 @@ interface WhatHappensNextFormCardProps {
 const LETTERS = ["A", "B", "C", "D"] as const;
 
 /**
- * The builder's editor for a What happens next? question (ADR 0048): the question text, the video
+ * The builder's editor for a Video question (ADR 0048): the question text, the video
  * — uploaded and cut in place — and four options, exactly one of them what really happens. No
  * image picker: the video is the question's media. Writes back to the builder like the other
  * cards, debounced.

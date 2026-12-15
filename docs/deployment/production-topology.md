@@ -364,7 +364,7 @@ only.
 Files uploaded while storage was Disk stay on the `uploads` volume and keep working; only new
 uploads go to R2. (The old server's pre-pipeline image files and their clean-up went with it.)
 
-### What happens next? videos (once, with R2)
+### Video question videos (once, with R2)
 
 The source video goes from the author's browser straight to the bucket on a signed URL
 ([`../media/video-cuts.md`](../media/video-cuts.md) §3), so the bucket needs two settings the images
@@ -380,7 +380,7 @@ never did. ffmpeg itself is in the API image (`OxygenBackend/QuizAPI/Dockerfile`
 2. **Lifecycle rule.** Bucket → Settings → Object lifecycle rules → *Delete uploaded objects* after
    **1 day** for the prefix **`incoming/`**. It removes uploads that were started and never
    completed, which have no row for the sweep to find; completed sources are swept at 24 h anyway.
-3. Verify: in the builder, add a What happens next? question, upload a short clip and *Use this
+3. Verify: in the builder, add a Video question, upload a short clip and *Use this
    cut*; within seconds the editor says *Video ready*, and its stop frame loads from
    `https://media.oxygenquiz.com/images/`.
 

@@ -165,7 +165,7 @@ dropped 350ms after the drawer closes (a reopened drawer starts fresh) and 400ms
 pointer leaves without opening (hovering down a table of edit buttons keeps no form per row).
 Opened with nothing warm, it renders two frames after the panel.
 
-**From the bottom** (`variant="bottom"`, 2026-12-02): the What Happens Next? create and edit forms,
+**From the bottom** (`variant="bottom"`, 2026-12-02): the Video Question create and edit forms,
 whose video editor doesn't fit 540px. About 80% of the screen each way (90% tall on a phone),
 centred by `mx-auto` between `inset-x-0` — not a translate, which the slide animation owns — the top
 corners rounded, the same slide and timings; its body scrolls between a header and footer that stay.

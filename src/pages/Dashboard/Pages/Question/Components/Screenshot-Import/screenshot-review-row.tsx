@@ -29,7 +29,7 @@ const TYPE_LABEL: Record<QuestionType, string> = {
   [QuestionType.TrueFalse]: "True / False",
   [QuestionType.TypeTheAnswer]: "Type the answer",
   // Never offered for a screenshot (ALL_TYPES): a video question can't be read off a picture.
-  [QuestionType.WhatHappensNext]: "What happens next?",
+  [QuestionType.WhatHappensNext]: "Video question",
 };
 
 export interface ScreenshotReviewRowProps {

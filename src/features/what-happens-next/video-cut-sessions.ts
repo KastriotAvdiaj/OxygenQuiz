@@ -7,6 +7,8 @@ import {
   type VideoCutSelection,
   type VideoSource,
 } from "./api/video-cuts";
+import { importFreeVideo, type FreeVideo } from "./api/free-videos";
+import type { MediaCredit } from "@/features/media/api/upload-media";
 import { defaultCut, MAX_SOURCE_SECONDS, validateCut, type CutTimes } from "./cut-rules";
 
 /**
@@ -29,10 +31,24 @@ import { defaultCut, MAX_SOURCE_SECONDS, validateCut, type CutTimes } from "./cu
  *
  * It also owns the preview's object URL, revoked when its file is replaced or removed. One session
  * per question id; `clearVideoCutSessions` drops them all when the builder goes.
+ *
+ * **Two ways in, one way on.** A file from the author's device is uploaded (`chooseVideo`); a
+ * video from a free library is imported by the server (`chooseFreeVideo`,
+ * docs/media/free-video-sources.md). Either way the result is a source, and the handles, the
+ * auto-saving cut and everything after are the same.
  */
 export type VideoCutSession = {
-  file: File;
-  /** The preview plays the file from here — the uploaded source is never served back. */
+  /** What this session is about: the file, or the library pick — a stale answer for another is ignored. */
+  token: object;
+  /** The author's file, when it came from their device. */
+  file: File | null;
+  /** The library video, when it came from one: what to call it, and its credit once imported. */
+  library: { provider: string; title: string; credit: MediaCredit | null } | null;
+  /**
+   * The preview plays from here: the author's own file (an object URL), or — for a library video
+   * — a rendition on the library's own host. The source we stored is never served back. Empty
+   * until a library import answers.
+   */
   url: string;
   durationMs: number | null;
   times: CutTimes | null;
@@ -70,9 +86,9 @@ const subscribe = (listener: () => void) => {
 };
 
 /** Replaces a session's fields — a new object, so `useSyncExternalStore` sees the change. */
-const update = (key: SessionKey, file: File, fields: Partial<VideoCutSession>) => {
+const update = (key: SessionKey, token: object, fields: Partial<VideoCutSession>) => {
   const current = sessions.get(key);
-  if (!current || current.file !== file) return; // a file since replaced or removed: ignore
+  if (!current || current.token !== token) return; // a video since replaced or removed: ignore
   sessions.set(key, { ...current, ...fields });
   emit();
 };
@@ -89,7 +105,9 @@ export const useVideoCutSession = (key: SessionKey) =>
 export function chooseVideo(key: SessionKey, file: File) {
   removeVideo(key);
   sessions.set(key, {
+    token: file,
     file,
+    library: null,
     url: URL.createObjectURL(file),
     durationMs: null,
     times: null,
@@ -103,13 +121,55 @@ export function chooseVideo(key: SessionKey, file: File) {
   emit();
 }
 
+/**
+ * Starts over with a video from a free library: the server imports it (it can take a few seconds
+ * — the editor shows it importing), and once it answers, the preview plays the library's own
+ * rendition and the handles get their defaults, as an upload's do. Its length was checked by the
+ * server against the import limit, not the upload's three minutes.
+ */
+export function chooseFreeVideo(key: SessionKey, video: FreeVideo, providerName: string) {
+  removeVideo(key);
+  const token = {};
+  sessions.set(key, {
+    token,
+    file: null,
+    library: { provider: providerName, title: video.title?.trim() || `${providerName} video`, credit: null },
+    url: "",
+    durationMs: null,
+    times: null,
+    progress: 0,
+    uploading: true,
+    source: null,
+    requesting: false,
+    unsaved: true,
+    problem: null,
+  });
+  emit();
+  importFreeVideo(video).then(
+    (imported) => {
+      const durationMs = imported.source.durationMs;
+      update(key, token, {
+        url: imported.previewUrl,
+        source: imported.source,
+        durationMs,
+        times: defaultCut(durationMs),
+        uploading: false,
+        library: { provider: providerName, title: imported.title?.trim() || `${providerName} video`, credit: imported.credit },
+      });
+      if (!saveTimers.has(key)) saveNow(key);
+    },
+    (error) =>
+      update(key, token, { uploading: false, problem: apiMessage(error, "The video couldn't be imported. Try another.") }),
+  );
+}
+
 /** Back to nothing chosen; the preview URL is released and a pending save dropped. */
 export function removeVideo(key: SessionKey) {
   clearTimeout(saveTimers.get(key));
   saveTimers.delete(key);
   const session = sessions.get(key);
   if (!session) return;
-  URL.revokeObjectURL(session.url);
+  if (session.file) URL.revokeObjectURL(session.url);
   sessions.delete(key);
   emit();
 }
@@ -122,13 +182,16 @@ export function removeVideo(key: SessionKey) {
 export function videoMetadataLoaded(key: SessionKey, durationMs: number): string | null {
   const session = sessions.get(key);
   if (!session) return null;
+  // A library video's length came from the server's import; the upload limit isn't its limit.
+  if (session.library) return null;
+  if (!session.file) return null;
   if (!Number.isFinite(durationMs) || durationMs > MAX_SOURCE_SECONDS * 1000) {
     removeVideo(key);
     return `That video is longer than ${MAX_SOURCE_SECONDS / 60} minutes. Trim it, then upload it.`;
   }
   if (session.durationMs !== null) return null; // metadata again for the same file (remount)
 
-  const { file } = session;
+  const file = session.file;
   update(key, file, { durationMs, times: defaultCut(durationMs), uploading: true, unsaved: true });
   uploadSourceVideo(file, (progress) => update(key, file, { progress })).then(
     (source) => {
@@ -145,7 +208,7 @@ export function videoMetadataLoaded(key: SessionKey, durationMs: number): string
 export function setCutTimes(key: SessionKey, times: CutTimes) {
   const session = sessions.get(key);
   if (!session) return;
-  update(key, session.file, { times, unsaved: !sameTimes(times, committedTimes.get(key)) });
+  update(key, session.token, { times, unsaved: !sameTimes(times, committedTimes.get(key)) });
   clearTimeout(saveTimers.get(key));
   saveTimers.set(
     key,
@@ -165,24 +228,24 @@ function saveNow(key: SessionKey) {
   const session = sessions.get(key);
   if (!session?.source || !session.times || !session.durationMs || session.requesting) return;
   if (sameTimes(session.times, committedTimes.get(key))) {
-    if (session.unsaved) update(key, session.file, { unsaved: false });
+    if (session.unsaved) update(key, session.token, { unsaved: false });
     return;
   }
   if (validateCut(session.times, session.durationMs)) return;
-  void cut(key, session.file, session.source, session.times);
+  void cut(key, session.token, session.source, session.times);
 }
 
-async function cut(key: SessionKey, file: File, source: VideoSource, times: CutTimes) {
-  update(key, file, { requesting: true, problem: null });
+async function cut(key: SessionKey, token: object, source: VideoSource, times: CutTimes) {
+  update(key, token, { requesting: true, problem: null });
   try {
     const selection = toCutSelection(await requestCut({ sourceAssetId: source.assetId, ...times }));
-    if (sessions.get(key)?.file !== file) return; // the video was changed or removed meanwhile
+    if (sessions.get(key)?.token !== token) return; // the video was changed or removed meanwhile
     committedTimes.set(key, times);
     commits.get(key)?.(selection);
-    update(key, file, { requesting: false, unsaved: !sameTimes(sessions.get(key)?.times, times) });
+    update(key, token, { requesting: false, unsaved: !sameTimes(sessions.get(key)?.times, times) });
     if (!saveTimers.has(key)) saveNow(key); // moved again while this one was answering
   } catch (error) {
-    update(key, file, { requesting: false, problem: apiMessage(error, "The cut couldn't be saved. Try again.") });
+    update(key, token, { requesting: false, problem: apiMessage(error, "The cut couldn't be saved. Try again.") });
   }
 }
 
@@ -234,7 +297,7 @@ export function clearVideoCutSessions() {
   pendingLeaves.clear();
   saveTimers.clear();
   mounted.clear();
-  sessions.forEach((s) => URL.revokeObjectURL(s.url));
+  sessions.forEach((s) => s.file && URL.revokeObjectURL(s.url));
   sessions.clear();
   committedTimes.clear();
   commits.clear();

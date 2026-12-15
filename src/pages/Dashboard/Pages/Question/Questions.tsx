@@ -152,7 +152,7 @@ export const Questions = () => {
               <LiftedButton disabled={isFilterDataLoading}>Add Question +</LiftedButton>
             </DialogTrigger>
             {/* sm:max-w-md: the type cards two by two (QuestionTypeChooser; three in a row from
-                2026-11-08 until What Happens Next? made four, 2026-12-02). `w-fit` used to be here
+                2026-11-08 until Video Question made four, 2026-12-02). `w-fit` used to be here
                 and did nothing useful while fighting the phone gutter DialogContent applies
                 (docs/RESPONSIVE.md). */}
             <DialogContent className="bg-background p-4 rounded-md pt-8 sm:max-w-md dark:border border-foreground/30">
@@ -254,7 +254,7 @@ export const Questions = () => {
                   <TabsTrigger
                     className="min-h-[2.75rem] whitespace-normal px-2 leading-tight sm:min-h-0 sm:whitespace-nowrap sm:px-4"
                     value={QuestionType.WhatHappensNext}>
-                    What Happens Next?
+                    Video Question
                   </TabsTrigger>
                 </TabsList>
 

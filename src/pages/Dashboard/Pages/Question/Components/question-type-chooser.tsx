@@ -29,7 +29,7 @@ const LAND = [0.22, 1, 0.36, 1] as const;
 /**
  * The body of "Choose the type of question" — the admin Questions page and My Questions
  * (docs/quiz/question-bank.md, "Creating"). The question types, two by two, on the first
- * page — What Happens Next? only for the roles that may make one; ways to make questions that aren't a type — From a screenshot — on the second. Pages, not
+ * page — Video Question only for the roles that may make one; ways to make questions that aren't a type — From a screenshot — on the second. Pages, not
  * a longer grid, so the dialog stays the size of four cards however many ways there are.
  *
  * Paged by two arrows and a dot per page (a dot jumps straight to its page; ← / → work on the

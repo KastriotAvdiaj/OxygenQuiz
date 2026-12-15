@@ -2,7 +2,7 @@ import { QuestionType } from "@/types/question-types";
 import { coachFlag } from "@/lib/coach-flag";
 
 /**
- * A quiz that mixes What happens next? clips with other question types. It's allowed, but it costs
+ * A quiz that mixes Video questions with other question types. It's allowed, but it costs
  * things worth knowing at the moment it happens (docs/quiz/what-happens-next-questions.md,
  * "Mixing clips with other questions"): the quiz is solo-only, it doesn't play full-screen, and
  * its pace jumps between clips and text questions.

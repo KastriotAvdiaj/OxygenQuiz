@@ -1,6 +1,6 @@
 # Copyright — what may be uploaded, and taking it down when it shouldn't have been
 
-A film studio finds a scene from one of its films as the clip in a What happens next? question. It
+A film studio finds a scene from one of its films as the clip in a Video question. It
 opens oxygenquiz.com/copyright, fills in the form without an account, and gets a reference. A
 moderator sees the notice on the reports page, picks the question from the quiz the link names, and
 presses **Remove media**. The clip — its lead-up, reveal and stop frame — disappears from every quiz
@@ -49,8 +49,10 @@ The API is the gate ([`video-cuts.md`](video-cuts.md) §1):
 The cut records it: `VideoCut.RightsConfirmedAt`, with `RequestedById` as who. The cut, not the
 source, because the source is swept after 24 hours and the cut lives as long as a question uses it.
 The cut also keeps `SourceContentHash`, so a takedown can block the source file long after its row
-is gone (§4). A source imported from a licensed library won't need the box: it carries its licence
-(`MediaAsset.Source`, credit fields). No such import exists for video yet (known issue).
+is gone (§4). A **free video** — imported from Pexels, Pixabay, NASA or Wikimedia Commons — doesn't
+need the box: it carries its licence (`MediaAsset.Source`, credit fields), and `POST /media/video-cuts`
+asks for `rightsConfirmed` only when the source is an upload. Its credit is always shown, required
+or not ([`free-video-sources.md`](free-video-sources.md), [ADR 0053](../adr/0053-video-questions-are-general-and-free-videos-are-imported.md)).
 
 Images and audio don't ask. They come from the author's device or from Commons and Pexels, which only
 offer reusable licences ([`media-pipeline.md`](media-pipeline.md) §7). The Terms' promise covers

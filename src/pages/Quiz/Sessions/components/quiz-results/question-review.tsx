@@ -169,7 +169,12 @@ export function QuestionReview({ session }: QuestionReviewProps) {
 
         {/* A what-happens-next question replays its whole clip; any other its media. */}
         {answer.questionType === "WhatHappensNext" && !answer.mediaHidden ? (
-          <ReviewVideo leadUpUrl={answer.mediaUrl} revealUrl={answer.revealUrl} stopFrameUrl={answer.stopFrameUrl} />
+          <ReviewVideo
+            leadUpUrl={answer.mediaUrl}
+            revealUrl={answer.revealUrl}
+            stopFrameUrl={answer.stopFrameUrl}
+            credit={creditFrom(answer.mediaCredit, answer.mediaCreditUrl)}
+          />
         ) : (
         <QuestionMedia
           mediaUrl={answer.mediaUrl}

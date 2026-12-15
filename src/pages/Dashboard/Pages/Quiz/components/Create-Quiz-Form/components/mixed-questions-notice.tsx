@@ -7,7 +7,7 @@ import { useQuiz } from "../Quiz-questions-context";
 import { mixedNoticeFlag } from "../mixed-questions";
 
 /**
- * Said once, when an add makes the quiz mix What happens next? clips with other question types
+ * Said once, when an add makes the quiz mix Video questions with other question types
  * (mixed-questions.ts; docs/quiz/what-happens-next-questions.md, "Mixing clips with other
  * questions"). Not a refusal — a mixed quiz is allowed — but each cost below is real, and none is
  * visible from the builder: the author would find them only when hosting fails or the quiz plays.
@@ -37,7 +37,7 @@ export function MixedQuestionsNotice() {
         <DialogHeader>
           <DialogTitle>Clips mixed with other questions</DialogTitle>
           <DialogDescription>
-            This quiz now has What happens next? clips and other kinds of question. That works, but:
+            This quiz now has Video questions and other kinds of question. That works, but:
           </DialogDescription>
         </DialogHeader>
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted-foreground">

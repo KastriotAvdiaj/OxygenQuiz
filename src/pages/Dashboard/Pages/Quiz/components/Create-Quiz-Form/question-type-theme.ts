@@ -91,7 +91,7 @@ const TYPE_THE_ANSWER: QuestionTypeTheme = {
 
 /** Violet: distinct from the other three, and from red's error state. ADR 0048. */
 const WHAT_HAPPENS_NEXT: QuestionTypeTheme = {
-  label: "What Happens Next?",
+  label: "Video Question",
   Icon: Clapperboard,
   accentText: "text-violet-600 dark:text-violet-400",
   cardBorder: "border-violet-500/30 border-l-violet-500",

@@ -5,6 +5,8 @@ import { audio } from "@/lib/audio";
 import { applyClipVolume, useClipVolume } from "../clip-volume";
 import { OPTION_COLOURS, OPTION_LETTERS } from "../option-colours";
 import { VolumeControl } from "./volume-control";
+import { VideoCredit } from "./video-credit";
+import { creditFrom } from "@/features/media/api/upload-media";
 import { cn } from "@/utils/cn";
 import { ExplanationNote } from "@/common/QuestionExplanation";
 import { LiftedButton } from "@/common/LiftedButton";
@@ -494,6 +496,13 @@ export function WhatHappensNextQuestion({
 
       {/* Sound, whenever there is something to hear — over the bottom-right corner. */}
       {!question.mediaHidden && <VolumeControl className="absolute bottom-3 right-3 z-10" />}
+      {/* A free library clip's credit, opposite the volume (docs/media/free-video-sources.md §3). */}
+      {!question.mediaHidden && creditFrom(question.mediaCredit, question.mediaCreditUrl) && (
+        <VideoCredit
+          credit={creditFrom(question.mediaCredit, question.mediaCreditUrl)!}
+          className="absolute bottom-3 left-3 z-10"
+        />
+      )}
 
       {fullScreen && (
         <>
@@ -565,7 +574,7 @@ export function WhatHappensNextQuestion({
           isSubmitting={isSubmitting}
           answered={phase === "awaitingResult"}
           isTimedOut={isTimedOut}
-          hint={selectedId != null ? "Tap your pick again to lock it in" : "What happens next?"}
+          hint={selectedId != null ? "Tap your pick again to lock it in" : "Pick your answer"}
           pinned={false}
         />
       )}

@@ -2,7 +2,7 @@ import { expect, test } from "./support/fixtures";
 import { uniqueSuffix, type WhatHappensNextSpec } from "./support/api";
 
 /**
- * A What happens next? question from the video's upload to the player's result
+ * A Video question from the video's upload to the player's result
  * (docs/quiz/what-happens-next-questions.md, docs/media/video-cuts.md). The seams it crosses: the
  * upload through the API, the server's ffmpeg cut, the question and quiz saves, the play payload
  * carrying the lead-up and the stop frame but never the reveal, and the reveal arriving with the
