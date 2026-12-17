@@ -144,6 +144,7 @@ export const EmailCheckCard = ({
           </Label>
           <Input
             id="email-check-to"
+            variant="minimal"
             type="email"
             required
             value={to}
@@ -152,12 +153,15 @@ export const EmailCheckCard = ({
             autoComplete="email"
           />
         </div>
+        {/* Sized to the field beside it: a page-size button towered over a minimal input. */}
         <LiftedButton
           type="submit"
+          size="sm"
           disabled={sending || watching || to.trim() === ""}
           className="flex items-center gap-2"
+          outerClassName="sm:mb-1"
         >
-          {sending ? <Spinner size="sm" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+          {sending ? <Spinner size="sm" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />}
           Send test email
         </LiftedButton>
       </form>
