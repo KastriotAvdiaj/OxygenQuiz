@@ -181,8 +181,13 @@ namespace QuizAPI.Services.QuizSessionServices
             var room = _hub.Clients.Group(sessionId);
             try
             {
+                // The countdown starts before anyone is told about it: started after, it would also
+                // count the send, and a clock read after a fast client's next step (a test's fake
+                // clock, moved the moment DuelStarting arrives) put the end 3 s past it — the
+                // Duel never began (CI, 2026-12-17).
+                var countdown = Task.Delay(TimeSpan.FromSeconds(CountdownSeconds), _clock, ct);
                 await room.DuelStarting(CountdownSeconds);
-                await Task.Delay(TimeSpan.FromSeconds(CountdownSeconds), _clock, ct);
+                await countdown;
 
                 await duel.Gate.WaitAsync(ct);
                 try
