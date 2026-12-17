@@ -195,6 +195,23 @@ It's the first thing one would try, and it doesn't work for this type:
 The editor's preview is the one exception: the author is choosing a clip and must see it before
 it's cut, and our cut doesn't exist yet. Players never load a library URL.
 
+### In the dialog
+
+- **Suggestions first.** Before anything is typed, each library shows one topic from
+  `SUGGESTED_TOPICS` (`free-video-topics.ts`) — twelve per library, the type's subjects and that
+  library's strengths — drawn at random each time the dialog opens (the editor remounts it with a
+  new `key`). *Something else* draws another. They are ordinary searches, so they're cached and
+  count against the same limits.
+- **Search is never disabled.** Pressed empty, it goes back to the suggestions and says *Type
+  what you're looking for — or pick one of these*.
+- **A library that doesn't answer** gets the results' place, not a toast: *Pexels isn't available
+  right now* (503, our `ServiceUnavailableException`), the server's own sentence, *It's usually
+  back within minutes*, **Try again**, and **Search NASA instead** for each other library. A 429
+  from our own `media-search` limit says *Too many searches for now*. A failed *More results*
+  keeps the results and offers Try again under them. Nothing else in the editor is affected.
+- **An import that fails** (the library refused the download, the clip is too long) is said in the
+  editor where the video would be, as an upload's failure is.
+
 ## 4. If a library video turns out not to be free
 
 Libraries are uploaded to by their users, and a video can be there without its owner's consent. The
@@ -232,5 +249,5 @@ Environment form and where to get the keys: [`../deployment/configuration.md`](.
 `QuizAPI.Tests/Media/StockVideoTests.cs` (backend: each provider against canned API answers, the
 host and redirect rules, the NASA credit rule, the length limits, the credit reaching the question,
 shared library sources) and `src/features/what-happens-next/__tests__/free-video.test.tsx`
-(frontend: finding, importing and crediting a free video). Rows in
+(frontend: finding, importing and crediting a free video; the suggestions; the unavailable state). Rows in
 [`../development/testing.md`](../development/testing.md).

@@ -84,6 +84,11 @@ export const PasteQuestions = ({
   };
 
   const handleAdd = () => {
+    // Add pressed before anything was pasted: say what to do (the button is never dead).
+    if (text.trim().length === 0) {
+      setError("Paste the AI's reply above first — the whole of it, as it came.");
+      return;
+    }
     if (text.length > MAX_PASTE_CHARS) {
       setError("That's longer than one paste can take. Paste fewer questions at a time.");
       return;

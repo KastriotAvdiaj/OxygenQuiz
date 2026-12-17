@@ -78,6 +78,9 @@ const SignupSteps: React.FC<SignupStepsProps> = ({
       {...steps[index]}
       name={steps[index].name}
       onNext={handleNext}
+      // Continue is never dead: pressed too soon, handleNext explains what's missing (InviteGate
+      // does the same).
+      onNextBlocked={handleNext}
       onBack={canGoBack ? handlePreviousStep : undefined}
       onChange={handleChange}
       isLastStep={index === steps.length - 1}

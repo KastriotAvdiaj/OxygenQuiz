@@ -75,7 +75,8 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
           // The dialog is portalled out of the DOM, but React still bubbles events up the component
           // tree — without this, searching here also submitted the quiz form the picker sits in.
           e.stopPropagation();
-          setError(null);
+          // Never a dead button: an empty search says what's missing (CLAUDE.md, forms).
+          setError(draft.trim() ? null : "Type what you're looking for — a place, a thing, a person.");
           setQuery(draft.trim());
         }}
       >
@@ -85,13 +86,16 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
             type="search"
             value={draft}
             maxLength={MAX_STOCK_QUERY}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setError(null);
+            }}
             placeholder={provider === "wikimedia" ? "e.g. flag of Kosovo, Eiffel Tower" : "e.g. mountain lake, coffee"}
             aria-label="Search free images"
             className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
-        <LiftedButton type="submit" className="flex items-center gap-2" disabled={!draft.trim()}>
+        <LiftedButton type="submit" className="flex items-center gap-2">
           <Search className="h-4 w-4" aria-hidden="true" />
           Search
         </LiftedButton>

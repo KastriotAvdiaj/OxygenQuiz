@@ -240,10 +240,12 @@ its fields are shared with the bank's edit form). The bank lists them under thei
 ([question-bank.md](./question-bank.md), "Creating").
 
 **The video editor** ([`video-cut-editor.tsx`](../../src/features/what-happens-next/components/video-cut-editor.tsx))
-offers two ways in. **Find a free video** (first, because it's the usual one) opens
+offers two ways in. **Find a free video** (first, because it's the usual one; a flat outline
+button, as the form's Save is the lifted one) opens
 [`free-video-dialog.tsx`](../../src/features/what-happens-next/components/free-video-dialog.tsx): a switch
-of the libraries the site has keys for, a search, a grid of results with their length, creator and
-library. Picking one closes the dialog; the editor says *Getting the video from Pexels…* while the
+of the libraries the site has keys for, suggestions to pick from before anything is typed, a
+search, a grid of results with their length, creator and library
+([`../media/free-video-sources.md`](../media/free-video-sources.md) §3, "In the dialog"). Picking one closes the dialog; the editor says *Getting the video from Pexels…* while the
 server imports it, then previews it from the library's own server, shows its title and the credit
 line under the preview, and goes on exactly as for an upload. No rights box: the library's licence
 is on record ([`../media/free-video-sources.md`](../media/free-video-sources.md) §3). *Find another*

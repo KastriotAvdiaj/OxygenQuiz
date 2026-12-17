@@ -60,7 +60,12 @@ export const SignupForm: React.FC<SignupFormProps> = ({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    setBlocked(null);
   };
+
+  // Set when Continue is pressed before the step can go on; shown only on the step it was
+  // pressed on, so moving between steps by the progress display needs no reset.
+  const [blocked, setBlocked] = useState<{ step: number; message: string } | null>(null);
 
   const handlePreviousStep = () => {
     // Backing out of the first form step leaves the form (to the method choice), not step 0.
@@ -180,9 +185,32 @@ export const SignupForm: React.FC<SignupFormProps> = ({
     );
   };
 
+  /** What the visible step still needs, when its own feedback doesn't already say. */
+  const explainBlock = (): string | null => {
+    switch (step - offset) {
+      case 1:
+        if (usernameAvail.isChecking || formData.username.trim()) return "Hang on — still checking that username";
+        return "Choose a username to continue";
+      case 2:
+        if (emailAvail.isChecking || formData.email.trim()) return "Hang on — still checking that email";
+        return "Enter your email to continue";
+      case 3:
+        return "Choose a password to continue";
+      case 4:
+        if (isPending) return null; // already creating the account
+        return "Type your password again to continue";
+      default:
+        return null;
+    }
+  };
+
   // Single guarded entry point shared by the Continue button and the Enter key.
   const advance = () => {
-    if (feedback.nextDisabled) return;
+    if (feedback.nextDisabled) {
+      const message = feedback.error ? null : explainBlock();
+      if (message) setBlocked({ step, message });
+      return;
+    }
     if (step === TOTAL_STEPS) handleFinalSubmit();
     else setStep((prev) => prev + 1);
   };
@@ -219,7 +247,9 @@ export const SignupForm: React.FC<SignupFormProps> = ({
           handleNext={advance}
           handlePreviousStep={handlePreviousStep}
           canGoBack={step > FIRST_STEP || onExit !== undefined}
-          feedback={feedback}
+          feedback={
+            blocked?.step === step && !feedback.error ? { ...feedback, error: blocked.message } : feedback
+          }
         />
       </form>
     </>

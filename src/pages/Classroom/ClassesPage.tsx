@@ -122,6 +122,8 @@ const ClassEditor = ({ roster, onClose }: { roster: ClassRoster | null; onClose:
   const [name, setName] = useState(roster?.name ?? "");
   const [text, setText] = useState(roster?.students.join("\n") ?? "");
 
+  // Save pressed without a name: say so under the field (the button is never dead).
+  const [nameMissing, setNameMissing] = useState(false);
   const students = parseStudents(text);
   const tooMany = students.length > CLASS_LIMITS.students;
   const tooLong = students.find((s) => s.length > CLASS_LIMITS.studentName);
@@ -136,6 +138,9 @@ const ClassEditor = ({ roster, onClose }: { roster: ClassRoster | null; onClose:
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!name.trim()) return setNameMissing(true);
+            // Already said in red under the list; the server would refuse them too.
+            if (tooMany || tooLong) return;
             save.mutate(
               { id: roster?.id, name, students },
               {
@@ -155,8 +160,18 @@ const ClassEditor = ({ roster, onClose }: { roster: ClassRoster | null; onClose:
               placeholder="e.g. 7B"
               maxLength={CLASS_LIMITS.name}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setNameMissing(false);
+              }}
+              aria-invalid={nameMissing}
+              aria-describedby={nameMissing ? "class-name-missing" : undefined}
             />
+            {nameMissing && (
+              <p id="class-name-missing" role="alert" className="text-xs text-destructive">
+                Give the class a name — e.g. 7B.
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="class-students">Students — one first name per line</Label>
@@ -182,7 +197,6 @@ const ClassEditor = ({ roster, onClose }: { roster: ClassRoster | null; onClose:
             <LiftedButton
               type="submit"
               className="py-1"
-              disabled={!name.trim() || tooMany || !!tooLong}
               isPending={save.isPending}
             >
               <span className="flex items-center gap-1.5">

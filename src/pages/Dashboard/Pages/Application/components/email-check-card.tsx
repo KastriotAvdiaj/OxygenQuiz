@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { AlertTriangle, CheckCircle2, Mail, Send, XCircle } from "lucide-react";
 
 import { Card, Spinner } from "@/components/ui";
@@ -124,8 +124,15 @@ export const EmailCheckCard = ({
   deliveryError = null,
   watching = false,
 }: EmailCheckCardProps) => {
+  // Pressing Send with no usable address says so under the field — the button is never dead.
+  // The API validates the address too (EmailCheckController); this is only fast feedback.
+  const [problem, setProblem] = useState<string | null>(null);
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    const address = to.trim();
+    if (address === "") return setProblem("Enter the address to send the test to.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return setProblem("That doesn't look like an email address.");
+    setProblem(null);
     onSend();
   };
   const outcome = delivery ? verdict(delivery, to, watching) : null;
@@ -137,7 +144,7 @@ export const EmailCheckCard = ({
         <h2 className="text-lg font-semibold">Email</h2>
       </div>
 
-      <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex-1">
           <Label htmlFor="email-check-to" className="mb-1.5 block text-sm">
             Send a test email to
@@ -148,7 +155,12 @@ export const EmailCheckCard = ({
             type="email"
             required
             value={to}
-            onChange={(e) => onToChange(e.target.value)}
+            onChange={(e) => {
+              onToChange(e.target.value);
+              setProblem(null);
+            }}
+            aria-invalid={problem !== null}
+            aria-describedby={problem ? "email-check-problem" : undefined}
             placeholder="you@example.com"
             autoComplete="email"
           />
@@ -157,7 +169,7 @@ export const EmailCheckCard = ({
         <LiftedButton
           type="submit"
           size="sm"
-          disabled={sending || watching || to.trim() === ""}
+          disabled={sending || watching}
           className="flex items-center gap-2"
           outerClassName="sm:mb-1"
         >
@@ -165,6 +177,13 @@ export const EmailCheckCard = ({
           Send test email
         </LiftedButton>
       </form>
+      {/* Under the row, not inside the field: inside, it would push the field up and leave the
+          button aligned to the message. */}
+      {problem && (
+        <p id="email-check-problem" role="alert" className="mt-1.5 text-sm text-destructive">
+          {problem}
+        </p>
+      )}
 
       <div className="mt-4 space-y-2 empty:hidden">
         {sendError && <Panel tone="bad">{sendError}</Panel>}
