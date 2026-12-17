@@ -129,8 +129,12 @@ something new; the date at the top of this doc is when it was last checked.
   is a collection, not an adaptation of the clip.
 - **API**: the MediaWiki API (`generator=search` with `filetype:video`, and `prop=videoinfo` with
   `extmetadata` and `derivatives`). We download only Commons' own transcodes
-  (`upload.wikimedia.org/…/transcoded/…`, WebM or MP4), never the original upload, which can be
-  any size and codec.
+  (`upload.wikimedia.org/…/transcoded/…`), never the original upload, which can be any size and
+  codec — and only the transcodes **a browser can play**: WebM (VP9, VP8, AV1) and H.264 MP4
+  (`WikimediaVideoProvider.PlaysInBrowsers`). Commons also lists MPEG-4 Part 2 in QuickTime
+  (`.mpeg4.mov`, `codecs="mp4v"`), Ogg Theora, audio-only files and HLS/DASH playlists (`.m3u8`,
+  `.mpd`). Until 2026-12-17 the editor previewed a `.mov` (sound over a black frame) and could
+  download a `.mpd` playlist instead of a video, which failed the import.
 - **Rate limit**: none published for reads, but Commons answers 429 to busy clients; our requests
   send a descriptive `User-Agent`, as Wikimedia's policy asks. A 429 reaches the author as "isn't
   answering right now".
@@ -161,6 +165,10 @@ something new; the date at the top of this doc is when it was last checked.
 - **The rendition**: the smallest MP4 whose short edge is at least 720 px, else the largest there is
   (`VideoRendition.Pick`). The cut is 720p, so anything bigger is downloaded only to be scaled down.
   The editor's preview is the smallest at least 360 px (`PickPreview`).
+- **Waiting limit**: up to **10** imported videos not yet in a saved question
+  (`Media:Video:MaxWaitingImports`), counted apart from the 3 uploads (`MaxWaitingSources`).
+  Picking a video imports it, so browsing fills this; past it the author is told *You have 10 free
+  videos waiting…* Abandoned picks clear after a day, like uploads.
 - **Length**: up to **10 minutes** (`Media:Stock:MaxImportedVideoSeconds`, 600), against 3 for an
   upload — a long NASA or Commons video often holds the 25 seconds an author wants. The 200 MB cap
   still applies (`Media:Video:MaxSourceBytes`); the download has its own timeout

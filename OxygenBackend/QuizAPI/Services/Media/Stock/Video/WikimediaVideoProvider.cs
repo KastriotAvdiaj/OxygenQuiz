@@ -97,6 +97,8 @@ namespace QuizAPI.Services.Media.Stock.Video
                     // Transcodes only, not the original: originals can be huge, and the transcodes
                     // are what Commons itself plays.
                     if (src is null || !src.Contains("/transcoded/", StringComparison.Ordinal)) continue;
+                    // Only what a browser can play: the editor previews this file as it is.
+                    if (!PlaysInBrowsers(Str(d, "type"))) continue;
                     renditions.Add(new VideoRendition(src, Int(d, "width"), Int(d, "height")));
                 }
             var download = VideoRendition.Pick(renditions, StockVideoService.TargetShortEdge);
@@ -163,6 +165,22 @@ namespace QuizAPI.Services.Media.Stock.Video
                     : "Wikimedia Commons couldn't be reached. Try again in a moment.");
             await using var body = await response.Content.ReadAsStreamAsync(ct);
             return await JsonDocument.ParseAsync(body, cancellationToken: ct);
+        }
+
+        /// <summary>
+        /// Whether a Commons transcode plays in every current browser: WebM (VP9, VP8, AV1) or
+        /// MP4 with H.264. Commons also lists MPEG-4 Part 2 in QuickTime (<c>mp4v</c>), Ogg
+        /// Theora, audio-only files and an HLS playlist; a browser plays the sound of the first
+        /// two over a black frame, which is what the editor showed until 2026-12-17. The cut
+        /// itself would decode any of them (ffmpeg), but the preview has to play in the browser,
+        /// and download and preview come from the same list.
+        /// </summary>
+        public static bool PlaysInBrowsers(string? type)
+        {
+            if (string.IsNullOrWhiteSpace(type)) return false;
+            var t = type.Trim().ToLowerInvariant();
+            if (t.Contains("mp4v")) return false;
+            return t.StartsWith("video/webm") || t.StartsWith("video/mp4");
         }
     }
 }

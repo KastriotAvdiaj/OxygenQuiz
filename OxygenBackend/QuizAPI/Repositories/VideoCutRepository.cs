@@ -19,7 +19,9 @@ namespace QuizAPI.Repositories.Interfaces
         /// not yet swept, and no question points at a cut from them. Capped by
         /// <c>Media:Video:MaxWaitingSources</c>.
         /// </summary>
-        Task<int> CountWaitingSourcesAsync(Guid uploaderId, CancellationToken ct = default);
+        /// <param name="imported">Count free-library imports (<c>MaxWaitingImports</c>) rather
+        /// than the author's own uploads (<c>MaxWaitingSources</c>).</param>
+        Task<int> CountWaitingSourcesAsync(Guid uploaderId, bool imported, CancellationToken ct = default);
 
         /// <summary>Questions saved while this cut was processing, still waiting for its parts.
         /// Tracked, query filters ignored — the worker has no caller.</summary>
@@ -60,7 +62,7 @@ namespace QuizAPI.Repositories
 
         public Task<int> SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
-        public Task<int> CountWaitingSourcesAsync(Guid uploaderId, CancellationToken ct = default)
+        public Task<int> CountWaitingSourcesAsync(Guid uploaderId, bool imported, CancellationToken ct = default)
         {
             var usedSources = db.VideoCuts
                 .Where(c => c.SourceAssetId != null
@@ -71,6 +73,7 @@ namespace QuizAPI.Repositories
                 && a.Kind == MediaKind.Video
                 && a.StorageKey.StartsWith(QuizAPI.Services.Media.VideoStorageKeys.SourcePrefix)
                 && a.RemovedAt == null
+                && (a.Source == MediaSource.Upload) != imported
                 && !usedSources.Contains((Guid?)a.Id), ct);
         }
 

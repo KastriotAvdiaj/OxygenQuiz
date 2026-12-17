@@ -62,7 +62,7 @@ namespace QuizAPI.Services.Media
             if (request.ByteSize <= 0) throw new AppValidationException("The video is empty.");
             if (request.ByteSize > _o.MaxSourceBytes) throw new AppValidationException(TooLarge());
 
-            if (await cuts.CountWaitingSourcesAsync(userId, ct) >= _o.MaxWaitingSources)
+            if (await cuts.CountWaitingSourcesAsync(userId, imported: false, ct) >= _o.MaxWaitingSources)
                 throw new QuotaExceededException(
                     $"You have {_o.MaxWaitingSources} videos waiting to be used in a question. Save a question with one, or wait a day for them to clear.");
 
@@ -107,9 +107,9 @@ namespace QuizAPI.Services.Media
 
         public async Task<MediaAsset> ImportSourceAsync(Guid userId, Stream body, MediaImportCredit credit, int maxSeconds, CancellationToken ct = default)
         {
-            if (await cuts.CountWaitingSourcesAsync(userId, ct) >= _o.MaxWaitingSources)
+            if (await cuts.CountWaitingSourcesAsync(userId, imported: true, ct) >= _o.MaxWaitingImports)
                 throw new QuotaExceededException(
-                    $"You have {_o.MaxWaitingSources} videos waiting to be used in a question. Save a question with one, or wait a day for them to clear.");
+                    $"You have {_o.MaxWaitingImports} free videos waiting to be used in a question. Save a question with one, or wait a day for them to clear.");
 
             var uploadId = Guid.NewGuid();
             var key = VideoStorageKeys.Source(userId, uploadId);

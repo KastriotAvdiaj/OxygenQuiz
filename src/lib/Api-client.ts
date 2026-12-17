@@ -186,6 +186,19 @@ function authRequestInterceptor(config: InternalAxiosRequestConfig) {
  * large in pixels"). Same classification as the toast, so an inline error is never more or less
  * revealing than a toast would have been.
  */
+/**
+ * The server's own sentence for a failed request, or null when it wrote none worth showing (a
+ * 500, a network failure, model-binding noise) — for a caller with a better fallback of its own
+ * than the generic line. Reads every shape the API answers in: ProblemDetails (`title`,
+ * `detail`), `{ message }`, a bare string. Same classification as {@link apiErrorMessage}.
+ */
+export function authoredApiMessage(error: unknown): string | null {
+  const e = error as { response?: { status?: number; data?: unknown } };
+  if (!e?.response) return null;
+  const parsed = parseApiError(e.response.status, e.response.data);
+  return parsed.kind === "authored" && parsed.message ? parsed.message : null;
+}
+
 export function apiErrorMessage(error: unknown): string {
   const e = error as { response?: { status?: number; data?: unknown }; message?: string };
   return displayMessageFor(parseApiError(e.response?.status, e.response?.data), e.message ?? GENERIC_ERROR);
