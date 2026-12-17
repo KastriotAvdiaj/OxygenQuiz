@@ -71,6 +71,12 @@ Full version, including the two failure modes this project has actually hit:
 - **The zod schema lives next to its mutation in `api/`** and reaches the form through
   `<Form schema={...}>`. One definition drives validation, the inferred input type, and the
   request body.
+- **A button is never disabled because a field is empty or a choice is missing.** It stays
+  pressable and, when pressed too soon, says what's missing beside the field (`role="alert"`,
+  cleared as the user types) — a greyed-out button explains nothing. Disabled is for an action
+  in flight (`isPending`), a state the user can't change from here (offline, nothing to export),
+  and a destructive action behind a confirmation box. Sign-up's `onNextBlocked`, the email check
+  and the join-lobby dialog follow it (stated 2026-12-17).
 - **Client validation mirrors an API rule; it is never the rule itself.** The API is the
   gate, the client is fast feedback. When you add one, note its API counterpart in a comment
   so the pair stays findable — the classification and acceptable-answer comments do this.
@@ -111,7 +117,9 @@ Full version, including the two failure modes this project has actually hit:
   because the page's real button is already beside it. Another: a **copy-to-clipboard** control
   inside instructions (*Copy the format* in Paste questions) is a flat `Button variant="outline"`,
   like a code block's copy button — lifted, it competes with the dialog's real action. Its
-  *Copied* state turns back after ~2s. Pick the colour by the action's rank:
+  *Copied* state turns back after ~2s. A third: a button that only **opens a picker inside a form**
+  (*Find a free video* in the Video question editor) is a flat `Button variant="outline"` with its
+  icon — the form's own Save is the lifted action there. Pick the colour by the action's rank:
   - **Primary** (the one thing to do here): default blue, or the screen's own accent (a quiz's
     `--face` on the start modal).
   - **Secondary** (a real alternative beside the primary): **muted** —

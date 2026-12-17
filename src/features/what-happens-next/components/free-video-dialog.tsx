@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, ArrowDown, ExternalLink, Loader2, Search, X } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowDown, CloudOff, ExternalLink, Loader2, RefreshCw, Search, Shuffle, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { LiftedButton } from "@/common/LiftedButton";
+import { Button } from "@/components/ui/button";
 import { apiErrorMessage } from "@/lib/Api-client";
 import { cn } from "@/utils/cn";
 import {
@@ -13,6 +14,7 @@ import {
   type FreeVideo,
   type FreeVideoProviderId,
 } from "../api/free-videos";
+import { SUGGESTED_TOPICS, pick } from "../free-video-topics";
 
 /** The server's order (StockVideoService.Order): everyday footage first, then NASA, then Commons. */
 const ORDER: FreeVideoProviderId[] = ["pexels", "pixabay", "nasa", "wikimedia"];
@@ -54,6 +56,9 @@ interface FreeVideoDialogProps {
  * the free libraries and choose a clip. Choosing closes the dialog at once; the editor imports
  * the video and shows its progress, as it does an upload's. Every clip is credited on the
  * question, whether or not its licence asks.
+ *
+ * Mount it with a new `key` each time it opens: the suggestions are drawn at mount, so that is
+ * what makes them different on every visit (and leaves the last search behind).
  */
 export function FreeVideoDialog({ open, onOpenChange, onPick }: FreeVideoDialogProps) {
   const providers = useFreeVideoProviders(open);
@@ -63,7 +68,19 @@ export function FreeVideoDialog({ open, onOpenChange, onPick }: FreeVideoDialogP
   const name = providers.data?.find((p) => p.id === provider)?.name ?? provider;
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
-  const search = useFreeVideoSearch(provider, open ? query : "");
+  // Drawn once per mount (the editor remounts the dialog on every open), one topic per library.
+  const [topics, setTopics] = useState(() => {
+    const drawn = {} as Record<FreeVideoProviderId, string>;
+    for (const id of ORDER) drawn[id] = pick(SUGGESTED_TOPICS[id]);
+    return drawn;
+  });
+  const suggesting = query === "";
+  const shown = suggesting ? topics[provider] : query;
+  // Search pressed with nothing typed: say so beside the suggestions rather than doing nothing.
+  const [askedEmpty, setAskedEmpty] = useState(false);
+  const search = useFreeVideoSearch(provider, open ? shown : "");
+  const others = available.filter((id) => id !== provider);
+  const nameOf = (id: FreeVideoProviderId) => providers.data?.find((p) => p.id === id)?.name ?? id;
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
   const items = (search.data?.pages.flatMap((p) => p.items) ?? []).filter((v) => !broken.has(`${v.provider}-${v.id}`));
 
@@ -97,6 +114,7 @@ export function FreeVideoDialog({ open, onOpenChange, onPick }: FreeVideoDialogP
             // also submit the question form the editor sits in.
             e.stopPropagation();
             setQuery(draft.trim());
+            setAskedEmpty(draft.trim() === "");
           }}
         >
           <div className="relative flex-1">
@@ -105,45 +123,70 @@ export function FreeVideoDialog({ open, onOpenChange, onPick }: FreeVideoDialogP
               type="search"
               value={draft}
               maxLength={MAX_FREE_VIDEO_QUERY}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                setAskedEmpty(false);
+              }}
               placeholder={PLACEHOLDER[provider]}
               aria-label="Search free videos"
               className="h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
-          <LiftedButton type="submit" size="sm" className="flex items-center gap-2" disabled={!draft.trim()}>
+          <LiftedButton type="submit" size="sm" className="flex items-center gap-2">
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
             Search
           </LiftedButton>
         </form>
 
-        <AnimatePresence>
-          {search.isError && (
-            <motion.p
-              role="alert"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.15 }}
-              className="flex items-center gap-1.5 overflow-hidden text-sm text-red-600 dark:text-red-400"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {apiErrorMessage(search.error)}
-            </motion.p>
-          )}
-        </AnimatePresence>
+        {/* What is showing: suggestions with a way to another topic, or the search's own words. */}
+        {!search.isError && (
+          <div className="flex min-h-7 items-center justify-between gap-2 text-sm text-muted-foreground">
+            {suggesting ? (
+              <>
+                <p aria-live="polite">
+                  {askedEmpty ? "Type what you're looking for — or pick one of these. " : "Suggestions: "}
+                  <span className="font-medium text-foreground">{topics[provider]}</span>
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 gap-1.5 px-2 text-xs"
+                  onClick={() => {
+                    setTopics((t) => ({ ...t, [provider]: pick(SUGGESTED_TOPICS[provider], t[provider]) }));
+                    setAskedEmpty(false);
+                  }}
+                >
+                  <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                  Something else
+                </Button>
+              </>
+            ) : (
+              <p>
+                Results for <span className="font-medium text-foreground">“{query}”</span> on {name}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
-          {!query ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">
-              Search {name} for a clip — nature, science, space, sport, everyday moments.
-            </p>
+          {search.isError && items.length === 0 ? (
+            <Unavailable
+              name={name}
+              error={search.error}
+              retrying={search.isFetching}
+              onRetry={() => search.refetch()}
+              others={others.map((id) => ({ id, name: nameOf(id) }))}
+              onSwitch={setChosen}
+            />
           ) : search.isLoading ? (
             <div className="flex justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Searching" />
             </div>
-          ) : items.length === 0 && !search.isError ? (
-            <p className="py-12 text-center text-sm text-muted-foreground">Nothing found for “{query}”.</p>
+          ) : items.length === 0 ? (
+            <p className="py-12 text-center text-sm text-muted-foreground">
+              {suggesting ? `Nothing to suggest on ${name} right now — search for a topic.` : `Nothing found for “${query}” on ${name}.`}
+            </p>
           ) : (
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Results">
               {items.map((video) => (
@@ -181,7 +224,16 @@ export function FreeVideoDialog({ open, onOpenChange, onPick }: FreeVideoDialogP
               ))}
             </ul>
           )}
-          {search.hasNextPage && (
+          {search.isFetchNextPageError && (
+            <p role="alert" className="flex items-center justify-center gap-2 pt-3 text-sm text-muted-foreground">
+              {name} didn't send more results.
+              <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 px-2 text-xs" onClick={() => search.fetchNextPage()}>
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Try again
+              </Button>
+            </p>
+          )}
+          {search.hasNextPage && !search.isFetchNextPageError && (
             <div className="flex justify-center pt-3">
               <LiftedButton
                 type="button"
@@ -221,5 +273,51 @@ export function FreeVideoDialog({ open, onOpenChange, onPick }: FreeVideoDialogP
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface UnavailableProps {
+  name: string;
+  error: unknown;
+  retrying: boolean;
+  onRetry: () => void;
+  others: { id: FreeVideoProviderId; name: string }[];
+  onSwitch: (id: FreeVideoProviderId) => void;
+}
+
+/**
+ * A library that didn't answer, said in the results' place: what happened, in the server's words,
+ * and the two ways on — try it again, or another library. The libraries are outside services; a
+ * busy one is normal, and nothing else in the editor is affected.
+ */
+function Unavailable({ name, error, retrying, onRetry, others, onSwitch }: UnavailableProps) {
+  const status = (error as { response?: { status?: number } })?.response?.status;
+  const title =
+    status === 429 ? "Too many searches for now" : status === 503 || status === undefined ? `${name} isn't available right now` : `${name} didn't answer`;
+  return (
+    <motion.div
+      role="alert"
+      initial={{ opacity: 0, y: 4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+      className="mx-auto flex max-w-sm flex-col items-center gap-2 py-10 text-center"
+    >
+      <CloudOff className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+      <p className="font-medium">{title}</p>
+      <p className="text-sm text-muted-foreground">
+        {apiErrorMessage(error)} {status === 429 ? "Try again later." : "It's usually back within minutes."}
+      </p>
+      <div className="mt-2 flex flex-wrap justify-center gap-2">
+        <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={onRetry} disabled={retrying}>
+          <RefreshCw className={cn("h-3.5 w-3.5", retrying && "animate-spin")} aria-hidden="true" />
+          Try again
+        </Button>
+        {others.map((o) => (
+          <Button key={o.id} type="button" variant="ghost" size="sm" onClick={() => onSwitch(o.id)}>
+            Search {o.name} instead
+          </Button>
+        ))}
+      </div>
+    </motion.div>
   );
 }

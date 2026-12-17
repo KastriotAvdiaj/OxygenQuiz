@@ -170,7 +170,6 @@ export const PasteQuestionsView = ({
           type="button"
           className="flex items-center gap-2"
           onClick={onAdd}
-          disabled={text.trim().length === 0}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add questions

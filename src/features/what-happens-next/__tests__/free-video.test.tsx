@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { VideoCutEditor } from "../components/video-cut-editor";
 import { requestCut, uploadSourceVideo, type VideoCut } from "../api/video-cuts";
 import { importFreeVideo, useFreeVideoSearch, type FreeVideo } from "../api/free-videos";
+import { SUGGESTED_TOPICS } from "../free-video-topics";
 import { clearVideoCutSessions } from "../video-cut-sessions";
 import { resetClipVolumeForTests } from "../clip-volume";
 
@@ -139,5 +140,57 @@ describe("a free video for a Video question", () => {
     expect(await screen.findByText("Getting the video from Pexels…")).toBeInTheDocument();
     fail(Object.assign(new Error("x"), { response: { status: 503, data: { message: "Pexels isn't answering right now." } } }));
     expect(await screen.findByText(/isn't answering right now|couldn't|could not/i)).toBeInTheDocument();
+  });
+
+  it("shows suggestions before anything is searched, and an empty Search says what to do", async () => {
+    render(editor());
+    await userEvent.click(screen.getByRole("button", { name: "Find a free video" }));
+    const dialog = await screen.findByRole("dialog");
+
+    // A topic drawn from the library's list, searched at once: there is something to pick.
+    const asked = vi.mocked(useFreeVideoSearch).mock.calls.filter(([p, q]) => p === "pexels" && q).map(([, q]) => q);
+    expect(asked.length).toBeGreaterThan(0);
+    const topic = asked.at(-1)!;
+    expect(SUGGESTED_TOPICS.pexels).toContain(topic);
+    const suggestions = () => within(dialog).getByText((_, el) => el?.tagName === "P" && /^Suggestions:/.test(el.textContent ?? ""));
+    expect(suggestions()).toHaveTextContent(`Suggestions: ${topic}`);
+    expect(within(dialog).getByRole("button", { name: /Waves on a beach/ })).toBeInTheDocument();
+
+    // Search is never dead: pressed empty, it says what to do beside the suggestions.
+    const search = within(dialog).getByRole("button", { name: "Search" });
+    expect(search).toBeEnabled();
+    await userEvent.click(search);
+    expect(within(dialog).getByText((_, el) => el?.tagName === "P" && /^Type what you're looking for/.test(el.textContent ?? ""))).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Something else" }));
+    expect(suggestions().textContent).not.toBe(`Suggestions: ${topic}`);
+  });
+
+  it("says a library is unavailable, with Try again and the other libraries, in the results' place", async () => {
+    const refetch = vi.fn();
+    vi.mocked(useFreeVideoSearch).mockImplementation(
+      (provider) =>
+        ({
+          data: undefined,
+          isLoading: false,
+          isError: provider === "pexels",
+          error: { response: { status: 503, data: { detail: "Pexels couldn't be reached. Try again in a moment.", isCustomMessage: true } } },
+          isFetching: false,
+          refetch,
+          hasNextPage: false,
+        }) as unknown as ReturnType<typeof useFreeVideoSearch>,
+    );
+    render(editor());
+    await userEvent.click(screen.getByRole("button", { name: "Find a free video" }));
+    const dialog = await screen.findByRole("dialog");
+
+    expect(within(dialog).getByText("Pexels isn't available right now")).toBeInTheDocument();
+    expect(within(dialog).getByText(/couldn't be reached/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalled();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Search NASA instead" }));
+    expect(within(dialog).getByRole("radio", { name: "NASA" })).toBeChecked();
+    expect(within(dialog).queryByText("Pexels isn't available right now")).not.toBeInTheDocument();
   });
 });

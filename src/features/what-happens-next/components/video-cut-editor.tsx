@@ -15,7 +15,7 @@ import {
 import { Link } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
-import { LiftedButton } from "@/common/LiftedButton";
+import { Button } from "@/components/ui/button";
 import { FreeVideoDialog } from "./free-video-dialog";
 import type { FreeVideo } from "../api/free-videos";
 import { cn } from "@/utils/cn";
@@ -122,6 +122,12 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   const rightsId = useId();
   /** "Find a free video" (docs/media/free-video-sources.md): the dialog finds one; the session imports it. */
   const [findingFree, setFindingFree] = useState(false);
+  // Counts the dialog's openings: its key, so each opening draws new suggestions.
+  const [freeVisit, setFreeVisit] = useState(0);
+  const findFree = () => {
+    setFreeVisit((n) => n + 1);
+    setFindingFree(true);
+  };
 
   // The session store is outside React: tell it which question's editor is showing, what that
   // question's cut is and where a new one goes — and, when this editor goes, that it was left.
@@ -290,24 +296,19 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
 
   return (
     <div className="space-y-3">
-      <FreeVideoDialog open={findingFree} onOpenChange={setFindingFree} onPick={chooseFree} />
+      <FreeVideoDialog key={freeVisit} open={findingFree} onOpenChange={setFindingFree} onPick={chooseFree} />
 
       {!session && !value && (
         <div className="space-y-3">
           {/* A free library first: most Video questions are made from one, and the author then
               answers for nothing — the licence is on record and the credit is added. */}
           <div className="flex flex-col items-center gap-2 rounded-xl border bg-muted/30 px-4 py-5 text-center dark:border-foreground/20">
-            {/* Secondary, not blue: the form's Save is this screen's primary, and two loud buttons
-                means neither is the obvious one (CLAUDE.md, "Pick the colour by the action's rank"). */}
-            <LiftedButton
-              type="button"
-              className="flex items-center gap-2 bg-muted text-foreground"
-              liftColor="muted"
-              onClick={() => setFindingFree(true)}
-            >
+            {/* A flat outline button, not a lifted one: the form's Save is the lifted action on this
+                screen, and this only opens a picker (CLAUDE.md, the button exceptions). */}
+            <Button type="button" variant="outline" className="gap-2" onClick={findFree}>
               <Search className="h-4 w-4" aria-hidden="true" />
               Find a free video
-            </LiftedButton>
+            </Button>
             <span className="text-xs text-muted-foreground">
               From Pexels, Pixabay, NASA and Wikimedia Commons — free to use, and credited for you.
             </span>
@@ -370,7 +371,7 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
             {session.library ? (
               <button
                 type="button"
-                onClick={() => setFindingFree(true)}
+                onClick={findFree}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-primary"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />

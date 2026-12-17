@@ -144,8 +144,13 @@ export const ChangeUserRole = ({
           <LiftedButton
             className="text-white text-sm"
             isPending={mutation.isPending}
-            disabled={mutation.isPending || unchanged || noneSelected}
-            onClick={() => mutation.mutate({ userId: user.id, roles: selected })}
+            disabled={mutation.isPending}
+            onClick={() => {
+              // Never dead: no role is already said in red above; nothing changed just closes.
+              if (noneSelected) return;
+              if (unchanged) return close();
+              mutation.mutate({ userId: user.id, roles: selected });
+            }}
           >
             <SaveIcon className="h-4 w-4" aria-hidden="true" />
             Save

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Input } from "@/components/ui/form";
 import { WifiOff, ServerOff } from "lucide-react";
 import {
@@ -53,9 +54,21 @@ export const JoinLobbyDialogView = ({
 }: JoinLobbyDialogViewProps) => {
   const showConnectionWarning = signedIn && connectionStatus.status !== "connected";
   const canJoin = !showConnectionWarning && !isChecking;
+  // Join pressed with no code: say so here rather than leave the button dead (CLAUDE.md, forms).
+  const [missing, setMissing] = useState(false);
+  const join = () => {
+    if (!roomCode.trim()) return setMissing(true);
+    onJoin();
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setMissing(false); // a reopened dialog starts without the old complaint
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className="sm:max-w-md font-quiz bg-background">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold text-center tracking-wider">
@@ -87,14 +100,18 @@ export const JoinLobbyDialogView = ({
               variant="minimal"
               placeholder="XXXXXX"
               value={roomCode}
-              onChange={(e) => onRoomCodeChange(e.target.value.toUpperCase())}
+              onChange={(e) => {
+                onRoomCodeChange(e.target.value.toUpperCase());
+                setMissing(false);
+              }}
               // A pasted invite link gives up its code; the length limit would cut it to "HTTPS:".
               onPaste={(e) => {
                 e.preventDefault();
                 onRoomCodeChange(roomCodeFromPaste(e.clipboardData.getData("text")));
+                setMissing(false);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && canJoin && roomCode.trim()) onJoin();
+                if (e.key === "Enter" && canJoin) join();
               }}
               disabled={isChecking}
               className="h-16 border-2 border-primary/30 text-center text-2xl font-extrabold tracking-[0.3em] uppercase transition-all focus-visible:border-primary"
@@ -114,9 +131,9 @@ export const JoinLobbyDialogView = ({
             </p>
           )}
 
-          {error && (
-            <div className="bg-destructive/20 text-destructive p-3 rounded-lg text-sm">
-              {error}
+          {(error || missing) && (
+            <div role="alert" className="bg-destructive/20 text-destructive p-3 rounded-lg text-sm">
+              {missing ? "Enter the room code your host shared." : error}
             </div>
           )}
         </div>
@@ -124,7 +141,10 @@ export const JoinLobbyDialogView = ({
         <DialogFooter className="gap-2 sm:gap-0">
           <LiftedButton
             type="button"
-            onClick={onCancel}
+            onClick={() => {
+              setMissing(false);
+              onCancel();
+            }}
             liftColor="#e5e7eb" // gray-200 — depth layers match the face
             className="w-full sm:w-auto text-foreground rounded-md bg-background border border-gray-200"
           >
@@ -132,8 +152,8 @@ export const JoinLobbyDialogView = ({
           </LiftedButton>
           <LiftedButton
             type="button"
-            onClick={onJoin}
-            disabled={!canJoin || !roomCode.trim()}
+            onClick={join}
+            disabled={!canJoin}
             isPending={isChecking}
             className="w-full sm:w-auto font-bold font-quiz text-white rounded-md"
           >

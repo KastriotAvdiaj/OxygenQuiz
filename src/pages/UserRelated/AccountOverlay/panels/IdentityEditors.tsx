@@ -80,6 +80,8 @@ const UsernameForm = ({
 }) => {
   const [name, setName] = useState(identity.username);
   const change = useChangeUsername();
+  // Save pressed with a name of the wrong length: say so under the field.
+  const [tooShort, setTooShort] = useState(false);
 
   const trimmed = name.trim();
   // Client check mirrors the API's ChangeUsernameDTO (3–50); the server is the gate, and the
@@ -93,7 +95,8 @@ const UsernameForm = ({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!lengthOk || unchanged) return;
+        if (!lengthOk) return setTooShort(true);
+        if (unchanged) return onDone(); // nothing to change; Save just closes
         change.mutate(trimmed, { onSuccess: onDone });
       }}
       className="space-y-4"
@@ -115,10 +118,13 @@ const UsernameForm = ({
           autoComplete="username"
           value={name}
           maxLength={50}
-          onChange={(e) => setName(e.target.value)}
-          aria-invalid={change.isError}
+          onChange={(e) => {
+            setName(e.target.value);
+            setTooShort(false);
+          }}
+          aria-invalid={change.isError || tooShort}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className={tooShort ? "text-xs text-destructive" : "text-xs text-muted-foreground"} role={tooShort ? "alert" : undefined}>
           3 to 50 characters. The name you signed up with stays reserved to you,
           so nobody else can take it.
         </p>
@@ -141,7 +147,7 @@ const UsernameForm = ({
         <LiftedButton
           type="submit"
           className="text-sm text-white"
-          disabled={!lengthOk || unchanged || change.isPending}
+          disabled={change.isPending}
           isPending={change.isPending}
         >
           {caseOnly ? "Save" : "Change username"}
@@ -185,6 +191,7 @@ const EmailForm = ({
   onDone: () => void;
 }) => {
   const [newEmail, setNewEmail] = useState("");
+  const [asked, setAsked] = useState(false); // Send pressed with a field still empty
   const [password, setPassword] = useState("");
   const request = useRequestEmailChange();
 
@@ -230,14 +237,16 @@ const EmailForm = ({
     );
   }
 
-  const canSubmit =
-    newEmail.trim().length > 0 && password.length > 0 && !request.isPending;
+  // Send pressed with a field empty: name the field (the button is never dead).
+  const missing =
+    newEmail.trim().length === 0 ? "Enter the new address." : password.length === 0 ? "Enter your current password." : null;
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!canSubmit) return;
+        if (request.isPending) return;
+        if (missing) return setAsked(true);
         request.mutate({
           newEmail: newEmail.trim(),
           currentPassword: password,
@@ -278,7 +287,11 @@ const EmailForm = ({
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        {request.isError && (
+        {asked && missing ? (
+          <p role="alert" className="text-sm text-destructive">
+            {missing}
+          </p>
+        ) : request.isError && (
           <p role="alert" className="text-sm text-destructive">
             {identityErrorMessage(request.error)}
           </p>
@@ -291,7 +304,7 @@ const EmailForm = ({
         </Button>
         <Button
           type="submit"
-          disabled={!canSubmit}
+          disabled={request.isPending}
           isPending={request.isPending}
         >
           Send confirmation link
