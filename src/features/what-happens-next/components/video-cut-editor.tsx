@@ -297,7 +297,14 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
           {/* A free library first: most Video questions are made from one, and the author then
               answers for nothing — the licence is on record and the credit is added. */}
           <div className="flex flex-col items-center gap-2 rounded-xl border bg-muted/30 px-4 py-5 text-center dark:border-foreground/20">
-            <LiftedButton type="button" className="flex items-center gap-2" onClick={() => setFindingFree(true)}>
+            {/* Secondary, not blue: the form's Save is this screen's primary, and two loud buttons
+                means neither is the obvious one (CLAUDE.md, "Pick the colour by the action's rank"). */}
+            <LiftedButton
+              type="button"
+              className="flex items-center gap-2 bg-muted text-foreground"
+              liftColor="muted"
+              onClick={() => setFindingFree(true)}
+            >
               <Search className="h-4 w-4" aria-hidden="true" />
               Find a free video
             </LiftedButton>

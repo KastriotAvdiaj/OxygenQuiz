@@ -108,11 +108,11 @@ export function FreeVideoDialog({ open, onOpenChange, onPick }: FreeVideoDialogP
               onChange={(e) => setDraft(e.target.value)}
               placeholder={PLACEHOLDER[provider]}
               aria-label="Search free videos"
-              className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-9 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
-          <LiftedButton type="submit" className="flex items-center gap-2" disabled={!draft.trim()}>
-            <Search className="h-4 w-4" aria-hidden="true" />
+          <LiftedButton type="submit" size="sm" className="flex items-center gap-2" disabled={!draft.trim()}>
+            <Search className="h-3.5 w-3.5" aria-hidden="true" />
             Search
           </LiftedButton>
         </form>
