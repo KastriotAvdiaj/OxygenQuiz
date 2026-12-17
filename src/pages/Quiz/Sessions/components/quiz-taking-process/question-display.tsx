@@ -13,6 +13,7 @@ import { QuestionCard } from "./question-card";
 import { QuestionMedia } from "@/common/QuestionMedia";
 import { creditFrom } from "@/features/media/api/upload-media";
 import { ReportButton } from "@/features/reports/components/report-dialog";
+import * as React from "react";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useNotifications } from "@/common/Notifications";
 import { Clock } from "lucide-react";
@@ -26,13 +27,18 @@ interface QuestionDisplayProps {
   isSubmitting: boolean;
   instantFeedback?: boolean;
   answerResult?: InstantFeedbackAnswerResult | null;
-  /** What-happens-next: its reveal has played, so the page may move on. */
+  /** Video question: its reveal has played, so the page may move on. */
   onRevealEnded?: () => void;
-  /** What-happens-next: the quiz is all clips and plays full-screen. */
+  /** Video question: the quiz is all clips and plays full-screen. */
   fullScreen?: boolean;
-  /** What-happens-next: said over its countdown ("Question 2 of 5"). */
+  /** Video question: said over its countdown ("Question 2 of 5"). */
   questionNumber?: number;
   totalQuestions?: number;
+  /**
+   * What comes after the answer — Next and its countdown (quiz-interface.tsx). Rendered with the
+   * verdict, in the one pinned panel under the answers, so the two travel together.
+   */
+  footer?: React.ReactNode;
 }
 
 export function QuestionDisplay(props: QuestionDisplayProps) {
@@ -40,6 +46,7 @@ export function QuestionDisplay(props: QuestionDisplayProps) {
   // starting only once its options are up (ADR 0048). Everything below is the text-first layout.
   if (props.question.questionType === QuestionType.WhatHappensNext) {
     return (
+      <>
       <WhatHappensNextQuestion
         key={props.question.quizQuestionId}
         question={props.question}
@@ -52,6 +59,8 @@ export function QuestionDisplay(props: QuestionDisplayProps) {
         questionNumber={props.questionNumber}
         totalQuestions={props.totalQuestions}
       />
+      {props.footer}
+      </>
     );
   }
   return <TextQuestionDisplay {...props} />;
@@ -63,6 +72,7 @@ function TextQuestionDisplay({
   isSubmitting,
   instantFeedback = false,
   answerResult = null,
+  footer,
 }: QuestionDisplayProps) {
   const [isTimedOut, setIsTimedOut] = useState(false);
 
@@ -172,7 +182,7 @@ function TextQuestionDisplay({
   return (
     // No entrance of its own: the swap in quiz-interface.tsx brings the whole card in, and the
     // pieces below arrive in turn.
-    <div className="space-y-3 sm:space-y-6">
+    <div className="space-y-3 sm:space-y-6 short:space-y-3">
       {/* Timer — freezes once the answer is submitted or timed out */}
       <motion.div {...answerEntrance(0)} className="flex justify-center">
         <QuizTimer
@@ -203,7 +213,7 @@ function TextQuestionDisplay({
           questionId={question.questionId}
           credit={creditFrom(question.mediaCredit, question.mediaCreditUrl)}
           alt="Question image"
-          className="mt-4"
+          className="mt-4 short:mt-3"
         />
 
         {/* Report a wrong answer, an image, anything (docs/media/moderation.md). Quiet on purpose:
@@ -240,12 +250,6 @@ function TextQuestionDisplay({
           )}
         </AnimatePresence>
 
-        {/* Instant feedback — Correct, Incorrect or Time's Up, and the explanation */}
-        {instantFeedback && answerResult && (
-          <motion.div {...answerEntrance(0)} className="mt-4">
-            <FeedbackDisplay result={answerResult} />
-          </motion.div>
-        )}
       </motion.div>
 
       {/* Question Content — its labels fade in at the reveal; each answer pops in on its own
@@ -258,6 +262,23 @@ function TextQuestionDisplay({
         className="relative z-10">
         {renderQuestionContent()}
       </motion.div>
+
+      {/* After the answer: the verdict (Correct, Incorrect or Time's Up, with the explanation) and
+          Next, in one panel under the answers — not between the question and the answers, where
+          it pushed the answers the player had just clicked down the page and Next off it. Pinned
+          to the bottom of the screen like the Submit button before it, so a long question or a
+          picture never puts the result out of reach (docs/quiz/quiz-playing-architecture.md,
+          "Fitting one screen"). The fade is the page colour: invisible where everything fits. */}
+      {((instantFeedback && answerResult) || footer) && (
+        <div className="sticky bottom-0 z-20 -mx-3 space-y-3 bg-gradient-to-t from-background from-80% to-transparent px-3 pb-3 pt-4 sm:-mx-4 sm:px-4 short:pt-3">
+          {instantFeedback && answerResult && (
+            <motion.div {...answerEntrance(0)}>
+              <FeedbackDisplay result={answerResult} />
+            </motion.div>
+          )}
+          {footer}
+        </div>
+      )}
     </div>
   );
 }

@@ -64,6 +64,21 @@ namespace QuizAPI.Models.Media
         /// <summary>The lead-up's measured length once cut — what the question's clock waits for.</summary>
         public int? LeadUpDurationMs { get; set; }
 
+        /// <summary>
+        /// When the author confirmed they filmed the video or have the right to use it — required
+        /// for an uploaded source (ADR 0052). Kept on the cut, not the source, because the source
+        /// is swept after 24 hours and the cut lives as long as a question uses it.
+        /// <see cref="RequestedById"/> is who confirmed.
+        /// </summary>
+        public DateTime? RightsConfirmedAt { get; set; }
+
+        /// <summary>
+        /// The source video's SHA-256. If the cut is taken down, a tombstone with this hash stops the
+        /// same file being uploaded again — the source row itself is long gone by then.
+        /// </summary>
+        [MaxLength(64)]
+        public string? SourceContentHash { get; set; }
+
         public DateTime CreatedAt { get; set; }
         public DateTime? CompletedAt { get; set; }
     }

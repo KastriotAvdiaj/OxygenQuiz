@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RotateCcw, Home, BarChart3, FileText } from "lucide-react";
+import { RotateCcw, ArrowRight, BarChart3, FileText } from "lucide-react";
 import {
   QuizSession,
   AnswerStatus,
@@ -155,20 +155,24 @@ export function QuizResults({
           {...actionsEntrance(entranceMode(true, reduceMotion))}
           className="flex flex-col sm:flex-row gap-3 justify-center mt-5 pt-5 sm:mt-6 sm:pt-6"
         >
-          <LiftedButton
-            onClick={handleRetryQuiz}
-            className="flex items-center justify-center gap-2"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Try Again
-          </LiftedButton>
-
+          {/* New Quiz is the primary: after a finished quiz most players move on, and a retry of
+              the same questions is the lesser path. Try Again is the muted secondary beside it —
+              two blue buttons side by side means neither is the obvious one (CLAUDE.md, Styling). */}
           <LiftedButton
             onClick={handleSelectNewQuiz}
             className="flex items-center justify-center gap-2"
           >
-            <Home className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
             New Quiz
+          </LiftedButton>
+
+          <LiftedButton
+            onClick={handleRetryQuiz}
+            className="flex items-center justify-center gap-2 bg-muted text-foreground"
+            liftColor="muted"
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            Try Again
           </LiftedButton>
         </motion.div>
       </div>

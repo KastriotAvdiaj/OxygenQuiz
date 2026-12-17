@@ -69,7 +69,7 @@ describe("choose the type of question", () => {
   it("puts the four types on the first page and From a screenshot on the second", () => {
     renderChooser(true);
     const types = page("Question types");
-    for (const name of ["Multiple Choice", "True / False", "Type The Answer", "What Happens Next?"]) {
+    for (const name of ["Multiple Choice", "True / False", "Type The Answer", "Video Question"]) {
       expect(within(types).getByRole("button", { name })).toBeInTheDocument();
     }
     // The second page is there but out of reach until it is paged to.
@@ -87,32 +87,32 @@ describe("choose the type of question", () => {
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /Page 1 of 2/ }));
-    expect(screen.getByRole("button", { name: "What Happens Next?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Video Question" })).toBeInTheDocument();
 
     fireEvent.keyDown(screen.getByRole("button", { name: /Page 1 of 2/ }), { key: "ArrowRight" });
     expect(screen.getByRole("button", { name: "From a screenshot" })).toBeInTheDocument();
   });
 
-  it("offers What Happens Next? only to the roles that may make one", () => {
+  it("offers Video Question only to the roles that may make one", () => {
     roles.current = ["User"];
     renderChooser(false);
     roles.current = ["Admin"];
     expect(screen.getByRole("button", { name: "Type The Answer" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "What Happens Next?" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Video Question" })).toBeNull();
   });
 
   it("has nothing to page with one page", () => {
     renderChooser(false);
-    expect(screen.getByRole("button", { name: "What Happens Next?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Video Question" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Pages" })).toBeNull();
   });
 });
 
-describe("a new What happens next? question", () => {
+describe("a new Video question", () => {
   const open = async () => {
     renderChooser(false);
-    fireEvent.click(screen.getByRole("button", { name: "What Happens Next?" }));
-    const drawer = await screen.findByRole("dialog", { name: "Create a What Happens Next? Question" });
+    fireEvent.click(screen.getByRole("button", { name: "Video Question" }));
+    const drawer = await screen.findByRole("dialog", { name: "Create a Video Question" });
     // Opened without a hover first, the form renders a couple of frames after the panel (FormDrawer).
     await screen.findByLabelText("Question");
     return drawer;

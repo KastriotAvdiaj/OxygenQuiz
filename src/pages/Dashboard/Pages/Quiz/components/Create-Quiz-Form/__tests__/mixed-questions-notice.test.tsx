@@ -8,7 +8,7 @@ import { MixedQuestionsNotice } from "../components/mixed-questions-notice";
 import { DEFAULT_NEW_WHAT_HAPPENS_NEXT } from "../constants";
 
 /**
- * The builder's notice when a quiz starts mixing What happens next? clips with other question
+ * The builder's notice when a quiz starts mixing Video questions with other question
  * types — through the provider's own add paths, as the builder uses them.
  */
 

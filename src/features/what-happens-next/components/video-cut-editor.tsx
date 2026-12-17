@@ -8,10 +8,16 @@ import {
   HelpCircle,
   Loader2,
   RefreshCw,
+  Search,
   Trash2,
   Upload,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
+import { Checkbox } from "@/components/ui/checkbox";
+import { LiftedButton } from "@/common/LiftedButton";
+import { FreeVideoDialog } from "./free-video-dialog";
+import type { FreeVideo } from "../api/free-videos";
 import { cn } from "@/utils/cn";
 import { useVideoCut, type VideoCutSelection } from "../api/video-cuts";
 import {
@@ -29,6 +35,7 @@ import {
   type CutTimes,
 } from "../cut-rules";
 import {
+  chooseFreeVideo,
   chooseVideo,
   enterEditor,
   leave,
@@ -106,6 +113,15 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   /** What the walkthrough keeps sharp: the scrubber. */
   const spotRef = useRef<HTMLDivElement>(null);
   const cutStatus = useVideoCut(value?.cutId);
+  /**
+   * The author's word that they filmed the video or may use it (ADR 0052). Asked before the file
+   * is chosen, so nothing reaches storage without it; the API refuses an upload and a cut that
+   * don't carry it (`VideoCutService.RightsRequired`) — this box is the fast half of that rule.
+   */
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const rightsId = useId();
+  /** "Find a free video" (docs/media/free-video-sources.md): the dialog finds one; the session imports it. */
+  const [findingFree, setFindingFree] = useState(false);
 
   // The session store is outside React: tell it which question's editor is showing, what that
   // question's cut is and where a new one goes — and, when this editor goes, that it was left.
@@ -159,6 +175,14 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
     setPlayhead(null);
     setPlaying(false);
     chooseVideo(key, file);
+  };
+
+  const chooseFree = (video: FreeVideo, providerName: string) => {
+    if (value) onChange(null); // the cut chosen so far was of the other video
+    setProblem(null);
+    setPlayhead(null);
+    setPlaying(false);
+    chooseFreeVideo(key, video, providerName);
   };
 
   const remove = () => {
@@ -266,36 +290,93 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
 
   return (
     <div className="space-y-3">
+      <FreeVideoDialog open={findingFree} onOpenChange={setFindingFree} onPick={chooseFree} />
+
       {!session && !value && (
-        <label
-          className={cn(
-            "flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/30 px-4 py-8 text-center transition-colors hover:border-primary/50",
-            "focus-within:ring-2 focus-within:ring-ring",
-          )}
-        >
-          <Clapperboard className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
-          <span className="flex items-center gap-2 font-medium text-foreground">
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            Upload a video
-          </span>
-          <span className="text-xs text-muted-foreground">MP4, MOV or WebM — up to 3 minutes and 200 MB. You'll pick the 25 seconds to use.</span>
-          <input
-            type="file"
-            accept="video/*"
-            className="sr-only"
-            aria-label="Upload a video"
-            onChange={(e) => choose(e.target.files?.[0])}
-          />
-        </label>
+        <div className="space-y-3">
+          {/* A free library first: most Video questions are made from one, and the author then
+              answers for nothing — the licence is on record and the credit is added. */}
+          <div className="flex flex-col items-center gap-2 rounded-xl border bg-muted/30 px-4 py-5 text-center dark:border-foreground/20">
+            {/* Secondary, not blue: the form's Save is this screen's primary, and two loud buttons
+                means neither is the obvious one (CLAUDE.md, "Pick the colour by the action's rank"). */}
+            <LiftedButton
+              type="button"
+              className="flex items-center gap-2 bg-muted text-foreground"
+              liftColor="muted"
+              onClick={() => setFindingFree(true)}
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              Find a free video
+            </LiftedButton>
+            <span className="text-xs text-muted-foreground">
+              From Pexels, Pixabay, NASA and Wikimedia Commons — free to use, and credited for you.
+            </span>
+          </div>
+          <p className="text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">or upload your own</p>
+          <div className="flex items-start gap-2 text-sm">
+            <Checkbox
+              id={rightsId}
+              checked={rightsConfirmed}
+              onCheckedChange={(checked) => setRightsConfirmed(checked === true)}
+              className="mt-0.5"
+            />
+            <label htmlFor={rightsId} className="cursor-pointer text-foreground">
+              I filmed this video, or I have the right to use it.{" "}
+              <Link to="/copyright" target="_blank" className="text-primary underline-offset-2 hover:underline">
+                What can I upload?
+              </Link>
+            </label>
+          </div>
+          <label
+            className={cn(
+              "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/30 px-4 py-8 text-center transition-[opacity,border-color] duration-200",
+              "focus-within:ring-2 focus-within:ring-ring",
+              rightsConfirmed ? "cursor-pointer hover:border-primary/50" : "cursor-not-allowed opacity-50",
+            )}
+          >
+            <Clapperboard className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
+            <span className="flex items-center gap-2 font-medium text-foreground">
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Upload a video
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {rightsConfirmed
+                ? "MP4, MOV or WebM — up to 3 minutes and 200 MB. You'll pick the 25 seconds to use."
+                : "Tick the box above first."}
+            </span>
+            <input
+              type="file"
+              accept="video/*"
+              className="sr-only"
+              aria-label="Upload a video"
+              disabled={!rightsConfirmed}
+              onChange={(e) => choose(e.target.files?.[0])}
+            />
+          </label>
+        </div>
       )}
 
       {session && (
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm">
             <Film className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-foreground" title={session.file.name}>
-              {session.file.name}
+            <span
+              className="min-w-0 flex-1 truncate text-foreground"
+              title={session.file?.name ?? session.library?.credit?.line ?? session.library?.title}
+            >
+              {session.file?.name ?? session.library?.title}
+              {session.library && <span className="text-muted-foreground"> · {session.library.provider}</span>}
             </span>
+            {session.library ? (
+              <button
+                type="button"
+                onClick={() => setFindingFree(true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-primary"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Find another
+              </button>
+            ) : (
             <label
               className={cn(
                 "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-primary",
@@ -315,6 +396,7 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
                 }}
               />
             </label>
+            )}
             <button
               type="button"
               onClick={remove}
@@ -327,7 +409,7 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
           <div className="relative overflow-hidden rounded-xl border-2 border-primary/20 bg-foreground/90">
             <video
               ref={videoRef}
-              src={session.url}
+              src={session.url || undefined}
               playsInline
               onLoadedMetadata={handleMetadata}
               onTimeUpdate={handleTimeUpdate}
@@ -356,12 +438,30 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
               />
             )}
           </div>
-          {session.uploading && (
-            <div className="space-y-1">
-              <Progress value={session.progress * 100} aria-label="Uploading the video" />
-              <p className="text-xs text-muted-foreground">Uploading… {Math.round(session.progress * 100)}%</p>
-            </div>
+          {session.library?.credit && (
+            <p className="truncate text-xs text-muted-foreground">
+              {session.library.credit.sourceUrl ? (
+                <a href={session.library.credit.sourceUrl} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">
+                  {session.library.credit.line}
+                </a>
+              ) : (
+                session.library.credit.line
+              )}
+              {" "}— shown with the question.
+            </p>
           )}
+          {session.uploading &&
+            (session.library ? (
+              <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Getting the video from {session.library.provider}…
+              </p>
+            ) : (
+              <div className="space-y-1">
+                <Progress value={session.progress * 100} aria-label="Uploading the video" />
+                <p className="text-xs text-muted-foreground">Uploading… {Math.round(session.progress * 100)}%</p>
+              </div>
+            ))}
           {times && durationMs > 0 && (
             <>
               <div className="flex justify-end">

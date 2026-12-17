@@ -264,7 +264,7 @@ namespace QuizAPI.Controllers.Questions
         /// <summary>
         /// Staff and Teachers only for now (<see cref="RoleRules.VideoQuestionRoles"/>): video is the
         /// costliest media, and opening it to everyone waits on a cap and paid tiers
-        /// (docs/deployment/known-issues.md, "What-happens-next questions").
+        /// (docs/deployment/known-issues.md, "Video questions").
         /// </summary>
         [HttpPost("whathappensnext")]
         [Authorize(Roles = RoleRules.VideoQuestionRoles)]

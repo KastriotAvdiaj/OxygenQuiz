@@ -363,4 +363,15 @@ describe("What happens next? — playing", () => {
     expect(screen.queryByRole("button", { name: /Tap to start/ })).toBeNull();
     expect(play).toHaveBeenCalledTimes(2);
   });
+
+  it("credits a free library clip behind an ⓘ, and shows no ⓘ for the author's own", () => {
+    const { rerender } = renderPlayer();
+    expect(screen.queryByRole("button", { name: "Video credit" })).not.toBeInTheDocument();
+
+    rerender({
+      question: { ...question, mediaCredit: "Video: NASA", mediaCreditUrl: "https://images.nasa.gov/details/KSC-1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Video credit" }));
+    expect(screen.getByRole("link", { name: "Video: NASA" })).toHaveAttribute("href", "https://images.nasa.gov/details/KSC-1");
+  });
 });

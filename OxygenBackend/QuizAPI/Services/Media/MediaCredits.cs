@@ -17,21 +17,32 @@ namespace QuizAPI.Services.Media
         {
             MediaSource.Pexels => "Pexels",
             MediaSource.Wikimedia => "Wikimedia Commons",
+            MediaSource.Pixabay => "Pixabay",
+            MediaSource.Nasa => "NASA",
             _ => string.Empty,
         };
 
         /// <summary>
-        /// "Photo: Jane Doe / Pexels", or "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons" — the licence
-        /// is part of a Commons credit because CC BY requires it. Null for the author's own upload.
+        /// "Photo: Jane Doe / Pexels", "Video: Jane Doe / Pixabay", "Video: NASA/Bill Ingalls", or
+        /// "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons" — the licence is part of a Commons credit
+        /// because CC BY requires it. Every library is credited, whether or not its licence asks
+        /// (docs/media/free-video-sources.md §3). A question's credit is its lead-up's, so a video
+        /// question reads "Video: …". Null for the author's own upload.
         /// </summary>
         public static string? Line(MediaAsset asset)
         {
             if (asset.Source == MediaSource.Upload) return null;
             var author = string.IsNullOrWhiteSpace(asset.CreditAuthor) ? "Unknown author" : asset.CreditAuthor.Trim();
-            var line = asset.Source == MediaSource.Pexels
-                ? $"Photo: {author} / Pexels"
-                : string.Join(" · ", new[] { author, asset.CreditLicense, ProviderName(asset.Source) }
-                    .Where(p => !string.IsNullOrWhiteSpace(p)));
+            var kind = asset.Kind == MediaKind.Video ? "Video" : "Photo";
+            var line = asset.Source switch
+            {
+                MediaSource.Pexels or MediaSource.Pixabay => $"{kind}: {author} / {ProviderName(asset.Source)}",
+                // NASA's own credit names NASA ("NASA", "NASA/Bill Ingalls"); never "Unknown author / NASA".
+                MediaSource.Nasa => string.IsNullOrWhiteSpace(asset.CreditAuthor) ? $"{kind}: NASA"
+                    : author.Contains("NASA", StringComparison.OrdinalIgnoreCase) ? $"{kind}: {author}" : $"{kind}: {author} / NASA",
+                _ => string.Join(" · ", new[] { author, asset.CreditLicense, ProviderName(asset.Source) }
+                    .Where(p => !string.IsNullOrWhiteSpace(p))),
+            };
             return line.Length <= MaxLineLength ? line : line[..MaxLineLength].TrimEnd();
         }
 

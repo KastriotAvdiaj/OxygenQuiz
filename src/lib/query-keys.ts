@@ -70,7 +70,14 @@ export const aiJobKeys = {
   recent: () => [...aiJobKeys.all, "recent"] as const,
 };
 
-/** What-happens-next video cuts, polled while they process (docs/media/video-cuts.md) — ["videoCuts", …]. */
+/** Free video libraries for Video questions (docs/media/free-video-sources.md) — ["freeVideos", …]. */
+export const freeVideoKeys = {
+  all: ["freeVideos"] as const,
+  providers: () => [...freeVideoKeys.all, "providers"] as const,
+  search: (provider: string, q: string) => [...freeVideoKeys.all, "search", provider, q] as const,
+};
+
+/** Video question video cuts, polled while they process (docs/media/video-cuts.md) — ["videoCuts", …]. */
 export const videoCutKeys = {
   all: ["videoCuts"] as const,
   detail: (id: string) => [...videoCutKeys.all, id] as const,

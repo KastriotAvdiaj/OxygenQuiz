@@ -7,7 +7,8 @@ goes straight to the moderators, and if nine more people report the same image b
 looks, it hides itself behind a cover until someone does.
 
 This is the safety half of the media work ([`media-pipeline.md`](media-pipeline.md) is the
-storage half). Decided in [`../proposals/media-pipeline.md`](../proposals/media-pipeline.md)
+storage half). A copyright owner doesn't report: they send a notice from `/copyright`, without an
+account, and it reaches the same page ([`copyright.md`](copyright.md)). Decided in [`../proposals/media-pipeline.md`](../proposals/media-pipeline.md)
 §3.6–3.7 and §3.16–3.22; the decision that shapes it most is in
 [ADR 0034](../adr/0034-moderation-hides-media-or-holds-a-quiz-never-one-question.md).
 
@@ -35,7 +36,7 @@ unique indexes on open reports).
 | Inappropriate image or audio | optional | moderators, **Urgent** |
 | Offensive or hateful | optional | moderators, **Urgent** |
 | Spam or nonsense | optional | moderators |
-| Copyright | optional | moderators |
+| Copyright | optional | moderators — the dialog points the work's owner to a notice instead ([`copyright.md`](copyright.md)) |
 | Other | required | moderators |
 
 *Inappropriate* and *Offensive* are the **harmful** reasons (`ContentReport.IsHarmful`): they reach
@@ -73,7 +74,7 @@ that half: play payloads (`CurrentQuestionDto`, `UserAnswerDto`, the multiplayer
 `GET /api/media/hidden/question/{id}`, which needs an account. Authoring views (the owner's and
 admins' question lists) carry the URL, and show the same cover.
 
-A What happens next? question's cover hides its lead-up and its stop frame (the options play on a
+A Video question's cover hides its lead-up and its stop frame (the options play on a
 plain stage), and *Show anyway* returns both. Its reveal is never uncovered — that endpoint is
 reachable before the answer, and the reveal is the answer — so a player who chose *Show anyway* plays
 without one ([`../quiz/what-happens-next-questions.md`](../quiz/what-happens-next-questions.md) §8).
@@ -117,7 +118,8 @@ most-reported first, in four lanes:
 | **With author** | wrong-answer reports still in the author's window — visible, nothing to do yet |
 | **Resolved** | history |
 
-Each open lane's tab shows its count when it isn't empty. The page opens on the first open lane with
+Beside the lanes, a **Copyright** tab holds rights holders' notices, its count in the same badges
+([`copyright.md`](copyright.md) §4). Each open lane's tab shows its count when it isn't empty. The page opens on the first open lane with
 reports in it (Urgent when they're all empty), and an empty lane says whether the rest of the queue
 is empty too, or links to the lanes that aren't ("2 in With author").
 
@@ -130,7 +132,7 @@ Every action is on that page, so a decision never needs another screen:
 | Hide / Show media | the cover, by hand |
 | Hold / Release quiz | the hold, by hand |
 | Pick / Unpick | §5 |
-| **Remove media** | the file leaves every question and cover using it, is deleted from storage, and its row stays as a tombstone (`MediaAsset.RemovedAt`) so the same bytes can't be uploaded again. Asks first; not undoable |
+| **Remove media** | the file leaves every question and cover using it, is deleted from storage, and its row stays as a tombstone (`MediaAsset.RemovedAt`) so the same bytes can't be uploaded again. **Any part of a Video question video takes the whole cut**: lead-up, reveal and stop frame, the questions' video, and the cut itself (marked failed); its source is tombstoned by hash (ADR 0052). Asks first; not undoable |
 
 Every action is written to the audit log (`moderation.*`). Everyone who reported is notified of
 the outcome either way — *led to a change* or *left as it is*.
@@ -216,13 +218,15 @@ both, which is what the lobby's quiz picker and older callers get.
 | GET | `/api/reports/needs-fixing?quizId=&questionIds=` | signed in — a quiz's owner, a question's author, or `moderation:manage` |
 | POST | `/api/reports/fixed` | the content's author, or `moderation:manage` |
 | POST | `/api/reports/fixed/undo` | whoever marked it fixed, within 10 minutes, or `moderation:manage` |
-| GET | `/api/moderation/reports?lane=` · `/api/moderation/reports/counts` | `moderation:manage` |
+| GET | `/api/moderation/reports?lane=` · `/api/moderation/reports/counts` (with `Copyright`, the open notices) | `moderation:manage` |
 | POST | `/api/moderation/resolve` | `moderation:manage` |
 | POST | `/api/moderation/questions/{id}/hide-media` · `show-media` | `moderation:manage` |
 | POST | `/api/moderation/quizzes/{id}/hold` · `release` | `moderation:manage` |
 | POST | `/api/moderation/quizzes/{id}/pick` · `unpick` | `quiz:pick` |
 | POST | `/api/moderation/media/{assetId}/remove` | `moderation:manage` |
 | GET | `/api/media/hidden/question/{id}` | signed in |
+
+The copyright notices' routes are in [`copyright.md`](copyright.md) §6.
 
 All three permissions (`moderation:manage`, `quiz:pick`, `quiz:autopick`) are seeded for Admin
 (SuperAdmin passes every check); `quiz:autopick` is checked at quiz creation and edit, not on a route.

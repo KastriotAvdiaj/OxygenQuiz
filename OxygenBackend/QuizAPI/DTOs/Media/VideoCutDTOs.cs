@@ -9,6 +9,10 @@ namespace QuizAPI.DTOs.Media
         /// <summary>The browser's claim (<c>File.type</c>). Only decides the header the upload is
         /// signed with; what the file really is, ffprobe decides on completion.</summary>
         public string? ContentType { get; set; }
+
+        /// <summary>The author confirms they filmed the video or have the right to use it. Required:
+        /// nothing reaches storage without it (ADR 0052).</summary>
+        public bool RightsConfirmed { get; set; }
     }
 
     /// <summary>Where to PUT the source video, and with which <c>Content-Type</c>.</summary>
@@ -42,6 +46,9 @@ namespace QuizAPI.DTOs.Media
         public int StartMs { get; set; }
         public int StopMs { get; set; }
         public int EndMs { get; set; }
+
+        /// <summary>The same confirmation, recorded on the cut — the record that outlives the source.</summary>
+        public bool RightsConfirmed { get; set; }
     }
 
     /// <summary>A cut as its author sees it — the reveal included, since they made it.</summary>

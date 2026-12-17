@@ -29,7 +29,7 @@ interface WhatHappensNextFieldsProps {
 }
 
 /**
- * The fields of a What happens next? question in the question bank — one body for the create and
+ * The fields of a Video question in the question bank — one body for the create and
  * the edit drawer (both from the bottom: the video editor needs the room). Two columns on a wide
  * screen, the video and its question on the left and the options and filing on the right; one on a
  * narrow screen. docs/quiz/question-bank.md, "Creating".
@@ -70,7 +70,7 @@ export function WhatHappensNextFields({
           variant="minimal"
           id="questionText"
           className={cn("w-full py-2", errors.text && "border-red-500")}
-          placeholder="He carries the cake up the stairs. What happens next?"
+          placeholder="Old Faithful starts to bubble. How high does it erupt?"
           autoFocus
           error={errors.text}
           registration={register("text")}

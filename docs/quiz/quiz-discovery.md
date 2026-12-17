@@ -78,6 +78,9 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
    and *See all boards* (sets the grid's Boards filter). Same conditions as New picks, minus the
    page count, and only for whoever can see boards (admins while the format is in preview), so
    releasing the format shows it to everyone. Shown with a single board.
+
+   Both shelves are prefetched by the route loader with the grid, and enter, open and close as in
+   [`motion.md`](../development/motion.md), "Shelves" (2026-12-10).
 5. **All picked quizzes** (the heading appears when a shelf does), the grid — cards as in
    [`quiz-card.md`](./quiz-card.md), 1 / 2 / 3 / 4 columns — then the pagination.
 

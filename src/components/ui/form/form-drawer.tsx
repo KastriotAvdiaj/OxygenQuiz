@@ -41,7 +41,7 @@ type FormDrawerProps = {
 const SIDE_PANEL =
   "overflow-y-auto flex max-w-[800px] bg-background border-l dark:border-foreground/40 flex-col justify-between sm:max-w-[540px]";
 /**
- * From the bottom, for a form that needs room — the What happens next? question, whose video
+ * From the bottom, for a form that needs room — the Video question, whose video
  * editor doesn't fit a side panel's 540px. Most of the screen both ways (80%, a little more on a
  * phone), centred, the top corners rounded; the same slide and timings as the side panel. Its body scrolls
  * between a header and footer that stay put — a long form here is still one screen of it at a time.

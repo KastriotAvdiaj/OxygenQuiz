@@ -52,8 +52,8 @@ never the file name or the browser's claimed type:
   could hide behind one bad byte.
 - **A video is refused even in an audio container.** MP4 and M4A share the same `ftyp` box; TagLib
   reads the streams and anything with video is turned away. A video is never loose question media:
-  it is only ever a What happens next? question's, uploaded and cut on its own path —
-  [`video-cuts.md`](video-cuts.md).
+  it is only ever a Video question's, uploaded (or imported from a free library) and cut on its own
+  path — [`video-cuts.md`](video-cuts.md), [`free-video-sources.md`](free-video-sources.md).
 
 ## 3. Stored once, immutable, swept
 
@@ -75,7 +75,7 @@ never the file name or the browser's claimed type:
 | Saved once, now pointed at by nothing (image replaced, question deleted) | **7 days** after the sweep first notices | A quiz still being played, a cached page, and an author's undo |
 | Pointed at by anything | forever | — |
 
-A What happens next? question's reveal and stop frame live on its video cut rather than on the
+A Video question's reveal and stop frame live on its video cut rather than on the
 question, and count as pointed at for as long as a question points at the cut; a source video is
 never attached and goes at 24 hours ([`video-cuts.md`](video-cuts.md) §6).
 
@@ -181,6 +181,9 @@ can't make the server fetch an arbitrary URL, and can't attach a licence an imag
 - Pexels — "Photo: Ana Lopez / Pexels";
 - Commons — "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons" (CC BY requires the licence).
 
+The same line credits a free video's cut, with "Video:" for "Photo:" and two more libraries —
+"Video: Coverr / Pixabay", "Video: NASA" ([`free-video-sources.md`](free-video-sources.md)).
+
 The line links to the image's page at its source, which names author and licence in full — what
 CC BY 4.0 accepts as attribution. It shows in the editor and the review under the image, on the
 listing page under the cover, and at play time behind an **ⓘ** on the image (single player, results,
@@ -189,7 +192,7 @@ URL. Removing or replacing the image clears the credit; moderation's Remove medi
 
 | Setting | |
 |---|---|
-| `Media:Stock:PexelsApiKey` | blank switches Pexels off; the picker then offers Commons only |
+| `Media:Stock:PexelsApiKey` | blank switches Pexels off; the picker then offers Commons only (and free-video search loses Pexels) |
 | `Media:Stock:WikimediaContact` | sent in the User-Agent, which Wikimedia's API policy requires |
 | `Media:Stock:WikimediaAccessToken` | optional; anonymous Commons requests share a per-IP limit a cloud host may already have spent (429) |
 | `PageSize`, `SearchCacheMinutes`, `MaxDownloadBytes`, `DownloadEdge` | 24, 60, 15 MB, 1600 |

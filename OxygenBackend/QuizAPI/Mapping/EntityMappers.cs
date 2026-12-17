@@ -763,7 +763,7 @@ namespace QuizAPI.Mapping
                 Explanation = ua.QuizSession.IsCompleted || ua.QuizSession.Quiz.ShowFeedbackImmediately
                     ? ua.QuizQuestion.Question.Explanation
                     : null,
-                // What-happens-next: the frame is the prompt and always shown; the reveal shows the
+                // Video question: the frame is the prompt and always shown; the reveal shows the
                 // answer, so it follows the key — and neither goes out under a moderation cover.
                 StopFrameUrl = ua.QuizQuestion.Question.MediaHiddenAt == null && ua.QuizQuestion.Question is WhatHappensNextQuestion
                     ? ((WhatHappensNextQuestion)ua.QuizQuestion.Question).StopFrameUrl

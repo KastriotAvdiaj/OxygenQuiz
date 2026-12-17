@@ -177,11 +177,11 @@ export function TrueOrFalseQuestion({
 
   return (
     // Compact base spacing: phones must fit everything in one viewport (docs/RESPONSIVE.md).
-    <div className="space-y-3 sm:space-y-6">
+    <div className="space-y-3 sm:space-y-6 short:space-y-3">
       {/* pt on the row, not the shared `space-y`: two big buttons sat almost against the
           question card, which read as one block. Modest on phones — the whole question screen
           still has to fit one viewport (docs/RESPONSIVE.md). */}
-      <div className="grid grid-cols-2 gap-2.5 pt-1 sm:gap-6 sm:pt-3 max-w-2xl mx-auto">
+      <div className="grid grid-cols-2 gap-2.5 pt-1 sm:gap-6 sm:pt-3 short:gap-4 short:pt-1 max-w-2xl mx-auto">
         {/* True Option */}
         {trueOption && renderOption(trueOption, 0)}
 

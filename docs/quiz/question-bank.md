@@ -66,7 +66,7 @@ to stop that in May 2025, never reached the server.
 
 *Add Question* (the Questions page and My Questions) opens **Choose the type of question**
 (`question-type-chooser.tsx`, one component for both pages). It is paged: the four question types,
-two by two, on the first page — What Happens Next? only for the roles that may make one
+two by two, on the first page — Video Question only for the roles that may make one
 (`canMakeVideoQuestions`, mirroring `RoleRules.VideoQuestionRoles`) — and ways to add questions
 that aren't a type, *From a screenshot* ([screenshot-import.md](./screenshot-import.md)), on the
 second. Two arrows and a dot per page; a dot jumps to its page, ← / → page from a focused one. With
@@ -74,13 +74,13 @@ one page neither shows. Every page stays mounted (a sliding track), so a type's 
 unmounts under a page change; the page out of view is `inert`.
 
 Multiple choice, True / False and Type the answer open their form in a drawer from the right.
-**What Happens Next? opens from the bottom** — about 80% of the screen each way, centred
+**Video Question opens from the bottom** — about 80% of the screen each way, centred
 (`FormDrawer variant="bottom"`) — because its video editor needs a preview and a scrubber wide enough
 to pick a frame on. Its fields (`what-happens-next-fields.tsx`) are the create and the edit form's
 both: the video and the question on the left, the four options (one *Happens*), the filing and
 the explanation on the right; one column on a narrow screen.
 
-The list has a **What Happens Next?** tab beside the other three (on My Questions, for those roles):
+The list has a **Video Question** tab beside the other three (on My Questions, for those roles):
 each card plays the lead-up and the reveal on one timeline (`ReviewVideo`), shows the video's
 status (*ready*, *processing*, *failed* with its reason) and the options, and edits in the same
 bottom drawer. No *Test* button — a clip can only be tried by playing it.

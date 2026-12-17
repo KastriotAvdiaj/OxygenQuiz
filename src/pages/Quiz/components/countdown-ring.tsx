@@ -12,8 +12,14 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const SIZE_CONFIG: Record<CountdownRingSize, { container: string; text: string; label: string; stroke: number }> = {
   sm: { container: "h-16 w-16", text: "text-lg", label: "text-[9px]", stroke: 6 },
   // md is the in-game size (Classic questions, the Associations board and Duel turn): compact on
-  // phones so the play area fits one viewport, full-size from sm up (docs/RESPONSIVE.md).
-  md: { container: "h-16 w-16 sm:h-24 sm:w-24", text: "text-lg sm:text-2xl", label: "text-[9px] sm:text-[10px]", stroke: 7 },
+  // phones so the play area fits one viewport, full-size from sm up, and back down a step on a
+  // short laptop screen (docs/RESPONSIVE.md, "Short viewports").
+  md: {
+    container: "h-16 w-16 sm:h-24 sm:w-24 short:h-16 short:w-16",
+    text: "text-lg sm:text-2xl short:text-lg",
+    label: "text-[9px] sm:text-[10px] short:text-[9px]",
+    stroke: 7,
+  },
   lg: { container: "h-32 w-32", text: "text-4xl", label: "text-xs", stroke: 8 },
   xl: { container: "h-40 w-40", text: "text-5xl", label: "text-sm", stroke: 8 },
 };

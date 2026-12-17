@@ -47,7 +47,7 @@ export type QuizSummaryDTO = {
   createdAt: string;
   /** Always 0 for an Associations quiz — a board has no questions. Check `format` first. */
   questionCount: number;
-  /** Has a What happens next? question: played solo only, for now (ADR 0048). */
+  /** Has a Video question: played solo only, for now (ADR 0048). */
   hasWhatHappensNext?: boolean;
   user: string;
   /** Profile image URL of the quiz's creator. Absent if they have no avatar set. */
@@ -133,7 +133,7 @@ export type Quiz = {
   createdAt: string; // DateTime from C# is serialized as a string
   version: number;
   questionCount: number;
-  /** Has a What happens next? question: played solo only, for now (ADR 0048). */
+  /** Has a Video question: played solo only, for now (ADR 0048). */
   hasWhatHappensNext?: boolean;
   questions: QuizQuestionDTO[]; // List<T> from C# becomes an array T[]
 };

@@ -533,7 +533,7 @@ const CreateQuizForm = ({
             }
             // Never in an AI import: the model can't write one (it can't watch a video).
             if (nq.type === QuestionType.WhatHappensNext) {
-              throw new Error("A What happens next? question can't be part of an AI-written quiz.");
+              throw new Error("A Video question can't be part of an AI-written quiz.");
             }
             if (nq.type === QuestionType.TrueFalse) {
               return {

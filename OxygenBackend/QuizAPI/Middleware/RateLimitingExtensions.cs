@@ -78,6 +78,12 @@ namespace QuizAPI.Middleware
         public const string MediaSearchPolicy = "media-search";
         internal const int MediaSearchesPerHour = 120;
 
+        /// <summary>Copyright notices from the public form (docs/media/copyright.md): an anonymous write,
+        /// so per IP. A rights holder with many items sends one notice listing them; five an hour is
+        /// room for a few, and not for a script filling the queue.</summary>
+        public const string CopyrightNoticePolicy = "copyright-notice";
+        internal const int CopyrightNoticesPerHour = 5;
+
         /// <summary>
         /// The admin's test email (System checks → Email): a real message to any address, so few —
         /// enough to check twice after a fix, not enough to make the site a mailer.
@@ -108,7 +114,7 @@ namespace QuizAPI.Middleware
                     // for them by name, and an unknown policy name throws) but never limits.
                     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(
                         _ => RateLimitPartition.GetNoLimiter("disabled"));
-                    foreach (var policy in new[] { AuthPolicy, GuestPolicy, AiPolicy, ScreenshotPolicy, MediaUploadPolicy, MediaSearchPolicy, EmailCheckPolicy })
+                    foreach (var policy in new[] { AuthPolicy, GuestPolicy, AiPolicy, ScreenshotPolicy, MediaUploadPolicy, MediaSearchPolicy, EmailCheckPolicy, CopyrightNoticePolicy })
                         options.AddPolicy(policy, _ => RateLimitPartition.GetNoLimiter("disabled"));
                     return;
                 }
@@ -221,6 +227,16 @@ namespace QuizAPI.Middleware
                         {
                             PermitLimit = EmailChecksPerTenMinutes,
                             Window = TimeSpan.FromMinutes(10),
+                            QueueLimit = 0,
+                        }));
+
+                options.AddPolicy(CopyrightNoticePolicy, httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: $"ip:{ClientIp(httpContext)}",
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = CopyrightNoticesPerHour,
+                            Window = TimeSpan.FromHours(1),
                             QueueLimit = 0,
                         }));
 

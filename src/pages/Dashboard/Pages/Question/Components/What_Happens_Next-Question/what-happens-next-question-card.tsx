@@ -21,7 +21,7 @@ const STATUS: Record<WhatHappensNextQuestion["videoStatus"], { label: string; cl
 };
 
 /**
- * A What happens next? question in the question bank — the same card as the other types, with the
+ * A Video question in the question bank — the same card as the other types, with the
  * clip in place of an image: the lead-up and the reveal on one timeline (`ReviewVideo`, the
  * results review's player), and the video's status. No Test button: a clip question can only be
  * tried by playing it.

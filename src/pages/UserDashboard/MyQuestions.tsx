@@ -143,7 +143,7 @@ export const MyQuestions = () => {
               value={activeTab}
               onValueChange={(value) => setActiveTab(value as QuestionType)}
               className="w-full">
-              {/* What Happens Next? only for the roles that may make one (RoleRules.VideoQuestionRoles). */}
+              {/* Video Question only for the roles that may make one (RoleRules.VideoQuestionRoles). */}
               <TabsList className={canVideo ? "grid grid-cols-4 mb-6 h-auto" : "grid grid-cols-3 mb-6"}>
                 <TabsTrigger value={QuestionType.MultipleChoice}>
                   Multiple Choice
@@ -154,7 +154,7 @@ export const MyQuestions = () => {
                 </TabsTrigger>
                 {canVideo && (
                   <TabsTrigger value={QuestionType.WhatHappensNext} className="whitespace-normal leading-tight sm:whitespace-nowrap">
-                    What Happens Next?
+                    Video Question
                   </TabsTrigger>
                 )}
               </TabsList>

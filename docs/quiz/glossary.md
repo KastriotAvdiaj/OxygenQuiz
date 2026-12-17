@@ -101,20 +101,33 @@ _Avoid_: quiz page, quiz view, analytics page (fine in prose for what the page s
 The dialog a catalogue card opens to read a quiz before playing it (`quiz-start-modal.tsx`).
 _Avoid_: quiz preview (a link preview is the card a chat app draws), quiz details dialog
 
-## What-happens-next questions
+## Video questions
 
-Behaviour in [`what-happens-next-questions.md`](./what-happens-next-questions.md) and
-[`../media/video-cuts.md`](../media/video-cuts.md).
+Behaviour in [`what-happens-next-questions.md`](./what-happens-next-questions.md),
+[`../media/video-cuts.md`](../media/video-cuts.md) and
+[`../media/free-video-sources.md`](../media/free-video-sources.md).
 
-**What-happens-next question**:
-A Classic question (`QuestionType.WhatHappensNext`) whose prompt is a short video that stops, and
-whose four options say what happens next. See
-[ADR 0048](../adr/0048-a-what-happens-next-question-is-a-question-type-not-a-format.md).
-_Avoid_: clip question ("clip" is any audio or video attachment), video question (a question that
-merely has a video attached), quiz type, clip quiz
+**Video question**:
+A Classic question (`QuestionType.WhatHappensNext`) whose prompt is a short video that stops; the
+author asks anything about it with four options, and the video plays on with the answer. Called
+*What happens next?* until 2026-12-15, and still named so in code (`WhatHappensNext…`,
+`what-happens-next/`) — the two names are one type. See
+[ADR 0048](../adr/0048-a-what-happens-next-question-is-a-question-type-not-a-format.md) and
+[ADR 0053](../adr/0053-video-questions-are-general-and-free-videos-are-imported.md).
+_Avoid_: what-happens-next question (the old name, in prose), clip question ("clip" is any audio
+or video attachment), quiz type, clip quiz. A multiple-choice question that merely has a video
+attached is "a question with a video", not a Video question.
+
+**Free video**:
+A video from one of the libraries that license their videos for any use — Pexels, Pixabay, NASA,
+Wikimedia Commons — imported by the server as a Source video and always credited
+(`MediaAsset.Source` is the library).
+_Avoid_: stock video (fine in code: `StockVideoService`), library clip, royalty-free (a different,
+paid licence model)
 
 **Source video**:
-The video an author uploads to make a What-happens-next question from. Never played; only cut.
+The video a Video question is cut from: uploaded by its author, or imported as a Free video. Never
+played to players; only cut.
 _Avoid_: original, raw video, upload (fine in prose for the act)
 
 **Video cut** (`VideoCut`):

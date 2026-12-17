@@ -24,7 +24,7 @@ from that: see "Backups" at the bottom.
 | Panel | netcup Server Control Panel (SCP). **Screen** tab = a console that works even when SSH doesn't. |
 
 "Shared vCores" means a busy neighbour on the host can slow the box down now and then. Fine at this
-size; the heavy moments are ffmpeg cutting a What happens next? video ([`../media/video-cuts.md`](../media/video-cuts.md)).
+size; the heavy moments are ffmpeg cutting a Video question video ([`../media/video-cuts.md`](../media/video-cuts.md)).
 
 ## Setup, in order
 
@@ -188,7 +188,7 @@ Every `${…}` name in `docker-compose.prod.yml` (checked 2026-12-06). How a nam
 | `BREVO_API_KEY` | no | Verification and reset mail. Blank: the API logs that it isn't sending. If Brevo's *authorised IPs* is on, the server's IP must be listed. |
 | `MEDIA_STORAGE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | no | All four or none (step 10). `MEDIA_STORAGE=R2` with a blank R2 value stops the API. `R2_BUCKET` only for a bucket not called `oxygenquiz-media-prod`. |
 | `SIGNUP_REQUIRE_INVITE_CODE` | no | `true` closes sign-up to invite codes |
-| `PEXELS_API_KEY`, `WIKIMEDIA_ACCESS_TOKEN` | no | Extra image-picker sources |
+| `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `WIKIMEDIA_ACCESS_TOKEN` | no | Extra sources: Pexels for images and free videos, Pixabay for free videos, a Wikimedia token if Commons throttles the server |
 
 ```bash
 openssl rand -hex 32       # once each for POSTGRES_PASSWORD and JWT_KEY (hex: safe in a connection string)
@@ -276,7 +276,7 @@ The first start migrates the empty database and seeds the SuperAdmin from `ADMIN
 
 Then test the real site behind the maintenance page with the **preview pass**
 ([`frontend-worker.md`](frontend-worker.md), "Preview pass"): sign in (password and Google), add an
-image to a question (its URL starts `https://media.oxygenquiz.com/`), upload a What happens next?
+image to a question (its URL starts `https://media.oxygenquiz.com/`), upload a Video question
 clip, sign up a second account (Brevo mail), play a quiz through. When it all works, switch
 maintenance mode off.
 

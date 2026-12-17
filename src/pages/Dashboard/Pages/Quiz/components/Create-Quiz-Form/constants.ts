@@ -113,7 +113,9 @@ export const DEFAULT_NEW_TYPE_ANSWER: NewTypeTheAnswerQuestion = {
  *  video until one is uploaded and cut (ADR 0048). */
 export const DEFAULT_NEW_WHAT_HAPPENS_NEXT: NewWhatHappensNextQuestion = {
   id: -5,
-  text: "What happens next?",
+  // Blank, like every other type: a Video question asks whatever the clip is for — what happens
+  // next, why, how many — so there is no one question to start from (ADR 0053).
+  text: "",
   visibility: "Private",
   difficultyId: UnspecifiedIds.difficultyId,
   categoryId: UnspecifiedIds.categoryId,

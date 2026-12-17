@@ -19,6 +19,10 @@ namespace QuizAPI.Models.Media
         Upload = 0,
         Pexels = 1,
         Wikimedia = 2,
+        /// <summary>Pixabay — videos only (docs/media/free-video-sources.md).</summary>
+        Pixabay = 3,
+        /// <summary>NASA's Image and Video Library — videos only.</summary>
+        Nasa = 4,
     }
 
     /// <summary>

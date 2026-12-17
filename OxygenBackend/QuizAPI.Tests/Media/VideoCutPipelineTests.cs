@@ -24,7 +24,7 @@ public class VideoCutPipelineTests
         var w = new VideoWorld();
         await using var ctx = w.Context();
 
-        var start = await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { ByteSize = 50_000_000, ContentType = "video/quicktime" });
+        var start = await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { RightsConfirmed = true, ByteSize = 50_000_000, ContentType = "video/quicktime" });
 
         Assert.False(start.ThroughApi);
         Assert.StartsWith("https://upload.test/incoming/", start.UploadUrl);
@@ -39,7 +39,7 @@ public class VideoCutPipelineTests
         w.Media.Storage.SupportsDirectUpload = false;
         await using var ctx = w.Context();
 
-        var start = await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { ByteSize = 1000 });
+        var start = await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { RightsConfirmed = true, ByteSize = 1000 });
 
         Assert.True(start.ThroughApi);
         Assert.Equal($"media/video-sources/{start.UploadId}/content", start.UploadUrl);
@@ -53,7 +53,7 @@ public class VideoCutPipelineTests
         await using var ctx = w.Context();
 
         var ex = await Assert.ThrowsAsync<AppValidationException>(() => w.Videos(ctx).StartSourceUploadAsync(
-            VideoWorld.Author, new VideoSourceUploadCM { ByteSize = 200L * 1024 * 1024 + 1 }));
+            VideoWorld.Author, new VideoSourceUploadCM { RightsConfirmed = true, ByteSize = 200L * 1024 * 1024 + 1 }));
         Assert.Contains("200 MB", ex.Message);
     }
 
@@ -65,7 +65,7 @@ public class VideoCutPipelineTests
         await using var ctx = w.Context();
 
         await Assert.ThrowsAsync<QuotaExceededException>(() => w.Videos(ctx).StartSourceUploadAsync(
-            VideoWorld.Author, new VideoSourceUploadCM { ByteSize = 1000 }));
+            VideoWorld.Author, new VideoSourceUploadCM { RightsConfirmed = true, ByteSize = 1000 }));
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class VideoCutPipelineTests
         await using var ctx = w.Context();
 
         // Two waiting, one used: a third may start.
-        var start = await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { ByteSize = 1000 });
+        var start = await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { RightsConfirmed = true, ByteSize = 1000 });
         Assert.NotEqual(Guid.Empty, start.UploadId);
     }
 
@@ -87,7 +87,7 @@ public class VideoCutPipelineTests
         var w = new VideoWorld();
         Guid uploadId;
         await using (var ctx = w.Context())
-            uploadId = (await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { ByteSize = 10 })).UploadId;
+            uploadId = (await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { RightsConfirmed = true, ByteSize = 10 })).UploadId;
         var key = VideoStorageKeys.Source(VideoWorld.Author, uploadId);
         w.Media.Storage.Objects[key] = ("<html>"u8.ToArray(), "video/mp4");
         w.Tools.NextProbe = null;
@@ -201,7 +201,7 @@ public class VideoCutPipelineTests
         var w = new VideoWorld();
         Guid uploadId;
         await using (var ctx = w.Context())
-            uploadId = (await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { ByteSize = 10 })).UploadId;
+            uploadId = (await w.Videos(ctx).StartSourceUploadAsync(VideoWorld.Author, new VideoSourceUploadCM { RightsConfirmed = true, ByteSize = 10 })).UploadId;
         w.Media.Storage.Objects[VideoStorageKeys.Source(VideoWorld.Author, uploadId)] = (VideoWorld.SourceBytes(1), "video/mp4");
 
         // The key is built from the caller's own id, so the other author finds nothing there.
@@ -380,7 +380,7 @@ public class VideoCutPipelineTests
         var cut = await w.Cut(await w.ReadyCut(VideoWorld.Author));
 
         var ex = await Assert.ThrowsAsync<AppValidationException>(() => w.Media.AddQuestion(VideoWorld.Author, cut.RevealAssetId));
-        Assert.Contains("What happens next?", ex.Message);
+        Assert.Contains("Video question", ex.Message);
     }
 
     // ── The sweep ────────────────────────────────────────────────────────────

@@ -53,7 +53,7 @@ const TYPE_LABELS: Record<QuestionType, string> = {
   [QuestionType.MultipleChoice]: "Multiple Choice",
   [QuestionType.TrueFalse]: "True / False",
   [QuestionType.TypeTheAnswer]: "Type The Answer",
-  [QuestionType.WhatHappensNext]: "What Happens Next?",
+  [QuestionType.WhatHappensNext]: "Video Question",
 };
 
 /**

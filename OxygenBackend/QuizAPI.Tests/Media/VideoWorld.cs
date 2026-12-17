@@ -77,7 +77,7 @@ internal sealed class VideoWorld
         Guid uploadId;
         await using (var ctx = Context())
         {
-            var start = await Videos(ctx).StartSourceUploadAsync(author, new VideoSourceUploadCM { ByteSize = 1000, ContentType = "video/mp4" });
+            var start = await Videos(ctx).StartSourceUploadAsync(author, new VideoSourceUploadCM { RightsConfirmed = true, ByteSize = 1000, ContentType = "video/mp4" });
             uploadId = start.UploadId;
         }
         // The browser's PUT, straight to storage.
@@ -91,7 +91,7 @@ internal sealed class VideoWorld
     public async Task<VideoCutDTO> RequestCut(Guid author, Guid sourceId, int start = 0, int stop = 8_000, int end = 12_000)
     {
         await using var ctx = Context();
-        return await Videos(ctx).RequestCutAsync(author, new VideoCutCM { SourceAssetId = sourceId, StartMs = start, StopMs = stop, EndMs = end });
+        return await Videos(ctx).RequestCutAsync(author, new VideoCutCM { RightsConfirmed = true, SourceAssetId = sourceId, StartMs = start, StopMs = stop, EndMs = end });
     }
 
     /// <summary>Uploads, cuts and runs the worker: a Ready cut.</summary>

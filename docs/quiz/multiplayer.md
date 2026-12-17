@@ -290,7 +290,7 @@ to the caller.
 - **An Associations quiz is a Duel, for exactly 2 players** ([`associations.md`](./associations.md)
   §10). While the format is in preview only an admin may pick one; anyone else gets the same "You
   can't host this quiz." as for a quiz they may not host at all.
-- **A quiz with a What happens next? question can't be picked** — solo only, until a round can wait
+- **A quiz with a Video question can't be picked** — solo only, until a round can wait
   for every player's video ([`what-happens-next-questions.md`](./what-happens-next-questions.md) §7).
   The picker shows it disabled (*Solo only*), `SelectQuiz` refuses it in plain words, and
   `MatchOrchestrator` refuses one edited to include a video after it was picked.

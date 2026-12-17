@@ -12,7 +12,7 @@ A session walks one question at a time. The client polls/drives these endpoints
    published/active or you get a "not available" error.
 2. **Serve next question** — `GET /api/QuizSessions/{id}/next-question` → picks the next unanswered
    `QuizQuestion` by `OrderInQuiz`, stamps `CurrentQuizQuestionId` + `CurrentQuestionStartTime`, and
-   returns a `CurrentQuestionDto`. For a What happens next? question the start is stamped **in the
+   returns a `CurrentQuestionDto`. For a Video question the start is stamped **in the
    future** — past its lead-up and the split — so watching the video is never on the player's
    clock ([`what-happens-next-questions.md`](./what-happens-next-questions.md) §4).
 3. **Submit** — `POST /api/QuizSessions/answer` with a `UserAnswerCM` (see below).

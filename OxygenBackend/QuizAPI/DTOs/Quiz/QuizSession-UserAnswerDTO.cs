@@ -128,7 +128,7 @@ namespace QuizAPI.DTOs.Quiz
             public DateTime? AbandonedAt { get; set; }
 
             public bool HasInstantFeedback { get; set; }
-            /// <summary>Every question in the played version is a What happens next? clip: the
+            /// <summary>Every question in the played version is a Video question: the
             /// player shows the quiz full-screen. A mixed quiz keeps the usual card layout, so its
             /// flow doesn't jump between the two (docs/quiz/what-happens-next-questions.md,
             /// "Full-screen").</summary>
@@ -267,7 +267,7 @@ namespace QuizAPI.DTOs.Quiz
         /// </summary>
         public string? Explanation { get; set; }
 
-        /// <summary>What-happens-next only, for the review: the stop frame, and the reveal — which
+        /// <summary>Video question only, for the review: the stop frame, and the reveal — which
         /// is withheld exactly like the answer key.</summary>
         public string? StopFrameUrl { get; set; }
         public string? RevealUrl { get; set; }
@@ -300,12 +300,12 @@ namespace QuizAPI.DTOs.Quiz
         public bool AllowMultipleSelections { get; set; }
 
         /// <summary>
-        /// What-happens-next only: the still the video freezes on, shown behind the options. The
+        /// Video question only: the still the video freezes on, shown behind the options. The
         /// lead-up is <see cref="MediaUrl"/>; the reveal is not here — it comes with the answer.
         /// </summary>
         public string? StopFrameUrl { get; set; }
 
-        /// <summary>What-happens-next only: how long the lead-up plays. The question's clock starts
+        /// <summary>Video question only: how long the lead-up plays. The question's clock starts
         /// after it and the split, which the server has already allowed for.</summary>
         public int? LeadUpDurationMs { get; set; }
     }

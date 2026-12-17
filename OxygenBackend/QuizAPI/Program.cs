@@ -288,7 +288,7 @@ builder.Services.AddScoped<QuizAPI.Services.Media.IMediaService, QuizAPI.Service
 builder.Services.AddScoped<QuizAPI.Services.Media.IMediaAttachmentService, QuizAPI.Services.Media.MediaAttachmentService>();
 builder.Services.AddScoped<QuizAPI.Services.Media.MediaSweeper>();
 
-// What-happens-next videos (docs/media/video-cuts.md): ffmpeg behind IVideoTools, cut by an
+// Video questions' videos (docs/media/video-cuts.md): ffmpeg behind IVideoTools, cut by an
 // in-process worker so a cut starts the moment the editor asks for it.
 builder.Services.AddScoped<QuizAPI.Repositories.Interfaces.IVideoCutRepository, QuizAPI.Repositories.VideoCutRepository>();
 builder.Services.AddSingleton<QuizAPI.Services.Media.IVideoTools, QuizAPI.Services.Media.FfmpegVideoTools>();
@@ -316,6 +316,26 @@ builder.Services.AddHttpClient(QuizAPI.Services.Media.Stock.StockImageService.Do
     })
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddScoped<QuizAPI.Services.Media.Stock.IStockImageService, QuizAPI.Services.Media.Stock.StockImageService>();
+// Free videos for Video questions (docs/media/free-video-sources.md).
+builder.Services.AddHttpClient<QuizAPI.Services.Media.Stock.Video.PexelsVideoProvider>(QuizAPI.Services.Media.Stock.PexelsProvider.Configure);
+builder.Services.AddHttpClient<QuizAPI.Services.Media.Stock.Video.PixabayVideoProvider>(QuizAPI.Services.Media.Stock.Video.PixabayVideoProvider.Configure);
+builder.Services.AddHttpClient<QuizAPI.Services.Media.Stock.Video.NasaVideoProvider>(QuizAPI.Services.Media.Stock.Video.NasaVideoProvider.Configure);
+builder.Services.AddHttpClient<QuizAPI.Services.Media.Stock.Video.WikimediaVideoProvider>((sp, client) =>
+    QuizAPI.Services.Media.Stock.WikimediaProvider.Configure(client,
+        sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<QuizAPI.Services.Media.Stock.StockImageOptions>>().Value));
+builder.Services.AddTransient<QuizAPI.Services.Media.Stock.Video.IStockVideoProvider>(sp => sp.GetRequiredService<QuizAPI.Services.Media.Stock.Video.PexelsVideoProvider>());
+builder.Services.AddTransient<QuizAPI.Services.Media.Stock.Video.IStockVideoProvider>(sp => sp.GetRequiredService<QuizAPI.Services.Media.Stock.Video.PixabayVideoProvider>());
+builder.Services.AddTransient<QuizAPI.Services.Media.Stock.Video.IStockVideoProvider>(sp => sp.GetRequiredService<QuizAPI.Services.Media.Stock.Video.NasaVideoProvider>());
+builder.Services.AddTransient<QuizAPI.Services.Media.Stock.Video.IStockVideoProvider>(sp => sp.GetRequiredService<QuizAPI.Services.Media.Stock.Video.WikimediaVideoProvider>());
+builder.Services.AddHttpClient(QuizAPI.Services.Media.Stock.Video.StockVideoService.DownloadClient, (sp, client) =>
+    {
+        var o = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<QuizAPI.Services.Media.Stock.StockImageOptions>>().Value;
+        client.Timeout = TimeSpan.FromSeconds(o.VideoDownloadTimeoutSeconds);
+        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", $"OxygenQuiz/1.0 ({o.WikimediaContact})");
+    })
+    // Redirects are followed by hand, and only onto the library's own hosts (StockVideoService).
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<QuizAPI.Services.Media.Stock.Video.IStockVideoService, QuizAPI.Services.Media.Stock.Video.StockVideoService>();
 
 // Reports and moderation (docs/media/moderation.md).
 builder.Services.Configure<QuizAPI.Services.Moderation.ModerationOptions>(
@@ -324,6 +344,8 @@ builder.Services.AddScoped<QuizAPI.Repositories.Interfaces.IModerationRepository
 builder.Services.AddScoped<QuizAPI.Services.Moderation.IContentReportService, QuizAPI.Services.Moderation.ContentReportService>();
 builder.Services.AddScoped<QuizAPI.Services.Moderation.IReportFixService, QuizAPI.Services.Moderation.ReportFixService>();
 builder.Services.AddScoped<QuizAPI.Services.Moderation.IModerationService, QuizAPI.Services.Moderation.ModerationService>();
+builder.Services.AddScoped<QuizAPI.Repositories.Interfaces.ICopyrightNoticeRepository, QuizAPI.Repositories.CopyrightNoticeRepository>();
+builder.Services.AddScoped<QuizAPI.Services.Moderation.ICopyrightNoticeService, QuizAPI.Services.Moderation.CopyrightNoticeService>();
 
 // Generic file upload service
 builder.Services.AddScoped<QuizAPI.Controllers.Files.Services.IFileService, QuizAPI.Controllers.Files.Services.FileService>();

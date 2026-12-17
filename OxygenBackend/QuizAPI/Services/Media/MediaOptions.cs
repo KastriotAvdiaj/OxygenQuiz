@@ -41,7 +41,7 @@ namespace QuizAPI.Services.Media
 
         public int WebpQuality { get; set; } = 80;
 
-        /// <summary>What-happens-next videos (docs/media/video-cuts.md).</summary>
+        /// <summary>Video questions' videos (docs/media/video-cuts.md).</summary>
         public VideoOptions Video { get; set; } = new();
 
         // ── Lifecycle ──────────────────────────────────────────────────────────────────────

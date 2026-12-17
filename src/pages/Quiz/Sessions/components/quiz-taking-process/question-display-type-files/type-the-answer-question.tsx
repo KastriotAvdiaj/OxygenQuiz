@@ -63,8 +63,8 @@ export function TypeTheAnswerQuestion({
   const isDisabled = isAnswered || isTimedOut;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col items-center space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-6 short:space-y-3">
+      <div className="flex flex-col items-center space-y-4 sm:space-y-6 short:space-y-3">
         <motion.div
           {...answerEntrance(revealDelay)}
           className="w-full max-w-lg relative">

@@ -11,7 +11,7 @@ import { useQuiz } from "../../../../Quiz-questions-context";
 import { NewMultipleChoiceOptions } from "../new-small-multiple-choice-card/new-small-multiple-choice-question-options";
 import { ErrorIndicator } from "../new-small-multiple-choice-card/new-small-multiple-choice-question-card";
 
-/** The builder list's card for a What happens next? question being written: its stop frame once
+/** The builder list's card for a Video question being written: its stop frame once
  *  cut, and its four options like multiple choice's. */
 export const NewSmallWhatHappensNextCard: React.FC<NewSmallQuestionCardProps> = ({ question }) => {
   const { getQuestionErrors } = useQuiz();

@@ -61,6 +61,7 @@ services:
       - Media__R2__PublicBaseUrl=https://media.oxygenquiz.com
       - Media__Stock__WikimediaAccessToken=${WIKIMEDIA_ACCESS_TOKEN:-}
       - Media__Stock__PexelsApiKey=${PEXELS_API_KEY:-}
+      - Media__Stock__PixabayApiKey=${PIXABAY_API_KEY:-}
       # - Security__EnforceProductionConfig=true   # turn ON after domain+TLS are wired and tested
   postgres:
     image: postgres:15

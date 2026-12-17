@@ -22,7 +22,7 @@ interface CreateWhatHappensNextQuestionFormProps {
 }
 
 /**
- * The question bank's create form for a What happens next? question (ADR 0048,
+ * The question bank's create form for a Video question (ADR 0048,
  * docs/quiz/question-bank.md "Creating"): the video — uploaded and cut in place — the question,
  * four options with exactly one marked as what really happens, and the usual category,
  * difficulty, language, visibility and explanation.
@@ -67,10 +67,10 @@ export const CreateWhatHappensNextQuestionForm: React.FC<CreateWhatHappensNextQu
         emptyState ? (
           <AddQuestionButton />
         ) : (
-          <QuestionTypeButton questionType={QuestionType.WhatHappensNext} label="What Happens Next?" />
+          <QuestionTypeButton questionType={QuestionType.WhatHappensNext} label="Video Question" />
         )
       }
-      title="Create a What Happens Next? Question"
+      title="Create a Video Question"
       submitButton={
         <Button
           form="create-what-happens-next-question"

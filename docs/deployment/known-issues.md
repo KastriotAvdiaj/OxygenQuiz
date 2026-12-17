@@ -1536,8 +1536,9 @@ fixed in that change; these were not.
   (Stripe does not serve Kosovo-based businesses), and the entitlement design are written up in
   [`proposals/paid-plans-and-payments.md`](../proposals/paid-plans-and-payments.md). Provider
   decided (Paddle, 2026-10-07); tiers and prices open.
-- **P2 — No Terms, Privacy Policy, refund or contact page; Google Fonts load from Google's
-  servers.** Required before a public or paid launch, and before Paddle approves checkout. No
+- **P2 — No Privacy Policy, refund or contact page, and no site footer; Google Fonts load from
+  Google's servers.** (`/terms` v1 and `/copyright` exist since 2026-12-12 — see "Copyright and
+  takedowns" below.) Required before a public or paid launch, and before Paddle approves checkout. No
   cookie banner is needed today (all storage is essential or user-chosen). Write-up:
   [`proposals/legal-and-compliance-for-launch.md`](../proposals/legal-and-compliance-for-launch.md).
 
@@ -1672,7 +1673,7 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
 - **Audit is per image, not per import** — the server never sees an "import", only images. The
   questions saved are logged as `QuestionCreated`.
 
-## What-happens-next questions (2026-11-29 — built, preview)
+## Video questions (2026-11-29 — built, preview; called What happens next? until 2026-12-15)
 
 How they work: [`../quiz/what-happens-next-questions.md`](../quiz/what-happens-next-questions.md)
 and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
@@ -1682,7 +1683,7 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
   round in the Classic match loop (`MatchOrchestrator`), and the hub's and orchestrator's refusals
   removed.
 - **P3 — Authoring is Admin, SuperAdmin and Teacher only** (`RoleRules.VideoQuestionRoles`).
-  _To open it to every user:_ a per-role cap on What happens next? questions, more with a
+  _To open it to every user:_ a per-role cap on Video questions, more with a
   subscription — depends on [`../proposals/paid-plans-and-payments.md`](../proposals/paid-plans-and-payments.md).
 - **P3 — No AI help.** A later idea: the model suggests the three wrong options from the correct one
   the author typed (ADR 0003 — it proposes, the author decides). It can't watch the video, so it
@@ -1690,9 +1691,6 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
 - **P3 — No reveal behind a moderation cover.** *Show anyway* uncovers the lead-up and the stop
   frame but not the reveal: the endpoint is reachable before the answer. _If it matters:_ a reveal
   read that checks the caller has answered that question in a session.
-- **P3 — The Questions page has no What happens next? tab.** They are made, edited and listed in the
-  quiz builder (and its question picker); the bank page's type tabs and its create drawer cover the
-  other three types only. The API has the typed search (`/questions/whathappensnext/search`).
 - **P3 — Not in the data export.** A row can't carry a video, and importing one back would make an
   ordinary multiple-choice question of it, so the export leaves them out.
 - **P3 — Playback is untested in a real browser by the E2E suite.** Playwright's Chromium has no
@@ -1700,12 +1698,13 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
   by the unit tests and the stories. The journey does fetch the clip and the stop frame the payload
   names (since 2026-11-30, when relative disk URLs had made both load nothing while it still
   passed). _If it matters:_ run that spec on the `chrome` channel.
-- **P2 — A second author's upload of the same video can't be cut for a day** (found 2026-11-30).
-  Sources are content-addressed and one record per file, and only its uploader may cut a source —
-  so when another author uploads the identical file within the first one's 24 hours, they get the
-  first one's source back and every cut is refused (*no longer available*). Likely with a popular
-  clip. _To fix:_ record who has uploaded a source's bytes (a holders table), and let any of them
-  cut it.
+- **P3 — A second author's upload of the same video can't be cut for a day** (found 2026-11-30;
+  lowered from P2 on 2026-12-15). Sources are content-addressed and one record per file, and only
+  its uploader may cut an *uploaded* source — so when another author uploads the identical file
+  within the first one's 24 hours, they get the first one's source back and every cut is refused
+  (*no longer available*). Free videos, where sharing is most likely, are exempt: a library source
+  can be cut by anyone (ADR 0053). _To fix for uploads:_ record who has uploaded a source's bytes (a
+  holders table), and let any of them cut it.
 - **P2 — The quiz page can stay blank under load** (seen 2026-11-30 in the E2E stack at four
   workers, on this spec and the Classic ones): the first question is in the page, but it and the
   loader are both stuck at opacity 0 between AnimatePresence's exit and enter in
@@ -1714,3 +1713,60 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
   yet back — while the API was cutting the other workers' videos; at one worker it passes every
   time. _Next:_ time the session start under that load, reproduce with CPU throttling, and check
   the `first-question` presence's exit.
+
+## Copyright and takedowns (2026-12-12 — see docs/media/copyright.md, ADR 0052)
+
+Built: the authors' rights confirmation for video, the Terms (v1), and the notice form with its tab on
+the reports page. A free licensed video source followed on 2026-12-15 (next section). Deferred on purpose:
+
+- **P1 — Nobody is alerted to a new notice.** It shows only as a count on the reports page's
+  Copyright tab, and the hosting protection depends on acting quickly. _To fix:_ on receipt, an
+  in-app notification (and an email) to the holders of `moderation:manage`.
+  → `CopyrightNoticeService.SubmitAsync`
+- **P2 — No counter-notice.** An author whose upload was removed by a mistaken or false notice has no
+  formal route back, and the removal can't be undone (the bytes are deleted). _To fix:_ a reply route
+  from the removal notification (their statement, sent to the claimant), and keeping a removed
+  file's bytes for a short grace instead of deleting them at once.
+- **P2 — Terms v1 aren't reviewed and acceptance isn't recorded.** The sign-up line links them;
+  `User.TermsAcceptedAt` / `TermsVersion`, the minimum age, governing law and paid plans are still
+  [`../proposals/legal-and-compliance-for-launch.md`](../proposals/legal-and-compliance-for-launch.md)
+  §2.1–2.3. Have a lawyer read `/terms` and `/copyright` before paid plans.
+- **P2 — Not registered as a DMCA agent.** For US visitors, the US safe harbour also asks for a
+  designated agent registered with the US Copyright Office (online, a small fee, renewed every three
+  years), named on the site. An operational step, not code: register, then add the agent's details
+  to `/copyright`.
+- **P3 — Closing a repeat infringer's account is by hand.** The count shows on each piece of their
+  media in later notices; an admin decides and uses the administrative delete. No threshold closes an
+  account on its own, on purpose.
+- **P3 — Notices aren't verified.** Anyone can claim to own anything; the two statements and the
+  typed signature are what a false claim is held to. A moderator rejects one that doesn't hold up.
+- **P3 — Videos uploaded before 2026-12-12 have no recorded confirmation**
+  (`VideoCut.RightsConfirmedAt` null) or source hash, so a takedown of one can't block its source
+  file. Nothing to backfill.
+
+## Free videos (2026-12-15 — see docs/media/free-video-sources.md, ADR 0053)
+
+Built: search and import from Pexels, Pixabay, NASA and Wikimedia Commons in the Video question
+editor, always credited. Deferred or unverified:
+
+- **P2 — Only NASA was run against its live API.** Pexels and Pixabay need keys the build machine
+  didn't have, and Commons answered 429 from the cloud IP. All four are pinned by tests against
+  their documented responses (`StockVideoTests`), but a field renamed upstream would only show in
+  use. _Before relying on it:_ with keys set, search and import one video from each in staging.
+- **P3 — NASA results show no length.** NASA's search doesn't return it; it is read from the item's
+  metadata at import, which refuses anything over 10 minutes before downloading. An author may pick
+  a long video and be told only then. _If it matters:_ fetch `metadata.json` for each result page
+  (24 extra requests a search), cached.
+- **P3 — A takedown of a free video counts against its author** for the repeat-infringer rule, like
+  any removal, though the library — not the author — made the mistake. _To fix:_ skip the count in
+  `CopyrightNoticeService` when the removed asset's `Source` is a library.
+- **P3 — NASA's public-domain status is US law.** Elsewhere a government's works may be treated
+  differently; NASA doesn't assert copyright abroad and its media is used worldwide on that basis,
+  with credit. Accepted risk; the takedown channel covers a claim.
+- **P3 — No DVIDS or National Park Service.** Both are public-domain and good for science and
+  nature, but have no search API. An author can download a clip there and upload it with the
+  rights box (and should credit it in the question text). _If wanted:_ a scraper is out of the
+  question; watch for an API.
+- **P3 — Pexels' limit is shared.** 200 requests an hour and 20,000 a month cover image *and* video
+  search for the whole site. Cached per query; past it, searches answer "isn't answering right now".
+  _If it bites:_ ask Pexels for a higher limit (they grant it on request with a demo).

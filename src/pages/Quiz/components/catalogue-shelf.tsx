@@ -1,14 +1,31 @@
-import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import { rule, type FilterRule } from "@/lib/filtering";
+import type { FilterRule } from "@/lib/filtering";
 import type { QuizSummaryDTO } from "@/types/quiz-types";
-import { catalogueQueryOptions } from "../catalogue-query";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { boardsShelfQueryOptions, newPicksQueryOptions } from "../catalogue-query";
+import { shelfCardEntrance, shelfEntrance } from "./catalogue-motion";
 import { HorizontalScroller } from "./horizontal-scroller";
 import { QuizCard } from "./quiz-card";
 
 /** Cards on a shelf: NN/g's carousels are judged within 3–4 swipes, so the row stays short. */
 const SHELF_SIZE = 8;
+
+/**
+ * A shelf that mounts this long after the page did is *arriving late* — fetched cold, or shown
+ * again after the filters were cleared — and opens from zero height so the grid under it slides
+ * instead of jumping (catalogue-motion.ts, `shelfEntrance`). One cached on arrival mounts in the
+ * page's first render, well inside this.
+ */
+const ARRIVAL_WINDOW_MS = 50;
+
+/** Shared by both shelves: what the page passes down so a shelf can tell how it is arriving. */
+type ShelfTiming = {
+  /** `performance.now()` when the page mounted. */
+  pageMountedAt: number;
+};
 
 /**
  * A row of cards above the catalogue grid (docs/quiz/quiz-discovery.md, "The page"): a heading,
@@ -28,6 +45,7 @@ function Shelf({
   seeAll,
   quizzes,
   onSelect,
+  pageMountedAt,
 }: {
   id: string;
   title: string;
@@ -35,46 +53,61 @@ function Shelf({
   seeAll?: { label: string; onClick: () => void };
   quizzes: QuizSummaryDTO[];
   onSelect: (quiz: QuizSummaryDTO) => void;
-}) {
+} & ShelfTiming) {
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  // Decided once, on mount — framer-motion only reads `initial` then anyway.
+  const [arrivedLate] = useState(() => performance.now() - pageMountedAt > ARRIVAL_WINDOW_MS);
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className="relative mb-6 overflow-hidden rounded-xl border border-border bg-muted/60 p-4 dark:border-foreground/10 dark:bg-muted/50 sm:mb-8 sm:p-5"
+    // The wrapper is what opens and closes (height), so it carries the gap under the panel as
+    // padding — a margin outside it would snap. overflow-hidden only matters mid-animation.
+    <motion.div
+      {...shelfEntrance(arrivedLate, reduceMotion)}
+      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+      className="overflow-hidden pb-6 sm:pb-8"
     >
-      <div className="mb-3 flex items-end gap-3">
-        <div className="min-w-0">
-          <h2 id={`${id}-heading`} className="text-base font-semibold text-foreground">
-            {title}
-          </h2>
-          {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
-        </div>
-        {seeAll && (
-          <button
-            type="button"
-            onClick={seeAll.onClick}
-            className="group ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-          >
-            {seeAll.label}
-            <ArrowRight
-              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </button>
-        )}
-      </div>
-      {/* Inside the panel; the next card peeks at its edge to say there is more. */}
-      <HorizontalScroller
-        label={title.toLowerCase()}
-        arrowSize="lg"
-        viewportClassName="snap-x snap-mandatory gap-4 py-1"
+      <section
+        aria-labelledby={`${id}-heading`}
+        className="relative overflow-hidden rounded-xl border border-border bg-muted/60 p-4 dark:border-foreground/10 dark:bg-muted/50 sm:p-5"
       >
-        {quizzes.map((quiz, index) => (
-          <div key={quiz.id} className="w-[72%] shrink-0 snap-start min-[480px]:w-[260px] sm:w-[280px]">
-            <QuizCard quiz={quiz} onClick={onSelect} eager={index < 4} />
+        <div className="mb-3 flex items-end gap-3">
+          <div className="min-w-0">
+            <h2 id={`${id}-heading`} className="text-base font-semibold text-foreground">
+              {title}
+            </h2>
+            {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
           </div>
-        ))}
-      </HorizontalScroller>
-    </section>
+          {seeAll && (
+            <button
+              type="button"
+              onClick={seeAll.onClick}
+              className="group ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+            >
+              {seeAll.label}
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </button>
+          )}
+        </div>
+        {/* Inside the panel; the next card peeks at its edge to say there is more. */}
+        <HorizontalScroller
+          label={title.toLowerCase()}
+          arrowSize="lg"
+          viewportClassName="snap-x snap-mandatory gap-4 py-1"
+        >
+          {quizzes.map((quiz, index) => (
+            <motion.div
+              key={quiz.id}
+              {...shelfCardEntrance(index, arrivedLate, reduceMotion)}
+              className="w-[72%] shrink-0 snap-start min-[480px]:w-[260px] sm:w-[280px]"
+            >
+              <QuizCard quiz={quiz} onClick={onSelect} eager={index < 4} />
+            </motion.div>
+          ))}
+        </HorizontalScroller>
+      </section>
+    </motion.div>
   );
 }
 
@@ -89,17 +122,26 @@ function Shelf({
 export function NewPicksShelf({
   filters,
   onSelect,
+  pageMountedAt,
 }: {
   filters: FilterRule[];
   onSelect: (quiz: QuizSummaryDTO) => void;
-}) {
-  const { data } = useQuery(
-    catalogueQueryOptions({ page: 1, sortBy: "newest", filters, catalogue: "picked" })
-  );
+} & ShelfTiming) {
+  // keepPreviousData: the filter that hides the shelf also changes this key, and without it the
+  // shelf would empty and vanish in one frame instead of closing.
+  const { data } = useQuery({ ...newPicksQueryOptions(filters), placeholderData: keepPreviousData });
   const quizzes = (data?.items ?? []).slice(0, SHELF_SIZE);
   // Fewer than four and a row reads as a gap, not a shelf.
   if (quizzes.length < 4) return null;
-  return <Shelf id="new-picks" title="New picks" quizzes={quizzes} onSelect={onSelect} />;
+  return (
+    <Shelf
+      id="new-picks"
+      title="New picks"
+      quizzes={quizzes}
+      onSelect={onSelect}
+      pageMountedAt={pageMountedAt}
+    />
+  );
 }
 
 /**
@@ -114,18 +156,12 @@ export function NewPicksShelf({
 export function BoardsShelf({
   onSelect,
   onSeeAll,
+  pageMountedAt,
 }: {
   onSelect: (quiz: QuizSummaryDTO) => void;
   onSeeAll: () => void;
-}) {
-  const { data } = useQuery(
-    catalogueQueryOptions({
-      page: 1,
-      sortBy: "newest",
-      filters: [rule.eq("format", "Associations")],
-      catalogue: "picked",
-    })
-  );
+} & ShelfTiming) {
+  const { data } = useQuery(boardsShelfQueryOptions());
   const boards = (data?.items ?? []).slice(0, SHELF_SIZE);
   if (boards.length === 0) return null;
   return (
@@ -136,6 +172,7 @@ export function BoardsShelf({
       seeAll={{ label: "See all boards", onClick: onSeeAll }}
       quizzes={boards}
       onSelect={onSelect}
+      pageMountedAt={pageMountedAt}
     />
   );
 }

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { VideoCutEditor } from "../components/video-cut-editor";
 import { requestCut, uploadSourceVideo, type VideoCut } from "../api/video-cuts";
 import { AUTO_CUT_DELAY_MS, clearVideoCutSessions } from "../video-cut-sessions";
@@ -34,14 +35,23 @@ const cutOf = (body: { startMs: number; stopMs: number; endMs: number }): VideoC
   ...body,
 });
 
+/** Chooses a file the way an author does: the rights box first (ADR 0052), then the file. */
+const uploadVideo = async (file: File) => {
+  const box = screen.queryByRole("checkbox", { name: /right to use it/ });
+  if (box && box.getAttribute("aria-checked") !== "true") await userEvent.click(box);
+  await userEvent.upload(screen.getByLabelText("Upload a video"), file);
+};
+
 /** The builder's card, as far as the editor is concerned: one question, its video, its key. */
 /** Uploads finish at once from here on. */
 const uploaded = () => vi.mocked(uploadSourceVideo).mockResolvedValue(SOURCE);
 
 const editorFor = (onChange = vi.fn()) => (
-  <QueryClientProvider client={new QueryClient()}>
-    <VideoCutEditor sessionKey={7} value={null} onChange={onChange} />
-  </QueryClientProvider>
+  <MemoryRouter>
+    <QueryClientProvider client={new QueryClient()}>
+      <VideoCutEditor sessionKey={7} value={null} onChange={onChange} />
+    </QueryClientProvider>
+  </MemoryRouter>
 );
 
 describe("video cut editor", () => {
@@ -78,9 +88,26 @@ describe("video cut editor", () => {
     vi.unstubAllEnvs();
   });
 
+  it("asks the author to confirm their rights to the video before a file can be chosen", async () => {
+    render(editorFor());
+    const input = screen.getByLabelText("Upload a video");
+    expect(input).toBeDisabled();
+
+    // userEvent honours a disabled input: nothing is chosen, nothing uploads (ADR 0052).
+    await userEvent.upload(input, clip("film-clip.mp4"));
+    expect(screen.queryByText("film-clip.mp4")).not.toBeInTheDocument();
+    expect(uploadSourceVideo).not.toHaveBeenCalled();
+
+    expect(screen.getByRole("link", { name: "What can I upload?" })).toHaveAttribute("href", "/copyright");
+    await userEvent.click(screen.getByRole("checkbox", { name: /I filmed this video, or I have the right to use it/ }));
+    expect(input).toBeEnabled();
+    await userEvent.upload(input, clip("my-own.mp4"));
+    expect(screen.getByText("my-own.mp4")).toBeInTheDocument();
+  });
+
   it("keeps playing from the file after learning its length", async () => {
     render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(21.4);
 
     expect(screen.getByRole("slider", { name: "Reveal end" })).toHaveAttribute("aria-valuetext", "0:21.4");
@@ -91,7 +118,7 @@ describe("video cut editor", () => {
 
   it("can change the video for another, or remove it", async () => {
     render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("wrong.mp4"));
+    await uploadVideo(clip("wrong.mp4"));
     loadMetadata(30);
     expect(screen.getByText("wrong.mp4")).toBeInTheDocument();
 
@@ -107,7 +134,7 @@ describe("video cut editor", () => {
   it("walks a first-time author through the handles in two steps, the rest of the page out of reach", async () => {
     localStorage.clear();
     const { container } = render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
 
     const guide = await screen.findByRole("dialog", { name: "The first and last handle: the whole clip" });
@@ -133,7 +160,7 @@ describe("video cut editor", () => {
 
   it("doesn't walk a browser through it twice — except in development, every time", async () => {
     const first = render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // seen (beforeEach)
     first.unmount();
@@ -141,14 +168,14 @@ describe("video cut editor", () => {
 
     vi.stubEnv("DEV", true);
     render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("keeps the video when the author opens another question and comes back", async () => {
     const first = render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
     const stop = screen.getByRole("slider", { name: "Stop point" });
     fireEvent.keyDown(stop, { key: "ArrowLeft", shiftKey: true });
@@ -167,7 +194,7 @@ describe("video cut editor", () => {
     uploaded();
     const onChange = vi.fn();
     render(editorFor(onChange));
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
     expect(screen.queryByRole("button", { name: /Use this cut/ })).not.toBeInTheDocument();
 
@@ -189,7 +216,7 @@ describe("video cut editor", () => {
     uploaded();
     const onChange = vi.fn();
     const editor = render(editorFor(onChange));
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
     await waitFor(() => expect(requestCut).toHaveBeenCalledTimes(1));
     fireEvent.keyDown(screen.getByRole("slider", { name: "Stop point" }), { key: "Home" });
@@ -203,7 +230,7 @@ describe("video cut editor", () => {
   it("moving the stop point shows its frame — a frame at a time if needed", async () => {
     uploaded();
     render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
     await waitFor(() => expect(requestCut).toHaveBeenCalled()); // its first save, out of the way
     const video = document.querySelector("video")!;
@@ -216,7 +243,7 @@ describe("video cut editor", () => {
 
   it("has its controls inside the video: play and pause, 1×, 2× or 4×", async () => {
     render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
     const video = document.querySelector("video")!;
     const controls = within(screen.getByRole("group", { name: "Preview controls" }));
@@ -233,7 +260,7 @@ describe("video cut editor", () => {
 
   it("has the sound in the bar too: mute, a volume, kept for the next video", async () => {
     render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
     const video = document.querySelector("video")!;
     const controls = within(screen.getByRole("group", { name: "Preview controls" }));
@@ -254,7 +281,7 @@ describe("video cut editor", () => {
 
   it("⏭ lands on the stop point's frame, then the reveal end; ⏮ back; ±5 seconds", async () => {
     render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30); // the cut: 0 → 18.75 s → 25 s
     const video = document.querySelector("video")!;
     const controls = within(screen.getByRole("group", { name: "Preview controls" }));
@@ -276,7 +303,7 @@ describe("video cut editor", () => {
 
   it("±5 stops on the stop point rather than jumping over it, then goes on", async () => {
     render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30); // the cut: 0 → 18.75 s → 25 s
     const video = document.querySelector("video")!;
     const controls = within(screen.getByRole("group", { name: "Preview controls" }));
@@ -299,7 +326,7 @@ describe("video cut editor", () => {
 
   it("a playing preview that ±5 brings to the stop point pauses there; short of it, it plays on", async () => {
     render(editorFor());
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30); // the cut: 0 → 18.75 s → 25 s
     const video = document.querySelector("video")!;
     const controls = within(screen.getByRole("group", { name: "Preview controls" }));
@@ -320,9 +347,11 @@ describe("video cut editor", () => {
   it("says where the cut is in one line while the preview shows; the card is for when it can't", async () => {
     const cut = { cutId: "cut-1", startMs: 0, stopMs: 7_400, endMs: 11_000, stopFrameUrl: "https://media.test/f.webp" };
     const withValue = (value: typeof cut | null) => (
-      <QueryClientProvider client={new QueryClient()}>
-        <VideoCutEditor sessionKey={8} value={value} onChange={vi.fn()} />
-      </QueryClientProvider>
+      <MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}>
+          <VideoCutEditor sessionKey={8} value={value} onChange={vi.fn()} />
+        </QueryClientProvider>
+      </MemoryRouter>
     );
 
     // A saved question opened again: no file to play, so the card — its picture and Replace video.
@@ -333,7 +362,7 @@ describe("video cut editor", () => {
 
     // Being edited, the preview above: no second picture, no second Replace (Change video is there).
     const editing = render(withValue(null));
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
     editing.rerender(withValue(cut));
     expect(screen.queryByRole("img", { name: "Where the video stops" })).not.toBeInTheDocument();
@@ -346,7 +375,7 @@ describe("video cut editor", () => {
     vi.mocked(uploadSourceVideo).mockImplementation(() => new Promise((resolve) => (finishUpload = resolve)));
     const onChange = vi.fn();
     const editor = render(editorFor(onChange));
-    await userEvent.upload(screen.getByLabelText("Upload a video"), clip("office.mp4"));
+    await uploadVideo(clip("office.mp4"));
     loadMetadata(30);
 
     editor.unmount();

@@ -5,11 +5,15 @@ import { cn } from "@/utils/cn";
 import { formatMs } from "../cut-rules";
 import { applyClipVolume, useClipVolume } from "../clip-volume";
 import { VolumeControl } from "./volume-control";
+import { MediaCreditLine } from "@/features/media/components/media-credit";
+import type { CreditLine } from "@/features/media/api/upload-media";
 
 interface ReviewVideoProps {
   leadUpUrl?: string | null;
   revealUrl?: string | null;
   stopFrameUrl?: string | null;
+  /** A free library clip's credit, shown under it (docs/media/free-video-sources.md §3). */
+  credit?: CreditLine | null;
 }
 
 /**
@@ -23,7 +27,7 @@ interface ReviewVideoProps {
  * is two video elements behind one set of controls: the lead-up's end hands over to the reveal,
  * and a seek lands in whichever holds that moment.
  */
-export function ReviewVideo({ leadUpUrl, revealUrl, stopFrameUrl }: ReviewVideoProps) {
+export function ReviewVideo({ leadUpUrl, revealUrl, stopFrameUrl, credit }: ReviewVideoProps) {
   const leadRef = useRef<HTMLVideoElement>(null);
   const revealRef = useRef<HTMLVideoElement>(null);
   const [leadMs, setLeadMs] = useState<number | null>(null);
@@ -160,6 +164,7 @@ export function ReviewVideo({ leadUpUrl, revealUrl, stopFrameUrl }: ReviewVideoP
           <VolumeControl className="shrink-0 bg-transparent p-0 backdrop-blur-none" />
         </div>
       )}
+      {credit && <MediaCreditLine credit={credit} className="px-2 pb-1.5 pt-1 text-white/70" />}
     </div>
   );
 }

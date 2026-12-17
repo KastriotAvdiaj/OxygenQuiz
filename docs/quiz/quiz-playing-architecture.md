@@ -47,7 +47,7 @@ All paths are under `src/pages/Quiz/Sessions/`.
 | `components/.../resume-projection.ts` | The local replay behind that screen: `projectResume()` mirrors `ResolveAndResumeAsync` for a given instant, `useResumeProjection()` re-evaluates it as the wall clock moves. A **prediction only** — the server redoes the walk on resume and its answer is the one that counts. |
 | `../../hooks/use-quiz-session.ts` | The **state brain**: current question, last answer result, progress, resume / active-session logic. |
 | `components/.../quiz-interface.tsx` | Page layout. Renders `QuestionDisplay`, the "Next / Finish" button and the auto-advance countdown, and owns the question-to-question swap (`AnimatePresence`, keyed on `quizQuestionId`). No answer logic. A null `currentQuestion` here means the first question of the session and nothing else — see §3d. |
-| `components/.../question-display.tsx` | Per-question **shell + dispatcher**: timer, question card, media, "time's up" banner, instant-feedback panel, the double-submit guard, and the `switch (questionType)` that picks an input component. |
+| `components/.../question-display.tsx` | Per-question **shell + dispatcher**: timer, question card, media, "time's up" banner, the pinned verdict-and-Next panel under the answers (§4c), the double-submit guard, and the `switch (questionType)` that picks an input component. |
 | `components/.../question-display-type-files/*.tsx` | The three **input components** (multiple-choice, true-or-false, type-the-answer). Each owns its own selection state and reports the answer via `onSubmit`. **Shared with multiplayer.** |
 | `components/.../quiz-submit-button.tsx` | The **single Submit button** used by all three input components (and both modes). Owns styling, the loading spinner, the visibility rule, and the disabled logic. |
 | `components/.../question-card.tsx` | The styled question-text card. Shared with the multiplayer match view. |
@@ -360,6 +360,40 @@ So a question-type component now ends with:
 
 ### Want to restyle the Submit button, spinner, or "Submitting…" text?
 Edit **only** `quiz-submit-button.tsx`. All types and both modes update at once.
+
+
+---
+
+## 4c. Fitting one screen: the pinned answer bar
+
+A question with a picture did not fit a laptop screen. At ~900px of viewport the timer, the card, a
+256px image, the *Choose one* pill and four answers came to ~980px, and Submit was under the fold.
+After answering it was worse: the verdict and the explanation were two boxes **between the media and
+the answers**, which pushed the answers the player had just clicked down the page and took Next off
+it (2026-12-10).
+
+Two fixes, in this order of importance:
+
+1. **The action is pinned, not just squeezed.** `QuizSubmitButton` is `sticky bottom-0` (prop
+   `pinned`, on by default; the full-screen what-happens-next stage turns it off). After the answer,
+   `QuestionDisplay` renders the verdict (`FeedbackDisplay`) and Next (`footer`, passed in by
+   `QuizInterface`) in one panel **under the answers**, sticky the same way. This is the answer bar
+   of Duolingo and most quiz apps: however long the question or tall the picture, the thing to press
+   is on screen. Where everything fits, sticky does nothing and the panel sits in place. Its
+   background is a fade to the page colour, so it shows only when answers scroll under it.
+2. **Density on short screens.** The `short:` variant (`max-height: 860px`, docs/RESPONSIVE.md)
+   steps down the page padding, the gaps, the question card's padding and type, the answer padding
+   and the md countdown ring (shared with Associations and Duel, which want the same). Question media
+   is capped at `min(16rem, 28dvh)` (video `min(18rem, 32dvh)`) everywhere it appears, so the picture
+   gives way before the answers do.
+
+Also: the verdict and the explanation are now **one card** (verdict on a row, the why under a
+hairline), and Next sits **beside** its *Advancing in* countdown instead of above it. The countdown
+keeps its slot, invisible, while the next question loads, so Next does not jump sideways.
+
+Sticky works here because nothing between the panel and the app shell's scroll container
+(`.app-shell-viewport`) is a scroll container: the content area is `overflow-x-clip`, not
+`overflow-x-hidden` — see §3d. Changing that to `hidden` silently un-pins both bars.
 
 ---
 

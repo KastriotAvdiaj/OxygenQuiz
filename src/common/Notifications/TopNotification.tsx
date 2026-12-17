@@ -10,25 +10,40 @@ const icons = {
 };
 
 
+/**
+ * Each type is one colour carried through the whole toast: a tinted surface, a border and a
+ * filled icon badge in that colour, and the countdown line in it too — so "Time's Up" reads as
+ * amber before a word of it is read (the coloured-status toast of Sonner's richColors and Radix).
+ * The surface is a tint, not a solid fill: solid amber under white text fails contrast in dark
+ * mode. Opaque, because the toast sits over the question. Full literals (CLAUDE.md, Styling).
+ */
 const styles = {
   info: {
-    border: "border-blue-200 dark:border-blue-800",
-    icon: "text-blue-600 dark:text-blue-400",
+    surface: "bg-blue-50 dark:bg-blue-950",
+    border: "border-blue-400 dark:border-blue-500/70",
+    badge: "bg-blue-500 text-white",
+    track: "bg-blue-500/20",
     progress: "bg-blue-500",
   },
   success: {
-    border: "border-emerald-200 dark:border-emerald-800",
-    icon: "text-emerald-600 dark:text-emerald-400",
+    surface: "bg-emerald-50 dark:bg-emerald-950",
+    border: "border-emerald-400 dark:border-emerald-500/70",
+    badge: "bg-emerald-500 text-white",
+    track: "bg-emerald-500/20",
     progress: "bg-emerald-500",
   },
   warning: {
-    border: "border-amber-200 dark:border-amber-800",
-    icon: "text-amber-600 dark:text-amber-400",
+    surface: "bg-amber-50 dark:bg-amber-950",
+    border: "border-amber-400 dark:border-amber-500/70",
+    badge: "bg-amber-500 text-white",
+    track: "bg-amber-500/20",
     progress: "bg-amber-500",
   },
   error: {
-    border: "border-red-200 dark:border-red-800",
-    icon: "text-red-600 dark:text-red-400",
+    surface: "bg-red-50 dark:bg-red-950",
+    border: "border-red-400 dark:border-red-500/70",
+    badge: "bg-red-500 text-white",
+    track: "bg-red-500/20",
     progress: "bg-red-500",
   },
 };
@@ -89,9 +104,9 @@ export const TopNotification = ({
         >
           <div
             className={`
-              relative overflow-hidden rounded-2xl border-4 ${style.border}
-              bg-background font-quiz
-              px-5 py-3.5 shadow-xl
+              relative overflow-hidden rounded-2xl border-2 ${style.border}
+              ${style.surface} font-quiz
+              px-4 py-3.5 shadow-xl
               min-w-[280px] max-w-[420px]
             `}
             role="alert"
@@ -112,7 +127,7 @@ export const TopNotification = ({
             <div className="relative flex items-center gap-3">
               {/* Icon with pulse effect */}
               <motion.div
-                className={`flex-shrink-0 ${style.icon}`}
+                className={`flex size-8 flex-shrink-0 items-center justify-center rounded-full ${style.badge}`}
                 animate={{ scale: [1, 1.15, 1] }}
                 transition={{
                   duration: 1.5,
@@ -126,14 +141,12 @@ export const TopNotification = ({
               {/* Content */}
               <div className="flex flex-col min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span
-                    className={`text-sm font-bold leading-tight `}
-                  >
+                  <span className="text-sm font-bold leading-tight text-foreground">
                     {title}
                   </span>
                 </div>
                 {message && (
-                  <span className="text-xs text-foreground/70 mt-0.5 leading-snug">
+                  <span className="text-xs text-foreground/80 mt-0.5 leading-snug">
                     {message}
                   </span>
                 )}
@@ -141,7 +154,8 @@ export const TopNotification = ({
 
               {/* Dismiss button */}
               <button
-                className="flex-shrink-0 ml-1 rounded-full p-1 text-white/50 hover:text-white hover:bg-white/10 transition-all"
+                // Foreground, not white: white/50 vanished on the light-mode toast.
+                className="flex-shrink-0 ml-1 rounded-full p-1 text-foreground/50 hover:text-foreground hover:bg-foreground/10 transition-colors"
                 onClick={() => setVisible(false)}
               >
                 <span className="sr-only">Close</span>
@@ -150,9 +164,10 @@ export const TopNotification = ({
             </div>
 
             {/* Progress bar */}
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/10">
+            {/* Time left before it dismisses itself — in the toast's own colour, like the rest. */}
+            <div className={`absolute bottom-0 left-0 right-0 h-1 ${style.track}`}>
               <motion.div
-                className="h-full bg-white/40 rounded-full"
+                className={`h-full rounded-full ${style.progress}`}
                 style={{ width: `${progress}%` }}
                 transition={{ duration: 0.05 }}
               />

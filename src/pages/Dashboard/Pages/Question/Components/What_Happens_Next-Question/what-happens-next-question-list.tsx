@@ -6,7 +6,7 @@ import { useQuestionLanguageData } from "../../Entities/Language/api/get-questio
 import { CreateWhatHappensNextQuestionForm } from "./create-what-happens-next-question";
 import { WhatHappensNextQuestionCard } from "./what-happens-next-question-card";
 
-/** The question bank's What Happens Next? tab. */
+/** The question bank's Video Question tab. */
 export const WhatHappensNextQuestionList = ({ questions }: { questions: WhatHappensNextQuestion[] }) => {
   const categoriesQuery = useQuestionCategoryData({});
   const difficultiesQuery = useQuestionDifficultyData({});
@@ -14,7 +14,7 @@ export const WhatHappensNextQuestionList = ({ questions }: { questions: WhatHapp
 
   if (questions.length === 0) {
     return (
-      <EmptyQuestionList typeName="What Happens Next?">
+      <EmptyQuestionList typeName="Video Question">
         <CreateWhatHappensNextQuestionForm
           languages={languagesQuery.data || []}
           categories={categoriesQuery.data || []}

@@ -21,6 +21,18 @@ namespace QuizAPI.Services.Media.Stock
         /// </summary>
         public string WikimediaAccessToken { get; set; } = string.Empty;
 
+        /// <summary>Pixabay API key (free, from a Pixabay account). Blank switches Pixabay off — it is
+        /// a video source only (docs/media/free-video-sources.md §2.2).</summary>
+        public string PixabayApiKey { get; set; } = string.Empty;
+
+        /// <summary>The longest library video that can be imported to cut a Video question from. Longer
+        /// than an upload's 3 minutes: library and NASA videos run longer, and the author only keeps
+        /// 25 seconds of it. The download is still capped at <c>Media:Video:MaxSourceBytes</c>.</summary>
+        public int MaxImportedVideoSeconds { get; set; } = 600;
+
+        /// <summary>How long a library video's download may take before it is given up.</summary>
+        public int VideoDownloadTimeoutSeconds { get; set; } = 180;
+
         /// <summary>Results per page in the picker.</summary>
         public int PageSize { get; set; } = 24;
 

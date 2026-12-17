@@ -83,7 +83,7 @@ namespace QuizAPI.Services.Media
             var asset = await LoadUsableAsync(assetId.Value, ct);
             // A video is only ever a cut part, and only a what-happens-next question plays one.
             if (asset.Kind == MediaKind.Video)
-                throw new AppValidationException("A video can only be used in a What happens next? question.");
+                throw new AppValidationException("A video can only be used in a Video question.");
             var counted = await ChargeAsync(saverId, [asset], exceptQuestionId: question.Id == 0 ? null : question.Id, exceptQuizId: null, ct);
 
             question.MediaAssetId = asset.Id;
@@ -165,8 +165,10 @@ namespace QuizAPI.Services.Media
             question.MediaAssetId = leadUp.Id;
             question.MediaUrl = leadUp.Url;
             question.MediaType = QuestionMediaType.Video;
-            question.MediaCredit = null;
-            question.MediaCreditUrl = null;
+            // A clip from a free library carries its credit (on every part; the lead-up's is the
+            // question's). The author's own footage has none.
+            question.MediaCredit = MediaCredits.Line(leadUp);
+            question.MediaCreditUrl = MediaCredits.Url(leadUp);
             question.MediaCountedAt = counted;
             question.RevealUrl = cut.RevealAsset!.Url;
             question.StopFrameUrl = cut.StopFrameAsset!.Url;

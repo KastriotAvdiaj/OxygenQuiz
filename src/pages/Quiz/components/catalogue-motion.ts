@@ -73,3 +73,58 @@ export const controlsEntrance = (reduceMotion: boolean) =>
         animate: { opacity: 1, y: 0 },
         transition: { duration: 0.28, ease: LAND } satisfies Transition,
       };
+
+/**
+ * The shelves (catalogue-shelf.tsx) — docs/development/motion.md, "Shelves". Added 2026-12-10:
+ * until then a shelf had no entrance at all and, fetched cold after the page painted, appeared at
+ * full size in one frame above a grid that was mid-wave, shoving every card down by its height.
+ *
+ * Two cases, chosen once, when the shelf mounts:
+ *  - **Cached on arrival** (the loader prefetched it — the usual case): the panel only fades, and
+ *    its cards run the grid's wave along their one row, column by column. The panel doesn't rise
+ *    as well: a container moving with its contents is the "second layer" motion.md warns about.
+ *  - **Arrived late** (a failed or skipped prefetch): the panel opens from zero height, so the grid
+ *    under it slides down instead of jumping, and the cards follow as above.
+ *
+ * Cards grow and fade in place — no rise, no slide. The row is a horizontal scroller, and
+ * `overflow-x: auto` makes its vertical overflow clip too, so a card rising 18px would be cut off
+ * along the row's bottom edge; a sideways slide pushes the last card past the row's end, where the
+ * scroller measures it as overflow and shows an arrow for a row that fits. Growing from the left
+ * edge (`originX: 0`) keeps every card inside its slot and still reads along the row.
+ */
+export const shelfEntrance = (arrivedLate: boolean, reduceMotion: boolean) => {
+  if (reduceMotion) {
+    return { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: FADE_ONLY };
+  }
+  if (!arrivedLate) {
+    return {
+      initial: { opacity: 0 },
+      animate: { opacity: 1 },
+      transition: { duration: 0.2, ease: "easeOut" } satisfies Transition,
+    };
+  }
+  return {
+    initial: { opacity: 0, height: 0 },
+    animate: { opacity: 1, height: "auto" },
+    transition: {
+      height: { duration: 0.28, ease: LAND },
+      opacity: { duration: 0.2, ease: "easeOut", delay: 0.08 },
+    } satisfies Transition,
+  };
+};
+
+export const shelfCardEntrance = (index: number, arrivedLate: boolean, reduceMotion: boolean) => {
+  if (reduceMotion) return {};
+  // A late shelf's cards wait for the panel to have mostly opened.
+  const leadIn = arrivedLate ? 0.14 : CARD_LEAD_IN;
+  return {
+    initial: { opacity: 0, scale: 0.94 },
+    animate: { opacity: 1, scale: 1 },
+    style: { originX: 0 },
+    transition: {
+      duration: CARD_DURATION,
+      ease: LAND,
+      delay: leadIn + Math.min(index, MAX_DIAGONALS) * DIAGONAL_STEP,
+    } satisfies Transition,
+  };
+};

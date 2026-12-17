@@ -23,7 +23,7 @@ interface QuizTimerProps {
   isPaused?: boolean;
   /**
    * `ring` (default): the countdown ring. `number`: the seconds alone, white with a shadow — for a
-   * clock drawn over a picture, where the four What happens next? panels meet.
+   * clock drawn over a picture, where the four Video question panels meet.
    */
   display?: "ring" | "number";
 }

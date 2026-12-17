@@ -1,6 +1,9 @@
 # Proposal: what has to exist around a paid, public launch
 
-**Status: open.** Nothing implemented. Written 2026-10-07. Companion to
+**Status: open, partly built.** Written 2026-10-07. Built since: player reports and moderation
+(2026-11, [`../media/moderation.md`](../media/moderation.md)); `/terms` (version 1, unreviewed), the
+copyright policy and takedown form at `/copyright`, and a consent line at sign-up, not yet recorded
+(2026-12-12, [`../media/copyright.md`](../media/copyright.md), ADR 0052). Companion to
 [`paid-plans-and-payments.md`](./paid-plans-and-payments.md). Paddle will not approve checkout
 until most of this is live.
 
@@ -21,14 +24,14 @@ final Terms and Privacy Policy. They are short documents, so a review is cheap.
 
 | Area | Found in the code | Status |
 |---|---|---|
-| Terms of Service | No route, no page, no link anywhere | **Missing** |
+| Terms of Service | `/terms`, version 1 (2026-12-12): user content, the uploader's promises and indemnity, removals, AI drafts, Teachers' pupil names. No minimum age, governing law or paid plans yet; not reviewed | **Partly** |
 | Privacy Policy | None | **Missing** |
 | Refund policy, pricing page | None | **Missing** (Paddle requires both) |
 | Who runs the site, contact | None | **Missing** |
 | Site footer | None outside the dashboard quiz page; public pages have nowhere to put legal links | **Missing** |
-| Consent at signup | `SignupForm.tsx` and `ExternalSignupForm.tsx` have no terms acceptance; `User` has no field recording it | **Missing** |
+| Consent at signup | A line on sign-up's first screen (`MethodChoice.tsx`, before both paths) links the Terms and the copyright policy; `User` has no field recording it | **Partly** |
 | Minimum age | Not asked, not stated | **Missing** |
-| Reporting a public quiz | No report/flag action | **Missing** |
+| Reporting a public quiz | Built: players report a question or quiz ([`moderation.md`](../media/moderation.md)); rights holders send a notice without an account ([`copyright.md`](../media/copyright.md)) | **Fine** |
 | Personal-data export | None for a user's own data (`IDataExportService` exists for admin and reports) | **Missing** — email requests are acceptable at first |
 | Account deletion | Built: 30-day grace, then anonymisation ([`account-closure.md`](../auth/account-closure.md)) | **Fine** |
 | Email | Transactional only (verification, reset) through Brevo; no newsletters | **Fine** |

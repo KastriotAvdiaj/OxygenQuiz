@@ -244,7 +244,7 @@ export const QuizSelectionDialogView = ({
                       exit={{ opacity: 0, scale: 0.95 }}
                       transition={{ duration: 0.2 }}
                       key={quiz.id}
-                      // A quiz with a What happens next? question is solo-only for now (ADR 0048):
+                      // A quiz with a Video question is solo-only for now (ADR 0048):
                       // shown, so the host isn't left wondering where it went, but not choosable.
                       // The hub refuses it too (WhatHappensNextRules.SoloOnlyMessage).
                       disabled={quiz.hasWhatHappensNext}
@@ -302,7 +302,7 @@ export const QuizSelectionDialogView = ({
                               <span className="font-medium text-foreground">{quiz.questionCount}</span> q
                             </span>
                             {quiz.hasWhatHappensNext && (
-                              <span className="font-medium">Solo only — has What happens next? questions</span>
+                              <span className="font-medium">Solo only — has Video questions</span>
                             )}
                             {quiz.timeLimitInSeconds > 0 && (
                               <span className="flex items-center gap-1">

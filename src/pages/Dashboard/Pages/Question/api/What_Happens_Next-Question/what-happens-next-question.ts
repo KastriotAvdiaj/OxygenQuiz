@@ -31,7 +31,7 @@ export const whatHappensNextSchema = z.object({
   videoCutId: z.string({ required_error: "Upload a video and choose where it stops" }).uuid("Upload a video and choose where it stops"),
   answerOptions: z
     .array(optionSchema)
-    .length(4, "A What happens next? question has exactly 4 options")
+    .length(4, "A Video question has exactly 4 options")
     .refine((o) => o.filter((x) => x.isCorrect).length === 1, "Mark the one option that really happens"),
 });
 

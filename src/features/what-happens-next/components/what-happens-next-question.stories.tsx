@@ -12,7 +12,7 @@ import reveal from "../__fixtures__/reveal.mp4";
 import stopFrame from "../__fixtures__/stop-frame.png";
 
 /**
- * A What happens next? question being played (docs/quiz/what-happens-next-questions.md): the video
+ * A Video question being played (docs/quiz/what-happens-next-questions.md): the video
  * plays and stops, four options pop up over its last frame one by one with the clock where they
  * meet; after the answer they fade out, the clip goes back three seconds and plays on, and the
  * correct answer appears in the middle the moment the reveal starts. The *FullScreen* stories are a

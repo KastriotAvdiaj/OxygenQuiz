@@ -17,11 +17,16 @@ import {
   type ReportTarget,
 } from "@/features/reports/api/reports";
 import { ReportTargetSummary } from "@/features/reports/components/report-target-summary";
+import { CopyrightNotices } from "./CopyrightNotices";
 
-const LANES: { value: ReportLane; label: string; empty: string }[] = [
+/** The report lanes, and the copyright notices beside them (docs/media/copyright.md §3). */
+type Tab = ReportLane | "Copyright";
+
+const LANES: { value: Tab; label: string; empty: string }[] = [
   { value: "Urgent", label: "Urgent", empty: "Nothing urgent." },
   { value: "NeedsAttention", label: "Needs attention", empty: "Nothing waiting on you." },
   { value: "WithAuthor", label: "With author", empty: "No wrong-answer reports waiting on authors." },
+  { value: "Copyright", label: "Copyright", empty: "No copyright notices waiting." },
   { value: "Resolved", label: "Resolved", empty: "Nothing resolved yet." },
 ];
 
@@ -33,7 +38,7 @@ export const ModerationReports = () => {
   // Null until the moderator picks one: until then the page opens on the first open lane with
   // anything in it, so an empty Urgent doesn't hide work waiting in Needs attention. Derived, not
   // an Effect that sets state once the counts arrive.
-  const [picked, setPicked] = useState<ReportLane | null>(null);
+  const [picked, setPicked] = useState<Tab | null>(null);
   const counts = useReportLaneCounts();
   const firstBusy = LANES.find((l) => l.value !== "Resolved" && (counts.data?.[l.value] ?? 0) > 0)?.value;
   const lane = picked ?? firstBusy ?? "Urgent";
@@ -49,8 +54,8 @@ export const ModerationReports = () => {
         <h1 className="text-3xl font-bold">Reports</h1>
       </div>
       <Card className="bg-card p-4 sm:p-6 border dark:border-foreground/30">
-        <Tabs value={lane} onValueChange={(v) => setLane(v as ReportLane)} className="w-full">
-          <TabsList className="mb-6 grid h-auto grid-cols-2 gap-1 sm:h-12 sm:grid-cols-4 sm:gap-4">
+        <Tabs value={lane} onValueChange={(v) => setLane(v as Tab)} className="w-full">
+          <TabsList className="mb-6 grid h-auto grid-cols-2 gap-1 sm:h-12 sm:grid-cols-5 sm:gap-3">
             {LANES.map((l) => (
               <TabsTrigger
                 key={l.value}
@@ -81,9 +86,10 @@ export const ModerationReports = () => {
           </TabsList>
           {LANES.map((l) => (
             <TabsContent key={l.value} value={l.value}>
-              {lane === l.value && (
+              {lane === l.value && l.value === "Copyright" && <CopyrightNotices />}
+              {lane === l.value && l.value !== "Copyright" && (
                 <LaneList
-                  lane={l.value}
+                  lane={l.value as ReportLane}
                   empty={l.empty}
                   elsewhere={counts.data ? busyElsewhere : undefined}
                   onGo={setLane}
@@ -107,9 +113,9 @@ function LaneList({
 }: {
   lane: ReportLane;
   empty: string;
-  /** Other open lanes with reports in them; undefined while the counts load. */
-  elsewhere?: { lane: ReportLane; label: string; count: number }[];
-  onGo: (lane: ReportLane) => void;
+  /** Other open tabs with work in them; undefined while the counts load. */
+  elsewhere?: { lane: Tab; label: string; count: number }[];
+  onGo: (lane: Tab) => void;
 }) {
   const { data, isLoading, isError } = useReportLane(lane);
   if (isLoading)

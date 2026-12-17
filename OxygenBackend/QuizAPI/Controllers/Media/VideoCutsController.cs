@@ -6,6 +6,8 @@ using QuizAPI.Exceptions;
 using QuizAPI.Middleware;
 using QuizAPI.Services.CurrentUserService;
 using QuizAPI.Services.Media;
+using QuizAPI.Services.Media.Stock;
+using QuizAPI.Services.Media.Stock.Video;
 using QuizAPI.Services.Roles;
 
 namespace QuizAPI.Controllers.Media
@@ -21,7 +23,7 @@ namespace QuizAPI.Controllers.Media
     [ApiController]
     [Route("api/media")]
     [Authorize(Roles = RoleRules.VideoQuestionRoles)]
-    public sealed class VideoCutsController(IVideoCutService videos, ICurrentUserService current) : ControllerBase
+    public sealed class VideoCutsController(IVideoCutService videos, IStockVideoService stock, ICurrentUserService current) : ControllerBase
     {
         private Guid UserId => current.UserId ?? throw new UnauthorizedException("Sign in to upload.");
 
@@ -55,6 +57,24 @@ namespace QuizAPI.Controllers.Media
         [HttpPost("video-cuts")]
         public async Task<ActionResult<VideoCutDTO>> RequestCut(VideoCutCM request, CancellationToken ct) =>
             StatusCode(StatusCodes.Status202Accepted, await videos.RequestCutAsync(UserId, request, ct));
+
+        /// <summary>The free video libraries, in the editor's order, and whether each is set up here.</summary>
+        [HttpGet("video-stock/providers")]
+        public ActionResult<IReadOnlyList<StockProviderDTO>> StockProviders() => Ok(stock.Providers());
+
+        /// <summary>Search one free video library (docs/media/free-video-sources.md). Cached per
+        /// (library, query, page); limited with image searches.</summary>
+        [HttpGet("video-stock/search")]
+        [EnableRateLimiting(RateLimitingExtensions.MediaSearchPolicy)]
+        public async Task<ActionResult<StockVideoSearchResultDTO>> SearchStock(
+            [FromQuery] string provider, [FromQuery] string? q, [FromQuery] int page = 1, CancellationToken ct = default) =>
+            Ok(await stock.SearchAsync(provider, q, page, ct));
+
+        /// <summary>Import one by provider and id as a source to cut — never by URL. Counts as an upload.</summary>
+        [HttpPost("video-stock/import")]
+        [EnableRateLimiting(RateLimitingExtensions.MediaUploadPolicy)]
+        public async Task<ActionResult<StockVideoImportDTO>> ImportStock(StockVideoImportCM cm, CancellationToken ct) =>
+            Ok(await stock.ImportAsync(UserId, cm, ct));
 
         [HttpGet("video-cuts/{id:guid}")]
         public async Task<ActionResult<VideoCutDTO>> GetCut(Guid id, CancellationToken ct) =>

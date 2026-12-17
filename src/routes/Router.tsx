@@ -156,6 +156,8 @@ const ConfirmEmail = lazy(
 const ConfirmEmailChange = lazy(
   () => import("@/pages/UserRelated/ConfirmEmailChange/ConfirmEmailChange"),
 );
+const CopyrightPage = lazy(() => import("@/pages/Legal/CopyrightPage"));
+const TermsPage = lazy(() => import("@/pages/Legal/TermsPage"));
 const ForgotPassword = lazy(
   () => import("@/pages/UserRelated/PasswordReset/ForgotPassword"),
 );
@@ -432,6 +434,24 @@ const createAppRouter = (queryClient: QueryClient) =>
       element: (
         <HomeLayout headerBehavior={HeaderBehavior.DEFAULT}>
           <ConfirmEmailChange />
+        </HomeLayout>
+      ),
+    },
+    {
+      // Public: the copyright policy and the takedown form — a rights holder has no account
+      // (docs/media/copyright.md). The terms are linked from sign-up.
+      path: "/copyright",
+      element: (
+        <HomeLayout headerBehavior={HeaderBehavior.DEFAULT}>
+          <CopyrightPage />
+        </HomeLayout>
+      ),
+    },
+    {
+      path: "/terms",
+      element: (
+        <HomeLayout headerBehavior={HeaderBehavior.DEFAULT}>
+          <TermsPage />
         </HomeLayout>
       ),
     },
