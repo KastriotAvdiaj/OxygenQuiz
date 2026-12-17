@@ -198,7 +198,7 @@ export function FreeVideoDialog({ open, onOpenChange, onPick }: FreeVideoDialogP
                       onOpenChange(false);
                     }}
                     title={[video.title, video.author, video.license].filter(Boolean).join(" · ")}
-                    className="group relative block aspect-video w-full overflow-hidden rounded-lg border bg-muted transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group relative block aspect-video w-full overflow-hidden rounded-lg border border-foreground/5 bg-muted dark:border-border transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <img
                       src={video.thumbUrl}
