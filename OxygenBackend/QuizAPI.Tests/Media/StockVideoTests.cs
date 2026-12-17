@@ -47,6 +47,10 @@ public class StockVideoTests
             return this;
         }
 
+        /// <summary>Forgets every route — the first match wins, so a test that answers one URL
+        /// differently each time clears it first.</summary>
+        public void Clear() => _routes.Clear();
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Requests.Add(request.RequestUri!);
@@ -381,6 +385,78 @@ public class StockVideoTests
 
         Assert.Equal("Jane · CC BY-SA 4.0 · Wikimedia Commons", imported.Credit.Line);
         Assert.EndsWith("Geyser.webm.360p.vp9.webm", imported.PreviewUrl);
+    }
+
+    /// <summary>
+    /// "60163 Tornado air compressor.ogv" as Commons lists it (2026-12-17): the 360p transcode is
+    /// MPEG-4 Part 2 in QuickTime, which browsers can't decode — the editor's preview played its
+    /// sound over a black frame. Only WebM and H.264 MP4 versions are taken.
+    /// </summary>
+    [Fact]
+    public async Task Commons_takes_only_versions_a_browser_can_play()
+    {
+        var w = new World();
+        w.Http.On("https://commons.wikimedia.org/w/api.php", Fill("""
+            {"query":{"pages":[{"pageid":79,"ns":6,"title":"File:60163 Tornado air compressor.ogv","index":1,
+              "videoinfo":[{"url":"https://upload.wikimedia.org/wikipedia/commons/c/cd/T.ogv","descriptionurl":"https://commons.wikimedia.org/wiki/File:T.ogv",
+                "width":640,"height":480,"duration":5.6,"mime":"application/ogg",
+                "extmetadata":{"LicenseShortName":{"value":"Public domain"},"Artist":{"value":"Ultra7"}},
+                "derivatives":[
+                  {"src":"https://upload.wikimedia.org/wikipedia/commons/c/cd/T.ogv","type":"video/ogg; codecs=\"theora, vorbis\"","width":640,"height":480},
+                  {"src":"https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cd/T.ogv/T.ogv.240p.vp9.webm","type":"video/webm; codecs=\"vp9, opus\"","width":320,"height":240},
+                  {"src":"https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cd/T.ogv/T.ogv.360p.mpeg4.mov","type":"video/quicktime; codecs=\"mp4v\"","width":480,"height":360},
+                  {"src":"https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cd/T.ogv/T.ogv.360p.ogv","type":"video/ogg; codecs=\"theora, vorbis\"","width":480,"height":360},
+                  {"src":"https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cd/T.ogv/T.ogv.m3u8","type":"application/vnd.apple.mpegurl","width":640,"height":480},
+                  {"src":"https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cd/T.ogv/T.ogv.480p.vp9.webm","type":"video/webm; codecs=\"vp9, opus\"","width":640,"height":480}]}]}]}}
+            """));
+        w.Serves("https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cd/T.ogv/T.ogv.480p.vp9.webm");
+
+        var imported = await w.With(s => s.ImportAsync(VideoWorld.Author, new StockVideoImportCM { Provider = "wikimedia", Id = "79" }));
+
+        Assert.EndsWith("T.ogv.480p.vp9.webm", imported.PreviewUrl);
+    }
+
+    [Theory]
+    [InlineData("video/webm; codecs=\"vp9, opus\"", true)]
+    [InlineData("video/webm; codecs=\"vp8, vorbis\"", true)]
+    [InlineData("video/webm", true)]
+    [InlineData("video/mp4; codecs=\"avc1.42E01E, mp4a.40.2\"", true)]
+    [InlineData("video/mp4", true)]
+    [InlineData("video/quicktime; codecs=\"mp4v\"", false)]
+    [InlineData("video/mp4; codecs=\"mp4v\"", false)]
+    [InlineData("video/ogg; codecs=\"theora, vorbis\"", false)]
+    [InlineData("audio/ogg; codecs=\"vorbis\"", false)]
+    [InlineData("audio/mpeg", false)]
+    [InlineData("application/vnd.apple.mpegurl", false)]
+    [InlineData(null, false)]
+    public void Commons_playable_types(string? type, bool playable) =>
+        Assert.Equal(playable, WikimediaVideoProvider.PlaysInBrowsers(type));
+
+    /// <summary>
+    /// Picking a free video imports it, so browsing the libraries fills the waiting list fast.
+    /// Uploads keep their limit of 3; imports have their own, larger one, and the one doesn't
+    /// use up the other (found 2026-12-17: the fourth pick of the evening was refused all day).
+    /// </summary>
+    [Fact]
+    public async Task Free_video_imports_have_their_own_waiting_limit_apart_from_uploads()
+    {
+        var w = new World();
+        for (var seed = 1; seed <= 3; seed++) await w.Video.UploadSource(VideoWorld.Author, seed: 100 + seed);
+
+        async Task Import(int id)
+        {
+            w.Http.Clear();
+            w.Http.On("https://commons.wikimedia.org/w/api.php", CommonsVideo(id, "CC BY 4.0"));
+            w.Serves("https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Geyser.webm/Geyser.webm.720p.vp9.webm", seed: id);
+            await w.With(s => s.ImportAsync(VideoWorld.Author, new StockVideoImportCM { Provider = "wikimedia", Id = id.ToString() }));
+        }
+
+        // Three uploads waiting don't stop a pick from a library…
+        for (var id = 1; id <= 10; id++) await Import(id);
+
+        // …and ten picks waiting stop the eleventh, saying why.
+        var full = await Assert.ThrowsAsync<QuotaExceededException>(() => Import(11));
+        Assert.Contains("10 free videos", full.Message);
     }
 
     [Fact]

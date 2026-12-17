@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
-import Axios, { isAxiosError } from "axios";
-import { api } from "@/lib/Api-client";
+import Axios from "axios";
+import { api, authoredApiMessage } from "@/lib/Api-client";
 import { videoCutKeys } from "@/lib/query-keys";
 
 /**
@@ -124,10 +124,10 @@ export const toCutSelection = (cut: VideoCut): VideoCutSelection => ({
 });
 
 /** The API's own sentence for a refused upload or cut (a 400's `message`), or the fallback. */
-export const apiMessage = (error: unknown, fallback: string): string => {
-  if (isAxiosError(error)) {
-    const message = (error.response?.data as { message?: unknown } | undefined)?.message;
-    if (typeof message === "string" && message.length > 0) return message;
-  }
-  return fallback;
-};
+/**
+ * What to tell the author when an upload, import or cut fails: the server's own sentence when it
+ * wrote one, else `fallback`. Until 2026-12-17 this read only `{ message }`, but the API's typed
+ * errors arrive as ProblemDetails (`title`) — so "You have 10 free videos waiting…" and every
+ * other reason showed as the fallback.
+ */
+export const apiMessage = (error: unknown, fallback: string): string => authoredApiMessage(error) ?? fallback;

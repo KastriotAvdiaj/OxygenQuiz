@@ -71,7 +71,8 @@ both small.
 | `MaxCutMs` | 25,000 | start → reveal end — the product rule, and what storage costs |
 | `MinPartMs` | 1,000 | the shortest lead-up and the shortest reveal |
 | `MaxShortEdge` | 720 | the stored parts' short side; never upscaled |
-| `MaxWaitingSources` | 3 | sources one account holds that no saved question uses yet — uploads and free-video imports together |
+| `MaxWaitingSources` | 3 | uploaded sources one account holds that no saved question uses yet |
+| `MaxWaitingImports` | 10 | the same for free-video imports, counted separately — picking one imports it ([`free-video-sources.md`](free-video-sources.md) §3) |
 | `DirectUploadMinutes` | 30 | how long a signed upload URL lasts |
 | `MaxConcurrentCuts` | 1 | ffmpeg takes every core it gets; one at a time keeps the small VPS answering play requests |
 | `CutTimeoutSeconds` | 180 | a cut that runs longer is killed and fails |

@@ -87,6 +87,12 @@ namespace QuizAPI.Services.Media
         /// fifty 200 MB sources would be 10 GB parked by one account.</summary>
         public int MaxWaitingSources { get; set; } = 3;
 
+        /// <summary>Free-library videos one account may have waiting at once, counted apart from
+        /// uploads. Picking one imports it, so browsing the libraries fills this fast; each import
+        /// is already rate-limited (<c>media-upload</c>) and swept after a day if unused
+        /// (docs/media/free-video-sources.md §3).</summary>
+        public int MaxWaitingImports { get; set; } = 10;
+
         /// <summary>How long a signed direct-upload URL stays valid.</summary>
         public int DirectUploadMinutes { get; set; } = 30;
 

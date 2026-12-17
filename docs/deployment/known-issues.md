@@ -1767,6 +1767,10 @@ editor, always credited. Deferred or unverified:
   nature, but have no search API. An author can download a clip there and upload it with the
   rights box (and should credit it in the question text). _If wanted:_ a scraper is out of the
   question; watch for an API.
+- **P3 — Picking a free video imports it.** "Find another" leaves the last pick waiting until the
+  daily sweep, so an author browsing many clips can reach the 10-import limit (they're told so).
+  _Better:_ preview a clip from the library before importing it, or release the replaced source
+  when the author picks another (it must stay if another author's question uses it).
 - **P3 — Pexels' limit is shared.** 200 requests an hour and 20,000 a month cover image *and* video
   search for the whole site. Cached per query; past it, searches answer "isn't answering right now".
   _If it bites:_ ask Pexels for a higher limit (they grant it on request with a demo).
