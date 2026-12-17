@@ -188,7 +188,7 @@ Every `${…}` name in `docker-compose.prod.yml` (checked 2026-12-06). How a nam
 | `BREVO_API_KEY` | no | Verification and reset mail. Blank: the API logs that it isn't sending. If Brevo's *authorised IPs* is on, the server's IP must be listed. |
 | `MEDIA_STORAGE`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | no | All four or none (step 10). `MEDIA_STORAGE=R2` with a blank R2 value stops the API. `R2_BUCKET` only for a bucket not called `oxygenquiz-media-prod`. |
 | `SIGNUP_REQUIRE_INVITE_CODE` | no | `true` closes sign-up to invite codes |
-| `PEXELS_API_KEY`, `WIKIMEDIA_ACCESS_TOKEN` | no | Extra image-picker sources |
+| `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `WIKIMEDIA_ACCESS_TOKEN` | no | Extra sources: Pexels for images and free videos, Pixabay for free videos, a Wikimedia token if Commons throttles the server |
 
 ```bash
 openssl rand -hex 32       # once each for POSTGRES_PASSWORD and JWT_KEY (hex: safe in a connection string)
