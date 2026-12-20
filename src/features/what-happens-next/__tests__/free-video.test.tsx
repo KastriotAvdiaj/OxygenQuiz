@@ -99,7 +99,7 @@ describe("a free video for a Video question", () => {
   it("is found and imported without the rights box, credited, and cut like an upload", async () => {
     const onChange = vi.fn();
     render(editor(onChange));
-    // The rights box guards uploads only (ADR 0052): a library video's licence is on record.
+    // The rights box guards uploads only (ADR 0053): a library video's licence is on record.
     expect(screen.getByRole("checkbox", { name: /right to use it/ })).not.toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Find a free video" }));
 

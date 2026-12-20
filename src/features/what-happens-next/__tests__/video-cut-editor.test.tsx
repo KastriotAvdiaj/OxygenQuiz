@@ -35,7 +35,7 @@ const cutOf = (body: { startMs: number; stopMs: number; endMs: number }): VideoC
   ...body,
 });
 
-/** Chooses a file the way an author does: the rights box first (ADR 0052), then the file. */
+/** Chooses a file the way an author does: the rights box first (ADR 0053), then the file. */
 const uploadVideo = async (file: File) => {
   const box = screen.queryByRole("checkbox", { name: /right to use it/ });
   if (box && box.getAttribute("aria-checked") !== "true") await userEvent.click(box);
@@ -93,7 +93,7 @@ describe("video cut editor", () => {
     const input = screen.getByLabelText("Upload a video");
     expect(input).toBeDisabled();
 
-    // userEvent honours a disabled input: nothing is chosen, nothing uploads (ADR 0052).
+    // userEvent honours a disabled input: nothing is chosen, nothing uploads (ADR 0053).
     await userEvent.upload(input, clip("film-clip.mp4"));
     expect(screen.queryByText("film-clip.mp4")).not.toBeInTheDocument();
     expect(uploadSourceVideo).not.toHaveBeenCalled();

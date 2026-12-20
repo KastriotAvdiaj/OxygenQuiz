@@ -113,7 +113,7 @@ author asks anything about it with four options, and the video plays on with the
 *What happens next?* until 2026-12-15, and still named so in code (`WhatHappensNext…`,
 `what-happens-next/`) — the two names are one type. See
 [ADR 0048](../adr/0048-a-what-happens-next-question-is-a-question-type-not-a-format.md) and
-[ADR 0053](../adr/0053-video-questions-are-general-and-free-videos-are-imported.md).
+[ADR 0054](../adr/0054-video-questions-are-general-and-free-videos-are-imported.md).
 _Avoid_: what-happens-next question (the old name, in prose), clip question ("clip" is any audio
 or video attachment), quiz type, clip quiz. A multiple-choice question that merely has a video
 attached is "a question with a video", not a Video question.

@@ -19,7 +19,7 @@ namespace QuizAPI.Models.Moderation
 
     /// <summary>
     /// A rights holder's notice that something on OxygenQuiz uses their work without permission —
-    /// the takedown channel the hosting protection depends on (ADR 0052,
+    /// the takedown channel the hosting protection depends on (ADR 0053,
     /// docs/media/copyright.md). Unlike a <see cref="ContentReport"/> it comes from someone
     /// who usually has no account, so it carries their contact details instead of a user id, and
     /// it points at a page (<see cref="ContentUrl"/>) rather than an id they were never shown.

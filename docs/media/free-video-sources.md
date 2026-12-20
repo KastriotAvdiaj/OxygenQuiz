@@ -5,7 +5,7 @@ anyone use their videos, commercially included, and change them — which a cut 
 searches them from the video editor (**Find a free video**), picks one, and the server imports it as
 the question's source. From then on the cut, the handles and the question are the same as for an
 upload ([`video-cuts.md`](video-cuts.md)). Why it's imported and never played from the library's
-own servers: [ADR 0053](../adr/0053-video-questions-are-general-and-free-videos-are-imported.md).
+own servers: [ADR 0054](../adr/0054-video-questions-are-general-and-free-videos-are-imported.md).
 
 > **Status: implemented (2026-12-15).** Admins, SuperAdmins and Teachers, like the rest of the type.
 > Pexels and Pixabay each need an API key (`Media:Stock:PexelsApiKey`, `Media:Stock:PixabayApiKey`);
@@ -79,7 +79,11 @@ something new; the date at the top of this doc is when it was last checked.
   - No permanent hotlinking. Videos may be embedded, but Pixabay recommends storing them — we
     store them; only the editor's preview plays from Pixabay (§3).
   - No mass downloads or automated queries: we download one video, when an author chooses it.
-- **Limits**: 100 requests per 60 seconds for the key; 429 beyond it.
+- **Limits**: 100 requests per 60 seconds for the key; 429 beyond it. Every answer carries
+  `X-RateLimit-Limit`, `-Remaining` and `-Reset` (seconds until the window resets); on a 429 the
+  author is told *Pixabay is busy — try again in about 42 seconds*, and any failure is logged with
+  Pixabay's own text and those three headers (`PixabayVideoProvider`, since 2026-12-20) — so the
+  log tells a spent limit from a refused key.
 - **API**: `GET https://pixabay.com/api/videos/?key=…&q=…&safesearch=true`, and `&id=` for one
   video. **`safesearch=true` always** — the site is used in schools. Renditions: `large` (often
   4K, sometimes missing), `medium` (1080p), `small` (720p), `tiny` (540p).
@@ -173,7 +177,7 @@ something new; the date at the top of this doc is when it was last checked.
   upload — a long NASA or Commons video often holds the 25 seconds an author wants. The 200 MB cap
   still applies (`Media:Video:MaxSourceBytes`); the download has its own timeout
   (`Media:Stock:VideoDownloadTimeoutSeconds`, 180).
-- **No rights box.** The box (ADR 0052) is the author's word for *their* file. A library video's
+- **No rights box.** The box (ADR 0053) is the author's word for *their* file. A library video's
   licence is on record instead: `MediaAsset.Source` and its credit fields.
   `VideoCutService.RequestCutAsync` asks for `rightsConfirmed` only when the source is an upload.
 - **Shared once.** Sources are deduplicated by content hash, so the second author who picks the same
@@ -237,7 +241,7 @@ issue, "Free videos").
 | **DVIDS** (US military) | Public domain, high quality, but no public search API; an author can download from the site and upload with the rights box. |
 | **National Park Service** | Same: public-domain B-roll with no API. |
 | **Coverr, Mixkit, Videvo** | Free, but their licences or API access are narrower (attribution-only tiers, "no redistribution in apps", or no API). Pixabay already carries much of Coverr's footage. |
-| **YouTube (Creative Commons filter)** | No download through the API, and YouTube's terms forbid it — so it would be embedding, which the type can't use (ADR 0053). |
+| **YouTube (Creative Commons filter)** | No download through the API, and YouTube's terms forbid it — so it would be embedding, which the type can't use (ADR 0054). |
 | **Internet Archive** | Licences are whatever the uploader typed; too many items mislabelled to accept automatically. |
 
 ## 6. Configuration

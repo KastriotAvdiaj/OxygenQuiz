@@ -5,7 +5,7 @@ import type { MediaCredit } from "@/features/media/api/upload-media";
 import type { VideoSource } from "./video-cuts";
 
 /**
- * Free video libraries for a Video question (docs/media/free-video-sources.md, ADR 0053): search
+ * Free video libraries for a Video question (docs/media/free-video-sources.md, ADR 0054): search
  * Pexels, Pixabay, NASA and Wikimedia Commons through our API, and import the chosen video as the
  * question's source. The import names a video by provider and id only — the server finds the file
  * and its credit itself, so nothing here chooses what the server downloads or what licence it claims.

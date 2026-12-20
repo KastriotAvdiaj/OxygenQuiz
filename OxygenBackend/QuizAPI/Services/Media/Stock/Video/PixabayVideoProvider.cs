@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using QuizAPI.Exceptions;
 using QuizAPI.Models.Media;
@@ -14,7 +15,7 @@ namespace QuizAPI.Services.Media.Stock.Video
     /// The API asks that results show where they come from, and that requests be cached for 24 hours
     /// (<see cref="SearchCacheMinutes"/>). docs/media/free-video-sources.md §2.2.
     /// </summary>
-    public sealed class PixabayVideoProvider(HttpClient http, IOptions<StockImageOptions> options) : IStockVideoProvider
+    public sealed class PixabayVideoProvider(HttpClient http, IOptions<StockImageOptions> options, ILogger<PixabayVideoProvider>? logger = null) : IStockVideoProvider
     {
         public const string ApiUrl = "https://pixabay.com/api/videos/";
         public const string LicenseName = "Pixabay Content License";
@@ -125,13 +126,33 @@ namespace QuizAPI.Services.Media.Stock.Video
             // Pixabay answers an unknown id with 400 ("[ERROR 400] "id" is out of valid range").
             if (badRequestIsNull && response.StatusCode == HttpStatusCode.BadRequest) return null;
             if (!response.IsSuccessStatusCode)
+            {
+                // Pixabay's own words and its limit headers, for whoever reads the log: "busy" alone
+                // can't tell a spent limit from a refused key (both seen 2026-12-20).
+                var said = await response.Content.ReadAsStringAsync(ct);
+                var reset = Header(response, "X-RateLimit-Reset");
+                logger?.LogWarning(
+                    "Pixabay answered {Status}: {Body} (limit {Limit}, remaining {Remaining}, resets in {Reset} s)",
+                    (int)response.StatusCode, said.Length > 200 ? said[..200] : said,
+                    Header(response, "X-RateLimit-Limit"), Header(response, "X-RateLimit-Remaining"), reset);
                 throw new ServiceUnavailableException(
                     response.StatusCode == HttpStatusCode.TooManyRequests
-                        ? "Pixabay is busy right now — try again later, or search another library."
+                        ? $"Pixabay is busy — try again {When(reset)}, or search another library."
                         : "Pixabay couldn't be reached. Try again in a moment.");
+            }
             await using var body = await response.Content.ReadAsStreamAsync(ct);
             return await JsonDocument.ParseAsync(body, cancellationToken: ct);
         }
+
+        private static string? Header(HttpResponseMessage r, string name) =>
+            r.Headers.TryGetValues(name, out var v) ? v.FirstOrDefault() : null;
+
+        /// <summary>"in about 42 seconds" / "in about 3 minutes" from X-RateLimit-Reset (seconds
+        /// until the key's window resets), or "later" without it.</summary>
+        private static string When(string? reset) =>
+            !int.TryParse(reset, out var s) || s <= 0 ? "later"
+            : s <= 90 ? $"in about {s} seconds"
+            : $"in about {(int)Math.Ceiling(s / 60.0)} minutes";
 
         public static void Configure(HttpClient client)
         {

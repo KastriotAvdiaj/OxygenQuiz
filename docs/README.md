@@ -32,6 +32,7 @@ The project has three parts:
 | **npm** | bundled with Node | Frontend dependencies | `package-lock.json` is committed — use `npm ci` for a clean install |
 | **PostgreSQL** | **15** | Primary database | Schema **migrates and seeds automatically** on first API start |
 | **MongoDB** | — | *Not needed* | **Disabled** — chat is ephemeral. Only required if you re-enable the persistent chat system ([`mongodb.md`](data/mongodb.md)) |
+| **ffmpeg** (with ffprobe) | recent | Video questions: uploading, importing and cutting videos | `winget install Gyan.FFmpeg` / `brew install ffmpeg` / `apt install ffmpeg`, then **restart the terminal or IDE** so the API sees it on PATH. Without it the rest of the app runs; a video import says *ffmpeg isn't installed*. Or point `Media:Video:FfmpegPath` / `FfprobePath` at the files. The Docker image includes it |
 | **Docker + Docker Compose** | recent | *Optional* | One-command setup of databases + both apps |
 | **An IDE** | — | Development | Visual Studio 2022 recommended for the backend; VS Code / Rider also fine |
 

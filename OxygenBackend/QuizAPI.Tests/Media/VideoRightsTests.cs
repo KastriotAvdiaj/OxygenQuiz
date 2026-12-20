@@ -14,7 +14,7 @@ using Xunit;
 namespace QuizAPI.Tests.Media;
 
 /// <summary>
-/// The author's word that they may use a video (ADR 0052), and what taking a video down removes:
+/// The author's word that they may use a video (ADR 0053), and what taking a video down removes:
 /// the whole cut, never one part of it, and the source file blocked from coming back.
 /// docs/media/copyright.md, docs/media/video-cuts.md.
 /// </summary>

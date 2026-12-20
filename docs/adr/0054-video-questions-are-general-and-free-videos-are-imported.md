@@ -1,15 +1,15 @@
-# 53. What happens next? becomes the Video question, and free library videos are imported
+# 54. What happens next? becomes the Video question, and free library videos are imported
 
 Date: 2026-12-15
 Status: Accepted. Amends [ADR 0048](0048-a-what-happens-next-question-is-a-question-type-not-a-format.md)
 (the type's name and what it asks) and closes the open point in
-[ADR 0052](0052-uploaders-answer-for-their-media-and-notices-are-acted-on.md) ("a source imported
+[ADR 0053](0053-uploaders-answer-for-their-media-and-notices-are-acted-on.md) ("a source imported
 from a licensed library will carry its licence instead").
 
 ## Context
 
 The *What happens next?* question was designed for clips that are fun because they're
-unpredictable: a scene from a show, a viral fail. ADR 0052 established that those clips are almost
+unpredictable: a scene from a show, a viral fail. ADR 0053 established that those clips are almost
 always someone else's and can't be hosted on a promise. What can be hosted freely — footage from
 libraries that license it for any use (Pexels, Pixabay, NASA, Wikimedia Commons) — is mostly
 nature, science, space, sport and everyday life. That footage is rarely surprising, so "guess what
@@ -61,7 +61,7 @@ maps the two names.
   `Wikimedia`) and the library's credit, then goes through the same cut as an upload.
 - **The credit is always shown**, whether or not the licence requires it: on all three parts of the
   cut, on the question (`MediaCredit`), in the player behind an ⓘ, in the review and in the editor.
-- **No rights box for a library video.** ADR 0052's box is the author's word for their own file; a
+- **No rights box for a library video.** ADR 0053's box is the author's word for their own file; a
   library video's licence is on record instead.
 - A library source is **shared**: deduplicated by content hash, any author may cut it. An uploaded
   source stays its uploader's alone.

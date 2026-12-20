@@ -66,7 +66,7 @@ namespace QuizAPI.Models.Media
 
         /// <summary>
         /// When the author confirmed they filmed the video or have the right to use it — required
-        /// for an uploaded source (ADR 0052). Kept on the cut, not the source, because the source
+        /// for an uploaded source (ADR 0053). Kept on the cut, not the source, because the source
         /// is swept after 24 hours and the cut lives as long as a question uses it.
         /// <see cref="RequestedById"/> is who confirmed.
         /// </summary>

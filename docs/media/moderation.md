@@ -132,7 +132,7 @@ Every action is on that page, so a decision never needs another screen:
 | Hide / Show media | the cover, by hand |
 | Hold / Release quiz | the hold, by hand |
 | Pick / Unpick | §5 |
-| **Remove media** | the file leaves every question and cover using it, is deleted from storage, and its row stays as a tombstone (`MediaAsset.RemovedAt`) so the same bytes can't be uploaded again. **Any part of a Video question video takes the whole cut**: lead-up, reveal and stop frame, the questions' video, and the cut itself (marked failed); its source is tombstoned by hash (ADR 0052). Asks first; not undoable |
+| **Remove media** | the file leaves every question and cover using it, is deleted from storage, and its row stays as a tombstone (`MediaAsset.RemovedAt`) so the same bytes can't be uploaded again. **Any part of a Video question video takes the whole cut**: lead-up, reveal and stop frame, the questions' video, and the cut itself (marked failed); its source is tombstoned by hash (ADR 0053). Asks first; not undoable |
 
 Every action is written to the audit log (`moderation.*`). Everyone who reported is notified of
 the outcome either way — *led to a change* or *left as it is*.

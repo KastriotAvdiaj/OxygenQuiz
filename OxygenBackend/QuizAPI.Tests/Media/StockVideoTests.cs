@@ -12,7 +12,7 @@ using Xunit;
 namespace QuizAPI.Tests.Media;
 
 /// <summary>
-/// "Find a free video" (docs/media/free-video-sources.md, ADR 0053): what each library's search
+/// "Find a free video" (docs/media/free-video-sources.md, ADR 0054): what each library's search
 /// offers, what the import trusts (the provider, never the client), where it downloads from, which
 /// rendition, and the credit that follows the clip through the cut onto the question.
 /// </summary>
@@ -23,6 +23,17 @@ public class StockVideoTests
         public readonly List<Uri> Requests = new();
         public readonly List<string?> Authorizations = new();
         private readonly List<(string Prefix, Func<HttpResponseMessage> Respond)> _routes = new();
+
+        public FakeHttp On(string prefix, string json, HttpStatusCode status, params (string Name, string Value)[] headers)
+        {
+            _routes.Add((prefix, () =>
+            {
+                var r = new HttpResponseMessage(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+                foreach (var (name, value) in headers) r.Headers.TryAddWithoutValidation(name, value);
+                return r;
+            }));
+            return this;
+        }
 
         public FakeHttp On(string prefix, string json, HttpStatusCode status = HttpStatusCode.OK)
         {
@@ -231,6 +242,28 @@ public class StockVideoTests
         Assert.Contains("safesearch=true", w.Http.Requests.Single().Query);
         Assert.Contains("key=pixabay-key", w.Http.Requests.Single().Query);
         Assert.Equal(24 * 60, new PixabayVideoProvider(new HttpClient(), Microsoft.Extensions.Options.Options.Create(w.Options)).SearchCacheMinutes);
+    }
+
+    /// <summary>
+    /// Pixabay's limit is per key, per minute, and it says when the minute is up
+    /// (X-RateLimit-Reset). The author is told when to come back, not just "busy" (2026-12-20).
+    /// </summary>
+    [Theory]
+    [InlineData("42", "in about 42 seconds")]
+    [InlineData("150", "in about 3 minutes")]
+    [InlineData(null, "later")]
+    public async Task Pixabay_says_when_its_limit_resets(string? reset, string expected)
+    {
+        var w = new World();
+        var headers = reset is null
+            ? new[] { ("X-RateLimit-Remaining", "0") }
+            : new[] { ("X-RateLimit-Remaining", "0"), ("X-RateLimit-Reset", reset) };
+        w.Http.On("https://pixabay.com/api/videos/", "Too many requests", (HttpStatusCode)429, headers);
+
+        var busy = await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAsync("pixabay", "lightning", 1)));
+
+        Assert.Contains("Pixabay", busy.Message);
+        Assert.Contains(expected, busy.Message);
     }
 
     [Fact]

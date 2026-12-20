@@ -1703,7 +1703,7 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
   its uploader may cut an *uploaded* source — so when another author uploads the identical file
   within the first one's 24 hours, they get the first one's source back and every cut is refused
   (*no longer available*). Free videos, where sharing is most likely, are exempt: a library source
-  can be cut by anyone (ADR 0053). _To fix for uploads:_ record who has uploaded a source's bytes (a
+  can be cut by anyone (ADR 0054). _To fix for uploads:_ record who has uploaded a source's bytes (a
   holders table), and let any of them cut it.
 - **P2 — The quiz page can stay blank under load** (seen 2026-11-30 in the E2E stack at four
   workers, on this spec and the Classic ones): the first question is in the page, but it and the
@@ -1714,7 +1714,7 @@ and [`../media/video-cuts.md`](../media/video-cuts.md). Deferred on purpose:
   time. _Next:_ time the session start under that load, reproduce with CPU throttling, and check
   the `first-question` presence's exit.
 
-## Copyright and takedowns (2026-12-12 — see docs/media/copyright.md, ADR 0052)
+## Copyright and takedowns (2026-12-12 — see docs/media/copyright.md, ADR 0053)
 
 Built: the authors' rights confirmation for video, the Terms (v1), and the notice form with its tab on
 the reports page. A free licensed video source followed on 2026-12-15 (next section). Deferred on purpose:
@@ -1744,7 +1744,7 @@ the reports page. A free licensed video source followed on 2026-12-15 (next sect
   (`VideoCut.RightsConfirmedAt` null) or source hash, so a takedown of one can't block its source
   file. Nothing to backfill.
 
-## Free videos (2026-12-15 — see docs/media/free-video-sources.md, ADR 0053)
+## Free videos (2026-12-15 — see docs/media/free-video-sources.md, ADR 0054)
 
 Built: search and import from Pexels, Pixabay, NASA and Wikimedia Commons in the Video question
 editor, always credited. Deferred or unverified:
@@ -1767,6 +1767,12 @@ editor, always credited. Deferred or unverified:
   nature, but have no search API. An author can download a clip there and upload it with the
   rights box (and should credit it in the question text). _If wanted:_ a scraper is out of the
   question; watch for an API.
+- **P2 — Pixabay answers 429 often in development** (reported 2026-12-20). Its limit is 100
+  requests a minute per key, which the dialog shouldn't approach: one search per press, cached a
+  day. The cause isn't known yet. Since 2026-12-20 each refusal is logged with Pixabay's text and
+  its `X-RateLimit-*` headers — read the API log the next time it happens. If `Limit` is far below
+  100, the key is on a reduced tier; if `Remaining` is 0 with few searches, something else spends
+  the same key.
 - **P3 — Picking a free video imports it.** "Find another" leaves the last pick waiting until the
   daily sweep, so an author browsing many clips can reach the 10-import limit (they're told so).
   _Better:_ preview a clip from the library before importing it, or release the replaced source
