@@ -4,7 +4,7 @@ import { api } from "@/lib/Api-client";
 import { reportKeys } from "@/features/reports/api/reports";
 
 /**
- * The takedown channel (docs/media/copyright.md, ADR 0052): a rights holder's notice from the public
+ * The takedown channel (docs/media/copyright.md, ADR 0053): a rights holder's notice from the public
  * form at `/copyright`, and the moderators' side of it on the reports page.
  */
 

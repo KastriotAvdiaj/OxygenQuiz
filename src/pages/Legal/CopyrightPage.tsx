@@ -3,7 +3,7 @@ import { CopyrightNoticeForm } from "@/features/copyright/components/copyright-n
 import { LegalPage } from "./legal-page";
 
 /**
- * `/copyright` — the copyright policy and the takedown channel (docs/media/copyright.md, ADR 0052).
+ * `/copyright` — the copyright policy and the takedown channel (docs/media/copyright.md, ADR 0053).
  * Two readers: an author deciding what they may upload (the video editor's "What can I upload?"
  * links here), and a rights holder whose work is on the site, who sends a notice from the form at
  * the bottom without an account.

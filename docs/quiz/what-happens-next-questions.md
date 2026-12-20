@@ -11,9 +11,9 @@ is [`../media/video-cuts.md`](../media/video-cuts.md) and
 [ADR 0048](../adr/0048-a-what-happens-next-question-is-a-question-type-not-a-format.md).
 
 **It was *What happens next?* until 2026-12-15** — a prediction game for unpredictable clips from
-shows and the internet. Those clips can't be hosted (ADR 0052); the footage that can — free
+shows and the internet. Those clips can't be hosted (ADR 0053); the footage that can — free
 libraries — suits questions *about* what's on screen better than guesses at a twist. So the type
-asks anything ([ADR 0053](../adr/0053-video-questions-are-general-and-free-videos-are-imported.md)).
+asks anything ([ADR 0054](../adr/0054-video-questions-are-general-and-free-videos-are-imported.md)).
 Only the name and the wording changed; the code keeps `WhatHappensNext` everywhere.
 
 > **Status: implemented (2026-11-29).** Designed in one session the same day; the proposal it
@@ -375,7 +375,7 @@ frame. **Not the reveal** — that would show the answer before it is given — 
 
 **Removing** any part of the video — from a report or a copyright notice — removes all three and the
 question's cut. The question stays, unplayable, until its author gives it another video
-([`../media/copyright.md`](../media/copyright.md) §4, ADR 0052).
+([`../media/copyright.md`](../media/copyright.md) §4, ADR 0053).
 
 ## 9. Tests
 

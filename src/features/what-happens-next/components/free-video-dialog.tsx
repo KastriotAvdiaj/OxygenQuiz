@@ -52,7 +52,7 @@ interface FreeVideoDialogProps {
 }
 
 /**
- * "Find a free video" for a Video question (docs/media/free-video-sources.md, ADR 0053): search
+ * "Find a free video" for a Video question (docs/media/free-video-sources.md, ADR 0054): search
  * the free libraries and choose a clip. Choosing closes the dialog at once; the editor imports
  * the video and shows its progress, as it does an upload's. Every clip is credited on the
  * question, whether or not its licence asks.

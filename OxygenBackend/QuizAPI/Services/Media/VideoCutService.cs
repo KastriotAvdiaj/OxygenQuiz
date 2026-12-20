@@ -52,7 +52,7 @@ namespace QuizAPI.Services.Media
         private readonly VideoOptions _o = options.Value.Video;
 
         /// <summary>What the editor's checkbox says, as a refusal. The client requires the box too;
-        /// this is the gate (ADR 0052).</summary>
+        /// this is the gate (ADR 0053).</summary>
         public const string RightsRequired =
             "Confirm that you filmed this video or have the right to use it.";
 

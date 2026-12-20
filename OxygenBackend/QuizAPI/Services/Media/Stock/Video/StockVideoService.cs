@@ -17,7 +17,7 @@ namespace QuizAPI.Services.Media.Stock.Video
     /// Pexels, Pixabay, NASA and Wikimedia Commons, and import a chosen video as the question's
     /// source — then it is cut exactly like an upload.
     ///
-    /// <para><b>Imported, never hotlinked</b> (ADR 0053, after ADR 0035 for images). Playing from the
+    /// <para><b>Imported, never hotlinked</b> (ADR 0054, after ADR 0035 for images). Playing from the
     /// library's server would hand every player the whole video — the reveal included — before they
     /// answer, and a question would break whenever the library moved or deleted the file. The
     /// server downloads one file per chosen video, from the hosts the provider declares, and from

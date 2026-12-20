@@ -16,7 +16,7 @@ using Xunit;
 namespace QuizAPI.Tests.Moderation;
 
 /// <summary>
-/// The takedown channel (docs/media/copyright.md, ADR 0052): a rights holder's notice from the public
+/// The takedown channel (docs/media/copyright.md, ADR 0053): a rights holder's notice from the public
 /// form, and the moderator's decision — the media taken down everywhere and blocked, the author told,
 /// the claimant answered — or a rejection with a reason. Built on <see cref="ModerationWorld"/>: an
 /// author's quiz with a cover and a question sharing one image.

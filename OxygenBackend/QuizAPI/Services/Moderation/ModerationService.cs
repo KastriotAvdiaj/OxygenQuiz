@@ -254,7 +254,7 @@ namespace QuizAPI.Services.Moderation
         /// most of the infringing clip — online. So a part takes its whole cut with it: all three
         /// parts are removed, the questions playing it lose their video (and their cut, which is
         /// marked failed so no save can re-attach it), and the cut's source file is tombstoned by its
-        /// hash so the same upload is refused (ADR 0052).</para>
+        /// hash so the same upload is refused (ADR 0053).</para>
         /// </summary>
         public async Task RemoveMediaAsync(Guid moderatorId, Guid assetId, CancellationToken ct = default)
         {

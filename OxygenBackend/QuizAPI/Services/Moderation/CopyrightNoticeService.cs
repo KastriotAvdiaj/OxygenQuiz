@@ -25,7 +25,7 @@ namespace QuizAPI.Services.Moderation
     }
 
     /// <summary>
-    /// The takedown channel (ADR 0052, docs/media/copyright.md). A rights holder tells us where their
+    /// The takedown channel (ADR 0053, docs/media/copyright.md). A rights holder tells us where their
     /// work is used; a moderator takes the media down — the file leaves every question and cover using
     /// it, and can't be uploaded again — or rejects the notice with a reason. Either way the claimant
     /// gets an email and the decision is audited; on a removal the author is told why, and the notice

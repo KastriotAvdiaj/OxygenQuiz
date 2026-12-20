@@ -9,7 +9,7 @@ gets an email saying it's done.
 
 That is the takedown half. The other half is the author's: before they can upload a video, they
 confirm they filmed it or may use it, and the Terms make them answer for it. Why it's built this way
-— and why we can't simply host any clip — is [ADR 0052](../adr/0052-uploaders-answer-for-their-media-and-notices-are-acted-on.md).
+— and why we can't simply host any clip — is [ADR 0053](../adr/0053-uploaders-answer-for-their-media-and-notices-are-acted-on.md).
 Reports from players, and the queue this lives beside, are [`moderation.md`](moderation.md).
 
 > **Status: implemented (2026-12-12).** Not legal advice: the Terms and this policy's text want a
@@ -52,7 +52,7 @@ The cut also keeps `SourceContentHash`, so a takedown can block the source file 
 is gone (§4). A **free video** — imported from Pexels, Pixabay, NASA or Wikimedia Commons — doesn't
 need the box: it carries its licence (`MediaAsset.Source`, credit fields), and `POST /media/video-cuts`
 asks for `rightsConfirmed` only when the source is an upload. Its credit is always shown, required
-or not ([`free-video-sources.md`](free-video-sources.md), [ADR 0053](../adr/0053-video-questions-are-general-and-free-videos-are-imported.md)).
+or not ([`free-video-sources.md`](free-video-sources.md), [ADR 0054](../adr/0054-video-questions-are-general-and-free-videos-are-imported.md)).
 
 Images and audio don't ask. They come from the author's device or from Commons and Pexels, which only
 offer reusable licences ([`media-pipeline.md`](media-pipeline.md) §7). The Terms' promise covers

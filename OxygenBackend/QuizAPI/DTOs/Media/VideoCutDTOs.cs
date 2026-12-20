@@ -11,7 +11,7 @@ namespace QuizAPI.DTOs.Media
         public string? ContentType { get; set; }
 
         /// <summary>The author confirms they filmed the video or have the right to use it. Required:
-        /// nothing reaches storage without it (ADR 0052).</summary>
+        /// nothing reaches storage without it (ADR 0053).</summary>
         public bool RightsConfirmed { get; set; }
     }
 

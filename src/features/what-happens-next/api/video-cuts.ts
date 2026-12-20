@@ -46,7 +46,7 @@ export async function uploadSourceVideo(
   const start = (
     await api.post<VideoSourceUpload>(
       "/media/video-sources",
-      // Reaching this call means the editor's declaration was ticked (ADR 0052); the API refuses
+      // Reaching this call means the editor's declaration was ticked (ADR 0053); the API refuses
       // the upload without it.
       { byteSize: file.size, contentType: file.type || "video/mp4", rightsConfirmed: true },
       { skipErrorToast: true },

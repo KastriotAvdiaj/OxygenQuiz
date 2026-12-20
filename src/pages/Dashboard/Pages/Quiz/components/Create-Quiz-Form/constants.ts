@@ -114,7 +114,7 @@ export const DEFAULT_NEW_TYPE_ANSWER: NewTypeTheAnswerQuestion = {
 export const DEFAULT_NEW_WHAT_HAPPENS_NEXT: NewWhatHappensNextQuestion = {
   id: -5,
   // Blank, like every other type: a Video question asks whatever the clip is for — what happens
-  // next, why, how many — so there is no one question to start from (ADR 0053).
+  // next, why, how many — so there is no one question to start from (ADR 0054).
   text: "",
   visibility: "Private",
   difficultyId: UnspecifiedIds.difficultyId,

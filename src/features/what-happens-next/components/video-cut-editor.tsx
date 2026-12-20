@@ -114,7 +114,7 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
   const spotRef = useRef<HTMLDivElement>(null);
   const cutStatus = useVideoCut(value?.cutId);
   /**
-   * The author's word that they filmed the video or may use it (ADR 0052). Asked before the file
+   * The author's word that they filmed the video or may use it (ADR 0053). Asked before the file
    * is chosen, so nothing reaches storage without it; the API refuses an upload and a cut that
    * don't carry it (`VideoCutService.RightsRequired`) — this box is the fast half of that rule.
    */

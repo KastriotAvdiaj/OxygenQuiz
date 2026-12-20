@@ -4,7 +4,7 @@ import { LegalPage } from "./legal-page";
 /**
  * `/terms` — the terms every account is opened under (linked from sign-up). Plain language on
  * purpose. The part that carries weight for the site is "Your content": the uploader answers for
- * what they upload, and the site acts on notices (ADR 0052). Version 1 covers what is true today;
+ * what they upload, and the site acts on notices (ADR 0053). Version 1 covers what is true today;
  * the rest of docs/proposals/legal-and-compliance-for-launch.md §2.1 (minimum age, governing law,
  * paid plans) and a lawyer's review are still to come — docs/deployment/known-issues.md,
  * "Copyright and takedowns".

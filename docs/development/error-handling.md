@@ -211,9 +211,18 @@ and the real text goes to the console.
 
 `isCustomMessage: true` is still honoured as an explicit override, and is the one way a 5xx can
 still be shown. It is never *required*, so the `HandleFailure` contract keeps working without
-every other endpoint adopting it. `GlobalExceptionHandler` sets it on exactly one exception:
+every other endpoint adopting it. `GlobalExceptionHandler` sets it on two exceptions:
 `ServiceUnavailableException` (503), whose message is a sentence written for the user — "Wikimedia
-Commons is busy right now, try again later" — rather than a crash.
+Commons is busy right now, try again later" — rather than a crash; and `VideoToolException` (503,
+since 2026-12-20), which it rewrites first: *Videos can't be processed on this server right now:
+ffmpeg isn't installed*, or *This video couldn't be processed. Try another.* The exception's own
+text names process paths, so it goes to the log only. Before, a machine without ffmpeg turned every
+video import into the generic 500.
+
+A feature that reads errors itself should use `authoredApiMessage(error)` (`Api-client.ts`) — the
+server's sentence or null — and add its own fallback, rather than reading `data.message`: that is
+only one of the four shapes below, and the video editor showed *The video couldn't be imported* for
+every reason until 2026-12-17 because of it.
 
 Every failure is logged with its `kind`, because "why was I shown the generic line?" is the
 question that costs the most time.

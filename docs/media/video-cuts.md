@@ -18,9 +18,9 @@ disabled until *I filmed this video, or I have the right to use it* is ticked, a
 `rightsConfirmed: true`. The cut keeps when (`RightsConfirmedAt`) and the source's hash
 (`SourceContentHash`), so a takedown can block the file after the source is swept. A moderator's
 *Remove media* on any part takes the whole cut. Both: [`copyright.md`](copyright.md),
-[ADR 0052](../adr/0052-uploaders-answer-for-their-media-and-notices-are-acted-on.md). A **free
+[ADR 0053](../adr/0053-uploaders-answer-for-their-media-and-notices-are-acted-on.md). A **free
 video** needs no confirmation — its licence is on record — and its credit is copied onto every part
-and onto the question ([ADR 0053](../adr/0053-video-questions-are-general-and-free-videos-are-imported.md)).
+and onto the question ([ADR 0054](../adr/0054-video-questions-are-general-and-free-videos-are-imported.md)).
 
 ---
 

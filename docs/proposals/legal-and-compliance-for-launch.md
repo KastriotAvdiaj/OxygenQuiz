@@ -3,7 +3,7 @@
 **Status: open, partly built.** Written 2026-10-07. Built since: player reports and moderation
 (2026-11, [`../media/moderation.md`](../media/moderation.md)); `/terms` (version 1, unreviewed), the
 copyright policy and takedown form at `/copyright`, and a consent line at sign-up, not yet recorded
-(2026-12-12, [`../media/copyright.md`](../media/copyright.md), ADR 0052). Companion to
+(2026-12-12, [`../media/copyright.md`](../media/copyright.md), ADR 0053). Companion to
 [`paid-plans-and-payments.md`](./paid-plans-and-payments.md). Paddle will not approve checkout
 until most of this is live.
 
