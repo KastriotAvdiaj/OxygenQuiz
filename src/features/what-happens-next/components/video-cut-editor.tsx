@@ -305,7 +305,7 @@ export function VideoCutEditor({ value, onChange, error, sessionKey }: VideoCutE
           <div className="flex flex-col items-center gap-2 rounded-xl border bg-muted/30 px-4 py-5 text-center dark:border-foreground/20">
             {/* A flat outline button, not a lifted one: the form's Save is the lifted action on this
                 screen, and this only opens a picker (CLAUDE.md, the button exceptions). */}
-            <Button type="button" variant="outline" className="gap-2" onClick={findFree}>
+            <Button type="button" variant="outline" className="gap-2 rounded-sm bg-muted hover:bg-muted-foreground/50 mb-2" onClick={findFree}>
               <Search className="h-4 w-4" aria-hidden="true" />
               Find a free video
             </Button>
