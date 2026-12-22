@@ -1412,9 +1412,9 @@ loading-states.md §6, §6.2):
 
 ## Quiz card (2026-09-18 — see docs/quiz/quiz-card.md)
 
-- **P3 — A creator's name can't be read on touch.** The catalogue card and the start dialog both
-  show the creator as `CreatorAvatar`, whose name appears on hover only. On a phone there is no
-  hover, so the name is never shown — only the photo or initials.
+- **P3 — A creator's name can't be read on touch.** The catalogue card shows the creator as
+  `CreatorAvatar`, whose name appears on hover only, so on a phone the card has just the photo or
+  initials. The start dialog the card opens writes the name out (since 2026-12-22).
   → `src/pages/Quiz/components/creator-avatar.tsx`
 - **P3 — No stories and no tests for the card.** The only visual check is the admin palette
   preview in `color-palette-input.tsx`, which exercises exactly one palette shape. The cases

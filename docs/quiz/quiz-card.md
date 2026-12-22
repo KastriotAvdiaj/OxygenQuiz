@@ -21,6 +21,7 @@ category's colours are still used — not here).
 src/pages/Quiz/components/
 ├── quiz-card/
 │   ├── quiz-card.tsx          layout — cover, eyebrow, title, meta
+│   ├── quiz-cover-art.tsx     the picture — image, drawing, icon or board miniature; also the start modal's
 │   ├── card-parts.tsx         the frame (a <button>), the difficulty meter
 │   ├── card-model.ts          derived data — size line, duration, difficulty rank
 │   ├── grid.ts                the grid's classes, shared with the skeleton
@@ -144,8 +145,12 @@ The page's colour rule, which the card follows:
 | Hover on a card | `border-primary/40` |
 | Keyboard focus | `ring-primary` |
 
-A category's palette is not used on the catalogue at all; it still colours the quiz's start dialog
-and the play screen (`quiz-palette.ts`, [`../entities/category-palettes.md`](../entities/category-palettes.md)).
+A category's palette is not used on the cards, nor on the **start modal** the card opens
+(`quiz-start-modal.tsx`, neutral since 2026-12-22). The modal is the card opened: the same cover
+(`QuizCoverArt`), category line and difficulty bars, then the description, the questions and the time limit
+side by side, who made it and when, and *Start Quiz* in the primary as its one strong colour. The public
+listing (`/q/:id/:slug`) follows it. Where the palette is still used:
+[`../entities/category-palettes.md`](../entities/category-palettes.md) §2.
 
 ## 6. What the card does not show
 

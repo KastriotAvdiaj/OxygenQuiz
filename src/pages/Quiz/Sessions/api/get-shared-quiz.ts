@@ -48,11 +48,7 @@ export const useSharedQuiz = ({ token, queryConfig }: UseSharedQuizOptions) =>
  * type and letting every field become optional for every caller.
  *
  * The summary flattens what the full quiz nests: `category` is a name rather than a DTO, `user`
- * a username rather than a person. Two fields have no source at all — `colorPaletteJson` and
- * `gradient` are catalogue presentation, computed for the grid and absent from the quiz itself
- * — so the dialog falls back to its default palette for a shared quiz. That is a visual
- * difference from arriving at the same quiz through the grid, and it is the honest one: we
- * genuinely do not have that data here.
+ * a username rather than a person.
  */
 export const sharedQuizToSummary = (quiz: Quiz): QuizSummaryDTO => ({
   id: quiz.id,
@@ -62,8 +58,6 @@ export const sharedQuizToSummary = (quiz: Quiz): QuizSummaryDTO => ({
   difficulty: quiz.difficulty?.level ?? "",
   language: quiz.language?.language ?? "",
   imageUrl: quiz.imageUrl,
-  // The start dialog takes its colours from these. Leaving them out opened every shared quiz in
-  // the default indigo, whatever its category.
   colorPaletteJson: quiz.category?.colorPaletteJson ?? undefined,
   gradient: quiz.category?.gradient ?? false,
   timeLimitInSeconds: quiz.timeLimitInSeconds,

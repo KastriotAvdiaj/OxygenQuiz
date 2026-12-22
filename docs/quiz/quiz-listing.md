@@ -79,7 +79,7 @@ canonical check), so the two can't disagree on a URL.
 |---|---|
 | Title | The `<h1>` |
 | Description | The author's. With none, generated from the facts, as share previews already do (`worker/preview.js`): "6 questions · History. Play it on Oxygen Quiz." |
-| Category | With its palette, as on the card and the start modal |
+| Category | Icon and name, as on the card and the start modal |
 | Difficulty, language | The lookup names |
 | Question count | Classic only. A board shows "Associations board", never "0 questions" (`quizSizeLabel`) |
 | Duration | `TimeLimitInSeconds`, formatted as the catalogue does (`secondsToMinutes`, "8m 10s"); omitted when 0, as on the card |

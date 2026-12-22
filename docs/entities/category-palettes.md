@@ -11,14 +11,14 @@ Companion to [`lookup-entities.md`](./lookup-entities.md) (the three lookup tabl
 ## 1. A quiz has no colours of its own
 
 ```
-Category.ColorPaletteJson  →  every quiz in that category  →  start modal, play screen, lobby picker
+Category.ColorPaletteJson  →  every quiz in that category  →  the category's tile in lists
 ```
 
 `CreateQuizInput` has no palette field. Everything that paints itself with a quiz's colour goes
 through `parseQuizPalette` in `src/pages/Quiz/components/quiz-palette.ts`, which falls back to
 `DEFAULT_QUIZ_PALETTE` on a missing or malformed value: the app's primary blue (`#2563eb`, the
 light theme's `--primary`) and two lighter steps of it (`#3b82f6 / #60a5fa`). It is hex rather
-than the CSS variable because the helpers do contrast maths on it; `quiz-palette-default.test.ts`
+than the CSS variable so it is the same kind of value as a stored palette; `quiz-palette-default.test.ts`
 fails if it drifts from `--primary`. Until 2026-10-20 the default was an unrelated indigo
 (`#6366f1`), and the lobby picker and the category editor's preview each hard-coded their own copy
 of it — both now go through `quiz-palette.ts` too. (`src/common/ColouredCard.tsx` still carries the
@@ -32,19 +32,26 @@ there by its icon and name ([`../quiz/quiz-card.md`](../quiz/quiz-card.md)). Unt
 showed the whole palette as dots and was the editor's preview; the editor now shows the swatches
 alone.
 
-Two further colours are *derived* from the dominant one rather than stored beside it, both in the
-same file: `readableTextColor` picks a black or white label by WCAG luminance, and
-`quizEdgeColor` produces the solid depth colour under a quiz-coloured surface — the start modal's
-flat `0 4px 0` edge — by darkening the face 30%, the rule `--primary-edge` in `global.css`
-already applies to the theme primary. A near-black face lightens instead: darkened, it has no
-visible edge at all. Neither colour can be a Tailwind class, because a runtime value never
-reaches the JIT — both reach the element as inline custom properties (`--edge`, `--face`).
-
 > `gradient` is stored, editable and filterable but **never rendered** — the only component that
 > reads it has no call sites. See [`../deployment/known-issues.md`](../deployment/known-issues.md).
 > The proposer leaves it alone for that reason.
 
 ## 2. What the palette is for
+
+**The colour labels; it never acts.** Its first colour tints the category's icon on `CategoryTile`
+(`src/pages/Quiz/components/category-tile.tsx`), in the play history, the lobby's quiz picker and the
+*Host a board* list — and, as a trial, a catalogue chip on hover. Nothing else uses it.
+
+Until 2026-12-22 it also painted the start modal and the quiz listing: their edge, the category badge and
+the Start button. That was removed because:
+
+- **A button's colour has a meaning here.** Blue is "press this" and red is "delete". Food & Drink's red is
+  exactly the destructive button's (`#dc2626`), and Film & TV's is a shade darker.
+- **It didn't match where it opened from.** The catalogue is neutral, so a calm card opened a dialog in
+  another colour.
+- **Contrast.** The label was black or white by luminance, and on 7 of the 24 seeded categories it came out
+  under 4.5:1 (Travel 2.8:1). The primary is 5.2:1. The proposer's own ≥ 4.5 rule (§3) covers only
+  palettes it suggests.
 
 Telling categories apart in a list. A user learns "my Geography quizzes are the teal ones", and
 where a subject has an obvious colour association the palette may as well use it.

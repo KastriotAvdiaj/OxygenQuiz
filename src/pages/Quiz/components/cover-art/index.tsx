@@ -14,7 +14,16 @@ import { CLAY_DEFS, CLAY_DRAWINGS, categoryCoverKey } from "./rules";
  * the first cover's gradients would paint them all, and one removed from the page would blank the
  * rest. The markup is ours and static; nothing user-written reaches it.
  */
-export function CategoryCover({ category, className }: { category: string; className?: string }) {
+export function CategoryCover({
+  category,
+  className,
+  fit = "slice",
+}: {
+  category: string;
+  className?: string;
+  /** `slice` fills the box, cropping; `meet` shows the whole drawing. */
+  fit?: "slice" | "meet";
+}) {
   const key = categoryCoverKey(category);
   const prefix = `c${useId().replace(/[^a-zA-Z0-9]/g, "")}-`;
   const markup = useMemo(
@@ -30,7 +39,7 @@ export function CategoryCover({ category, className }: { category: string; class
   return (
     <svg
       viewBox="0 0 320 200"
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio={`xMidYMid ${fit}`}
       aria-hidden="true"
       className={cn("pointer-events-none select-none", className)}
       dangerouslySetInnerHTML={{ __html: markup }}

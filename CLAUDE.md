@@ -98,8 +98,8 @@ Full version, including the two failure modes this project has actually hit:
   rule above. Every theme color is published as `--color-<name>-<shade>` by the
   `paletteVariables` plugin in `tailwind.config.js`, so a prop that takes a color can name the
   scale (`liftColor="red-400"`) instead of carrying a hex, and a value with no token at all —
-  a quiz's category palette — reaches the element as an inline custom property (`--edge`,
-  `--face` on the start modal). Theme token first, palette entry second, raw color last: only
+  a quiz's category palette — reaches the element as an inline custom property (`--category` in
+  `category-tile.tsx`). Theme token first, palette entry second, raw color last: only
   the first follows the theme into dark mode.
 - **Inside a dashboard, a card is `bg-card border dark:border-foreground/30`.** The dashboard's
   `main` is `bg-muted`, and a plain `<Card>` is *also* `bg-muted` in dark mode — so it vanishes
@@ -120,8 +120,8 @@ Full version, including the two failure modes this project has actually hit:
   *Copied* state turns back after ~2s. A third: a button that only **opens a picker inside a form**
   (*Find a free video* in the Video question editor) is a flat `Button variant="outline"` with its
   icon — the form's own Save is the lifted action there. Pick the colour by the action's rank:
-  - **Primary** (the one thing to do here): default blue, or the screen's own accent (a quiz's
-    `--face` on the start modal).
+  - **Primary** (the one thing to do here): default blue. Never a category's colour: that labels a category in a list
+    (`CategoryTile`) and paints nothing that is pressed (`docs/entities/category-palettes.md` §2).
   - **Secondary** (a real alternative beside the primary): **muted** —
     `className="bg-muted text-foreground"` with `liftColor="muted"`, as *Play
     together* on the home hero and *Host for a class* in the quiz start modal — the same lift as

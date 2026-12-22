@@ -25,10 +25,13 @@ export function CreatorAvatar({
   name,
   imageUrl,
   className,
+  tooltip = true,
 }: {
   name?: string;
   imageUrl?: string | null;
   className?: string;
+  /** Off where the name is written beside the avatar. */
+  tooltip?: boolean;
 }) {
   const avatar = (
     <div aria-hidden="true" className="relative shrink-0">
@@ -47,7 +50,7 @@ export function CreatorAvatar({
     </div>
   );
 
-  if (!name) return avatar;
+  if (!name || !tooltip) return avatar;
 
   return (
     <TooltipProvider>

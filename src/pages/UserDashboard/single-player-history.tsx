@@ -1,11 +1,9 @@
-import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { ChevronRight, LayoutGrid, Play, Sparkles } from "lucide-react";
 import { cn } from "@/utils/cn";
 import type { QuizSessionSummary } from "@/types/quiz-session-types";
-import { categoryIcon } from "@/pages/Quiz/components/category-icon";
-import { parseQuizPalette } from "@/pages/Quiz/components/quiz-palette";
+import { CategoryTile, categoryColour } from "@/pages/Quiz/components/category-tile";
 import { quizPlayPath, sessionResultsPath } from "@/pages/Quiz/quiz-play-path";
 import { formatSessionDuration, sessionScore } from "@/pages/UserRelated/Profile/components/quiz-history-columns";
 import { groupByDay } from "./history-days";
@@ -80,27 +78,6 @@ const ScoreTile = ({ session }: { session: QuizSessionSummary }) => {
   );
 };
 
-/** The category's own colour, a runtime value: an inline custom property (CLAUDE.md). */
-const categoryColour = (palette?: string | null) =>
-  ({ "--category": parseQuizPalette(palette ?? undefined)[0] }) as CSSProperties;
-
-/**
- * The row's picture: the category's icon — the catalogue's own, so a category looks the same in both
- * places — softly in its colour. The name is written beside it, so the icon is decoration.
- */
-const CategoryTile = ({ category, palette }: { category: string; palette?: string | null }) => {
-  const Icon = categoryIcon(category);
-  return (
-    <span
-      aria-hidden="true"
-      style={categoryColour(palette)}
-      className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--category)_14%,transparent)] text-[color-mix(in_srgb,var(--category)_80%,hsl(var(--foreground)))] sm:flex"
-    >
-      <Icon className="h-6 w-6" />
-    </span>
-  );
-};
-
 const SessionRow = ({
   session,
   showDate,
@@ -124,7 +101,9 @@ const SessionRow = ({
       )}
     >
       <ScoreTile session={session} />
-      {session.category && <CategoryTile category={session.category} palette={session.colorPaletteJson} />}
+      {session.category && (
+        <CategoryTile category={session.category} palette={session.colorPaletteJson} className="hidden sm:flex" />
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 xl:flex-row xl:items-center xl:gap-4">
         <div className="min-w-0 flex-1">
