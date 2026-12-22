@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ChevronRight, LayoutGrid, Play, Sparkles } from "lucide-react";
 import { cn } from "@/utils/cn";
 import type { QuizSessionSummary } from "@/types/quiz-session-types";
+import { categoryIcon } from "@/pages/Quiz/components/category-icon";
 import { parseQuizPalette } from "@/pages/Quiz/components/quiz-palette";
 import { quizPlayPath, sessionResultsPath } from "@/pages/Quiz/quiz-play-path";
 import { formatSessionDuration, sessionScore } from "@/pages/UserRelated/Profile/components/quiz-history-columns";
@@ -15,7 +16,7 @@ import { usePlayReview, type PlayReview } from "./use-play-review";
 
 /**
  * The Single player tab's rows (docs/quiz/user-stats-history.md, "The dashboard's rows"): the score
- * first, on a tile coloured by how it went, then which quiz, then the numbers in columns.
+ * first, on a tile coloured by how it went, then its category's icon and which quiz, then the numbers in columns.
  */
 export const SinglePlayerSessions = ({
   sessions,
@@ -79,6 +80,27 @@ const ScoreTile = ({ session }: { session: QuizSessionSummary }) => {
   );
 };
 
+/** The category's own colour, a runtime value: an inline custom property (CLAUDE.md). */
+const categoryColour = (palette?: string | null) =>
+  ({ "--category": parseQuizPalette(palette ?? undefined)[0] }) as CSSProperties;
+
+/**
+ * The row's picture: the category's icon — the catalogue's own, so a category looks the same in both
+ * places — softly in its colour. The name is written beside it, so the icon is decoration.
+ */
+const CategoryTile = ({ category, palette }: { category: string; palette?: string | null }) => {
+  const Icon = categoryIcon(category);
+  return (
+    <span
+      aria-hidden="true"
+      style={categoryColour(palette)}
+      className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--category)_14%,transparent)] text-[color-mix(in_srgb,var(--category)_80%,hsl(var(--foreground)))] sm:flex"
+    >
+      <Icon className="h-6 w-6" />
+    </span>
+  );
+};
+
 const SessionRow = ({
   session,
   showDate,
@@ -98,10 +120,11 @@ const SessionRow = ({
     <div
       className={cn(
         HISTORY_ROW,
-        "group relative flex items-center gap-3 p-3 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-within:border-primary/40 motion-reduce:hover:translate-y-0 sm:gap-4",
+        "group relative flex items-center gap-3 px-4 py-3 sm:gap-4",
       )}
     >
       <ScoreTile session={session} />
+      {session.category && <CategoryTile category={session.category} palette={session.colorPaletteJson} />}
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 xl:flex-row xl:items-center xl:gap-4">
         <div className="min-w-0 flex-1">
@@ -111,7 +134,7 @@ const SessionRow = ({
               to={sessionPath(session)}
               data-play={session.id}
               onClick={(e) => isReviewable(session) && onOpen(e, session.id)}
-              className="truncate font-semibold after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+              className="truncate font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
             >
               {session.quizTitle}
             </Link>
@@ -125,11 +148,11 @@ const SessionRow = ({
           <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             {session.category && (
               <>
-                {/* The category's own colour, a runtime value: an inline custom property (CLAUDE.md). */}
+                {/* The phone's stand-in for the tile, which has no room there. */}
                 <span
                   aria-hidden="true"
-                  style={{ "--category": parseQuizPalette(session.colorPaletteJson ?? undefined)[0] } as CSSProperties}
-                  className="h-2 w-2 shrink-0 rounded-full bg-[var(--category)]"
+                  style={categoryColour(session.colorPaletteJson)}
+                  className="h-2 w-2 shrink-0 rounded-full bg-[var(--category)] sm:hidden"
                 />
                 <span className="truncate">{session.category}</span>
                 <span aria-hidden="true">·</span>

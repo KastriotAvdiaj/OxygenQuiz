@@ -9,8 +9,45 @@ import type { HistoryDay } from "./history-days";
 
 /** What both history tabs are built from — docs/quiz/user-stats-history.md, "The dashboard's rows". */
 
-/** A row's surface. `bg-card` with a border, since the dashboard page itself is `bg-muted` (CLAUDE.md). */
-export const HISTORY_ROW = "rounded-xl border bg-card shadow-sm dark:border-foreground/30";
+/**
+ * A surface on this page: the summary, the list, the empty state. The edge is `foreground/15`, not the
+ * default border — on the dashboard's `bg-muted` that one is invisible in light mode (1.01:1) — and the
+ * bottom one is thicker, the buttons' lift, so a white panel on a pale page has a shape.
+ */
+export const HISTORY_PANEL =
+  "rounded-xl border border-b-4 border-foreground/15 bg-card dark:border-foreground/30";
+
+/** Every row in the list: divided from the next by a line, tinted under the pointer. Not a card of its own. */
+export const HISTORY_ROW = "transition-colors duration-150 hover:bg-muted/50";
+
+/** The pager, as the panel's foot. */
+export const HISTORY_PAGER = "mt-0 border-t border-foreground/10 py-4 dark:border-foreground/20";
+
+/**
+ * The list's one surface: how many plays and how they're sorted at the top, then whatever is listed.
+ * One panel with divided rows rather than a card per row (docs/quiz/user-stats-history.md, "The
+ * dashboard's rows"): loose cards, a floating sort menu and headings on the page read as unfinished.
+ */
+export const HistoryPanel = ({
+  count,
+  action,
+  children,
+}: {
+  /** "105 plays" — undefined while it isn't known yet. */
+  count?: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className={`${HISTORY_PANEL} overflow-hidden`}>
+    <div className="flex min-h-14 items-center justify-between gap-4 border-b border-foreground/10 px-4 py-2.5 dark:border-foreground/20">
+      <p role="status" className="text-sm font-semibold tabular-nums">
+        {count}
+      </p>
+      {action}
+    </div>
+    {children}
+  </div>
+);
 
 /** One share of a `SplitBar`: a complete class string for its colour. */
 type Share = { label: string; count: number; bar: string };
@@ -40,7 +77,7 @@ const HistorySummary = ({
   return (
     <section
       aria-label="Summary"
-      className={`${HISTORY_ROW} mb-6 flex animate-in flex-col gap-5 p-5 fade-in-0 duration-200 motion-reduce:animate-none md:flex-row md:items-center md:gap-8`}
+      className={`${HISTORY_PANEL} mb-6 flex animate-in flex-col gap-5 p-5 fade-in-0 duration-200 motion-reduce:animate-none md:flex-row md:items-center md:gap-8`}
     >
       <div className="flex items-center gap-4">
         <span className="text-5xl font-bold leading-none tabular-nums text-primary lg:text-6xl">
@@ -133,7 +170,7 @@ export const MultiplayerSummary = () => {
 };
 
 /**
- * Rows under day headings; a day with no label (a list not in date order) has no heading.
+ * The panel's rows under day headings; a day with no label (a list not in date order) has no heading.
  * The caller keys this on the items it shows, so a new page or filter arrives with the same wave.
  */
 export function HistoryDays<T>({
@@ -150,11 +187,16 @@ export function HistoryDays<T>({
   let index = 0;
 
   return (
-    <div className="space-y-6">
+    <div className="divide-y divide-foreground/10 dark:divide-foreground/20">
       {days.map((day) => (
-        <section key={day.key} aria-label={day.label || undefined} className="space-y-2">
-          {day.label && <h2 className="px-1 text-sm font-semibold text-muted-foreground">{day.label}</h2>}
-          <ul className="space-y-2">
+        <section key={day.key} aria-label={day.label || undefined}>
+          {/* A strip across the panel, in full colour: as grey text on the page it was 3.9:1. */}
+          {day.label && (
+            <h2 className="border-b border-foreground/10 bg-muted/60 px-4 py-2 text-sm font-semibold dark:border-foreground/20">
+              {day.label}
+            </h2>
+          )}
+          <ul className="divide-y divide-foreground/10 dark:divide-foreground/15">
             {day.items.map((item) => (
               <motion.li key={itemKey(item)} {...cardEntrance(index++, 1, reduceMotion)}>
                 {children(item)}
@@ -179,7 +221,7 @@ export const HistoryEmpty = ({
   text: string;
   action: ReactNode;
 }) => (
-  <div className={`${HISTORY_ROW} flex flex-col items-center px-6 py-14 text-center`}>
+  <div className={`${HISTORY_PANEL} flex flex-col items-center px-6 py-14 text-center`}>
     <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
       <Icon className="h-7 w-7" aria-hidden="true" />
     </span>

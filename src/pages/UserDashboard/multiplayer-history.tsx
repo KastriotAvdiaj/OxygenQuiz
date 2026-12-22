@@ -18,7 +18,7 @@ import {
 import { initialsFromName } from "@/pages/Quiz/components/quiz-palette";
 import { sessionResultsPath } from "@/pages/Quiz/quiz-play-path";
 import { groupByDay } from "./history-days";
-import { HISTORY_ROW, HistoryDays, HistoryEmpty } from "./history-parts";
+import { HISTORY_PAGER, HISTORY_ROW, HistoryDays, HistoryEmpty, HistoryPanel } from "./history-parts";
 import { PlayReviewPanel } from "./play-review-panel";
 import { usePlayReview, type PlayReview } from "./use-play-review";
 
@@ -73,7 +73,7 @@ export const MultiplayerHistory = ({ userId }: { userId: string }) => {
   }
 
   return (
-    <div className="space-y-4">
+    <HistoryPanel count={`${data!.totalItems.toLocaleString()} ${data!.totalItems === 1 ? "lobby" : "lobbies"}`}>
       <div className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
         <HistoryDays
           key={lobbies.map((l) => l.lobbyKey).join()}
@@ -88,10 +88,11 @@ export const MultiplayerHistory = ({ userId }: { userId: string }) => {
       <PaginationControls
         pagination={data ? pagedResponseToPagination(data) : undefined}
         onPageChange={setPage}
+        className={HISTORY_PAGER}
       />
 
       <PlayReviewPanel review={review} ids={reviewableIds(lobbies, userId)} />
-    </div>
+    </HistoryPanel>
   );
 };
 
@@ -162,9 +163,8 @@ const LobbyRow = ({ lobby, userId, onOpen }: { lobby: LobbyHistory; userId: stri
     <Collapsible
       open={open}
       onOpenChange={setOpen}
-      className={cn(HISTORY_ROW, "overflow-hidden transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-md")}
     >
-      <CollapsibleTrigger className="flex w-full items-center gap-3 p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:gap-4">
+      <CollapsibleTrigger className={cn(HISTORY_ROW, "flex w-full items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:gap-4")}>
         <span className="flex shrink-0 -space-x-3" aria-hidden="true">
           {others.length === 0 ? (
             <Avatar className="h-9 w-9 sm:h-12 sm:w-12">
@@ -213,7 +213,7 @@ const LobbyRow = ({ lobby, userId, onOpen }: { lobby: LobbyHistory; userId: stri
       </CollapsibleTrigger>
 
       <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
-        <ol className="space-y-1 border-t p-2 dark:border-foreground/30">
+        <ol className="space-y-1 border-t border-foreground/10 bg-muted/30 p-2 dark:border-foreground/20">
           {matches.map((match, index) => (
             <MatchLine key={match.matchId} match={match} number={index + 1} userId={userId} onOpen={onOpen} />
           ))}

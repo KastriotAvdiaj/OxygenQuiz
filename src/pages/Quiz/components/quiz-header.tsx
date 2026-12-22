@@ -13,7 +13,8 @@ import type { SortOption } from "./quiz-sort";
 export { DEFAULT_SORT, SORT_RULES, type SortOption } from "./quiz-sort";
 
 const SORT_LABELS: Record<SortOption, string> = {
-  variety: "Mixed Categories",
+  // Not "Mixed Categories" (until 2026-12-22): beside category filters it read as one of them.
+  variety: "Featured",
   newest: "Newest First",
   oldest: "Oldest First",
   "title-asc": "A → Z",
@@ -64,42 +65,33 @@ interface QuizToolbarProps<S extends string = SortOption> {
 
   /**
    * Optional slot rendered between search and sort — each picker mounts its
-   * filter-panel trigger here (mobile drawer button on /choose-quiz, the
+   * filter-panel trigger here (the profile's drawer button, the
    * collapsible toggle in the multiplayer dialog).
    */
   filterAction?: React.ReactNode;
-
-  /**
-   * Render the search box (default true). The dashboard's play history turns it off — its
-   * search sits in the filter sidebar, like the other dashboard pages' panels.
-   */
-  showSearch?: boolean;
-
-  /**
-   * Leave the sort menu out below `sm`. For a page that offers it somewhere else on a phone —
-   * /choose-quiz puts it in the filter drawer, where it stops costing the toolbar a full row.
-   */
-  hideSortOnPhones?: boolean;
 }
 
 /**
- * The sort menu on its own, so it can sit in the toolbar and, on a phone, in the filter drawer
- * — one control, the same options and labels in both places.
+ * The sort menu on its own, so it can sit in the toolbar, over the catalogue's grid, in its
+ * phone sheet and in the play history's header — one control, the same options and labels.
  */
 export function QuizSortSelect<S extends string = SortOption>({
   value,
   onValueChange,
   options = SORT_LABELS as Record<S, string>,
+  label = "Sort quizzes",
   className,
 }: {
   value: S;
   onValueChange: (value: S) => void;
   options?: Record<S, string>;
+  /** The menu's name for a screen reader — what it sorts. */
+  label?: string;
   className?: string;
 }) {
   return (
     <Select value={value} onValueChange={(v) => onValueChange(v as S)}>
-      <SelectTrigger variant="minimal" aria-label="Sort quizzes" className={cn("h-9 w-full", className)}>
+      <SelectTrigger variant="minimal" aria-label={label} className={cn("h-9 w-full", className)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent variant="minimal">
@@ -130,8 +122,6 @@ export function QuizToolbar<S extends string = SortOption>({
   showCount = true,
   onClearFilters,
   filterAction,
-  showSearch = true,
-  hideSortOnPhones = false,
 }: QuizToolbarProps<S>) {
   return (
     <div>
@@ -142,7 +132,6 @@ export function QuizToolbar<S extends string = SortOption>({
             available room (capped by max-w-md) instead of a hardcoded width, so
             the toolbar breathes on wide/ultra-wide screens and stacks cleanly on
             mobile. Minimal style: hairline border, soft shadow, primary on focus. */}
-        {showSearch && (
         <div className="relative w-full lg:flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           <input
@@ -165,7 +154,6 @@ export function QuizToolbar<S extends string = SortOption>({
             </button>
           )}
         </div>
-        )}
 
         {/* Per-picker filter trigger (mobile drawer / dialog collapsible) */}
         {filterAction}
@@ -184,10 +172,7 @@ export function QuizToolbar<S extends string = SortOption>({
 
         {/* Sort + count — pinned to the right on desktop */}
         <div
-          className={cn(
-            "items-center gap-2 sm:gap-3 basis-full sm:basis-auto sm:ml-auto",
-            hideSortOnPhones ? "hidden sm:flex" : "flex",
-          )}
+          className="flex items-center gap-2 sm:gap-3 basis-full sm:basis-auto sm:ml-auto"
         >
           {sortBy !== undefined && onSortChange && (
             <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">

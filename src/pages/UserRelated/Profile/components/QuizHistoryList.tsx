@@ -31,8 +31,8 @@ const PAGE_SIZE = 20;
 /**
  * Everything the play history needs — filter state, the lookups its facets and pills label
  * from, the current server page — with no markup. Two shells render it: `QuizHistoryList`
- * below (the profile: toolbar + filter drawer) and `MyQuizHistory` (the dashboard: toolbar in
- * the table card, filters in a sidebar like My Quizzes). See docs/quiz/user-stats-history.md.
+ * below (the profile: toolbar + filter drawer) and `MyQuizHistory` (the dashboard: sort in the
+ * list panel's header, filters in a sidebar like My Quizzes). See docs/quiz/user-stats-history.md.
  */
 /** `QuizSessionMode.SinglePlayer` on the API — the `mode` filter takes the enum's number. */
 const SINGLE_PLAYER_MODE = 0;
@@ -100,16 +100,13 @@ export const QuizHistoryEmpty = () => (
   </div>
 );
 
-/** Search + sort. `filterAction` is the drawer trigger, where the shell has one. */
+/** Search + sort. `filterAction` is the drawer trigger. The dashboard has its own header (MyQuizHistory.tsx). */
 export const QuizHistoryToolbar = ({
   history,
   filterAction,
-  showSearch = true,
 }: {
   history: QuizHistoryState;
   filterAction?: React.ReactNode;
-  /** Off on the dashboard, whose search lives in the filter sidebar (which also clears it). */
-  showSearch?: boolean;
 }) => {
   const { filters, sessionsQuery } = history;
   return (
@@ -123,9 +120,8 @@ export const QuizHistoryToolbar = ({
       resultCount={sessionsQuery.data?.totalItems ?? 0}
       showCount={false}
       activeFilterCount={filters.activeCount}
-      onClearFilters={showSearch ? filters.clearAll : undefined}
+      onClearFilters={filters.clearAll}
       filterAction={filterAction}
-      showSearch={showSearch}
     />
   );
 };
@@ -172,15 +168,25 @@ export const QuizHistoryResults = ({
 }) => {
   const { filters, sessionsQuery, sessions, setPage, isFiltering } = history;
   const { data, isLoading, isError, isPlaceholderData } = sessionsQuery;
+  // The dashboard lists its plays inside a panel whose header already has the count.
+  const inPanel = renderSessions !== undefined;
 
   return (
     <>
       {isFiltering && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium tabular-nums text-muted-foreground">
-            {(data?.totalItems ?? 0).toLocaleString()}{" "}
-            {data?.totalItems === 1 ? "session" : "sessions"}
-          </span>
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2",
+            inPanel &&
+              "animate-in border-b border-foreground/10 px-4 py-2.5 fade-in-0 duration-200 motion-reduce:animate-none dark:border-foreground/20"
+          )}
+        >
+          {!inPanel && (
+            <span className="text-xs font-medium tabular-nums text-muted-foreground">
+              {(data?.totalItems ?? 0).toLocaleString()}{" "}
+              {data?.totalItems === 1 ? "session" : "sessions"}
+            </span>
+          )}
           {/* No "Clear all" here — the toolbar's Clear already does that. */}
           <ActiveFilterPills pills={filters.pills} />
         </div>
@@ -221,6 +227,7 @@ export const QuizHistoryResults = ({
           <PaginationControls
             pagination={data ? pagedResponseToPagination(data) : undefined}
             onPageChange={setPage}
+            className={cn(inPanel && "mt-0 border-t border-foreground/10 py-4 dark:border-foreground/20")}
           />
         </>
       )}
