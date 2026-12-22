@@ -947,6 +947,10 @@ timeLimit` points, i.e. ~33 pts on a 30s question but ~100 pts (10% of base) on 
   _Before trusting it:_ run the eval's `en-07`, `en-08` and `sq-07`, and check that the older
   topics are still planned as single subjects ("World War II in the Balkans" is the borderline
   one). Switch: `Ai:Source:Broad:Enabled`.
+- **P2 — Asking about unfinished topics is unmeasured on the real model (flow doc §2g, ADR 0054).**
+  Built 2026-12-21 with unit tests only. The risk is a question about a topic that was fine.
+  _Before trusting it:_ run the eval, whose topics are all complete (a `topic` entry under *asked* is a
+  false alarm), and try a few cut-off ones in both languages. Switch: `Ai:Source:Broad:AskWhenUnclear`.
 - **P3 — The topic plan ignores the author's extra instructions.** "General knowledge — only
   Europe" plans for general knowledge; the instruction still reaches the quiz prompt, which can
   only use the articles it was given. Pass it to `TopicPlanner` (and into its cache key).

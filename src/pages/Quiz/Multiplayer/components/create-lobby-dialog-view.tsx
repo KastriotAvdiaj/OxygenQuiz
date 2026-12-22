@@ -3,6 +3,7 @@ import { Users } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -12,6 +13,8 @@ import { LiftedButton } from "@/common/LiftedButton";
 export interface CreateLobbyDialogViewProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The quiz the lobby opens with, when it was chosen before the lobby. */
+  quizTitle?: string;
   maxPlayers: number;
   onIncrement: () => void;
   onDecrement: () => void;
@@ -28,6 +31,7 @@ export interface CreateLobbyDialogViewProps {
 export const CreateLobbyDialogView = ({
   open,
   onOpenChange,
+  quizTitle,
   maxPlayers,
   onIncrement,
   onDecrement,
@@ -42,6 +46,11 @@ export const CreateLobbyDialogView = ({
           <DialogTitle className="text-2xl font-bold text-center tracking-wider">
             Create Quiz Lobby
           </DialogTitle>
+          {quizTitle && (
+            <DialogDescription className="text-center">
+              With <span className="font-semibold text-foreground">{quizTitle}</span>
+            </DialogDescription>
+          )}
         </DialogHeader>
 
         <div className="py-6 font-quiz">

@@ -2,11 +2,12 @@ import { useRef } from "react";
 import { AlertTriangle, FileUp, Loader2 } from "lucide-react";
 
 import { LiftedButton } from "@/common/LiftedButton";
-import { Input, Label, Textarea } from "@/components/ui/form";
+import { Label, Textarea } from "@/components/ui/form";
 import { cn } from "@/utils/cn";
 
 import type { AiGenerationMode } from "../../../api/generate-ai-quiz";
 import { AI_QUESTION_LIMITS } from "../prompt";
+import { TopicField } from "./topic-field";
 
 /** One id for both branches — only ever one field is mounted, so they can't collide. */
 const FieldError = ({ error }: { error?: string }) =>
@@ -74,8 +75,8 @@ export interface GenerationInputProps {
    * Pass the same guarded handler the primary button uses, not the raw action — Enter and
    * the button must fail identically, or Enter becomes a way to skip validation.
    *
-   * Only the topic branch wires this up. In Source mode the control is a textarea, where
-   * Enter legitimately means "new line"; hijacking it there would stop people formatting
+   * Only the topic branch wires this up: a topic is one paragraph. In Source mode Enter
+   * legitimately means "new line"; hijacking it there would stop people formatting
    * the material they are pasting.
    */
   onSubmit?: () => void;
@@ -130,37 +131,18 @@ export const GenerationInput = ({
               screen and its weight is what says so (ai-quiz-wizard-view.tsx). */}
           What&apos;s this quiz about?
         </Label>
-        <Input
+        <TopicField
           id="ai-topic"
-          variant="minimal"
-          className={cn("mt-1 text-base", error && "minimal-input--error")}
-          // An example, not an instruction. "Type your topic here" restates the label
-          // directly above it and teaches nothing; the useful unknown for a first-time user
-          // is not *that* a topic goes here but how specific one may be — that an audience
-          // and a slant are allowed, not just a noun. Carried in the placeholder rather than
-          // a helper line under the field: it costs no vertical space on a screen whose
-          // primary action is 60px above the fold by budget
-          // (docs/adr/0002-quiz-creation-routes-hide-the-dashboard-header.md), and a hint
-          // that only matters while the box is empty should leave with the empty box.
+          // An example, not an instruction: the useful unknown for a first-time user is how
+          // specific a topic may be — that an audience and a slant are allowed. In the placeholder
+          // because a hint that only matters while the box is empty should leave with it.
           placeholder="e.g. World War II, for high-school students"
           value={topic}
-          onChange={(e) => onTopicChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" || !onSubmit) return;
-            // There is no <form> on this screen, so nothing submits on its own.
-            // preventDefault anyway: a stray implicit submission from a future wrapper
-            // would reload the page and lose everything typed.
-            e.preventDefault();
-            onSubmit();
-          }}
-          // Phone keyboards label their own action key, and the default is "return" —
-          // which on a single-line field reads as "make a new line" and hides the fact
-          // that Enter does anything at all (docs/RESPONSIVE.md). It is a label only:
-          // the handler above is what actually does the work.
-          enterKeyHint="go"
+          onChange={onTopicChange}
+          onSubmit={onSubmit}
           disabled={disabled}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? "ai-input-error" : undefined}
+          error={error}
+          errorId="ai-input-error"
         />
         <FieldError error={error} />
       </div>

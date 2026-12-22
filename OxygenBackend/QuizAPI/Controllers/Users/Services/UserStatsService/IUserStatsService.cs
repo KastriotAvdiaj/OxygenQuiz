@@ -1,5 +1,6 @@
 using QuizAPI.Common;
 using QuizAPI.DTOs.Quiz;
+using QuizAPI.Models.Quiz;
 
 namespace QuizAPI.Controllers.Users.Services.UserStatsService
 {
@@ -9,6 +10,6 @@ namespace QuizAPI.Controllers.Users.Services.UserStatsService
     /// </summary>
     public interface IUserStatsService
     {
-        Task<Result<UserQuizStatsDto>> GetUserQuizStatsAsync(Guid userId, CancellationToken ct = default);
+        Task<Result<UserQuizStatsDto>> GetUserQuizStatsAsync(Guid userId, QuizSessionMode? mode = null, CancellationToken ct = default);
     }
 }

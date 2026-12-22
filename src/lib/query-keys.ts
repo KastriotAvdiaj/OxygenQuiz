@@ -56,6 +56,7 @@ export const matchKeys = {
   all: ["matches"] as const,
   lobby: (roomCode: string) => [...matchKeys.all, "lobby", roomCode] as const,
   mine: (page: number, pageSize: number) => [...matchKeys.all, "mine", page, pageSize] as const,
+  myStats: () => [...matchKeys.all, "my-stats"] as const,
 };
 
 /**

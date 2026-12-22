@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { LoaderFunction, LoaderFunctionArgs } from "react-router-dom";
 import { userAuthLoader } from "@/lib/Auth";
-import { sessionResultsQueryOptions } from "@/pages/Quiz/Sessions/api/get-quiz-session";
+import { matchPlayersQueryOptions, sessionResultsQueryOptions } from "@/pages/Quiz/Sessions/api/get-quiz-session";
 import { guestSessionResultsQueryOptions } from "@/pages/Quiz/Sessions/api/guest-quiz-session";
 import {
   loadGuestQuizResults,
@@ -45,6 +45,8 @@ export const quizResultsLoader =
     const { sessionId } = args.params;
     await Promise.all([
       sessionId ? queryClient.prefetchQuery(sessionResultsQueryOptions(sessionId)) : undefined,
+      // A match has its own Overview, so the page waits to know which it is.
+      sessionId ? queryClient.prefetchQuery(matchPlayersQueryOptions(sessionId)) : undefined,
       preloadChunks(loadHomeLayout, loadQuizResults),
     ]);
 

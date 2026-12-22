@@ -738,6 +738,38 @@ export const GroundingWikipediaDown: Story = {
   },
 };
 
+/** A topic that stops half-way. The AI asks what was meant, with finished topics to pick from. */
+export const TopicNeedsFinishing: Story = {
+  args: {
+    topic: "The causes of the",
+    onAnswerTopic: fn(),
+    sourceChoice: {
+      status: "NeedsTopic",
+      language: "English",
+      question: "The causes of what?",
+      suggestions: ["The causes of the First World War", "The causes of the French Revolution"],
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "The causes of the First World War" }));
+    await expect(args.onAnswerTopic).toHaveBeenCalledWith("The causes of the First World War");
+  },
+};
+
+/** Nothing fits the topic: changing it is the main action, writing from memory the lesser one. */
+export const GroundingFoundNothing: Story = {
+  args: {
+    topic: "My grandmother's village in 1960",
+    sourceChoice: { status: "NoSource", language: "English", reason: "not-found" },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /Write from memory/ }));
+    await expect(args.onAnswerSource).toHaveBeenCalledWith({ sourceAcceptFromMemory: true });
+  },
+};
+
 // ── Confirming what the AI couldn't match ──────────────────────────────────────────────
 
 /**

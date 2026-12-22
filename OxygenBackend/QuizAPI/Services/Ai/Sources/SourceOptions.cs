@@ -158,6 +158,13 @@ namespace QuizAPI.Services.Ai.Sources
         public bool Enabled { get; set; } = true;
 
         /// <summary>
+        /// Ask the author when the plan says their topic is unfinished or names nothing (ADR 0054).
+        /// Off, such a topic is treated as one subject, as before 2026-12-21. The switch to use if
+        /// the model turns out to ask about topics that were fine.
+        /// </summary>
+        public bool AskWhenUnclear { get; set; } = true;
+
+        /// <summary>
         /// The size of the pool the model is asked for. Much more than one quiz needs, on purpose:
         /// each quiz is a random draw from it, which is what makes two quizzes on "General
         /// knowledge" differ (TopicPlanner, "A pool, and a different draw each time"). 30 until

@@ -67,6 +67,27 @@ namespace QuizAPI.Repositories
                 .Select(ProjectSummary)
                 .ToListAsync(ct);
 
+        public async Task<MatchStatsDto> GetStatsForUserAsync(Guid userId, CancellationToken ct = default)
+        {
+            var stats = await PlayedBy(userId)
+                .GroupBy(_ => 1)
+                .Select(g => new MatchStatsDto
+                {
+                    Played = g.Count(),
+                    Won = g.Count(m => m.WinnerUserId == userId),
+                    Tied = g.Count(m => m.WinnerUserId == null),
+                })
+                .FirstOrDefaultAsync(ct) ?? new MatchStatsDto();
+
+            stats.Opponents = await PlayedBy(userId)
+                .SelectMany(m => m.Sessions)
+                .Where(s => s.UserId != userId)
+                .Select(s => s.UserId)
+                .Distinct()
+                .CountAsync(ct);
+            return stats;
+        }
+
         public async Task<PagedResponse<LobbyHistoryDto>> ListLobbiesForUserAsync(Guid userId, int page, int pageSize, CancellationToken ct = default)
         {
             if (page < 1) page = 1;

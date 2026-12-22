@@ -70,4 +70,15 @@ public class MatchesController : BaseApiController
 
         return Ok(await _matches.ListLobbiesForUserAsync(userId.Value, page, pageSize, ct));
     }
+
+    /// <summary>The caller's matches played, won and tied, and how many people they played.</summary>
+    [HttpGet("mine/stats")]
+    [ProducesResponseType(typeof(MatchStatsDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyStats(CancellationToken ct)
+    {
+        var userId = _currentUser.UserId;
+        if (userId is null) return Unauthorized();
+
+        return Ok(await _matches.GetStatsForUserAsync(userId.Value, ct));
+    }
 }

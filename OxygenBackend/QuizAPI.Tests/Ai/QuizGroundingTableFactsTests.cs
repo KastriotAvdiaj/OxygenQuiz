@@ -105,7 +105,8 @@ public class QuizGroundingTableFactsTests
     public async Task Too_few_facts_alone_is_still_from_memory(string reason, SourceLookup lookup)
     {
         // Under MinFactsAlone (8): three facts are not a quiz.
-        var result = await Grounding(Source(lookup), Lists(3)).GroundAsync("World Cup finals", NoAnswers, default);
+        var result = await Grounding(Source(lookup), Lists(3)).GroundAsync(
+            "World Cup finals", new GroundingAnswers(null, null, AcceptFromMemory: true), default);
 
         Assert.Equal(GroundingStatus.Ungrounded, result.Status);
         Assert.Equal(reason, result.Reason);

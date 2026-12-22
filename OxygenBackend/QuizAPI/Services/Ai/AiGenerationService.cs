@@ -326,6 +326,7 @@ namespace QuizAPI.Services.Ai
                     // Passed, not read from the request's HttpContext: a generation also runs as
                     // a background job, where there is no request to read it from.
                     UserId = userId,
+                    TopicConfirmed = r.TopicConfirmed,
                 },
                 ct);
             if (grounding.Status is GroundingStatus.Off || grounding.NeedsChoice) return (r, grounding);

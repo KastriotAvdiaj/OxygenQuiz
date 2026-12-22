@@ -135,7 +135,7 @@ const UsernameForm = ({
         )}
       </div>
 
-      <DialogFooter>
+      <DialogFooter className="pt-4">
         <LiftedButton
           type="button"
           className="text-sm bg-muted-foreground dark:bg-muted"
@@ -298,17 +298,18 @@ const EmailForm = ({
         )}
       </div>
 
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
+      <DialogFooter className="pt-4">
+        <LiftedButton type="button" className="bg-muted-foreground dark:bg-muted text-sm" liftColor="muted" onClick={onDone}>
           Cancel
-        </Button>
-        <Button
+        </LiftedButton>
+        <LiftedButton
           type="submit"
+          className="text-sm text-white"
           disabled={request.isPending}
           isPending={request.isPending}
         >
           Send confirmation link
-        </Button>
+        </LiftedButton>
       </DialogFooter>
     </form>
   );

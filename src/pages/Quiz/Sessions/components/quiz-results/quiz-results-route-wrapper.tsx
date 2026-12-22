@@ -5,7 +5,7 @@ import { Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { QuizResults } from "./quiz-results";
 import { QuizLoadingView } from "../quiz-loading-view";
-import { useGetSessionResults } from "../../api/get-quiz-session";
+import { useGetSessionResults, useMatchPlayers } from "../../api/get-quiz-session";
 import { sessionResultsPath } from "@/pages/Quiz/quiz-play-path";
 
 export function QuizResultsRouteWrapper() {
@@ -20,6 +20,8 @@ export function QuizResultsRouteWrapper() {
   } = useGetSessionResults({
     sessionId: sessionId || "",
   });
+  // The loader warmed this too. Waited for, so a match never flashes the single-player page first.
+  const { isLoading: loadingPlayers } = useMatchPlayers({ sessionId: sessionId || "" });
 
   // `/quiz/:quizId/play` — the play route has always had the /play suffix (Router.tsx). Without
   // it this matches no route at all, so Try Again dropped the player on the not-found page.
@@ -35,7 +37,7 @@ export function QuizResultsRouteWrapper() {
 
   // Loading state — the same board as the rest of the quiz flow. The old markup had no
   // flex-1 and no height of its own, so it sat squashed against the top of the shell.
-  if (loading) {
+  if (loading || loadingPlayers) {
     return <QuizLoadingView label="Loading your results" />;
   }
 

@@ -1,13 +1,12 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, ChevronRight, ExternalLink, RotateCw } from "lucide-react";
-
-import type { ReactNode } from "react";
+import { AlertTriangle, ArrowLeft, ArrowRight, ExternalLink, RotateCw } from "lucide-react";
 
 import { LiftedButton } from "@/common/LiftedButton";
+import { EditPencil } from "@/components/icons/edit-pencil";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { cn } from "@/utils/cn";
 
 import type { AiGrounding, AiSourceCandidate } from "../../../api/generate-ai-quiz";
 
+import { ChoiceRow } from "./choice-row";
 import { sourceLabel, sourceNames } from "./source-labels";
 
 export interface SourceChoiceCardProps {
@@ -22,7 +21,7 @@ export interface SourceChoiceCardProps {
   onDecline: () => void;
   /** The source was down: ask again. */
   onRetry: () => void;
-  /** The source was down: go ahead from memory, knowing the cost. */
+  /** The source was down, or nothing fitted: go ahead from memory, knowing the cost. */
   onWriteFromMemory: () => void;
   /** Back to the form, to change the topic. Nothing is spent by leaving. */
   onEditTopic: () => void;
@@ -37,53 +36,6 @@ const LANGUAGE_LABELS: Record<string, { name: string; native?: string }> = {
 };
 
 const numberFormat = new Intl.NumberFormat();
-
-/**
- * A row to pick — the same bordered row as the question types in `QuestionTypeOptions`, so a
- * choice made here looks like every other choice on this screen. A chevron instead of a tick
- * circle: picking one *acts* (it generates), it doesn't toggle.
- */
-const ChoiceRow = ({
-  title,
-  detail,
-  onClick,
-  disabled,
-  muted = false,
-}: {
-  title: string;
-  detail?: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  muted?: boolean;
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    className={cn(
-      // The question-type rows' measurements: 44px, docs/RESPONSIVE.md's band for primary choices.
-      // `min-w-0`: a flex item's minimum width is its content's by default, so a long title
-      // ("Historia e futbollit në Kosovë") held the row at full text width on a phone and pushed
-      // it, and the link beside it, out past the card. With it, `truncate` below gets to work.
-      "flex min-h-11 w-full min-w-0 flex-1 items-center justify-between gap-3 rounded-lg border-2 px-3 py-2.5",
-      "text-left text-sm leading-tight transition-colors",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-      "disabled:cursor-not-allowed disabled:opacity-60",
-      muted
-        ? "border-dashed border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"
-        : "border-border text-foreground hover:border-primary hover:bg-primary/10",
-    )}
-  >
-    <span className="min-w-0">
-      {/* Then an ellipsis — but late: on a phone one line left "Historia e futb…", and two
-          still cut "Adopt a Git branching strategy" once the row also names its source. The
-          title is the thing being chosen. */}
-      <span className={cn("block break-words line-clamp-3 sm:line-clamp-2", !muted && "font-medium")}>{title}</span>
-      {detail && <span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span>}
-    </span>
-    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-  </button>
-);
 
 /**
  * Grounding's questions to the author (docs/quiz/ai-quiz-generation-flow.md §2e): which
@@ -135,6 +87,14 @@ export const SourceChoiceCard = ({
             title: "Which article should the quiz come from?",
             detail: `${quoted} matched more than one ${mixed ? "" : `${sourceLabel(providers[0])} `}article. The questions will be written only from the one you pick.`,
           }
+        : question.status === "NoSource"
+          ? {
+              title: "We couldn't find a source for this topic",
+              detail:
+                question.reason === "too-few-articles"
+                  ? `Too few articles turned up for ${quoted}. A narrower topic usually finds more.`
+                  : `No article fits ${quoted} well enough to write from. Wording it differently often finds one.`,
+            }
         : {
             title: `${down} ${downIsPlural ? "aren't" : "isn't"} answering`,
             detail: `We couldn't reach ${down === "The source" ? "the source" : down} to look up ${quoted}. It's usually back within a minute.`,
@@ -213,7 +173,7 @@ export const SourceChoiceCard = ({
           </div>
         )}
 
-        {question.status === "SourceUnavailable" && (
+        {(question.status === "SourceUnavailable" || question.status === "NoSource") && (
           <p className="flex items-start gap-2 text-sm text-amber-600 dark:text-amber-500">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <span>
@@ -227,14 +187,47 @@ export const SourceChoiceCard = ({
         {/* The way back on the left, the actions bottom right — where a dialog's footer puts
             them. On a phone the row wraps with the buttons on top (wrap-reverse), still right. */}
         <div className="flex flex-wrap-reverse items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onEditTopic}
-            disabled={busy}
-            className="text-muted-foreground hover:text-foreground text-sm flex items-center gap-1 disabled:opacity-60"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Change the topic
-          </button>
+          {/* Not for NoSource: there it is the main button. */}
+          {question.status !== "NoSource" && (
+            <button
+              type="button"
+              onClick={onEditTopic}
+              disabled={busy}
+              className="text-muted-foreground hover:text-foreground text-sm flex items-center gap-1 disabled:opacity-60"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Change the topic
+            </button>
+          )}
+
+          {question.status === "NoSource" && (
+            // Changing the topic is the action here, not the quiet way back: it is what gets a
+            // sourced quiz. Writing from memory is the lesser one, so muted.
+            <div className="flex w-full flex-col gap-3 sm:ml-auto sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+              <LiftedButton
+                type="button"
+                size="sm"
+                outerClassName="w-full sm:w-auto"
+                className="flex w-full items-center justify-center gap-2"
+                onClick={onEditTopic}
+                disabled={busy}
+              >
+                <EditPencil className="h-3.5 w-3.5" aria-hidden="true" />
+                Change the topic
+              </LiftedButton>
+              <LiftedButton
+                type="button"
+                size="sm"
+                outerClassName="w-full sm:w-auto"
+                className="flex w-full items-center justify-center gap-2 bg-muted text-foreground"
+                liftColor="muted"
+                onClick={onWriteFromMemory}
+                isPending={busy}
+              >
+                {!busy && <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                Write from memory
+              </LiftedButton>
+            </div>
+          )}
 
           {question.status === "SourceUnavailable" && (
             // `py-1 text-sm`: a pair of actions inside a card, not a page's primary call — at the

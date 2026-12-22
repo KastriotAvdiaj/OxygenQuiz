@@ -13,6 +13,12 @@ namespace QuizAPI.Services.Ai.Sources
 
         /// <summary>A selection across many subjects ("General knowledge"): read several articles.</summary>
         Broad = 1,
+
+        /// <summary>
+        /// What was typed is not a topic yet: cut off half-way ("The causes of the"), or naming
+        /// nothing a quiz could be about ("stuff", "asdf"). The author is asked (ADR 0054).
+        /// </summary>
+        Unclear = 2,
     }
 
     /// <param name="Subtopics">For <see cref="TopicKind.Broad"/>: article titles the model proposed.
@@ -23,6 +29,12 @@ namespace QuizAPI.Services.Ai.Sources
     public sealed record TopicPlan(TopicKind Kind, IReadOnlyList<string> Subtopics, string? Anchor = null)
     {
         public static readonly TopicPlan Single = new(TopicKind.Single, Array.Empty<string>());
+
+        /// <summary><see cref="TopicKind.Unclear"/>: the question to put to the author, in the quiz's language. Null when the model gave none.</summary>
+        public string? Question { get; init; }
+
+        /// <summary><see cref="TopicKind.Unclear"/>: finished topics the author may have meant. May be empty.</summary>
+        public IReadOnlyList<string> Suggestions { get; init; } = Array.Empty<string>();
     }
 
     /// <summary>
@@ -225,11 +237,15 @@ namespace QuizAPI.Services.Ai.Sources
             {{Marker}} An author typed a TOPIC for a quiz. Decide whether ONE encyclopedia article can carry the whole quiz.
 
             Reply with a single json object and NOTHING else:
-            { "kind": "single" | "broad", "subtopics": [string], "anchor": string | null }
+            { "kind": "single" | "broad" | "unclear", "subtopics": [string], "anchor": string | null, "question": string | null, "suggestions": [string] }
 
             "single": the topic names ONE subject that has its own Wikipedia article — a person, a place, an event, a work, an organism, a concept, a technology, or one well-defined field. Examples: "Photosynthesis", "World War II", "The human respiratory system", "C# programming language", "Skanderbeg". For "single", "subtopics" is [].
 
             "broad": the topic asks for a selection ACROSS many separate subjects, so no one article answers it. Examples: "General knowledge", "History's most significant events", "Famous scientists", "World capitals", "90s music", "Science trivia". An article ABOUT the phrase itself (the article "General knowledge") is not what the author wants.
+
+            "unclear": what was typed is NOT a topic yet, so any quiz would be a guess at what the author wanted. Only two cases count. It stops half-way through a phrase, so the subject itself is missing: "The causes of the", "World War II and the", "Historia e". Or it names nothing a quiz could be about: "stuff", "make it fun", "asdf". These are NOT unclear: a wide topic ("History" is one well-defined field, "General knowledge" is broad), a short one ("Rome"), a misspelt one ("Fotosynthesis"), a word with several meanings ("Mercury"), or a name you don't recognise. For those answer "single" or "broad".
+
+            For "unclear", "question" is one short, friendly question in {{language}} asking for exactly what is missing (at most 120 characters), and "suggestions" is 2 to 4 finished topics in {{language}} the author may have meant, each at most 80 characters, each continuing the author's own words where they can be continued ("The causes of the First World War"). When the words point nowhere, "suggestions" is []. For the other kinds "question" is null and "suggestions" is [].
 
             For "broad", list exactly {{count}} subtopics:
             - each is the exact title of a well-known {{language}} Wikipedia article — a real article, never a list page or a category ("Revolution", not "List of revolutions"). Include Wikipedia's own bracketed qualifier whenever the plain name is the title of something else: "Ratatouille (film)", not "Ratatouille", which is the dish; "Soul (2020 film)", not "Soul"; "Mercury (planet)";
@@ -280,6 +296,7 @@ namespace QuizAPI.Services.Ai.Sources
 
                 var value = kind.GetString()!.Trim();
                 if (string.Equals(value, "single", StringComparison.OrdinalIgnoreCase)) return TopicPlan.Single;
+                if (string.Equals(value, "unclear", StringComparison.OrdinalIgnoreCase)) return ParseUnclear(root);
                 if (!string.Equals(value, "broad", StringComparison.OrdinalIgnoreCase)) return null;
 
                 if (!root.TryGetProperty("subtopics", out var list) || list.ValueKind != JsonValueKind.Array)
@@ -308,6 +325,33 @@ namespace QuizAPI.Services.Ai.Sources
         }
 
         internal const int MaxSubtopicLength = 120;
+        internal const int MaxQuestionLength = 200;
+        internal const int MaxSuggestions = 4;
+
+        /// <summary>
+        /// The question and suggestions are extras: without either, the author is still asked, in
+        /// the wizard's own words. A too-long one is the model explaining itself, and is dropped.
+        /// </summary>
+        private static TopicPlan ParseUnclear(JsonElement root)
+        {
+            var question = root.TryGetProperty("question", out var q) && q.ValueKind == JsonValueKind.String
+                ? q.GetString()!.Trim()
+                : string.Empty;
+            var suggestions = root.TryGetProperty("suggestions", out var list) && list.ValueKind == JsonValueKind.Array
+                ? list.EnumerateArray()
+                    .Where(e => e.ValueKind == JsonValueKind.String)
+                    .Select(e => e.GetString()!.Trim())
+                    .Where(s => s.Length is > 0 and <= MaxSubtopicLength)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Take(MaxSuggestions)
+                    .ToList()
+                : new List<string>();
+            return new TopicPlan(TopicKind.Unclear, Array.Empty<string>())
+            {
+                Question = question.Length is > 0 and <= MaxQuestionLength ? question : null,
+                Suggestions = suggestions,
+            };
+        }
 
         /// <summary>
         /// One ledger row per planning call, like a palette proposal: the cost is counted by the

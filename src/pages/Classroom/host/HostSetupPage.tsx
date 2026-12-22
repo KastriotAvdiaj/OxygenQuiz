@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion, useAnimate, type Variants } from "framer-motion";
+import { AnimatePresence, motion, useAnimate, type Transition, type Variants } from "framer-motion";
 import { AlertCircle, ArrowLeftRight, ArrowRight, FolderX, LayoutGrid, Minus, Plus, Shuffle, Users } from "lucide-react";
 import { Button, Card, BlobLoader } from "@/components/ui";
 import { Input, Label } from "@/components/ui/form";
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AnimatedHeight } from "@/common/AnimatedHeight";
 import { LiftedButton } from "@/common/LiftedButton";
 import { cn } from "@/utils/cn";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -84,6 +85,26 @@ const STEP: Variants = {
   exit: (dir: number) => ({ opacity: 0, x: dir * -32 }),
 };
 const FADE: Variants = { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } };
+
+/** Setup's own changes (Team count, clocks): in over the time the layout takes to settle, out faster. */
+const SETTLE: Transition = { duration: 0.25, ease: [0.22, 1, 0.36, 1] };
+const LEAVE: Transition = { duration: 0.15, ease: "easeIn" };
+
+/**
+ * A Team's card. It arrives while its column is still opening from nothing, so its line of text
+ * stays on one line until the column is full width — wrapped into a sliver, it would stretch the row.
+ */
+const TEAM_CARD: Variants = {
+  enter: { opacity: 0, scale: 0.92, whiteSpace: "nowrap" },
+  center: { opacity: 1, scale: 1, transition: SETTLE, transitionEnd: { whiteSpace: "normal" } },
+  exit: { opacity: 0, scale: 0.92, transition: LEAVE },
+};
+/** The clock fields: they drop in from the Format control that brought them. */
+const CLOCKS: Variants = {
+  enter: { opacity: 0, y: -8 },
+  center: { opacity: 1, y: 0, transition: SETTLE },
+  exit: { opacity: 0, y: -8, transition: LEAVE },
+};
 
 const boardsQuery = (search: string) => ({
   pageSize: 12,
@@ -248,7 +269,8 @@ const Setup = ({ quizId, shareToken, onChangeBoard }: { quizId: number; shareTok
         </Button>
       </Card>
 
-      <Card className="space-y-4 p-5 bg-card border dark:border-foreground/30">
+      {/* Clipped sideways: a Team card arriving or leaving at the row's end must not widen the page. */}
+      <Card className="space-y-4 p-5 bg-card border dark:border-foreground/30 [overflow-x:clip]">
         <div className="flex flex-wrap items-end gap-4">
           {/* flex-col, not space-y: the controls below are inline-flex, and space-y's margin
               doesn't push an inline box onto its own line — "Teams" sat beside its numbers. */}
@@ -299,183 +321,233 @@ const Setup = ({ quizId, shareToken, onChangeBoard }: { quizId: number; shareTok
           )}
         </div>
 
-        <div ref={teamsScope} className={cn("grid gap-3", teams.length > 2 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2")}>
-          {teams.map((team, seat) => (
-            <div
-              key={seat}
-              data-empty-team={emptySeats.includes(seat) || undefined}
-              onDragOver={(e) => dragging && e.preventDefault()}
-              onDrop={() => {
-                if (dragging) setTeams((t) => moveStudent(t, dragging.from, dragging.index, seat));
-                setDragging(null);
-              }}
-              className={cn("space-y-3 rounded-xl border-2 p-4", TEAM_THEME[team.colour].fill, TEAM_THEME[team.colour].onFill)}
-            >
-              {/* A solid field on the coloured fill: the name is the one thing to edit here, so
-                  it gets the strongest contrast on the card rather than a hairline on colour. */}
-              <Input
-                aria-label={`Team ${seat + 1} name`}
-                // The name an empty field starts with (toStartInput falls back to it), so the
-                // placeholder says what the Team will actually be called.
-                placeholder={DEFAULT_TEAM_NAMES[seat]}
-                className="h-10 w-full rounded-lg border-0 bg-background px-3 text-base font-semibold text-foreground shadow-sm sm:text-base focus-visible:ring-2 focus-visible:ring-background/70 focus-visible:ring-offset-0"
-                maxLength={HOSTED_LIMITS.teamName}
-                value={team.name}
-                onChange={(e) => setTeams((t) => t.map((x, i) => (i === seat ? { ...x, name: e.target.value } : x)))}
-              />
-              {team.students.length === 0 && classSize !== null ? (
-                // With a Class an empty Team can't start. Quiet until Start is pressed, then a
-                // solid chip in destructive red — readable on all four fills, the error where the
-                // fix is (drop a name on this card).
-                attempted ? (
-                  <p
-                    role="alert"
-                    className="inline-flex items-center gap-1.5 rounded-md bg-background px-2 py-1 text-xs font-semibold text-destructive shadow-sm"
-                  >
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    Needs at least one student — drag a name here
-                  </p>
-                ) : (
-                  <p className="flex items-center gap-1 text-xs opacity-90">
-                    <Users className="h-3.5 w-3.5" /> No students yet — drag a name here.
-                  </p>
-                )
-              ) : team.students.length === 0 ? (
-                <p className="flex items-center gap-1 text-xs opacity-90">
-                  <Users className="h-3.5 w-3.5" /> No names — that&apos;s fine.
-                </p>
-              ) : (
-                <ul className="flex flex-wrap gap-1.5">
-                  {team.students.map((student, index) => (
-                    <li
-                      key={`${student}-${index}`}
-                      draggable
-                      onDragStart={() => setDragging({ from: seat, index })}
-                      className="inline-flex cursor-grab items-center gap-1 rounded-full bg-background py-0.5 pl-2.5 pr-1 text-sm text-foreground shadow-sm"
-                    >
-                      {student}
-                      {/* Drag works with a mouse; this works everywhere else. With two Teams there is
-                          only one place to go, so the button moves the name straight there — a
-                          menu with a single row would be a click for nothing. */}
-                      {teams.length === 2 ? (
-                        <button
-                          type="button"
-                          aria-label={`Move ${student} to ${teams[1 - seat].name || `Team ${2 - seat}`}`}
-                          onClick={() => setTeams((t) => moveStudent(t, seat, index, 1 - seat))}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        {/* At lg the row always has four tracks — with two Teams the last two are 0fr — because
+            grid-template-columns only animates between lists of the same length. The negative margin
+            takes back the two gaps beside those empty tracks. */}
+        <AnimatedHeight>
+          <div
+            ref={teamsScope}
+            className={cn(
+              "relative grid gap-3 transition-[grid-template-columns,margin] [transition-duration:250ms] [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:grid-cols-2",
+              teams.length > 2
+                ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
+                : "lg:-mr-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0fr)_minmax(0,0fr)]",
+            )}
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              {teams.map((team, seat) => (
+                <motion.div
+                  key={seat}
+                  variants={reduceMotion ? FADE : TEAM_CARD}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  data-empty-team={emptySeats.includes(seat) || undefined}
+                  onDragOver={(e) => dragging && e.preventDefault()}
+                  onDrop={() => {
+                    if (dragging) setTeams((t) => moveStudent(t, dragging.from, dragging.index, seat));
+                    setDragging(null);
+                  }}
+                  className={cn("space-y-3 rounded-xl border-2 p-4", TEAM_THEME[team.colour].fill, TEAM_THEME[team.colour].onFill)}
+                >
+                  {/* A solid field on the coloured fill: the name is the one thing to edit here, so
+                      it gets the strongest contrast on the card rather than a hairline on colour. */}
+                  <Input
+                    aria-label={`Team ${seat + 1} name`}
+                    // The name an empty field starts with (toStartInput falls back to it), so the
+                    // placeholder says what the Team will actually be called.
+                    placeholder={DEFAULT_TEAM_NAMES[seat]}
+                    className="h-10 w-full rounded-lg border-0 bg-background px-3 text-base font-semibold text-foreground shadow-sm sm:text-base focus-visible:ring-2 focus-visible:ring-background/70 focus-visible:ring-offset-0"
+                    maxLength={HOSTED_LIMITS.teamName}
+                    value={team.name}
+                    onChange={(e) => setTeams((t) => t.map((x, i) => (i === seat ? { ...x, name: e.target.value } : x)))}
+                  />
+                  {team.students.length === 0 && classSize !== null ? (
+                    // With a Class an empty Team can't start. Quiet until Start is pressed, then a
+                    // solid chip in destructive red — readable on all four fills, the error where the
+                    // fix is (drop a name on this card).
+                    attempted ? (
+                      <p
+                        role="alert"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-background px-2 py-1 text-xs font-semibold text-destructive shadow-sm"
+                      >
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        Needs at least one student — drag a name here
+                      </p>
+                    ) : (
+                      <p className="flex items-center gap-1 text-xs opacity-90">
+                        <Users className="h-3.5 w-3.5" /> No students yet — drag a name here.
+                      </p>
+                    )
+                  ) : team.students.length === 0 ? (
+                    <p className="flex items-center gap-1 text-xs opacity-90">
+                      <Users className="h-3.5 w-3.5" /> No names — that&apos;s fine.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-wrap gap-1.5">
+                      {team.students.map((student, index) => (
+                        <li
+                          key={`${student}-${index}`}
+                          draggable
+                          onDragStart={() => setDragging({ from: seat, index })}
+                          className="inline-flex cursor-grab items-center gap-1 rounded-full bg-background py-0.5 pl-2.5 pr-1 text-sm text-foreground shadow-sm"
                         >
-                          <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      ) : (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          aria-label={`Move ${student} to another team`}
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        >
-                          <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </DropdownMenuTrigger>
-                        {/* Only the *other* Teams: the old native select listed this one too, as a
-                            no-op "⇄" row that existed only to show the current value. */}
-                        <DropdownMenuContent align="start">
-                          <DropdownMenuLabel className="text-xs text-muted-foreground">Move to</DropdownMenuLabel>
-                          {teams.map((other, i) =>
-                            i === seat ? null : (
-                              <DropdownMenuItem
-                                key={i}
-                                onSelect={() => setTeams((t) => moveStudent(t, seat, index, i))}
-                              >
-                                {other.name || `Team ${i + 1}`}
-                              </DropdownMenuItem>
-                            ),
+                          {student}
+                          {/* Drag works with a mouse; this works everywhere else. With two Teams there is
+                              only one place to go, so the button moves the name straight there — a
+                              menu with a single row would be a click for nothing. */}
+                          {teams.length === 2 ? (
+                            <button
+                              type="button"
+                              aria-label={`Move ${student} to ${teams[1 - seat].name || `Team ${2 - seat}`}`}
+                              onClick={() => setTeams((t) => moveStudent(t, seat, index, 1 - seat))}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            >
+                              <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          ) : (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              aria-label={`Move ${student} to another team`}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                            >
+                              <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </DropdownMenuTrigger>
+                            {/* Only the *other* Teams: the old native select listed this one too, as a
+                                no-op "⇄" row that existed only to show the current value. */}
+                            <DropdownMenuContent align="start">
+                              <DropdownMenuLabel className="text-xs text-muted-foreground">Move to</DropdownMenuLabel>
+                              {teams.map((other, i) =>
+                                i === seat ? null : (
+                                  <DropdownMenuItem
+                                    key={i}
+                                    onSelect={() => setTeams((t) => moveStudent(t, seat, index, i))}
+                                  >
+                                    {other.name || `Team ${i + 1}`}
+                                  </DropdownMenuItem>
+                                ),
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                           )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-        </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </AnimatedHeight>
       </Card>
 
-      <Card className="space-y-4 p-5 bg-card border dark:border-foreground/30">
-        {/* Top row: the choice, then (when timed) the turn clock beside it. Game time sits under
-            them — it's the one value that needs a stepper's room. */}
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label>Format</Label>
-            <SegmentedControl
-              aria-label="Time limit"
-              value={clocks.timed ? "timed" : "none"}
-              onValueChange={(v) => setClocks(v === "timed" ? { timed: true, minutes: 20, turnSeconds: 60 } : { timed: false })}
-              options={[
-                { value: "none", label: "No time limit" },
-                { value: "timed", label: "Timed" },
-              ]}
-            />
-          </div>
-          {clocks.timed && (
+      <Card className="p-5 bg-card border dark:border-foreground/30">
+        <AnimatedHeight>
+          {/* Top row: the choice, then (when timed) the turn clock beside it. Game time sits under
+              them — it's the one value that needs a stepper's room. */}
+          <div className="relative flex flex-wrap items-end gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label>Each turn</Label>
+              <Label>Format</Label>
               <SegmentedControl
-                aria-label="Turn time"
-                value={String(clocks.turnSeconds)}
-                onValueChange={(v) => setClocks({ ...clocks, turnSeconds: Number(v) })}
-                options={HOSTED_LIMITS.turnSeconds.map((s) => ({ value: String(s), label: `${s}s` }))}
+                aria-label="Time limit"
+                value={clocks.timed ? "timed" : "none"}
+                onValueChange={(v) => setClocks(v === "timed" ? { timed: true, minutes: 20, turnSeconds: 60 } : { timed: false })}
+                options={[
+                  { value: "none", label: "No time limit" },
+                  { value: "timed", label: "Timed" },
+                ]}
               />
             </div>
-          )}
-        </div>
-        {clocks.timed ? (
-          <>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="host-minutes">Game time (minutes)</Label>
-              {/* − / + like the Host a lobby dialog's player count. The box stays typeable for an
-                  odd number; the buttons step by 5 and both clamp to the API's range. */}
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="icon"
-                  onClick={() => setClocks({ ...clocks, minutes: clampMinutes(clocks.minutes - MINUTE_STEP) })}
-                  disabled={clocks.minutes <= HOSTED_LIMITS.minGameMinutes}
-                  className="h-9 w-9 shrink-0 rounded-full bg-primary text-white hover:bg-primary/80"
-                  aria-label="Less game time"
+            <AnimatePresence mode="popLayout" initial={false}>
+              {clocks.timed && (
+                <motion.div
+                  key="turn"
+                  variants={reduceMotion ? FADE : CLOCKS}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  className="flex flex-col gap-1.5"
                 >
-                  <Minus className="h-4 w-4" />
-                </Button>
-                <Input
-                  id="host-minutes"
-                  type="number"
-                  variant="minimal"
-                  inputMode="numeric"
-                  min={HOSTED_LIMITS.minGameMinutes}
-                  max={HOSTED_LIMITS.maxGameMinutes}
-                  value={clocks.minutes}
-                  onChange={(e) => setClocks({ ...clocks, minutes: Number(e.target.value) })}
-                  onBlur={() => setClocks({ ...clocks, minutes: clampMinutes(clocks.minutes) })}
-                  className="w-16 text-center text-lg font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  onClick={() => setClocks({ ...clocks, minutes: clampMinutes(clocks.minutes + MINUTE_STEP) })}
-                  disabled={clocks.minutes >= HOSTED_LIMITS.maxGameMinutes}
-                  className="h-9 w-9 shrink-0 rounded-full bg-primary text-white hover:bg-primary/80"
-                  aria-label="More game time"
+                  <Label>Each turn</Label>
+                  <SegmentedControl
+                    aria-label="Turn time"
+                    value={String(clocks.turnSeconds)}
+                    onValueChange={(v) => setClocks({ ...clocks, turnSeconds: Number(v) })}
+                    options={HOSTED_LIMITS.turnSeconds.map((s) => ({ value: String(s), label: `${s}s` }))}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+          <div className="relative mt-4">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {clocks.timed ? (
+                <motion.div
+                  key="timed"
+                  variants={reduceMotion ? FADE : CLOCKS}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  className="space-y-4"
                 >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              A turn that runs out passes to the next team. When the game time is up, the round is finished so every team has had as many turns.
-            </p>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">You set the pace in class. You can pause at any time either way.</p>
-        )}
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="host-minutes">Game time (minutes)</Label>
+                    {/* − / + like the Host a lobby dialog's player count. The box stays typeable for an
+                        odd number; the buttons step by 5 and both clamp to the API's range. */}
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="icon"
+                        onClick={() => setClocks({ ...clocks, minutes: clampMinutes(clocks.minutes - MINUTE_STEP) })}
+                        disabled={clocks.minutes <= HOSTED_LIMITS.minGameMinutes}
+                        className="h-9 w-9 shrink-0 rounded-full bg-primary text-white hover:bg-primary/80"
+                        aria-label="Less game time"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </Button>
+                      <Input
+                        id="host-minutes"
+                        type="number"
+                        variant="minimal"
+                        inputMode="numeric"
+                        min={HOSTED_LIMITS.minGameMinutes}
+                        max={HOSTED_LIMITS.maxGameMinutes}
+                        value={clocks.minutes}
+                        onChange={(e) => setClocks({ ...clocks, minutes: Number(e.target.value) })}
+                        onBlur={() => setClocks({ ...clocks, minutes: clampMinutes(clocks.minutes) })}
+                        className="w-16 text-center text-lg font-semibold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      />
+                      <Button
+                        type="button"
+                        size="icon"
+                        onClick={() => setClocks({ ...clocks, minutes: clampMinutes(clocks.minutes + MINUTE_STEP) })}
+                        disabled={clocks.minutes >= HOSTED_LIMITS.maxGameMinutes}
+                        className="h-9 w-9 shrink-0 rounded-full bg-primary text-white hover:bg-primary/80"
+                        aria-label="More game time"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    A turn that runs out passes to the next team. When the game time is up, the round is finished so every team has had as many turns.
+                  </p>
+                </motion.div>
+              ) : (
+                <motion.p
+                  key="untimed"
+                  variants={reduceMotion ? FADE : CLOCKS}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  className="text-sm text-muted-foreground"
+                >
+                  You set the pace in class. You can pause at any time either way.
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </div>
+        </AnimatedHeight>
       </Card>
 
       <div className="flex flex-wrap items-center justify-end gap-3">

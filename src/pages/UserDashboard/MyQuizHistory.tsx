@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { Card, BlobLoader } from "@/components/ui";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { Gamepad2, Play } from "lucide-react";
+import { LiftedButton } from "@/common/LiftedButton";
+import { BlobLoader } from "@/components/ui";
 import { useUser } from "@/lib/Auth";
 import {
   Sheet,
@@ -8,7 +12,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
-  QuizHistoryEmpty,
   QuizHistoryFilterButton,
   QuizHistoryResults,
   QuizHistoryToolbar,
@@ -16,7 +19,9 @@ import {
 } from "@/pages/UserRelated/Profile/components/QuizHistoryList";
 import { QuizHistoryFilterPanel } from "@/pages/UserRelated/Profile/components/quiz-history-filters";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { HistoryEmpty, MultiplayerSummary, SinglePlayerSummary } from "./history-parts";
 import { MultiplayerHistory } from "./multiplayer-history";
+import { SinglePlayerSessions } from "./single-player-history";
 
 /**
  * Two tabs, because the two kinds of play are different lists (decided 2026-10-11;
@@ -39,11 +44,11 @@ const HISTORY_TABS: { value: HistoryTab; label: string }[] = [
  * so it holds the aggregate numbers only, while history is a list you scroll, paginate and
  * click into — a workspace task, and the dashboard is the workspace.
  *
- * The page uses the same shell as My Quizzes and My Questions — title row, the table in a
- * `Card`, filters (search included) in a sticky sidebar from `lg` up and in a sheet below it —
- * so the three dashboard lists read as one set. The pieces inside are the
- * profile's (`useQuizHistory` and friends in QuizHistoryList.tsx); only the arrangement differs.
- * Rows link to the existing results page, which already renders the per-question review.
+ * Each tab opens with its own totals, then its plays under day headings — rows, not the
+ * profile's table (docs/quiz/user-stats-history.md, "The dashboard's rows"). Filters, search
+ * included, are in a sticky sidebar from `lg` up and in a sheet below it, as on My Quizzes. The
+ * state is the profile's (`useQuizHistory` and friends in QuizHistoryList.tsx).
+ * A row opens in a panel beside the list (play-review-panel.tsx).
  */
 export const MyQuizHistory = () => {
   const { data: user } = useUser();
@@ -65,13 +70,17 @@ export const MyQuizHistory = () => {
 
 /**
  * One header and one `Tabs` for both tabs, so switching only swaps what is under the tabs. Each
- * tab used to render its own header and its own tab control: the multiplayer one had lost the
- * description line, and because the control was remounted on every switch its pill had nothing
- * to slide from. The single-player history state lives here too, so its filters and page survive
+ * tab used to render its own header and its own tab control, and because the control was
+ * remounted on every switch its pill had nothing to slide from. The single-player history state lives here too, so its filters and page survive
  * a trip to the other tab.
  */
 const HistoryPage = ({ userId }: { userId: string }) => {
-  const [tab, setTab] = useState<HistoryTab>("single");
+  const navigate = useNavigate();
+  // In the URL, so a refresh with a match open comes back to the matches it belongs to, and a
+  // match's results page can link here.
+  const [params, setParams] = useSearchParams();
+  const tab: HistoryTab = params.get("tab") === "multiplayer" ? "multiplayer" : "single";
+  const setTab = (next: HistoryTab) => setParams(next === "single" ? {} : { tab: next }, { replace: true });
   // Matches are the other tab's, listed by lobby — so this list leaves them out.
   const history = useQuizHistory(userId, { singlePlayerOnly: true });
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -91,22 +100,27 @@ const HistoryPage = ({ userId }: { userId: string }) => {
   return (
     <>
       <div className="flex justify-between items-center gap-4 mb-6">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold">Quiz History</h1>
-          <p className="text-sm text-muted-foreground">
-            Every quiz you've played. Select one to review your answers.
-          </p>
-        </div>
-        {tab === "single" && !history.hasNoPlays && (
-          <QuizHistoryFilterButton
-            className="lg:hidden"
-            count={history.filters.activeCount}
-            onClick={() => setFiltersOpen(true)}
-          />
-        )}
+        <h1 className="text-3xl font-bold">Quiz History</h1>
+        <AnimatePresence initial={false}>
+          {tab === "single" && !history.hasNoPlays && (
+            <motion.div
+              key="filters"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              className="lg:hidden"
+            >
+              <QuizHistoryFilterButton
+                count={history.filters.activeCount}
+                onClick={() => setFiltersOpen(true)}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      <Tabs value={tab} onValueChange={(value) => setTab(value as HistoryTab)}>
+      <Tabs variant="muted" value={tab} onValueChange={(value) => setTab(value as HistoryTab)}>
         <TabsList aria-label="Which plays to list" className="mb-6">
           {HISTORY_TABS.map((t) => (
             <TabsTrigger key={t.value} value={t.value}>
@@ -116,17 +130,32 @@ const HistoryPage = ({ userId }: { userId: string }) => {
         </TabsList>
 
         <TabsContent value="single" className="mt-0">
+          <SinglePlayerSummary userId={userId} />
           {history.hasNoPlays ? (
-            <Card className="p-6 bg-card border dark:border-foreground/30">
-              <QuizHistoryEmpty />
-            </Card>
+            <HistoryEmpty
+              icon={Gamepad2}
+              title="No quizzes played yet"
+              text="Play one and it shows up here, with your score and every answer."
+              action={
+                <LiftedButton onClick={() => navigate("/choose-quiz")} className="flex items-center gap-2">
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                  Find a quiz
+                </LiftedButton>
+              }
+            />
           ) : (
             <div className="flex gap-6 items-start">
-              <div className="flex-1 min-w-0">
-                <Card className="p-6 bg-card border dark:border-foreground/30 space-y-4">
-                  <QuizHistoryToolbar history={history} showSearch={false} />
-                  <QuizHistoryResults history={history} tone="primary" />
-                </Card>
+              <div className="flex-1 min-w-0 space-y-4">
+                <QuizHistoryToolbar history={history} showSearch={false} />
+                <QuizHistoryResults
+                  history={history}
+                  renderSessions={(sessions) => (
+                    <SinglePlayerSessions
+                      sessions={sessions}
+                      byDay={history.filters.sort === "newest" || history.filters.sort === "oldest"}
+                    />
+                  )}
+                />
               </div>
 
               {/* Same sticky sidebar as My Quizzes. */}
@@ -138,9 +167,8 @@ const HistoryPage = ({ userId }: { userId: string }) => {
         </TabsContent>
 
         <TabsContent value="multiplayer" className="mt-0">
-          <Card className="p-6 bg-card border dark:border-foreground/30 space-y-4">
-            <MultiplayerHistory userId={userId} />
-          </Card>
+          <MultiplayerSummary />
+          <MultiplayerHistory userId={userId} />
         </TabsContent>
       </Tabs>
 

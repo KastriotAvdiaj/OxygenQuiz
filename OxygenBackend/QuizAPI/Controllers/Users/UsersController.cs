@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using QuizAPI.Middleware;
 using QuizAPI.Services.CurrentUserService;
 using QuizAPI.Services.Interfaces;
+using QuizAPI.Models.Quiz;
 
 namespace QuizAPI.Controllers.Users
 {
@@ -113,18 +114,19 @@ namespace QuizAPI.Controllers.Users
         /// Aggregate quiz-play statistics for the profile page (quizzes played, accuracy,
         /// average/best score, average answer time). Own stats only — admins may view anyone's —
         /// mirroring the visibility rule on <c>GET /api/QuizSessions/user/{userId}</c>.
+        /// <c>?mode=</c> narrows them to single-player or multiplayer plays; without it, all of them.
         /// See docs/quiz/user-stats-history.md.
         /// </summary>
         [HttpGet("{id:guid}/quiz-stats")]
         [Authorize]
         [ProducesResponseType(typeof(UserQuizStatsDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
-        public async Task<IActionResult> GetQuizStats(Guid id, CancellationToken ct)
+        public async Task<IActionResult> GetQuizStats(Guid id, [FromQuery] QuizSessionMode? mode, CancellationToken ct)
         {
             if (_currentUser.UserId is null) return Unauthorized();
             if (id != _currentUser.UserId && !_currentUser.IsAdmin) return Forbid();
 
-            var result = await _userStatsService.GetUserQuizStatsAsync(id, ct);
+            var result = await _userStatsService.GetUserQuizStatsAsync(id, mode, ct);
             return HandleResult(result);
         }
 

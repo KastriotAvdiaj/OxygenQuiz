@@ -69,7 +69,8 @@ interface TopicRow {
 
 /** What `--grounding` was told by the server, per topic. Written to raw/ and read by parse. */
 interface GroundingInfo {
-  status: "Grounded" | "Ungrounded" | "NeedsLanguage" | "NeedsArticle" | "SourceUnavailable";
+  status: "Grounded" | "Ungrounded" | "NeedsLanguage" | "NeedsArticle" | "SourceUnavailable" | "NeedsTopic" | "NoSource";
+  suggestions?: string[] | null;
   language?: string | null;
   reason?: string | null;
   source?: { provider: string; title: string; url?: string | null; text: string; language: string } | null;
@@ -81,7 +82,7 @@ interface GroundingInfo {
 
 /** One question the server put to the "author", and how the run answered it. */
 interface Ask {
-  kind: "language" | "article" | "unavailable";
+  kind: "language" | "article" | "unavailable" | "topic" | "no-source";
   offered: string[];
   answered: string;
   /** True when topics.json didn't say what to pick and the run took the first offer. */
@@ -231,7 +232,7 @@ async function promptFor(
 ): Promise<{ prompt: string; grounding: GroundingInfo | null; asks: Ask[]; request: Record<string, unknown> }> {
   const asks: Ask[] = [];
   let body = { ...request };
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const result = await fetchPrompt(token, body);
     if ("prompt" in result) return { ...result, asks, request: body };
 
@@ -261,6 +262,13 @@ async function promptFor(
       // A source was down. An author could wait; a measurement shouldn't silently become a
       // from-memory run, so the report marks the topic (asked: unavailable) and it can be re-run.
       asks.push({ kind: "unavailable", offered: ["try again", "write from memory"], answered: "write from memory", auto: true });
+      body = { ...body, SourceAcceptFromMemory: true, SourceLanguage: question.language ?? topic.language };
+    } else if (question.status === "NeedsTopic" && !asks.some((a) => a.kind === "topic")) {
+      // Every eval topic is a finished one, so being asked is a finding: the report shows it.
+      asks.push({ kind: "topic", offered: question.suggestions ?? [], answered: "use it as it is", auto: true });
+      body = { ...body, TopicConfirmed: true, SourceLanguage: question.language ?? topic.language };
+    } else if (question.status === "NoSource" && !asks.some((a) => a.kind === "no-source")) {
+      asks.push({ kind: "no-source", offered: ["change the topic", "write from memory"], answered: "write from memory", auto: false });
       body = { ...body, SourceAcceptFromMemory: true, SourceLanguage: question.language ?? topic.language };
     } else {
       throw new Error(`The server asked again after being answered: ${JSON.stringify(question)}`);

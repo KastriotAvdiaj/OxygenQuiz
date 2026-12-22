@@ -85,6 +85,16 @@ public class AiPromptBuilderTests
     }
 
     [Fact]
+    public void TheTitleNamesATheme_AndNeverListsTheItems()
+    {
+        // "Vocabulary: Canonized, Imperative, Deplored, Tantamount, Accord, Unilaterally" (2026-12-22).
+        var prompt = Builder.Build(InferredRequest());
+
+        Assert.Contains("NEVER list the items the questions are about", prompt);
+        Assert.Contains("must not contain an answer", prompt);
+    }
+
+    [Fact]
     public void OnlyOffersCategoryNamesItWasGiven()
     {
         var prompt = Builder.Build(InferredRequest());

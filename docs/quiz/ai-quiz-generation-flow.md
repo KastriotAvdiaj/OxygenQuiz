@@ -388,9 +388,10 @@ source, cost nothing:
 
 | Step | Decides | When unsure |
 |---|---|---|
+| 0. Topic | Is it a topic yet? The topic plan says (§2g) | Ask: *what did you mean?*, with finished topics to pick |
 | 1. Language | English or Albanian: the author's answer, else the topic's own words (`TopicLanguage`: ë/ç, function words, xh/zh/gj, w/ph…), else which edition has exactly that title | Ask: *English or Albanian?* |
 | 2. Article | The search hit whose **title** matches the topic (`SourceSelection`) | Ask: *which article?* — with "none of these" |
-| 3. Fallback | A stub, no match, or "none of these" | Writes from memory and says why (`reason`) |
+| 3. Fallback | A stub, no match, or too few articles for a broad topic | Ask: *change the topic, or write from memory?* (`NoSource`, since 2026-12-21; it used to go ahead by itself). After "none of these" it writes from memory, and either way the review says why (`reason`) |
 | — A source down | Retried once, then reported as unavailable — never as "not found" | Ask: *try again, or write from memory?* — naming the source, with what that costs |
 
 A language with no source (an explicitly named German) is ungrounded, never translated — the
@@ -523,8 +524,8 @@ referring to it in any language.
 
 **The contract.** A request carries the author's answers as `sourceLanguage`, `sourceTitle` with
 `sourceProvider` (the picked candidate's `key` and `provider` — on Learn the key is the page's
-URL, and anything but a Learn documentation URL is refused unfetched), `sourceDeclined` or
-`sourceAcceptFromMemory`. A question comes back as **409 `SourceNeedsChoice`** with `grounding`
+URL, and anything but a Learn documentation URL is refused unfetched), `sourceDeclined`,
+`sourceAcceptFromMemory` or `topicConfirmed` (§2g). A question comes back as **409 `SourceNeedsChoice`** with `grounding`
 holding the options — candidates carry `provider` and `key`; an outage carries `unreachable`; every grounded or ungrounded response carries `grounding` with the article (title,
 URL, text — the text is what the quote check needs; for a broad topic also `parts`, §2f; with a list's rows also `factCount` and `factSources`, each page's title, link, licence and count) or the reason there is none. `ai-prompt`
 grounds only when the request says `ground: true` — the eval does; the own-AI page doesn't yet.
@@ -692,6 +693,40 @@ model-free; it still takes no slot.
 
 Settings: `Ai:Source:Broad` (`BroadTopicOptions`), listed in
 [`../deployment/configuration.md`](../deployment/configuration.md).
+
+## 2g. Unfinished topics — asked about, once
+
+> **Status: built 2026-12-21, on with §2f (`Ai:Source:Broad:AskWhenUnclear`). Not yet measured on
+> the real model.** Why it is the plan's job: [ADR 0054](../adr/0054-the-ai-may-ask-what-a-topic-means-once.md).
+
+The topic plan (§2f) has a third answer, `unclear`: the topic stops before its subject ("The causes
+of the"), or names nothing ("stuff"). It comes with a question and up to four finished topics, in the
+quiz's language. Grounding returns `NeedsTopic` before looking anything up, so it costs no generation.
+
+**In the wizard** it is `TopicClarifyCard`, in the slot the other questions use. The author picks a
+suggestion, finishes their own words in the box (it starts with them), or presses *Use it as it is*.
+All three send the topic back with `topicConfirmed: true`, and it isn't asked again.
+
+**Not unclear:** wide, short, misspelt, ambiguous or unfamiliar topics. "Mercury" is still settled by
+Wikipedia's disambiguation page (§2e).
+
+The language is settled first, because the question is written in it. So a topic that is also
+unreadable as English or Albanian ("asdf") is asked about both, one after the other.
+
+**The topic box** is a textarea that grows, with its 200 characters counted (`TopicField`). Enter still
+generates; a pasted line break becomes a space. Until then the limit was only the API's, and a longer
+topic came back as a refused request.
+
+**Trying it without a key:** the fake provider calls any topic ending in "of" or "the" unclear.
+Grounding has to be on.
+
+## 2h. The title names a theme
+
+Since 2026-12-22 the prompt asks for a title of 2 to 6 words that names what the questions share, never
+the items they are about, and never an answer (`AiPromptBuilder.TitleRule`). It used to say "short,
+specific… Name the subject", and a vocabulary quiz came back titled with all six words it tested. The
+author can still edit the title in the review. It is an instruction, not a check: no code rejects a
+title that breaks it.
 
 ## 3. One request, end to end
 
@@ -1141,7 +1176,7 @@ The code set is closed. Adding one means touching all four columns of this table
 | `SourceTooLarge` | An upload over `Ai:MaxSourceFileBytes`. Long *text* is cut, not refused. | 400 | untouched | The size limit, and "paste the part you want". |
 | `UnreadableSource` | Upload: unknown format, encrypted PDF, corrupt file, or no text (a scan) | 400 | untouched | One message per case, each naming the fix. |
 | `UnsupportedLanguage` | Source material not in English or Albanian (§2d) — on upload, or at generate for a paste | 400 | untouched | "Your material needs to be in English or Albanian." + "Nothing was used". |
-| `SourceNeedsChoice` | Grounding (§2e) needs the author: the topic's language, the article, or — a source down — whether to go ahead from memory. Not a failure. | 409 | untouched | `SourceChoiceCard` in place of the topic box. |
+| `SourceNeedsChoice` | Grounding (§2e) needs the author: what an unfinished topic meant, its language, the article, or — a source down, or nothing found — whether to go ahead from memory. Not a failure. | 409 | untouched | `SourceChoiceCard` in place of the topic box. |
 | `ProviderUnavailable` | 429/5xx/transport after one retry | 502 | released | "Unavailable right now, try again in a moment." |
 | `ProviderUnavailable` | Upstream **rate limit** — 429, or Groq's 413 + `rate_limit_exceeded` | 502 | released | "Over its rate limit. Wait a minute and try again, or ask for fewer questions." Same code, different message: the client's options are identical, the user's remedy is not (§2b). |
 | `ProviderTimeout` | Over `Ai:TimeoutSeconds`, twice | 502 | released | "Took too long — try again." |

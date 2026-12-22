@@ -40,6 +40,17 @@ namespace QuizAPI.Services.Ai
         public const int MaxTitleLength = 80;
 
         /// <summary>
+        /// "Name the subject" had a vocabulary quiz titled with every word it tested (2026-12-22):
+        /// a list nobody reads on a card, and the answers told before the first question.
+        /// </summary>
+        private static readonly string TitleRule =
+            $"\"title\": a short title for the quiz, usually 2 to 6 words and never more than {MaxTitleLength} characters. "
+            + "Name the theme the questions share, as a book chapter would, and don't pad it with the word \"Quiz\". "
+            + "NEVER list the items the questions are about: a quiz on the words canonized, imperative, deplored and accord is \"Advanced English Vocabulary\", not \"Vocabulary: Canonized, Imperative, Deplored, Accord\". "
+            + "Players read the title before they start, so it must not contain an answer. "
+            + "Write it in the same language as the questions.";
+
+        /// <summary>
         /// Source mode only. Read by <c>parse-ai-output.ts</c>, which drops a question whose quote
         /// is not in the material — see docs/quiz/ai-question-accuracy-plan.md.
         /// </summary>
@@ -203,7 +214,7 @@ namespace QuizAPI.Services.Ai
                 "The object must have exactly this shape:\n\n" + ShapeBlock(
                     typeList, difficultyList, pointSystems, categoryList, languageList,
                     askForCategory, askForLanguage, askForQuote: !isTopic, askForImages: r.AddImages),
-                $"\"title\": a short, specific title for the quiz — at most {MaxTitleLength} characters. Name the subject; don't pad it with the word \"Quiz\".",
+                TitleRule,
             };
 
             if (askForCategory)

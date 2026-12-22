@@ -120,10 +120,11 @@ namespace QuizAPI.Services.Ai
         public const string UnsupportedLanguage = "UnsupportedLanguage";
 
         /// <summary>
-        /// Not a failure: grounding needs the author to pick the topic's language or the article
+        /// Not a failure: grounding needs the author — to finish the topic, pick its language or the
+        /// article, or say whether to go on without a source
         /// (<see cref="AiGenerationOutcome.Grounding"/> holds the options). Asked before quota is
-        /// reserved, so it costs nothing. The client answers with <c>sourceLanguage</c> or
-        /// <c>sourceTitle</c> and sends the request again.
+        /// reserved, so it costs nothing. The client adds the answer (<c>sourceLanguage</c>,
+        /// <c>sourceTitle</c>, <c>topicConfirmed</c>…) and sends the request again.
         /// </summary>
         public const string SourceNeedsChoice = "SourceNeedsChoice";
         public const string ProviderUnavailable = "ProviderUnavailable";
@@ -192,8 +193,11 @@ namespace QuizAPI.Services.Ai
         /// <summary>Topic mode, grounding on: the author answered "none of these" — write from memory.</summary>
         public bool SourceDeclined { get; init; }
 
-        /// <summary>Topic mode, grounding on: the source was down and the author chose to write from memory anyway.</summary>
+        /// <summary>Topic mode, grounding on: the source was down, or none fitted, and the author chose to write from memory anyway.</summary>
         public bool SourceAcceptFromMemory { get; init; }
+
+        /// <summary>Topic mode, grounding on: the author was asked to finish the topic, and this is their answer (<see cref="GroundingStatus.NeedsTopic"/>).</summary>
+        public bool TopicConfirmed { get; init; }
 
         /// <summary>
         /// <c>POST /ai-prompt</c> only: build the prompt grounded, as generation would. Off by
@@ -311,6 +315,10 @@ namespace QuizAPI.Services.Ai
                         "Is this quiz in English or Albanian? Pick one and we'll find a source in that language.",
                     GroundingStatus.SourceUnavailable =>
                         $"{SourceNames(grounding.Unreachable)} can't be reached right now. Try again in a minute, or let the AI write from memory — those questions are much more likely to contain mistakes.",
+                    GroundingStatus.NeedsTopic =>
+                        grounding.Question ?? "That topic looks unfinished. Say a bit more about what the quiz should cover.",
+                    GroundingStatus.NoSource =>
+                        "We couldn't find an article for that topic. Try wording it differently, or let the AI write from memory — those questions are much more likely to contain mistakes.",
                     _ => "That topic could mean more than one thing. Pick the article the quiz should come from.",
                 },
                 Grounding = grounding,

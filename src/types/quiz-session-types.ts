@@ -203,6 +203,9 @@ export interface QuizSessionSummary {
   quizId: number;
   quizTitle: string;
   format: QuizFormat;
+  /** Empty for a quiz with no category; absent from an API older than 2026-12-21. */
+  category?: string;
+  colorPaletteJson?: string | null;
   startTime: string;
   endTime: string | null;
   totalScore: number;

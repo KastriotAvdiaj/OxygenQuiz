@@ -1,7 +1,8 @@
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { motion, type Transition } from "framer-motion";
+import { motion, PresenceContext, type Transition } from "framer-motion";
 
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { cn } from "@/utils/cn";
 
 /**
@@ -12,18 +13,25 @@ import { cn } from "@/utils/cn";
  * ever mounted and nothing wraps the triggers, so the tablist keeps its
  * `tablist > tab` structure and a `grid`/`flex` TabsList lays the triggers out
  * exactly as its className says.
+ *
+ * Two looks. `primary` (default) is the blue pill. `muted` is `SegmentedControl`'s: a grey track
+ * with a raised background pill, for tabs that shouldn't outshout the page's real action.
  */
+
+export type TabsVariant = "primary" | "muted";
 
 const PILL_TRANSITION: Transition = {
   type: "spring",
   stiffness: 220,
   damping: 26,
 };
+const NO_TRAVEL: Transition = { duration: 0 };
 
 type TabsContextValue = {
   activeValue: string | undefined;
   /** Per root, so two Tabs on one page never slide a pill into each other. */
   pillLayoutId: string;
+  variant: TabsVariant;
 };
 
 const TabsContext = React.createContext<TabsContextValue | null>(null);
@@ -37,8 +45,8 @@ const TabsContext = React.createContext<TabsContextValue | null>(null);
  */
 const Tabs = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
->(({ value, defaultValue, onValueChange, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root> & { variant?: TabsVariant }
+>(({ value, defaultValue, onValueChange, variant = "primary", ...props }, ref) => {
   const [uncontrolledValue, setUncontrolledValue] = React.useState<
     string | undefined
   >(defaultValue);
@@ -55,8 +63,8 @@ const Tabs = React.forwardRef<
   );
 
   const context = React.useMemo(
-    () => ({ activeValue, pillLayoutId }),
-    [activeValue, pillLayoutId]
+    () => ({ activeValue, pillLayoutId, variant }),
+    [activeValue, pillLayoutId, variant]
   );
 
   return (
@@ -76,16 +84,23 @@ Tabs.displayName = TabsPrimitive.Root.displayName;
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cn(
-      "inline-flex h-12 items-center justify-center gap-4 rounded-2xl bg-primary/20 p-1.5 text-muted-foreground shadow-lg backdrop-blur-sm border border-primary/30 dark:border-primary/20",
-      className
-    )}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  const muted = React.useContext(TabsContext)?.variant === "muted";
+  return (
+    <TabsPrimitive.List
+      ref={ref}
+      className={cn(
+        "inline-flex items-center justify-center text-muted-foreground",
+        muted
+          ? // Darker than `bg-muted`, which is the dashboard page's own colour.
+            "h-10 gap-0.5 rounded-lg bg-foreground/[0.07] p-1"
+          : "h-12 gap-4 rounded-2xl bg-primary/20 p-1.5 shadow-lg backdrop-blur-sm border border-primary/30 dark:border-primary/20",
+        className
+      )}
+      {...props}
+    />
+  );
+});
 TabsList.displayName = TabsPrimitive.List.displayName;
 
 type TabsTriggerProps = React.ComponentPropsWithoutRef<
@@ -101,16 +116,19 @@ const TabsTrigger = React.forwardRef<
 >(({ className, activeClassName, children, ...props }, ref) => {
   const context = React.useContext(TabsContext);
   const isActive = context?.activeValue === props.value;
+  const muted = context?.variant === "muted";
+  const reduceMotion = usePrefersReducedMotion();
 
   return (
     <TabsPrimitive.Trigger
       ref={ref}
       className={cn(
-        "relative inline-flex w-full items-center justify-center whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium",
+        "relative inline-flex w-full items-center justify-center whitespace-nowrap text-sm font-medium",
         "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         "disabled:pointer-events-none disabled:opacity-50",
-        "data-[state=active]:text-white",
-        "data-[state=inactive]:bg-background/50 data-[state=inactive]:hover:bg-background data-[state=inactive]:hover:text-foreground/90",
+        muted
+          ? "h-full rounded-md px-4 transition-colors data-[state=active]:text-foreground data-[state=inactive]:hover:text-foreground"
+          : "rounded-xl px-4 py-2 data-[state=active]:text-white data-[state=inactive]:bg-background/50 data-[state=inactive]:hover:bg-background data-[state=inactive]:hover:text-foreground/90",
         // The travelling pill belongs to the trigger it is moving *into*, so
         // without this it would pass under a neighbour in one direction and
         // over it in the other. Lifting the active trigger keeps both ways
@@ -122,15 +140,20 @@ const TabsTrigger = React.forwardRef<
       {...props}
     >
       {isActive && context && (
-        <motion.span
-          aria-hidden
-          layoutId={context.pillLayoutId}
-          transition={PILL_TRANSITION}
-          className={cn(
-            "absolute inset-0 z-0 rounded-xl bg-primary shadow-md",
-            activeClassName
-          )}
-        />
+        // No presence, or a screen leaving through AnimatePresence waits on the pill forever
+        // (docs/development/motion.md, "A sliding pill and AnimatePresence").
+        <PresenceContext.Provider value={null}>
+          <motion.span
+            aria-hidden
+            layoutId={context.pillLayoutId}
+            transition={reduceMotion ? NO_TRAVEL : PILL_TRANSITION}
+            className={cn(
+              "absolute inset-0 z-0",
+              muted ? "rounded-md bg-background shadow-sm" : "rounded-xl bg-primary shadow-md",
+              activeClassName
+            )}
+          />
+        </PresenceContext.Provider>
       )}
       <span className="relative z-10">{children}</span>
     </TabsPrimitive.Trigger>

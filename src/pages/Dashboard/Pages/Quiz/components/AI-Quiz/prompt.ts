@@ -17,6 +17,8 @@ export const AI_QUESTION_LIMITS = {
   maxQuestions: 30,
   minTimeLimit: 5,
   maxTimeLimit: 300,
+  /** The topic's limit. Mirrors `AiGenerateCM.Topic` and `Ai:MaxTopicChars`, which refuse and cut. */
+  maxTopicChars: 200,
   /**
    * Source mode's material limit, pasted or uploaded. Mirrors `Ai:MaxSourceChars`, which is
    * the gate: the server cuts anything longer. The material box stops typing here and counts
