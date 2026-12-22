@@ -158,6 +158,11 @@ Full version, including the two failure modes this project has actually hit:
 
 ### Motion
 
+- **Animated is the default; not animating needs a reason.** When something appears, leaves or
+  changes, it is animated as part of the same work — nobody has to ask. The only good reasons to
+  leave it out are the ones in motion.md's "What not to animate"; for anything else, say why in a
+  comment beside the code. Stated 2026-12-21. A control that marks a choice (tabs,
+  `SegmentedControl`) slides its marker to the new one.
 - **Nothing in the UI snaps.** Anything that appears, disappears, opens, closes, reorders, changes
   view, or pushes content below it is animated — 150–300ms (a side panel 450ms in, 280ms out), and honouring
   `prefers-reduced-motion` (arrive, don't travel). Radix `data-[state]` classes and

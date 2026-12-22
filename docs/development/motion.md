@@ -5,6 +5,10 @@ snaps.** Stated 2026-10-17 as a standing rule for the whole app. A snap makes th
 their place: the content they were reading jumps, and nothing tells them what changed or where it
 came from. A short animation is that explanation.
 
+**The burden is on leaving it out** (stated 2026-12-21). New or changed UI is animated without being
+asked; a change that isn't has one of the reasons under "What not to animate", or a comment beside
+the code saying why.
+
 ## What counts as a shift
 
 Animate it if any of these happens:
@@ -31,6 +35,9 @@ Use what is already installed, cheapest first:
 | Radix primitive opening/closing (Dialog, Sheet, Popover, Select, Accordion, Collapsible) | Its `data-[state=open]` / `data-[state=closed]` classes with `tailwindcss-animate` — `dialog.tsx` is the reference. A Collapsible uses the `collapsible-down`/`-up` keyframes, not `accordion-*` (they read different height variables; see `docs/quiz/quiz-analytics-page.md`, "Motion"). |
 | Something entering | `animate-in fade-in-0 slide-in-from-top-1 duration-200` (`tailwindcss-animate`). |
 | Something leaving, a height change that pushes content, list add/remove/reorder, screen-to-screen | `framer-motion`: `AnimatePresence` for exit, `layout` for the content that moves, `motion.div` for the rest. CSS alone can't animate an element that has already unmounted. |
+| Content that swaps or grows in place, with something below it | `AnimatedHeight` (`src/common/AnimatedHeight.tsx`) round it, and `AnimatePresence mode="popLayout"` for what's inside. |
+| A marker moving between choices (tabs, a segmented control) | Already in `Tabs` and `SegmentedControl`: one `layoutId` pill. |
+| Columns opening or closing in a row | A `grid-template-columns` transition between lists of the **same length** (`0fr` for a closed column) — Host a board's Team cards. |
 
 **Timing.** 150–200ms for small things (an error line, a badge, a chip); 200–300ms for panels and
 screen changes. Ease-out entering, ease-in leaving. Longer than ~300ms and it starts to feel like
@@ -38,6 +45,15 @@ waiting.
 
 **Direction means something.** Going deeper (list → detail, step 1 → step 2) enters from the right
 or bottom; going back reverses it. Don't pick a direction per screen by taste.
+
+## A sliding pill and AnimatePresence
+
+A `layoutId` element that has moved once never reports to a surrounding `AnimatePresence` that it
+has finished leaving, so with `mode="wait"` the next screen never comes: *Choose another board* on
+Host a board left an empty page (2026-12-21), but only after a Team count or format had been picked.
+`Tabs` and `SegmentedControl` render their pill under `<PresenceContext.Provider value={null}>`, which
+takes it out of the wait. Do the same for any new `layoutId` element that can sit inside one
+(`components/ui/__tests__/sliding-pill-presence.test.tsx`).
 
 ## Page entrances
 

@@ -147,7 +147,9 @@ user dashboard, so their cards and list rows are `bg-card` with a border, not pl
   before the first press — a fresh form isn't wrong yet. Without a Class, Teams are just names and may all be empty. The API
   enforces the part it can see — students on every Team or on none — since the start request
   carries no Class id (`setupProblem` / `maxTeamsFor` in `setup-model.ts`). **Format**: **No time limit** or **Timed** (turn seconds beside it, game minutes
-  under it on a −/+ stepper that steps by 5 and clamps to `HOSTED_LIMITS`). Each Team is a
+  under it on a −/+ stepper that steps by 5 and clamps to `HOSTED_LIMITS`). Changing the Team count
+  opens or closes the cards' columns while they fade, and switching the format swaps the clock fields
+  with the card gliding to its new height. Each Team is a
   ModeCard-shaped card (`border-2`, `rounded-xl`, a solid 4px edge) filled with its colour at
   ~75% — `TEAM_THEME[colour].fill` / `.onFill` in `hosted-model.ts` — with the name in a solid
   `bg-background` field and the students as `bg-background` chips, so both read on any of the
