@@ -35,6 +35,9 @@ interface MultipleChoiceQuestionProps {
   revealDelay?: number;
 }
 
+/** About as many characters as two lines of an option hold on a 390px phone. */
+const TWO_PHONE_LINES = 60;
+
 export function MultipleChoiceQuestion({
   question,
   onSubmit,
@@ -111,6 +114,7 @@ export function MultipleChoiceQuestion({
   };
 
   const isAnswered = instantFeedback && !!answerResult;
+  const longestOption = Math.max(0, ...question.options.map((option) => option.text.length));
   const indicatorRadius = isMulti ? "rounded-md" : "rounded-full";
 
   return (
@@ -135,7 +139,15 @@ export function MultipleChoiceQuestion({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 short:gap-3">
+      {/* auto-rows-fr: every option is as tall as the tallest, in every row. Sized to its own text,
+          the long one stood out — often the right one — and its neighbour left a hole beside it.
+          Not on a phone when one runs to three lines: four that tall, stacked, put the last answer
+          under Submit, with the clock running. */}
+      <div
+        className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 short:gap-3 ${
+          longestOption > TWO_PHONE_LINES ? "sm:auto-rows-fr" : "auto-rows-fr"
+        }`}
+      >
         {question.options.map((option, index) => {
           const feedbackState = getFeedbackState(option.id);
           const isSelected = selectedIds.includes(option.id);
@@ -152,7 +164,7 @@ export function MultipleChoiceQuestion({
                 onClick={() => !isDisabled && handleOptionClick(option.id)}
                 disabled={isDisabled}
                 className={`
-                  w-full p-2.5 sm:p-4 short:p-3 rounded-xl border-2 transition-all duration-300
+                  h-full w-full p-2.5 sm:p-4 short:p-3 rounded-xl border-2 transition-all duration-300
                   flex items-center gap-3 sm:gap-4 text-left group
                   ${isSelected && !answerResult ? "shadow-lg transform scale-[1.02]" : ""}
                   ${feedbackState === "correct" ? "border-green-500 bg-green-50 dark:bg-green-900/20" : ""}
@@ -237,20 +249,20 @@ export function MultipleChoiceQuestion({
                   {option.text}
                 </span>
 
-                {/* Feedback icons */}
-                {instantFeedback && answerResult && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="shrink-0"
-                  >
-                    {feedbackState === "correct" && (
-                      <CheckCircle className="w-5 h-5 sm:w-6 sm:h-6 text-green-600" />
+                {/* Feedback icon. Its place is kept from the start: arriving with the answer, it
+                    narrowed the text, and a line that wrapped then would resize every option. */}
+                {instantFeedback && (
+                  <span className="h-5 w-5 shrink-0 sm:h-6 sm:w-6">
+                    {feedbackState !== "default" && (
+                      <motion.span className="block" initial={{ scale: 0 }} animate={{ scale: 1 }}>
+                        {feedbackState === "correct" ? (
+                          <CheckCircle className="h-5 w-5 text-green-600 sm:h-6 sm:w-6" />
+                        ) : (
+                          <XCircle className="h-5 w-5 text-red-600 sm:h-6 sm:w-6" />
+                        )}
+                      </motion.span>
                     )}
-                    {feedbackState === "incorrect" && (
-                      <XCircle className="w-5 h-5 sm:w-6 sm:h-6 text-red-600" />
-                    )}
-                  </motion.div>
+                  </span>
                 )}
               </button>
             </motion.div>

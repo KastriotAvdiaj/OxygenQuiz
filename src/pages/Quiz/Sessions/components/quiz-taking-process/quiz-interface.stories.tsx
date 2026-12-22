@@ -1,6 +1,6 @@
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn, userEvent, within } from "@storybook/test";
+import { expect, fn, userEvent, within } from "@storybook/test";
 
 import { QuizInterface } from "./quiz-interface";
 import { QuestionType } from "@/types/question-types";
@@ -103,6 +103,50 @@ export const FreshQuestion: Story = {
     currentQuestion: sampleQuestion,
     lastAnswerResult: null,
     showInstantFeedback: false,
+  },
+};
+
+/** One option on two lines: all four are its height, in both rows and in one column on a phone. */
+export const UnevenOptions: Story = {
+  args: {
+    currentQuestion: {
+      ...sampleQuestion,
+      questionText: 'What does the idiom "break the ice" mean?',
+      options: [
+        { id: 1, text: "To literally crack frozen water" },
+        { id: 2, text: "To start a conversation in a social setting" },
+        { id: 3, text: "To end a relationship" },
+        { id: 4, text: "To cause trouble" },
+      ],
+    },
+    lastAnswerResult: null,
+    showInstantFeedback: false,
+  },
+  play: async ({ canvasElement }) => {
+    const heights = within(canvasElement)
+      .getAllByRole("button", { name: /^To / })
+      .map((option) => option.offsetHeight);
+    await expect(new Set(heights).size).toBe(1);
+  },
+};
+
+/**
+ * One option on three lines. Still equal from `sm`; on a phone each keeps its own height, so the
+ * fourth isn't pushed under Submit — look at this one at 390px.
+ */
+export const VeryLongOption: Story = {
+  args: {
+    ...UnevenOptions.args,
+    currentQuestion: {
+      ...sampleQuestion,
+      questionText: 'What does the idiom "break the ice" mean?',
+      options: [
+        { id: 1, text: "To literally crack frozen water" },
+        { id: 2, text: "To start a conversation in a social setting where nobody knows each other" },
+        { id: 3, text: "To end a relationship" },
+        { id: 4, text: "To cause trouble" },
+      ],
+    },
   },
 };
 
