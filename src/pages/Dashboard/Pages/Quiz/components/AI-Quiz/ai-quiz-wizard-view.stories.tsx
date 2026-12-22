@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Decorator, Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, within } from "@storybook/test";
+import { expect, fn, userEvent, within, waitFor } from "@storybook/test";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -1065,9 +1065,16 @@ export const FitsTheFold: Story = {
       name: /generate/i,
     });
 
-    const headroom = Math.round(
-      main.getBoundingClientRect().bottom - generate.getBoundingClientRect().bottom,
-    );
+    const measure = () =>
+      Math.round(main.getBoundingClientRect().bottom - generate.getBoundingClientRect().bottom);
+
+    // The settled page, not the first frame after the resize: CI once read 58px where every other run
+    // of the same code read 73 (2026-12-22). A form that really is too tall never gets there.
+    await document.fonts.ready;
+    await waitFor(() => expect(measure()).toBeGreaterThanOrEqual(REQUIRED_HEADROOM_PX), {
+      timeout: 3000,
+    }).catch(() => undefined); // the assertion below says what is wrong, with the number
+    const headroom = measure();
 
     // Printed on success too: this number is how you tell "we just scraped in" from
     // "there is room to spare", and the difference decides whether the next change needs
