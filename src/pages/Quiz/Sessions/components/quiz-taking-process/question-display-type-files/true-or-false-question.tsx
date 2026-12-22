@@ -11,6 +11,7 @@ import {
   ANSWER_SELECTED_BORDER,
   OPTION_SCALE_TRANSITION,
 } from "../answer-colors";
+import { AnswerMark } from "../answer-mark";
 
 interface TrueOrFalseQuestionProps {
   question: CurrentQuestion;
@@ -111,7 +112,7 @@ export function TrueOrFalseQuestion({
           onClick={() => !isDisabled && handleOptionClick(option.id)}
           disabled={isDisabled}
           className={`
-            w-full h-14 sm:h-16 md:h-[4.5rem] rounded-xl border-3 transition-all duration-300
+            relative w-full h-14 sm:h-16 md:h-[4.5rem] rounded-xl border-3 transition-all duration-300
             flex items-center justify-center gap-3 text-base sm:text-lg font-semibold
             ${
               feedback === "correct"
@@ -156,20 +157,9 @@ export function TrueOrFalseQuestion({
             borderWidth: "3px",
           }}
         >
-          <div className="flex items-center gap-3">
-            <span>{option.text}</span>
-            {instantFeedback && answerResult && feedback !== "default" && (
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                className={`text-xl font-bold ${
-                  feedback === "correct" ? "text-green-600" : "text-red-600"
-                }`}
-              >
-                {feedback === "correct" ? "✓" : "✗"}
-              </motion.div>
-            )}
-          </div>
+          <span>{option.text}</span>
+          {/* Off to the left, where the other questions' circle is, so the word doesn't move. */}
+          {feedback !== "default" && <AnswerMark kind={feedback} className="absolute left-3 sm:left-4" />}
         </button>
       </motion.div>
     );

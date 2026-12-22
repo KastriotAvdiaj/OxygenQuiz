@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react";
 
+import { LiftedButton } from "@/common/LiftedButton";
 import { FeedbackDisplay } from "./feedback-display";
 import { AnswerStatus } from "@/types/quiz-session-types";
 
 /**
- * The instant-feedback panel a player sees after each answer.
+ * The verdict line a player sees after each answer, where Submit was.
  *
  * The explanation stories are the ones worth looking at: it is sent on a right answer too, and the
  * quiz stops auto-advancing while one is on screen (docs/quiz/question-explanations.md).
@@ -13,6 +14,10 @@ const meta = {
   title: "Quiz/FeedbackDisplay",
   component: FeedbackDisplay,
   parameters: { layout: "padded" },
+  args: {
+    note: "next in 3s",
+    action: <LiftedButton className="bg-primary px-6 text-white">Next</LiftedButton>,
+  },
 } satisfies Meta<typeof FeedbackDisplay>;
 
 export default meta;

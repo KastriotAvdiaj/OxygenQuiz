@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/form";
-import { CheckCircle, XCircle } from "lucide-react";
+import { AnswerMark } from "../answer-mark";
 import type { InstantFeedbackAnswerResult } from "../../../../../../types/quiz-session-types";
 import { QuizSubmitButton } from "../quiz-submit-button";
 import { answerEntrance } from "../question-reveal";
@@ -106,18 +106,11 @@ export function TypeTheAnswerQuestion({
             autoFocus={!isDisabled}
           />
 
-          {/* Feedback icon inside input */}
+          {/* Beside the text, inside the field */}
           {isJudged && (
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="absolute right-4 top-1/2 -translate-y-1/2">
-              {isCorrect ? (
-                <CheckCircle className="w-5 h-5 sm:w-6 sm:h-6 text-green-600" />
-              ) : (
-                <XCircle className="w-5 h-5 sm:w-6 sm:h-6 text-red-600" />
-              )}
-            </motion.div>
+            <span className="absolute right-4 top-1/2 -translate-y-1/2">
+              <AnswerMark kind={isCorrect ? "correct" : "incorrect"} />
+            </span>
           )}
         </motion.div>
 

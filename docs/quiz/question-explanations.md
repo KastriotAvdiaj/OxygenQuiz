@@ -63,7 +63,7 @@ is optional in the parser.
 
 ## What the player sees
 
-- **Instant feedback:** under the Correct / Incorrect panel (`FeedbackDisplay`). The auto-advance
+- **Instant feedback:** above the Correct / Incorrect line (`FeedbackDisplay`). The auto-advance
   countdown **stretches to fit it** — three seconds is enough to see a verdict, not to read two
   sentences. The wait is scaled to the explanation's length (`explanationReadingSeconds`, about 200
   words a minute plus a beat), never shorter than the default 3 s, and **never longer than
