@@ -44,8 +44,9 @@ export const QuizCountdown = ({
     // ripple, and the "loading" line there at once instead of after its delay.
     <PresenceContext.Provider value={null}>
       <div className="flex w-full flex-col items-center justify-center gap-7 py-8 text-center">
-        <motion.div {...answerEntrance(0)} className="space-y-2">
-          <h1 className="font-quiz text-xl font-bold tracking-wide sm:text-2xl">{quizTitle}</h1>
+        <motion.div {...answerEntrance(0)} className="max-w-xl space-y-3 px-2">
+          {/* On the same solid edge as the numbers under it, thinner for its size. */}
+          <h1 className="text-balance font-quiz text-2xl font-extrabold leading-tight tracking-wider text-primary [text-shadow:0_2px_0_var(--primary-edge)] sm:text-4xl sm:[text-shadow:0_3px_0_var(--primary-edge)]">{quizTitle}</h1>
           {/* Announced once: the numbers are for the eye. */}
           <p role="status" className="text-sm text-muted-foreground sm:text-base">
             {totalQuestions === 1 ? "Your question is coming up" : "First question coming up"}

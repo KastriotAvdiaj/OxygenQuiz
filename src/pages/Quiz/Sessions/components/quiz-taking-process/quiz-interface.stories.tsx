@@ -161,6 +161,11 @@ export const Countdown: Story = {
   },
 };
 
+/** A long title wraps, balanced, over the same dial. */
+export const CountdownLongTitle: Story = {
+  args: { ...Countdown.args, quizTitle: "European Geography: Cities, Seas, and Landforms" },
+};
+
 /** Just answered correctly, mid-quiz: the verdict on Next's line, one mark on the answer. */
 export const AnsweredCorrectly: Story = {
   ...answered,
