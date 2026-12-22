@@ -7,8 +7,7 @@ import { secondsToMinutes } from "../quiz-duration";
  * (a module that mixes components with hooks breaks Fast Refresh).
  *
  * No colour comes from here any more: since the 2026-11-23 redesign the card is neutral and the
- * category is told by its icon and name (docs/quiz/quiz-card.md). The category palette still
- * colours the start dialog and the play screen (`quiz-palette.ts`).
+ * category is told by its icon and name (docs/quiz/quiz-card.md).
  */
 
 /**

@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { QuizCard } from "./components/quiz-card";
 import { DEFAULT_SORT, type SortOption } from "./components/quiz-header";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, SearchX, X } from "lucide-react";
+import { ArrowLeft, SearchX } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { QuizStartModal } from "./components/quiz-start-modal";
 import {
@@ -39,7 +39,15 @@ import {
 } from "./components/catalogue-motion";
 import { QuizGridSkeleton } from "./components/quiz-card/quiz-card-skeleton";
 import { CATALOGUE_GRID_CLASS } from "./components/quiz-card/grid";
-import { CatalogueFilterBar, type FormatFilter } from "./components/catalogue-filter-bar";
+import {
+  AppliedFilterChip,
+  CatalogueFilterBar,
+  CatalogueResultsBar,
+  CategoryChips,
+  FORMAT_OPTIONS,
+  type FilterChip,
+  type FormatFilter,
+} from "./components/catalogue-filter-bar";
 import { BoardsShelf, NewPicksShelf } from "./components/catalogue-shelf";
 import { cn } from "@/utils/cn";
 import { isUnspecifiedLookup } from "@/pages/Dashboard/Pages/Question/Entities/lookup-visibility";
@@ -250,8 +258,14 @@ export function QuizSelection() {
     (usingLanguageDefault ? 0 : selections.languageIds.length) +
     (boardsAvailable && formatFilter !== "all" ? 1 : 0);
 
-  // Dismissible chips shown in the results header — one per active filter value.
-  const filterChips: { key: string; label: string; onClear: () => void }[] = [];
+  // What *Filters* itself holds — the button's number.
+  const panelFilterCount =
+    selections.difficultyIds.length +
+    (usingLanguageDefault ? 0 : selections.languageIds.length) +
+    (boardsAvailable && formatFilter !== "all" ? 1 : 0);
+
+  // One removable chip per active filter value, for the results bar and the empty state.
+  const filterChips: FilterChip[] = [];
   if (searchQuery)
     filterChips.push({
       key: "search",
@@ -291,7 +305,17 @@ export function QuizSelection() {
     }
   }
 
+  if (boardsAvailable && formatFilter !== "all")
+    filterChips.push({
+      key: "format",
+      label: FORMAT_OPTIONS.find((o) => o.value === formatFilter)?.label ?? formatFilter,
+      onClear: () => handleFormatChange("all"),
+    });
+
   const resultCount = pagination?.totalItems ?? quizzes.length;
+  const shownCount = isLoading || isPlaceholderData ? null : resultCount;
+  // The category chips are behind the pinned bar or above it: the bar offers them instead.
+  const [chipsOutOfView, setChipsOutOfView] = useState(false);
 
   /**
    * The "New picks" shelf (catalogue-shelf.tsx) shows only on the unfiltered first page of the
@@ -409,13 +433,16 @@ export function QuizSelection() {
           </div>
         </motion.div>
 
-        {/* The filter bar, pinned as one block. Its top is minus the header's height: the header
-            hides on scrolling down (Header.tsx), and this way the bar takes the very top of the
-            screen then; scrolling up, the header slides back in over it. It bleeds to the page
-            edges so the border runs the full width. */}
+        {/* The one row that stays: search and Filters. Its top is minus the header's height: the
+            header hides on scrolling down (Header.tsx), and this way the bar takes the very top of
+            the screen then; scrolling up, the header slides back in over it. It bleeds to the page
+            edges, and is only marked off from the page (the line under it) once cards pass below. */}
         <motion.div
           {...controlsEntrance(reduceMotion)}
-          className="sticky top-[calc(-1*var(--header-height,4rem))] z-20 -mx-4 mb-6 border-b border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 dark:border-foreground/10 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8"
+          className={cn(
+            "sticky top-[calc(-1*var(--header-height,4rem))] z-20 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur transition-colors duration-200 supports-[backdrop-filter]:bg-background/80 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8",
+            chipsOutOfView ? "border-border dark:border-foreground/10" : "border-transparent"
+          )}
         >
           <CatalogueFilterBar
             searchQuery={searchQuery}
@@ -427,14 +454,24 @@ export function QuizSelection() {
             onToggle={toggle}
             onSetFacet={setFacet}
             onClearCategories={clearCategories}
+            showCategoryMenu={chipsOutOfView}
             boardsAvailable={boardsAvailable}
             formatFilter={formatFilter}
             onFormatChange={handleFormatChange}
             sortBy={sortBy}
             onSortChange={handleSortChange}
-            resultCount={isLoading || isPlaceholderData ? null : resultCount}
-            activeFilterCount={chosenFilterCount}
-            onClearFilters={clearFilters}
+            resultCount={shownCount}
+            panelFilterCount={panelFilterCount}
+          />
+        </motion.div>
+
+        <motion.div {...controlsEntrance(reduceMotion)} className="mb-6">
+          <CategoryChips
+            categories={visibleCategories}
+            selected={selections.categoryIds}
+            onToggle={(id) => toggle("categoryIds", id)}
+            onClear={clearCategories}
+            onOutOfView={setChipsOutOfView}
           />
         </motion.div>
 
@@ -469,8 +506,17 @@ export function QuizSelection() {
         </AnimatePresence>
 
         {(showShelf || showBoardsShelf) && (
-          <h2 className="mb-3 text-base font-semibold text-foreground">All picked quizzes</h2>
+          <h2 className="mb-1 text-base font-semibold text-foreground">All picked quizzes</h2>
         )}
+
+        <CatalogueResultsBar
+          resultCount={shownCount}
+          // The search's own text is in the field, a row up.
+          chips={filterChips.filter((chip) => chip.key !== "search")}
+          onClearAll={chosenFilterCount > 0 ? clearFilters : undefined}
+          sortBy={sortBy}
+          onSortChange={handleSortChange}
+        />
 
         {/* Nothing to show yet — only when the loader's prefetch didn't cover this query (a
             `?category=` arrival, a failed prefetch). Cards in their own shape, so the real ones
@@ -496,7 +542,7 @@ export function QuizSelection() {
             aria-busy={isPlaceholderData}
           >
             {quizzes.map((quiz, index) => (
-              <motion.div key={quiz.id} {...cardEntrance(index, columns, reduceMotion)} className="h-full">
+              <motion.div key={quiz.id} {...cardEntrance(index, columns, reduceMotion)} className="h-full scroll-mt-20">
                 <QuizCard quiz={quiz} onClick={handleQuizClick} eager={index < columns * 2} />
               </motion.div>
             ))}
@@ -534,7 +580,7 @@ function EmptyResults({
   onClearAll,
   reduceMotion,
 }: {
-  filterChips: { key: string; label: string; onClear: () => void }[];
+  filterChips: FilterChip[];
   onClearAll?: () => void;
   reduceMotion: boolean;
 }) {
@@ -552,16 +598,7 @@ function EmptyResults({
       {filterChips.length > 0 && (
         <div className="flex max-w-xl flex-wrap justify-center gap-2">
           {filterChips.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={chip.onClear}
-              aria-label={`Remove filter ${chip.label}`}
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-muted dark:border-foreground/15"
-            >
-              {chip.label}
-              <X className="h-3 w-3 opacity-60" aria-hidden="true" />
-            </button>
+            <AppliedFilterChip key={chip.key} chip={chip} />
           ))}
         </div>
       )}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/form";
-import { WifiOff, ServerOff } from "lucide-react";
+import { ArrowRight, LogIn, ServerOff, WifiOff, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -54,6 +54,7 @@ export const JoinLobbyDialogView = ({
 }: JoinLobbyDialogViewProps) => {
   const showConnectionWarning = signedIn && connectionStatus.status !== "connected";
   const canJoin = !showConnectionWarning && !isChecking;
+  const JoinIcon = signedIn ? ArrowRight : LogIn;
   // Join pressed with no code: say so here rather than leave the button dead (CLAUDE.md, forms).
   const [missing, setMissing] = useState(false);
   const join = () => {
@@ -138,26 +139,32 @@ export const JoinLobbyDialogView = ({
           )}
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter>
           <LiftedButton
             type="button"
+            size="sm"
+            onClick={join}
+            disabled={!canJoin}
+            isPending={isChecking}
+            outerClassName="w-full sm:w-auto"
+            className="flex w-full items-center justify-center gap-2 text-white sm:w-auto"
+          >
+            {!isChecking && <JoinIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+            {isChecking ? "Checking…" : signedIn ? "Join Lobby" : "Log in to join"}
+          </LiftedButton>
+          <LiftedButton
+            type="button"
+            size="sm"
             onClick={() => {
               setMissing(false);
               onCancel();
             }}
-            liftColor="#e5e7eb" // gray-200 — depth layers match the face
-            className="w-full sm:w-auto text-foreground rounded-md bg-background border border-gray-200"
+            liftColor="muted"
+            outerClassName="w-full sm:w-auto"
+            className="flex w-full items-center justify-center gap-2 border border-foreground/30 bg-background text-foreground sm:w-auto"
           >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
             Cancel
-          </LiftedButton>
-          <LiftedButton
-            type="button"
-            onClick={join}
-            disabled={!canJoin}
-            isPending={isChecking}
-            className="w-full sm:w-auto font-bold font-quiz text-white rounded-md"
-          >
-            {isChecking ? "Checking…" : signedIn ? "Join Lobby" : "Log in to join"}
           </LiftedButton>
         </DialogFooter>
       </DialogContent>

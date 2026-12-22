@@ -1,5 +1,6 @@
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "@storybook/test";
+import { expect, fn, userEvent, within } from "@storybook/test";
 
 import { QuizInterface } from "./quiz-interface";
 import { QuestionType } from "@/types/question-types";
@@ -65,6 +66,37 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The answered states are reached by answering. The screen itself remembers which option was pressed,
+ * so a story that only passes a result shows "Correct!" over four untouched options — a picture the
+ * app never draws (these stories did until 2026-12-22). So: the question first, `play` presses "O" and
+ * Submit, and the result arrives then, as it does from the API.
+ */
+const AnswersFirst = (args: ComponentProps<typeof QuizInterface>) => {
+  const [answered, setAnswered] = useState(false);
+  return (
+    <QuizInterface
+      {...args}
+      lastAnswerResult={answered ? args.lastAnswerResult : null}
+      showInstantFeedback={answered}
+      isFetchingNextQuestion={answered && args.isFetchingNextQuestion}
+      onSubmitAnswer={(...answer) => {
+        args.onSubmitAnswer(...answer);
+        setAnswered(true);
+      }}
+    />
+  );
+};
+
+const answered = {
+  render: (args) => <AnswersFirst {...args} />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await userEvent.click(await screen.findByText("O"));
+    await userEvent.click(await screen.findByRole("button", { name: /submit/i }));
+  },
+} satisfies Partial<Story>;
+
 /** A new question, waiting for the user to answer. */
 export const FreshQuestion: Story = {
   args: {
@@ -74,8 +106,53 @@ export const FreshQuestion: Story = {
   },
 };
 
+/** One option on two lines: all four are its height, in both rows and in one column on a phone. */
+export const UnevenOptions: Story = {
+  args: {
+    currentQuestion: {
+      ...sampleQuestion,
+      questionText: 'What does the idiom "break the ice" mean?',
+      options: [
+        { id: 1, text: "To literally crack frozen water" },
+        { id: 2, text: "To start a conversation in a social setting" },
+        { id: 3, text: "To end a relationship" },
+        { id: 4, text: "To cause trouble" },
+      ],
+    },
+    lastAnswerResult: null,
+    showInstantFeedback: false,
+  },
+  play: async ({ canvasElement }) => {
+    const heights = within(canvasElement)
+      .getAllByRole("button", { name: /^To / })
+      .map((option) => option.offsetHeight);
+    await expect(new Set(heights).size).toBe(1);
+  },
+};
+
+/**
+ * One option on three lines. Still equal from `sm`; on a phone each keeps its own height, so the
+ * fourth isn't pushed under Submit — look at this one at 390px.
+ */
+export const VeryLongOption: Story = {
+  args: {
+    ...UnevenOptions.args,
+    currentQuestion: {
+      ...sampleQuestion,
+      questionText: 'What does the idiom "break the ice" mean?',
+      options: [
+        { id: 1, text: "To literally crack frozen water" },
+        { id: 2, text: "To start a conversation in a social setting where nobody knows each other" },
+        { id: 3, text: "To end a relationship" },
+        { id: 4, text: "To cause trouble" },
+      ],
+    },
+  },
+};
+
 /** Just answered correctly, mid-quiz: feedback + "Next" button + auto-advance countdown. */
 export const AnsweredCorrectly: Story = {
+  ...answered,
   args: {
     currentQuestion: sampleQuestion,
     showInstantFeedback: true,
@@ -91,6 +168,7 @@ export const AnsweredCorrectly: Story = {
 
 /** Final question answered: shows "Finish" (no countdown) instead of "Next". */
 export const FinalQuestionComplete: Story = {
+  ...answered,
   args: {
     currentQuestion: sampleQuestion,
     showInstantFeedback: true,
@@ -129,6 +207,7 @@ export const FirstQuestionLoading: Story = {
  * else moving. Compare it with AnsweredCorrectly — same screen, one changed prop.
  */
 export const FetchingNextQuestion: Story = {
+  ...answered,
   args: {
     currentQuestion: sampleQuestion,
     showInstantFeedback: true,

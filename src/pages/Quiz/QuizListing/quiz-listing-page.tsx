@@ -1,14 +1,16 @@
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { MediaCreditLine } from "@/features/media/components/media-credit";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Calendar, Clock, Globe, HelpCircle, Play, User } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { LiftedButton } from "@/common/LiftedButton";
 import { listingPath } from "@/lib/quiz-listing-url";
 import { NotFoundContent } from "@/pages/UtilityPages/NotFound/Not-Found-Content";
 import { describeListing } from "../../../../worker/listing.js";
-import { parseQuizPalette, quizEdgeColor, readableTextColor } from "../components/quiz-palette";
+import { categoryIcon } from "../components/category-icon";
+import { difficultyRank } from "../components/quiz-card/card-model";
+import { DifficultyMeter } from "../components/quiz-card/card-parts";
+import { QuizCoverArt } from "../components/quiz-card/quiz-cover-art";
 import { secondsToMinutes } from "../components/quiz-duration";
 import { quizPlayPath } from "../quiz-play-path";
 import { useQuizListing, type QuizListing } from "./api/get-quiz-listing";
@@ -57,8 +59,7 @@ export function QuizListingPage() {
 
 function ListingCard({ listing }: { listing: QuizListing }) {
   const navigate = useNavigate();
-  const colors = useMemo(() => parseQuizPalette(listing.colorPaletteJson ?? undefined), [listing.colorPaletteJson]);
-  const accent = colors[0];
+  const CategoryIcon = categoryIcon(listing.category);
   const isBoard = listing.format === "Associations";
   const created = new Date(listing.createdAt).toLocaleDateString("en-US", {
     year: "numeric",
@@ -68,37 +69,29 @@ function ListingCard({ listing }: { listing: QuizListing }) {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:py-12 font-quiz">
-      {/* The start modal's silhouette and the category's edge colour, so a listing reads as the
-          same quiz a catalogue card opens. */}
+      {/* The start modal's silhouette, cover and category line, so a listing reads as the same quiz a
+          catalogue card opens. Neutral like it: Play is the one strong colour. */}
       <article
-        className="overflow-hidden rounded-2xl border-2 border-border bg-card shadow-[0_4px_0_0_var(--edge)]"
-        style={{ "--edge": quizEdgeColor(accent) } as CSSProperties}
+        className="overflow-hidden rounded-2xl border-2 border-border bg-card shadow-[0_4px_0_0_hsl(var(--lift-muted))]"
       >
-        {listing.imageUrl && (
-          <figure>
-            <img src={listing.imageUrl} alt="" className="aspect-[2/1] w-full object-cover" />
-            {listing.coverCredit && (
-              <figcaption className="px-5 pt-1.5 sm:px-7">
-                <MediaCreditLine credit={{ line: listing.coverCredit, url: listing.coverCreditUrl }} />
-              </figcaption>
-            )}
-          </figure>
-        )}
+        <figure>
+          <div className="aspect-[2/1] w-full overflow-hidden bg-muted dark:bg-foreground/[0.06]">
+            <QuizCoverArt category={listing.category} imageUrl={listing.imageUrl} isBoard={isBoard} eager fit="meet" />
+          </div>
+          {listing.imageUrl && listing.coverCredit && (
+            <figcaption className="px-5 pt-1.5 sm:px-7">
+              <MediaCreditLine credit={{ line: listing.coverCredit, url: listing.coverCreditUrl }} />
+            </figcaption>
+          )}
+        </figure>
         <div className="space-y-5 p-5 sm:p-7">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant="secondary"
-              className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:text-xs"
-              style={{ backgroundColor: `${accent}15`, borderColor: `${accent}40`, color: accent }}
-            >
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-app text-sm font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <CategoryIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               {listing.category}
-            </Badge>
-            <Badge
-              variant="secondary"
-              className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:text-xs"
-            >
-              {listing.difficulty}
-            </Badge>
+            </span>
+            <span aria-hidden="true">·</span>
+            <DifficultyMeter difficulty={listing.difficulty} rank={difficultyRank(listing.difficulty)} />
           </div>
 
           <h1 className="text-2xl font-bold leading-tight tracking-wider text-foreground sm:text-4xl">
@@ -109,26 +102,26 @@ function ListingCard({ listing }: { listing: QuizListing }) {
           </p>
 
           <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border p-4 text-sm sm:text-base">
-            <Fact icon={HelpCircle} accent={accent} label={isBoard ? "Format" : "Questions"}>
+            <Fact icon={HelpCircle} label={isBoard ? "Format" : "Questions"}>
               {isBoard ? "Associations board" : listing.questionCount}
             </Fact>
             {listing.timeLimitInSeconds > 0 && (
-              <Fact icon={Clock} accent={accent} label="Duration">
+              <Fact icon={Clock} label="Duration">
                 {secondsToMinutes(listing.timeLimitInSeconds)}
               </Fact>
             )}
-            <Fact icon={Globe} accent={accent} label="Language">
+            <Fact icon={Globe} label="Language">
               {listing.language}
             </Fact>
             {!isBoard && (
-              <Fact icon={HelpCircle} accent={accent} label="Format">
+              <Fact icon={HelpCircle} label="Format">
                 Classic
               </Fact>
             )}
-            <Fact icon={User} accent={accent} label="By">
+            <Fact icon={User} label="By">
               {listing.author}
             </Fact>
-            <Fact icon={Calendar} accent={accent} label="Created">
+            <Fact icon={Calendar} label="Created">
               {created}
             </Fact>
           </dl>
@@ -137,9 +130,7 @@ function ListingCard({ listing }: { listing: QuizListing }) {
             <LiftedButton
               type="button"
               onClick={() => navigate(quizPlayPath(listing))}
-              liftColor={accent}
-              className="h-11 flex items-center gap-2 px-8 text-base font-bold tracking-wider sm:text-lg bg-[var(--face)] text-[color:var(--face-text)]"
-              style={{ "--face": accent, "--face-text": readableTextColor(accent) } as CSSProperties}
+              className="h-11 flex items-center gap-2 px-8 text-base font-bold tracking-wider sm:text-lg"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               Play
@@ -153,19 +144,17 @@ function ListingCard({ listing }: { listing: QuizListing }) {
 
 function Fact({
   icon: Icon,
-  accent,
   label,
   children,
 }: {
   icon: typeof Clock;
-  accent: string;
   label: string;
   children: ReactNode;
 }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="rounded-lg p-2" style={{ backgroundColor: `${accent}15` }}>
-        <Icon className="h-4 w-4" style={{ color: accent }} aria-hidden="true" />
+      <div className="rounded-lg bg-muted p-2">
+        <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       </div>
       <div>
         <dt className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</dt>

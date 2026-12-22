@@ -1,15 +1,14 @@
 import { Clapperboard } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { PickHand } from "@/components/icons/solid-icons";
 import { PICK_BADGE_LABEL, showsPickBadge } from "@/features/reports/components/pick-badge";
 import type { QuizSummaryDTO } from "@/types/quiz-types";
 import { cn } from "@/utils/cn";
 import { categoryIcon } from "../category-icon";
-import { CategoryCover } from "../cover-art";
-import { hasCategoryCover } from "../cover-art/rules";
 import { CreatorAvatar } from "../creator-avatar";
 import { DifficultyMeter, QuizCardFrame } from "./card-parts";
 import { useQuizCardModel } from "./card-model";
+import { QuizCoverArt } from "./quiz-cover-art";
 
 interface QuizCardProps {
   quiz: QuizSummaryDTO;
@@ -80,45 +79,11 @@ export function QuizCard({ quiz, onClick, eager = false }: QuizCardProps) {
   );
 }
 
-/**
- * The card's cover: the quiz's image, or its stand-in — the category's drawing, or its icon where
- * there is no drawing, on the same muted field. All in one ink with one primary detail, so a grid
- * of quizzes without images reads as one collection rather than a rainbow. An image that fails to
- * load falls back to the stand-in too.
- */
+/** The card's cover: the picture (`QuizCoverArt`), and the badges over it. */
 function QuizCover({ quiz, isBoard, eager }: { quiz: QuizSummaryDTO; isBoard: boolean; eager: boolean }) {
-  const [failed, setFailed] = useState(false);
-  const showImage = Boolean(quiz.imageUrl) && !failed;
-  const CategoryIcon = categoryIcon(quiz.category);
-
   return (
     <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-muted dark:bg-foreground/[0.06]">
-      {showImage ? (
-        <img
-          src={quiz.imageUrl}
-          alt=""
-          loading={eager ? "eager" : "lazy"}
-          decoding="async"
-          onError={() => setFailed(true)}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
-        />
-      ) : (
-        <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-muted-foreground/60">
-          {isBoard ? (
-            <BoardGlyph />
-          ) : hasCategoryCover(quiz.category) ? (
-            <CategoryCover
-              category={quiz.category}
-              className="h-full w-full transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
-            />
-          ) : (
-            <CategoryIcon
-              className="h-10 w-10 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none sm:h-12 sm:w-12"
-              strokeWidth={1.5}
-            />
-          )}
-        </span>
-      )}
+      <QuizCoverArt category={quiz.category} imageUrl={quiz.imageUrl} isBoard={isBoard} eager={eager} />
 
       {showsPickBadge(quiz) && (
         <span
@@ -151,23 +116,5 @@ function QuizCover({ quiz, isBoard, eager }: { quiz: QuizSummaryDTO; isBoard: bo
         {isBoard ? "Board" : `${quiz.questionCount} Qs`}
       </span>
     </div>
-  );
-}
-
-/**
- * A board in miniature — four columns of four tiles and the Final as a bar under them — the
- * cover of a board with no image, so a board reads as a different kind of thing before anyone
- * reads a word. In the cover's muted ink, like the category icons.
- */
-function BoardGlyph() {
-  return (
-    <span className="flex flex-col gap-1 transition-transform duration-300 group-hover:-rotate-3 motion-reduce:transition-none">
-      <span className="grid grid-cols-4 gap-1">
-        {Array.from({ length: 16 }, (_, i) => (
-          <span key={i} className="h-2.5 w-2.5 rounded-[2px] bg-current opacity-40 sm:h-3 sm:w-3" />
-        ))}
-      </span>
-      <span className="h-2 w-full rounded-[2px] bg-current" />
-    </span>
   );
 }

@@ -1,7 +1,7 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useAnimate, type Transition, type Variants } from "framer-motion";
-import { AlertCircle, ArrowLeftRight, ArrowRight, FolderX, LayoutGrid, Minus, Plus, Shuffle, Users } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, ArrowRight, FolderX, Minus, Plus, Shuffle, Users } from "lucide-react";
 import { Button, Card, BlobLoader } from "@/components/ui";
 import { Input, Label } from "@/components/ui/form";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -18,7 +18,7 @@ import { LiftedButton } from "@/common/LiftedButton";
 import { cn } from "@/utils/cn";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Separator } from "@/components/ui/separator";
-import { parseQuizPalette, quizEdgeColor, readableTextColor } from "@/pages/Quiz/components/quiz-palette";
+import { CategoryTile } from "@/pages/Quiz/components/category-tile";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { rule } from "@/lib/filtering";
 import { useSearchQuizzes } from "@/pages/Dashboard/Pages/Quiz/api/search-quizzes";
@@ -173,23 +173,22 @@ const BoardPicker = ({ onPick }: { onPick: (quizId: number) => void }) => {
 };
 
 /**
- * One board in the picker. The ModeCard language at list size: a chip in the board's own category
- * colour (its palette's first stop, with the pushable edge `quizEdgeColor` derives — a runtime
- * colour, so inline custom properties, CLAUDE.md), the title, what it's about, and an arrow that
+ * One board in the picker: its category as the shared tile (icon, softly in the category's colour —
+ * the way every list shows one), the title, what it's about, and an arrow that
  * travels on hover. A Draft says so: it can be hosted, but nobody else can see it.
  */
 const BoardChoice = ({ quiz, onPick }: { quiz: QuizSummaryDTO; onPick: () => void }) => {
-  const colour = parseQuizPalette(quiz.colorPaletteJson)[0];
   return (
     <button
       type="button"
       onClick={onPick}
-      style={{ "--chip": colour, "--chip-text": readableTextColor(colour), "--edge": quizEdgeColor(colour) } as CSSProperties}
       className="group flex w-full items-center gap-3 rounded-xl border-2 border-transparent bg-card p-3 text-left shadow-sm transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--chip)] text-[color:var(--chip-text)] shadow-[0_3px_0_0_var(--edge)] transition-transform duration-200 group-hover:-rotate-6">
-        <LayoutGrid className="h-5 w-5" aria-hidden="true" />
-      </span>
+      <CategoryTile
+        category={quiz.category}
+        palette={quiz.colorPaletteJson}
+        className="h-10 w-10 transition-transform duration-200 group-hover:-rotate-6 motion-reduce:transition-none"
+      />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{quiz.title}</span>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

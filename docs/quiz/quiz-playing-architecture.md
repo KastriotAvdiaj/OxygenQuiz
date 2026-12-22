@@ -86,6 +86,10 @@ Timeouts: `QuestionDisplay.handleTimeUp` submits `onSubmit(null, undefined, true
 
 ## 3a. Option order is decided at serve time
 
+Answer options are all as tall as the tallest one, so a long answer doesn't stand out. On a phone, where
+they stack, that holds until one needs three lines; then each keeps its own height, or the last would sit
+under Submit (`multiple-choice-question.tsx`).
+
 Answer options are **not** shown in the order they are stored. `EntityMappers.ToCurrentQuestionDto`
 (single-player) and `MatchOrchestrator.LoadRoundQuestionsAsync` (multiplayer) both run them through
 `DeterministicShuffle` before they reach the client.

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Users } from "lucide-react";
+import { Plus, Users, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -99,23 +99,29 @@ export const CreateLobbyDialogView = ({
           </div>
         </div>
 
-        <DialogFooter className="gap-2">
+        <DialogFooter>
           <LiftedButton
             type="button"
-            onClick={onCancel}
-            disabled={isCreating}
-            liftColor="#e5e7eb" // gray-200 — depth layers match the face
-            className="w-full sm:w-auto text-foreground rounded-md bg-background border border-gray-200"
+            size="sm"
+            onClick={onCreate}
+            isPending={isCreating}
+            outerClassName="w-full sm:w-auto"
+            className="flex w-full items-center justify-center gap-2 text-white sm:w-auto"
           >
-            Cancel
+            {!isCreating && <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+            {isCreating ? "Creating…" : "Create Lobby"}
           </LiftedButton>
           <LiftedButton
             type="button"
-            onClick={onCreate}
+            size="sm"
+            onClick={onCancel}
             disabled={isCreating}
-            className="w-full sm:w-auto font-quiz text-white"
+            liftColor="muted"
+            outerClassName="w-full sm:w-auto"
+            className="flex w-full items-center justify-center gap-2 border border-foreground/30 bg-background text-foreground sm:w-auto"
           >
-            {isCreating ? "Creating..." : "Create Lobby"}
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            Cancel
           </LiftedButton>
         </DialogFooter>
       </DialogContent>

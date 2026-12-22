@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Info, CircleX, CircleCheck, X, Timer } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { useMediaQuery } from "@/hooks/use-media-query";
 
 const icons = {
   info: <Info className="size-5" aria-hidden="true" />,
@@ -11,8 +12,8 @@ const icons = {
 
 
 /**
- * Each type is one colour carried through the whole toast: a tinted surface, a border and a
- * filled icon badge in that colour, and the countdown line in it too — so "Time's Up" reads as
+ * Each type is one colour carried through the whole toast: a tinted surface, a hairline
+ * border and a filled icon badge in that colour — so "Time's Up" reads as
  * amber before a word of it is read (the coloured-status toast of Sonner's richColors and Radix).
  * The surface is a tint, not a solid fill: solid amber under white text fails contrast in dark
  * mode. Opaque, because the toast sits over the question. Full literals (CLAUDE.md, Styling).
@@ -22,31 +23,26 @@ const styles = {
     surface: "bg-blue-50 dark:bg-blue-950",
     border: "border-blue-400 dark:border-blue-500/70",
     badge: "bg-blue-500 text-white",
-    track: "bg-blue-500/20",
-    progress: "bg-blue-500",
   },
   success: {
     surface: "bg-emerald-50 dark:bg-emerald-950",
     border: "border-emerald-400 dark:border-emerald-500/70",
     badge: "bg-emerald-500 text-white",
-    track: "bg-emerald-500/20",
-    progress: "bg-emerald-500",
   },
   warning: {
     surface: "bg-amber-50 dark:bg-amber-950",
     border: "border-amber-400 dark:border-amber-500/70",
     badge: "bg-amber-500 text-white",
-    track: "bg-amber-500/20",
-    progress: "bg-amber-500",
   },
   error: {
     surface: "bg-red-50 dark:bg-red-950",
     border: "border-red-400 dark:border-red-500/70",
     badge: "bg-red-500 text-white",
-    track: "bg-red-500/20",
-    progress: "bg-red-500",
   },
 };
+
+/** How long a toast stays once let go, however little time it had left. */
+const MIN_AFTER_HOLD_MS = 1000;
 
 export type TopNotificationProps = {
   notification: {
@@ -65,23 +61,27 @@ export const TopNotification = ({
   timeout = 5000,
 }: TopNotificationProps) => {
   const [visible, setVisible] = useState(true);
-  const [progress, setProgress] = useState(100);
+  // Under the pointer, or holding the keyboard's focus: someone is reading it or going for the ✕.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const held = hovered || focused;
+  const remaining = useRef(timeout);
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const style = styles[type];
 
+  // No countdown line (removed 2026-12-22): inside the border it read as a second, broken one, and it
+  // moved beside a question that has a timer of its own. Holding the toast open says more than a line
+  // warning that it is about to go. It resumes with the time it had left, and never under a second,
+  // so it doesn't vanish the moment the pointer leaves.
   useEffect(() => {
-    const startTime = Date.now();
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const remaining = Math.max(0, 100 - (elapsed / timeout) * 100);
-      setProgress(remaining);
-      if (remaining <= 0) {
-        clearInterval(interval);
-        setVisible(false);
-      }
-    }, 50);
-
-    return () => clearInterval(interval);
-  }, [timeout]);
+    if (held) return;
+    const startedAt = Date.now();
+    const timer = setTimeout(() => setVisible(false), remaining.current);
+    return () => {
+      clearTimeout(timer);
+      remaining.current = Math.max(MIN_AFTER_HOLD_MS, remaining.current - (Date.now() - startedAt));
+    };
+  }, [held]);
 
   return (
     // Same fix as Notification.tsx: onAnimationComplete receives the definition object, so the
@@ -90,6 +90,10 @@ export const TopNotification = ({
       {visible && (
         <motion.div
           className="pointer-events-auto"
+          onPointerEnter={() => setHovered(true)}
+          onPointerLeave={() => setHovered(false)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           initial={{ opacity: 0, y: -30, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           // pointerEvents in the exit target, for the same reason as Notification.tsx: the
@@ -104,7 +108,7 @@ export const TopNotification = ({
         >
           <div
             className={`
-              relative overflow-hidden rounded-2xl border-2 ${style.border}
+              relative overflow-hidden rounded-2xl border ${style.border}
               ${style.surface} font-quiz
               px-4 py-3.5 shadow-xl
               min-w-[280px] max-w-[420px]
@@ -112,23 +116,22 @@ export const TopNotification = ({
             role="alert"
             aria-label={title}
           >
-            {/* Animated background shimmer */}
-            <motion.div
-              className="absolute inset-0 opacity-10"
-              style={{
-                background:
-                  "linear-gradient(90deg, transparent 0%, white 50%, transparent 100%)",
-                backgroundSize: "200% 100%",
-              }}
-              animate={{ backgroundPosition: ["200% 0%", "-200% 0%"] }}
-              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-            />
+            {/* One sweep of light as it arrives. It ran for as long as the toast did until 2026-12-22. */}
+            {!reduceMotion && (
+              <motion.div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent opacity-10"
+                initial={{ x: "-100%" }}
+                animate={{ x: "100%" }}
+                transition={{ duration: 1.1, delay: 0.15, ease: "easeInOut" }}
+              />
+            )}
 
             <div className="relative flex items-center gap-3">
               {/* Icon with pulse effect */}
               <motion.div
                 className={`flex size-8 flex-shrink-0 items-center justify-center rounded-full ${style.badge}`}
-                animate={{ scale: [1, 1.15, 1] }}
+                animate={reduceMotion ? undefined : { scale: [1, 1.15, 1] }}
                 transition={{
                   duration: 1.5,
                   repeat: 1,
@@ -161,16 +164,6 @@ export const TopNotification = ({
                 <span className="sr-only">Close</span>
                 <X className="size-3.5" aria-hidden="true" />
               </button>
-            </div>
-
-            {/* Progress bar */}
-            {/* Time left before it dismisses itself — in the toast's own colour, like the rest. */}
-            <div className={`absolute bottom-0 left-0 right-0 h-1 ${style.track}`}>
-              <motion.div
-                className={`h-full rounded-full ${style.progress}`}
-                style={{ width: `${progress}%` }}
-                transition={{ duration: 0.05 }}
-              />
             </div>
           </div>
         </motion.div>

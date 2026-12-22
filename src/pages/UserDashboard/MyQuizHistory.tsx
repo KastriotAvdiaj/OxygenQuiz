@@ -14,12 +14,12 @@ import {
 import {
   QuizHistoryFilterButton,
   QuizHistoryResults,
-  QuizHistoryToolbar,
   useQuizHistory,
 } from "@/pages/UserRelated/Profile/components/QuizHistoryList";
-import { QuizHistoryFilterPanel } from "@/pages/UserRelated/Profile/components/quiz-history-filters";
+import { HISTORY_SORT_LABELS, QuizHistoryFilterPanel } from "@/pages/UserRelated/Profile/components/quiz-history-filters";
+import { QuizSortSelect } from "@/pages/Quiz/components/quiz-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { HistoryEmpty, MultiplayerSummary, SinglePlayerSummary } from "./history-parts";
+import { HistoryEmpty, HistoryPanel, MultiplayerSummary, SinglePlayerSummary } from "./history-parts";
 import { MultiplayerHistory } from "./multiplayer-history";
 import { SinglePlayerSessions } from "./single-player-history";
 
@@ -44,7 +44,7 @@ const HISTORY_TABS: { value: HistoryTab; label: string }[] = [
  * so it holds the aggregate numbers only, while history is a list you scroll, paginate and
  * click into — a workspace task, and the dashboard is the workspace.
  *
- * Each tab opens with its own totals, then its plays under day headings — rows, not the
+ * Each tab opens with its own totals, then its plays in one panel under day headings — rows, not the
  * profile's table (docs/quiz/user-stats-history.md, "The dashboard's rows"). Filters, search
  * included, are in a sticky sidebar from `lg` up and in a sheet below it, as on My Quizzes. The
  * state is the profile's (`useQuizHistory` and friends in QuizHistoryList.tsx).
@@ -84,8 +84,9 @@ const HistoryPage = ({ userId }: { userId: string }) => {
   // Matches are the other tab's, listed by lobby — so this list leaves them out.
   const history = useQuizHistory(userId, { singlePlayerOnly: true });
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const total = history.sessionsQuery.data?.totalItems;
 
-  // Two surfaces: beside the history card the panel wears the card's own colour and border, so the
+  // Two surfaces: beside the list's panel the panel wears the card's own colour and border, so the
   // two read as one workspace (a dashboard card is `bg-card`, CLAUDE.md); in the drawer it sits on
   // the sheet's background.
   const filterPanel = (surface: "card" | "sheet") => (
@@ -93,7 +94,7 @@ const HistoryPage = ({ userId }: { userId: string }) => {
       lookups={history.lookups}
       state={history.filters}
       showSearch
-      className={surface === "card" ? "bg-card dark:border-foreground/30" : "bg-background"}
+      className={surface === "card" ? "border-foreground/15 bg-card shadow-none dark:border-foreground/30" : "bg-background"}
     />
   );
 
@@ -145,17 +146,29 @@ const HistoryPage = ({ userId }: { userId: string }) => {
             />
           ) : (
             <div className="flex gap-6 items-start">
-              <div className="flex-1 min-w-0 space-y-4">
-                <QuizHistoryToolbar history={history} showSearch={false} />
-                <QuizHistoryResults
-                  history={history}
-                  renderSessions={(sessions) => (
-                    <SinglePlayerSessions
-                      sessions={sessions}
-                      byDay={history.filters.sort === "newest" || history.filters.sort === "oldest"}
+              <div className="flex-1 min-w-0">
+                <HistoryPanel
+                  count={total === undefined ? undefined : `${total.toLocaleString()} ${total === 1 ? "play" : "plays"}`}
+                  action={
+                    <QuizSortSelect
+                      label="Sort plays"
+                      value={history.filters.sort}
+                      onValueChange={history.filters.setSort}
+                      options={HISTORY_SORT_LABELS}
+                      className="w-[165px]"
                     />
-                  )}
-                />
+                  }
+                >
+                  <QuizHistoryResults
+                    history={history}
+                    renderSessions={(sessions) => (
+                      <SinglePlayerSessions
+                        sessions={sessions}
+                        byDay={history.filters.sort === "newest" || history.filters.sort === "oldest"}
+                      />
+                    )}
+                  />
+                </HistoryPanel>
               </div>
 
               {/* Same sticky sidebar as My Quizzes. */}

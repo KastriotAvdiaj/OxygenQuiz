@@ -78,9 +78,8 @@ export const AdvancedOptions = ({
   onDifficultyChange,
 }: AdvancedOptionsProps) => (
   <section aria-label="Quiz details">
-    {/* One column. The `md:grid-cols-2` split existed to keep two columns' worth of fields
-        inside one viewport; with three controls left it would be a column of air next to a
-        column of form. */}
+    {/* One column, but for the first two: a whole `md:grid-cols-2` split would be a column of air
+        next to a column of form. */}
     {/* Spacing: 32px between fields (24px on short screens — most phones count), 8px from a
         label to its control — the same 32px the card puts between the topic and this block.
         The gap between groups has to be clearly bigger than the gap inside one, or the labels
@@ -88,43 +87,47 @@ export const AdvancedOptions = ({
         No separators, here or above: one between every field was too much, and a single one
         under the topic made that the only boundary when every field is its own section. */}
     <div className="space-y-8 short:space-y-6">
-      <div>
-        {/* A heading, not a `<Label>`: the control below is a group of buttons, so there
-            is no single field for a label element to point at. Each group carries its
-            own accessible name. */}
-        <span className="block text-sm font-medium text-foreground">
-          Number of questions
-        </span>
-        <QuestionCountStepper
-          value={questionCount}
-          onChange={onQuestionCountChange}
-        />
-      </div>
-
-      {onDifficultyChange && difficultyLevels.length > 1 && (
+      {/* How many and how hard, side by side from `sm`: the stepper needs a third of a line. Stacked,
+          they pushed Generate below the fold of an ordinary laptop (the FitsTheFold story). */}
+      <div className="grid gap-y-8 short:gap-y-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-10">
         <div>
-          {/* The why lives in the ⓘ, not under the slider — the wizard stays one control per
-              field. `-my-2 -ml-1.5` keep the 36px tap target from pushing the row taller or
-              the ⓘ away from its label. */}
-          <div className="flex items-center gap-1">
-            <label
-              htmlFor="ai-difficulty"
-              className="text-sm font-medium text-foreground"
-            >
-              Difficulty
-            </label>
-            <InfoHint label="About difficulty" className="-my-2 -ml-1.5">
-              The questions are written for this level, and the quiz is rated
-              with it.
-            </InfoHint>
-          </div>
-          <DifficultySlider
-            levels={difficultyLevels}
-            valueId={difficultyId}
-            onChange={onDifficultyChange}
+          {/* A heading, not a `<Label>`: the control below is a group of buttons, so there
+              is no single field for a label element to point at. Each group carries its
+              own accessible name. */}
+          <span className="block text-sm font-medium text-foreground">
+            Number of questions
+          </span>
+          <QuestionCountStepper
+            value={questionCount}
+            onChange={onQuestionCountChange}
           />
         </div>
-      )}
+
+        {onDifficultyChange && difficultyLevels.length > 1 && (
+          <div>
+            {/* The why lives in the ⓘ, not under the slider — the wizard stays one control per
+                field. `-my-2 -ml-1.5` keep the 36px tap target from pushing the row taller or
+                the ⓘ away from its label. */}
+            <div className="flex items-center gap-1">
+              <label
+                htmlFor="ai-difficulty"
+                className="text-sm font-medium text-foreground"
+              >
+                Difficulty
+              </label>
+              <InfoHint label="About difficulty" className="-my-2 -ml-1.5">
+                The questions are written for this level, and the quiz is rated
+                with it.
+              </InfoHint>
+            </div>
+            <DifficultySlider
+              levels={difficultyLevels}
+              valueId={difficultyId}
+              onChange={onDifficultyChange}
+            />
+          </div>
+        )}
+      </div>
 
       <div>
         <span className="block text-sm font-medium text-foreground">

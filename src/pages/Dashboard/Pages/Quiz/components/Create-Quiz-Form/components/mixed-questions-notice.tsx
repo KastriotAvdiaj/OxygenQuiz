@@ -58,7 +58,7 @@ export function MixedQuestionsNotice() {
           <Checkbox checked={dontShowAgain} onCheckedChange={(v) => setDontShowAgain(v === true)} />
           Don&apos;t show this again
         </label>
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter>
           <LiftedButton type="button" size="sm" onClick={close} className="flex items-center gap-2">
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             Keep {many ? "them" : "it"}

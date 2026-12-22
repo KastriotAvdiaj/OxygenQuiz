@@ -217,9 +217,9 @@ export const ColorPaletteInput: React.FC<ColorPaletteInputProps> = ({
                 )}
               </div>
               {/* No card preview since 2026-11-23: catalogue cards are neutral (docs/quiz/quiz-card.md).
-                  The palette colours the quiz's start dialog and its play screen. */}
+                  The first colour tints the category's icon in lists (category-tile.tsx). */}
               <p className="text-xs text-muted-foreground">
-                Used on the quiz's start dialog and play screen. Catalogue cards stay neutral.
+                The first colour tints the category's icon in lists, such as quiz history. Quiz cards and buttons stay neutral.
               </p>
             </div>
           </PopoverContent>

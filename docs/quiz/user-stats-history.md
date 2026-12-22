@@ -295,8 +295,8 @@ Conventions this follows:
   result count. The profile opens the panel in a drawer at every width (no room for a
   sidebar), with search in the toolbar. The dashboard shows it as a sticky sidebar from `lg` up
   (a sheet below that) and, like My Quizzes' panel, puts the search field at the top of it
-  (`showSearch` — the dashboard's `SearchInput`, submitted with Enter or its button); the
-  toolbar there keeps only the sort, and the panel's "Clear all" clears the search too.
+  (`showSearch` — the dashboard's `SearchInput`, submitted with Enter or its button); the sort
+  is in the list's header, and the panel's "Clear all" clears the search too.
 - **Status is coloured text, not a badge** (2026-10-13). Completed is `text-primary`, Abandoned
   `text-destructive` (`dark:text-red-400`, since dark mode's destructive token is too dark to read
   as text), In progress muted — it is not a result yet. Filled badges on every row made status the
@@ -361,6 +361,12 @@ Since 2026-12-21 `/my-dashboard/history` shows rows under day headings instead o
 The table lined numbers up well but said nothing at a glance: every row was the same line of text, and
 a good evening looked like a bad one.
 
+- **One panel, divided rows** (2026-12-22, `HistoryPanel` in `history-parts.tsx`): the count and the sort
+  in its header, each day's heading a strip across it, the pager its foot. For a day each play was a card
+  of its own on the page, and it looked naked: the sort menu and the headings floated, and the cards'
+  borders were invisible on the dashboard's `bg-muted` (1.01:1). The panel's edge is `foreground/15` with a
+  thicker bottom, the buttons' lift. The summary stays outside it — a box round everything would be boxes
+  in a box. The Multiplayer tab uses the same panel.
 - **Grouped by day** — Today, Yesterday, then the date (`history-days.ts`), the way a feed or a match
   history is read. Only when the list is in date order; sorted by score, points or title there are no
   headings and each row carries its date.
@@ -370,8 +376,9 @@ a good evening looked like a bad one.
   was removed on 2026-10-13 because mostly-zero bars read as empty progress tracks.
 - **The numbers still line up.** Correct, points and duration keep fixed right-aligned columns from
   `xl`, so plays can be compared as in the table; below that they wrap under the title.
-- **The category's name and colour** come with each row (`Category`, `ColorPaletteJson` on
-  `QuizSessionSummaryDto`), the same palette the quiz's own card wears.
+- **The category is the row's picture**: the catalogue's icon for it (`categoryIcon`) on a tile softly in
+  its colour (`Category`, `ColorPaletteJson` on `QuizSessionSummaryDto`), with the name in text. A phone has
+  no room for the tile and shows a dot in the colour instead. Without a category there is no tile.
 - **The whole row is the link**, stretched from the title, so it stays one link to a screen reader.
 - **An unfinished quiz links to its play page**, which offers to resume it, not to results it hasn't got.
 - **Motion**: rows arrive with the catalogue's wave, again for each new page or filter; a lobby opens

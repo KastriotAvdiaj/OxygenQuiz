@@ -35,7 +35,7 @@ import {
   type QuizFilterSelections,
 } from "@/pages/Quiz/components/quiz-filters";
 import { motion, AnimatePresence } from "framer-motion";
-import { parseQuizPalette } from "@/pages/Quiz/components/quiz-palette";
+import { CategoryTile } from "@/pages/Quiz/components/category-tile";
 
 /** The two lists a host picks from: the public catalogue, or their own quizzes (any status). */
 export type LobbyQuizScope = "public" | "mine";
@@ -124,7 +124,8 @@ export const QuizSelectionDialogView = ({
       <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-2xl lg:max-w-4xl xl:max-w-5xl max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden rounded-lg">
         <div className="p-4 sm:p-6 pb-2 space-y-4 flex flex-col shrink-0">
           <DialogHeader className="space-y-2">
-            <div className="flex items-center justify-between">
+            {/* pr-8: the dialog's ✕ has that corner. */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
               <DialogTitle className="text-xl sm:text-2xl font-bold font-quiz tracking-wider text-foreground">
                 Select a Quiz
               </DialogTitle>
@@ -234,7 +235,6 @@ export const QuizSelectionDialogView = ({
               <AnimatePresence mode="popLayout">
                 {quizzes.map((quiz) => {
                   const isSelected = selectedQuiz?.id === quiz.id.toString();
-                  const primaryColor = parseQuizPalette(quiz.colorPaletteJson)[0];
 
                   return (
                     <motion.button
@@ -257,31 +257,24 @@ export const QuizSelectionDialogView = ({
                     >
                       {/* Selection background / hover effect */}
                       <div
-                        className={`absolute inset-0 transition-opacity duration-200 ${
+                        className={`absolute inset-0 bg-primary transition-opacity duration-200 ${
                           isSelected ? "opacity-10" : "opacity-0 group-hover:opacity-5"
                         }`}
-                        style={{ backgroundColor: primaryColor }}
                       />
 
                       <div className="relative flex items-start justify-between gap-3">
+                        <CategoryTile category={quiz.category} palette={quiz.colorPaletteJson} className="h-10 w-10" />
                         <div className="flex-1 min-w-0 space-y-2">
                           {/* Title block */}
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm sm:text-base font-bold font-quiz tracking-wider text-foreground line-clamp-1">
+                            <span className="text-sm sm:text-base font-bold font-quiz tracking-wider text-foreground line-clamp-2">
                               {quiz.title}
                             </span>
                           </div>
 
                           {/* Top badge */}
-                          <div className="flex items-center gap-2">
-                             <span
-                              className="px-[6px] py-[2px] rounded text-[9px] font-bold uppercase tracking-wider border"
-                              style={{
-                                backgroundColor: `${primaryColor}10`,
-                                color: primaryColor,
-                                borderColor: `${primaryColor}30`,
-                              }}
-                            >
+                          <div className="flex items-center gap-1">
+                            <span className="truncate text-[10px] sm:text-xs font-medium text-muted-foreground">
                               {quiz.category || "Uncategorized"}
                             </span>
                             {/* In your own list the author is always you; the status is the
@@ -290,15 +283,15 @@ export const QuizSelectionDialogView = ({
                               quiz.status !== "Public" && <QuizStatusBadge status={quiz.status} />
                             ) : (
                               <span className="text-[10px] sm:text-xs text-muted-foreground font-medium truncate">
-                                by {quiz.user}
+                                · by {quiz.user}
                               </span>
                             )}
                           </div>
 
                           {/* Stats block */}
-                          <div className="flex items-center gap-3 text-[10px] sm:text-xs text-muted-foreground pt-1">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] sm:text-xs text-muted-foreground pt-1">
                             <span className="flex items-center gap-1">
-                              <HelpCircle className="h-3.5 w-3.5" style={{ color: primaryColor }} />
+                              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                               <span className="font-medium text-foreground">{quiz.questionCount}</span> q
                             </span>
                             {quiz.hasWhatHappensNext && (
@@ -306,7 +299,7 @@ export const QuizSelectionDialogView = ({
                             )}
                             {quiz.timeLimitInSeconds > 0 && (
                               <span className="flex items-center gap-1">
-                                <Clock className="h-3.5 w-3.5" style={{ color: primaryColor }} />
+                                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span className="font-medium text-foreground">{secondsToMinutes(quiz.timeLimitInSeconds)}</span>
                               </span>
                             )}

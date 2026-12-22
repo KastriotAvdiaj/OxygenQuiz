@@ -407,7 +407,8 @@ export const KeepBrowsingWhileGenerating: Story = {
   play: async ({ args }) => {
     // The card is a fixed layer, so it is looked up on the document.
     const body = within(document.body);
-    await userEvent.click(await body.findByRole("button", { name: /keep browsing/i }));
+    // Generate acknowledges the click for a beat (START_BEAT_MS) before the card comes up.
+    await userEvent.click(await body.findByRole("button", { name: /keep browsing/i }, { timeout: 4000 }));
     await expect(args.onKeepBrowsing).toHaveBeenCalledTimes(1);
     await expect(body.getByText(/send you a notification/i)).toBeInTheDocument();
   },
