@@ -435,31 +435,36 @@ const SettingsLeaveGuard = ({ settings }: { settings: SettingsFormApi }) => {
           You've made changes to your settings that haven't been saved yet.
           Save them before leaving, or discard them?
         </p>
-        <DialogFooter className="gap-2 sm:gap-0 mt-4">
+        <DialogFooter className="mt-4">
           <LiftedButton
             size="sm"
-            className="flex-1 sm:flex-none bg-muted-foreground dark:bg-muted"
-            liftColor="muted"
-            onClick={() => blocker.reset?.()}
+            className="flex items-center gap-2 text-white"
+            isPending={settings.isSaving}
+            onClick={() => settings.save(() => blocker.proceed?.())}
           >
-            Stay here
+            {!settings.isSaving && <Save className="h-3.5 w-3.5" aria-hidden="true" />}
+            Save & leave
           </LiftedButton>
           <LiftedButton
-            className="bg-red-600 hover:bg-red-600 py-1 text-white sm:flex-none"
+            size="sm"
+            className="flex items-center gap-2 bg-red-600 text-white"
             liftColor="red-700"
             onClick={() => {
               settings.discard();
               blocker.proceed?.();
             }}
           >
+            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
             Discard & leave
           </LiftedButton>
           <LiftedButton
-            className="text-white text-sm py-1"
-            isPending={settings.isSaving}
-            onClick={() => settings.save(() => blocker.proceed?.())}
+            size="sm"
+            className="flex items-center gap-2 border border-foreground/30 bg-background text-foreground"
+            liftColor="muted"
+            onClick={() => blocker.reset?.()}
           >
-            Save & leave
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            Stay here
           </LiftedButton>
         </DialogFooter>
       </DialogContent>

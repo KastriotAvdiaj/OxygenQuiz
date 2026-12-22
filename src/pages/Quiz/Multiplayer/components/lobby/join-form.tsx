@@ -1,6 +1,8 @@
+import { useState } from "react";
+import { ArrowRight, Plus, RotateCw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ROOM_CODE_LENGTH, roomCodeFromPaste } from "../../utils/room-code";
-import { Button } from "@/components/ui/button";
+import { LiftedButton } from "@/common/LiftedButton";
 import { Input } from "@/components/ui/form";
 
 interface JoinFormProps {
@@ -37,9 +39,15 @@ export const JoinForm = ({
   onJoin,
 }: JoinFormProps) => {
   const isJoinMode = mode === "join";
-  const disabled =
-    !isConnected || !username.trim() || !sessionId.trim() || isJoining;
   const hasFailed = isJoinMode && Boolean(joinError);
+  const Icon = hasFailed ? RotateCw : isJoinMode ? ArrowRight : Plus;
+  // Pressed with no code: say so rather than leave the button dead (CLAUDE.md, forms), as the join
+  // dialog does.
+  const [missing, setMissing] = useState(false);
+  const join = () => {
+    if (isJoinMode && !sessionId.trim()) return setMissing(true);
+    onJoin();
+  };
 
   return (
     <div className="max-w-md mx-auto space-y-6 sm:space-y-8">
@@ -66,13 +74,17 @@ export const JoinForm = ({
             id="sessionId"
             placeholder="XXXXXX"
             value={sessionId}
-            onChange={(e) => onSessionIdChange(e.target.value.toUpperCase())}
+            onChange={(e) => {
+              onSessionIdChange(e.target.value.toUpperCase());
+              setMissing(false);
+            }}
             // A pasted invite link gives up its code; the length limit would cut it to "HTTPS:".
             onPaste={(e) => {
               e.preventDefault();
               onSessionIdChange(roomCodeFromPaste(e.clipboardData.getData("text")));
+              setMissing(false);
             }}
-            onKeyDown={(e) => e.key === "Enter" && onJoin()}
+            onKeyDown={(e) => e.key === "Enter" && !isJoining && join()}
             disabled={!isConnected}
             maxLength={ROOM_CODE_LENGTH}
             className="h-16 border-2 font-quiz border-primary/30 text-center text-2xl tracking-[0.3em] transition-all focus-visible:border-primary sm:h-20 sm:text-4xl"
@@ -80,24 +92,29 @@ export const JoinForm = ({
         </div>
       )}
 
-      <Button
-        onClick={onJoin}
-        disabled={disabled}
-        size={isJoinMode ? "default" : "lg"}
-        className={
-          isJoinMode
-            ? "mx-auto block h-10 px-8 text-sm font-bold font-quiz tracking-wider text-white"
-            : "w-full h-10 sm:h-11 md:h-12 text-sm sm:text-base md:text-lg font-bold font-quiz tracking-wider shadow-lg hover:translate-y-[-2px] transition-all text-white"
-        }
+      {missing && (
+        <p role="alert" className="text-center text-sm text-destructive animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none">
+          Enter the room code your host shared.
+        </p>
+      )}
+
+      <LiftedButton
+        type="button"
+        onClick={join}
+        disabled={!isConnected || !username.trim()}
+        isPending={isJoining}
+        outerClassName={isJoinMode ? "mx-auto block" : "w-full"}
+        className="flex items-center justify-center gap-2 px-8 font-quiz font-bold tracking-wider text-white"
       >
+        {!isJoining && <Icon className="h-4 w-4" aria-hidden="true" />}
         {isJoining
-          ? "Joining..."
+          ? "Joining…"
           : hasFailed
             ? "Try again"
             : isJoinMode
               ? "Join Lobby"
               : "Create Lobby"}
-      </Button>
+      </LiftedButton>
 
       {/* Only shown on failure: without it this screen is a dead end — no back button, and the URL
           still points at a lobby the player isn't in, so a refresh just re-runs the failed join. */}
