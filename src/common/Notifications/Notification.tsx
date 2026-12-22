@@ -52,8 +52,7 @@ export const Notification = ({
     // onExitComplete, not the motion element's onAnimationComplete: framer-motion hands
     // onAnimationComplete the animation *definition*, and this exit is an inline object, so the
     // old `definition === "exit"` compared {opacity:0,y:-50} against a string and was never true.
-    // onDismiss therefore never ran and the toast was never removed from the store - see
-    // docs/development/notifications.md.
+    // onDismiss therefore never ran and the toast was never removed from the store.
     <AnimatePresence onExitComplete={() => onDismiss(id)}>
       {visible && (
         <motion.div

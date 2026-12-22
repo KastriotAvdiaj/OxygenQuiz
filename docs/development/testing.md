@@ -208,6 +208,7 @@ interesting part, so we fake it with Moq (pattern C below).
 | `src/pages/Dashboard/Pages/Question/Components/Screenshot-Import/__tests__/review-model.test.ts` | Screenshot import's review rows: a duplicate starts unticked, a picture-is-the-question row is kept only once a picture is added (and sends its asset id), unmatched category/language block saving, type switching keeps the answer, and what each save sends. |
 | `src/pages/Quiz/components/quiz-filters/__tests__/default-language.test.ts` | The catalogue starts on English (by name), the visitor's own language choice wins and is remembered, a late-arriving lookup still applies the default, and a page reset isn't remembered. |
 | `src/common/Notifications/__tests__/notifications.test.ts` | Notifications store (pre-existing). |
+| `src/common/Notifications/__tests__/top-notification.test.tsx` | A quiz toast closes itself, but not while the pointer is on it or its ✕ has the focus, and stays a second once let go — each failed with its behaviour removed (2026-12-22) |
 | `src/hooks/__tests__/use-disclosure.test.ts` | `useDisclosure` hook (pre-existing). |
 | `src/components/ui/dialog/__tests__/dialog.test.tsx` | Dialog component (pre-existing). |
 | `src/components/ui/dialog/confirmation-dialog/__tests__/confirmation-dialog.test.tsx` | Confirmation flow (pre-existing). |

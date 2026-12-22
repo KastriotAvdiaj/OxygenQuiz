@@ -5,18 +5,18 @@ import { TopNotification } from "./TopNotification";
 
 /**
  * The "top-center" notification variant — an animated, quiz-styled toast (font-quiz,
- * shimmer, pulsing icon, auto-dismiss progress bar) intended for the quiz-facing pages. Each
- * type is one colour throughout: tinted surface, border, icon badge and progress line (the
- * Time's Up toast is the amber `warning`).
+ * a sweep of light and a pulsing icon as it arrives) intended for the quiz-facing pages. Each
+ * type is one colour throughout: tinted surface, border and icon badge (the Time's Up toast is
+ * the amber `warning`).
  *
  * It's a pure prop-driven component: give it a `notification` + `onDismiss` and it renders
  * and animates itself, so every type/state is just a set of props. The companion bottom-left
  * toast lives in `Notification.tsx` (see Components/Notifications).
  *
  * Note on `timeout`: the component auto-dismisses after `timeout` ms (default 5000) and then
- * calls `onDismiss` — watch the Actions tab when it disappears. The showcase stories below use
+ * calls `onDismiss`, but waits while the pointer or the focus is on it — watch the Actions tab when it disappears. The showcase stories below use
  * a long timeout so they stay on screen for inspection; `AutoDismiss` uses a short one to
- * demonstrate the countdown + exit animation.
+ * demonstrate the exit animation.
  */
 const meta = {
   title: "Components/TopNotification",
@@ -86,7 +86,7 @@ export const TitleOnly: Story = {
   },
 };
 
-/** Short timeout to show the countdown bar draining and the auto-dismiss (fires onDismiss). */
+/** Short timeout to show the auto-dismiss (fires onDismiss). Hover it: it stays until you leave. */
 export const AutoDismiss: Story = {
   args: {
     timeout: 4000,

@@ -152,6 +152,10 @@ score rather than faded in. Stated 2026-12-02.
 - **Something to make it "count" as animated.** The rule is that a change shouldn't snap, not that
   every change needs a backdrop, a bounce or a delay. If the element already arrives with an
   animation, don't add a second layer to it.
+- **Anything that keeps moving after it has arrived**, unless it shows work in progress. The quiz toast
+  had a countdown line and a shine that looped for as long as it was up, beside a question with a timer
+  of its own. Since 2026-12-22 it catches the light once and holds still, and instead of counting down it
+  waits while the pointer or the focus is on it (`TopNotification.tsx`).
 
 ## Drawers
 
