@@ -182,17 +182,60 @@ public class QuizGroundingBroadTests
     }
 
     [Fact]
-    public async Task Too_few_articles_is_written_from_memory_and_says_so()
+    public async Task Too_few_articles_asks_then_is_written_from_memory_and_says_so()
     {
         var source = Source(topic => topic is "Solar System" or "Human heart" ? Selected(topic) : SourceLookup.NotFound);
 
-        var result = await Grounding(source, Planner(BroadPlan())).GroundAsync("General Knowledge", NoAnswers, default);
+        var grounding = Grounding(source, Planner(BroadPlan()));
+        var asked = await grounding.GroundAsync("General Knowledge", NoAnswers, default);
+        var result = await grounding.GroundAsync(
+            "General Knowledge", new GroundingAnswers(null, null, AcceptFromMemory: true), default);
 
+        Assert.Equal(GroundingStatus.NoSource, asked.Status);
         // Two articles under "General knowledge" would be a quiz about those two things.
         Assert.Equal(GroundingStatus.Ungrounded, result.Status);
         Assert.Equal("too-few-articles", result.Reason);
         Assert.Equal("English", result.Language);
         Assert.Null(result.Source);
+    }
+
+    private static TopicPlan UnclearPlan => new(TopicKind.Unclear, Array.Empty<string>())
+    {
+        Question = "The causes of what?",
+        Suggestions = ["The causes of the First World War", "The causes of the French Revolution"],
+    };
+
+    [Fact]
+    public async Task An_unfinished_topic_is_asked_about_before_anything_is_looked_up()
+    {
+        var source = Source();
+
+        var result = await Grounding(source, Planner(UnclearPlan)).GroundAsync("The causes of the", NoAnswers, default);
+
+        Assert.Equal(GroundingStatus.NeedsTopic, result.Status);
+        Assert.True(result.NeedsChoice);
+        Assert.Equal("The causes of what?", result.Question);
+        Assert.Equal(2, result.Suggestions.Count);
+        source.Verify(p => p.LookupAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task An_author_who_has_answered_is_not_asked_about_the_topic_again()
+    {
+        var result = await Grounding(Source(), Planner(UnclearPlan))
+            .GroundAsync("The causes of the", new GroundingAnswers(null, null) { TopicConfirmed = true }, default);
+
+        Assert.Equal(GroundingStatus.Grounded, result.Status);
+        Assert.Equal("The causes of the", result.Source!.Title);
+    }
+
+    [Fact]
+    public async Task With_the_switch_off_an_unfinished_topic_is_one_subject()
+    {
+        var result = await Grounding(Source(), Planner(UnclearPlan), o => o.Broad.AskWhenUnclear = false)
+            .GroundAsync("The causes of the", NoAnswers, default);
+
+        Assert.Equal(GroundingStatus.Grounded, result.Status);
     }
 
     [Fact]

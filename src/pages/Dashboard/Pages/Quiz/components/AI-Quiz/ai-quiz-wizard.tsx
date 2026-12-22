@@ -130,11 +130,13 @@ export const AiQuizWizard = () => {
     });
   };
 
-  const runGeneration = (answers: AiGroundingAnswers) => {
+  /** `topic` when it has only just changed: the draft in this closure still holds the old one. */
+  const runGeneration = (answers: AiGroundingAnswers, topic?: string) => {
     draft.setPayload(null);
     // Where the "your quiz is ready" notification should bring them back to: this page, under
     // whichever dashboard it was opened from.
-    run({ input: { ...draft.buildInput(), ...answers, returnPath: location.pathname } });
+    const input = { ...draft.buildInput(), ...answers, returnPath: location.pathname };
+    run({ input: topic === undefined ? input : { ...input, topic } });
   };
 
   /**
@@ -203,6 +205,17 @@ export const AiQuizWizard = () => {
     runGeneration(answers);
   };
 
+  /**
+   * The topic, finished (or left as it was) after being asked about it. A language already
+   * answered still holds; `topicConfirmed` is why it isn't asked twice.
+   */
+  const handleAnswerTopic = (topic: string) => {
+    draft.setTopic(topic);
+    const answers = { ...sourceAnswers, topicConfirmed: true };
+    setSourceAnswers(answers);
+    runGeneration(answers, topic);
+  };
+
   /** Back to the form from a question. Nothing was spent, so nothing to undo but the answers. */
   const handleDismissSourceChoice = () => {
     setSourceChoice(null);
@@ -235,6 +248,7 @@ export const AiQuizWizard = () => {
       topicPath={draft.paths.generate}
       sourceChoice={sourceChoice}
       onAnswerSource={handleAnswerSource}
+      onAnswerTopic={handleAnswerTopic}
       onDismissSourceChoice={handleDismissSourceChoice}
       onCategoryIdChange={draft.setCategoryId}
       onLanguageIdChange={draft.setLanguageId}

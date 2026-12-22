@@ -154,12 +154,27 @@ public class QuizGroundingTests
         provider.Verify(p => p.LookupAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    private static readonly GroundingAnswers FromMemory = new(null, null, AcceptFromMemory: true);
+
     [Fact]
-    public async Task No_article_falls_back_to_ungrounded_with_a_reason()
+    public async Task No_article_is_a_question_before_it_is_written_from_memory()
     {
         var provider = Provider(SourceLookup.NotFound);
 
         var result = await Grounding(provider).GroundAsync("The human respiratory system", NoAnswers, default);
+
+        Assert.Equal(GroundingStatus.NoSource, result.Status);
+        Assert.True(result.NeedsChoice);
+        Assert.Equal("not-found", result.Reason);
+        Assert.Equal("English", result.Language);
+    }
+
+    [Fact]
+    public async Task No_article_falls_back_to_ungrounded_with_a_reason_once_accepted()
+    {
+        var provider = Provider(SourceLookup.NotFound);
+
+        var result = await Grounding(provider).GroundAsync("The human respiratory system", FromMemory, default);
 
         Assert.Equal(GroundingStatus.Ungrounded, result.Status);
         Assert.Equal("not-found", result.Reason);
@@ -197,7 +212,7 @@ public class QuizGroundingTests
     {
         var provider = Provider(SourceLookup.TooThin("Historia e Kosovës", null, 276));
 
-        var result = await Grounding(provider).GroundAsync("Historia e Kosovës", NoAnswers, default);
+        var result = await Grounding(provider).GroundAsync("Historia e Kosovës", FromMemory, default);
 
         Assert.Equal(GroundingStatus.Ungrounded, result.Status);
         Assert.Equal("too-thin", result.Reason);

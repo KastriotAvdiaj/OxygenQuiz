@@ -29,6 +29,21 @@ namespace QuizAPI.Services.Ai.Sources
         /// <see cref="GroundingAnswers.AcceptFromMemory"/> or try again.
         /// </summary>
         SourceUnavailable = 5,
+
+        /// <summary>
+        /// The topic is unfinished or names nothing: the author finishes it, picks one of
+        /// <see cref="GroundingResult.Suggestions"/>, or says to use it as it is
+        /// (<see cref="GroundingAnswers.TopicConfirmed"/>).
+        /// </summary>
+        NeedsTopic = 6,
+
+        /// <summary>
+        /// Nothing usable was found (<see cref="GroundingResult.Reason"/> says why). Asked for the
+        /// same reason an outage is: from memory is a materially worse quiz, and here a better
+        /// worded topic often finds the article. Answered with
+        /// <see cref="GroundingAnswers.AcceptFromMemory"/>, or by changing the topic.
+        /// </summary>
+        NoSource = 7,
     }
 
     /// <summary>The article a grounded generation is written from.</summary>
@@ -89,7 +104,13 @@ namespace QuizAPI.Services.Ai.Sources
         /// <summary><see cref="GroundingStatus.NeedsLanguage"/>: the languages to choose between.</summary>
         public IReadOnlyList<string> Languages { get; init; } = Array.Empty<string>();
 
-        /// <summary><see cref="GroundingStatus.Ungrounded"/>: a short machine-readable why.</summary>
+        /// <summary><see cref="GroundingStatus.NeedsTopic"/>: what to ask, in the quiz's language; null for the wizard's own words.</summary>
+        public string? Question { get; init; }
+
+        /// <summary><see cref="GroundingStatus.NeedsTopic"/>: finished topics to choose between. May be empty.</summary>
+        public IReadOnlyList<string> Suggestions { get; init; } = Array.Empty<string>();
+
+        /// <summary><see cref="GroundingStatus.Ungrounded"/> or <see cref="GroundingStatus.NoSource"/>: a short machine-readable why.</summary>
         public string? Reason { get; init; }
 
         /// <summary>
@@ -102,7 +123,8 @@ namespace QuizAPI.Services.Ai.Sources
         public string? ConsideredTitle { get; init; }
 
         public bool NeedsChoice =>
-            Status is GroundingStatus.NeedsLanguage or GroundingStatus.NeedsArticle or GroundingStatus.SourceUnavailable;
+            Status is GroundingStatus.NeedsLanguage or GroundingStatus.NeedsArticle or GroundingStatus.SourceUnavailable
+                or GroundingStatus.NeedsTopic or GroundingStatus.NoSource;
 
         public static readonly GroundingResult Off = new() { Status = GroundingStatus.Off };
     }
@@ -115,8 +137,8 @@ namespace QuizAPI.Services.Ai.Sources
     /// from memory — for topics Wikipedia has no good article for, the honest answer.
     /// </param>
     /// <param name="AcceptFromMemory">
-    /// The source couldn't be reached and the author chose to go ahead from memory rather than
-    /// try again later (<see cref="GroundingStatus.SourceUnavailable"/>).
+    /// No source could be used and the author chose to go ahead from memory: it couldn't be reached
+    /// (<see cref="GroundingStatus.SourceUnavailable"/>) or nothing fitted (<see cref="GroundingStatus.NoSource"/>).
     /// </param>
     /// <param name="ArticleProvider">
     /// Which source <paramref name="ArticleTitle"/> is from — the candidate's provider. Null means
@@ -132,6 +154,12 @@ namespace QuizAPI.Services.Ai.Sources
         /// Null means nothing is planned.
         /// </summary>
         public Guid? UserId { get; init; }
+
+        /// <summary>
+        /// The author has been asked about the topic once (<see cref="GroundingStatus.NeedsTopic"/>)
+        /// and this is their answer, changed or not. Never asked twice.
+        /// </summary>
+        public bool TopicConfirmed { get; init; }
     }
 
     public interface IQuizGrounding
@@ -158,9 +186,12 @@ namespace QuizAPI.Services.Ai.Sources
     /// read together as one compound source, and the rest are dropped (§2f, ADR 0045). An author
     /// who already picked an article is past that question, so nothing is planned.</para>
     ///
-    /// <para><b>Never fatal.</b> A source that is thin, missing or down makes the generation
-    /// ungrounded, never failed — grounding improves generation, it is not a precondition for it.
-    /// Asking is the only outcome that stops a generation, and it happens before any quota is
+    /// <para><b>Unclear topics.</b> The same plan may say the topic isn't one yet. Then the author is
+    /// asked, once, before anything is looked up (ADR 0054).</para>
+    ///
+    /// <para><b>Never fatal.</b> A source that is thin, missing or down never fails a generation:
+    /// the author is asked whether to go ahead from memory, and a yes is ungrounded, not refused —
+    /// grounding improves generation, it is not a precondition for it. Asking is the only outcome that stops a generation, and it happens before any quota is
     /// reserved.</para>
     /// </summary>
     public sealed class QuizGrounding : IQuizGrounding
@@ -293,6 +324,14 @@ namespace QuizAPI.Services.Ai.Sources
             if (_planner is not null && _options.Broad.Enabled && string.IsNullOrWhiteSpace(answers.ArticleTitle))
             {
                 var plan = await _planner.PlanAsync(topic, language, answers.UserId, ct);
+                if (plan is { Kind: TopicKind.Unclear } && _options.Broad.AskWhenUnclear && !answers.TopicConfirmed)
+                    return new GroundingResult
+                    {
+                        Status = GroundingStatus.NeedsTopic,
+                        Language = language,
+                        Question = plan.Question,
+                        Suggestions = plan.Suggestions,
+                    };
                 if (plan is { Kind: TopicKind.Broad })
                     return await GroundBroadAsync(topic, language, plan.Subtopics, UsableAnchor(topic, plan.Anchor), providers[0], answers, facts, ct);
             }
@@ -337,7 +376,7 @@ namespace QuizAPI.Services.Ai.Sources
                     Candidates = lookup.Candidates,
                 },
                 SourceOutcome.TooThin => await FromTopicFactsAsync(topic, language, facts)
-                                         ?? Ungrounded(language, "too-thin") with { ConsideredTitle = lookup.Title },
+                                         ?? FromMemory(language, "too-thin", answers) with { ConsideredTitle = lookup.Title },
                 // The list page may still have answered while the search was down: material is
                 // material, and the author needn't be asked about writing from memory.
                 SourceOutcome.Unavailable => await FromTopicFactsAsync(topic, language, facts, routed.Unreachable)
@@ -350,7 +389,7 @@ namespace QuizAPI.Services.Ai.Sources
                             Reason = "unavailable",
                             Unreachable = routed.Unreachable,
                         }),
-                _ => await FromTopicFactsAsync(topic, language, facts) ?? Ungrounded(language, "not-found"),
+                _ => await FromTopicFactsAsync(topic, language, facts) ?? FromMemory(language, "not-found", answers),
             };
         }
 
@@ -375,7 +414,7 @@ namespace QuizAPI.Services.Ai.Sources
         /// remove, and the author never typed these names — the model did.</para>
         ///
         /// <para><b>Too few is not grounded.</b> Under <see cref="BroadTopicOptions.MinSources"/>
-        /// the quiz is written from memory and says so: two articles under "General knowledge"
+        /// the author is asked whether to write from memory: two articles under "General knowledge"
         /// would be a quiz about those two things wearing a wider title. When most lookups failed
         /// because the source was down, that is the outage question, as for a single article.</para>
         /// </summary>
@@ -434,7 +473,7 @@ namespace QuizAPI.Services.Ai.Sources
                     };
             }
 
-            return await FromTopicFactsAsync(topic, language, facts) ?? Ungrounded(language, "too-few-articles");
+            return await FromTopicFactsAsync(topic, language, facts) ?? FromMemory(language, "too-few-articles", answers);
         }
 
         /// <summary>
@@ -565,6 +604,12 @@ namespace QuizAPI.Services.Ai.Sources
         private static string? Supported(string? language) =>
             SourceLanguageDetector.Supported.FirstOrDefault(
                 l => string.Equals(l, language?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Nothing could be used: ask, or — once the author has said yes — write from memory.</summary>
+        private static GroundingResult FromMemory(string language, string reason, GroundingAnswers answers) =>
+            answers.AcceptFromMemory
+                ? Ungrounded(language, reason)
+                : new() { Status = GroundingStatus.NoSource, Language = language, Reason = reason };
 
         private static GroundingResult Ungrounded(string language, string reason) =>
             new() { Status = GroundingStatus.Ungrounded, Language = language, Reason = reason };

@@ -26,8 +26,8 @@ export type AiGenerateErrorCode =
   | "SourceTooLarge"
   | "UnreadableSource"
   | "UnsupportedLanguage"
-  // Grounding asking the author something (409): a language, an article, or whether to go ahead
-  // from memory while the source is down. Not a failure — the wizard shows `SourceChoiceCard`.
+  // Grounding asking the author something (409): to finish the topic, a language, an article, or
+  // whether to go ahead from memory. Not a failure — the wizard shows `SourceChoiceCard`.
   | "SourceNeedsChoice"
   | "ProviderUnavailable"
   | "ProviderTimeout"
@@ -37,7 +37,7 @@ export type AiGenerationMode = "Topic" | "Source";
 
 /**
  * What grounding concluded (docs/quiz/ai-quiz-generation-flow.md §2e). `Grounded` and
- * `Ungrounded` arrive with a result; the other three arrive as a 409 `SourceNeedsChoice` —
+ * `Ungrounded` arrive with a result; the others arrive as a 409 `SourceNeedsChoice` —
  * a question for the author, asked before any of their allowance is spent.
  */
 export type AiGroundingStatus =
@@ -45,7 +45,11 @@ export type AiGroundingStatus =
   | "Ungrounded"
   | "NeedsLanguage"
   | "NeedsArticle"
-  | "SourceUnavailable";
+  | "SourceUnavailable"
+  /** The topic is unfinished or names nothing: `question` and `suggestions`. */
+  | "NeedsTopic"
+  /** Nothing usable was found (`reason`): change the topic, or go ahead from memory. */
+  | "NoSource";
 
 /** Why a Topic quiz was written from memory. Mirrors the server's `GroundingResult.Reason`. */
 export type AiUngroundedReason =
@@ -129,6 +133,10 @@ export interface AiGrounding {
   languages?: string[] | null;
   /** An outage: which sources couldn't be reached ("wikipedia", "microsoft-learn"). */
   unreachable?: string[] | null;
+  /** NeedsTopic: what to ask, in the quiz's language. Absent for the wizard's own words. */
+  question?: string | null;
+  /** NeedsTopic: finished topics to choose between. */
+  suggestions?: string[] | null;
 }
 
 /** The author's answers to grounding's questions, sent back with the same request. */
@@ -140,8 +148,10 @@ export interface AiGroundingAnswers {
   sourceProvider?: string;
   /** "None of these" — write from memory. */
   sourceDeclined?: boolean;
-  /** The source was down and the author chose not to wait. */
+  /** The source was down, or nothing fitted, and the author chose to go ahead. */
   sourceAcceptFromMemory?: boolean;
+  /** The author was asked about the topic once; the topic sent is their answer. */
+  topicConfirmed?: boolean;
 }
 
 export interface AiGenerateInput {

@@ -35,6 +35,7 @@ import {
   type SourceFileInfo,
 } from "./components/generation-input";
 import { SourceChoiceCard } from "./components/source-choice-card";
+import { TopicClarifyCard } from "./components/topic-clarify-card";
 import { QuotaNote } from "./components/quota-note";
 import { WizardButton } from "./components/wizard-button";
 
@@ -85,13 +86,15 @@ export interface AiQuizWizardViewProps {
 
   // ── Grounding (docs/quiz/ai-quiz-generation-flow.md §2e) ──
   /**
-   * The server's question, when grounding needs the author before it can go on: which
-   * language, which article, or whether to go ahead from memory while a source is down.
+   * The server's question, when it needs the author before it can go on: what an unfinished
+   * topic meant, which language, which article, or whether to go ahead from memory.
    * Shown in place of the form, like `ConfirmDetailsCard`. Asked before anything is spent.
    */
   sourceChoice?: AiGrounding | null;
   /** An answer to `sourceChoice`. An empty object is "try again" — the same question, re-asked. */
   onAnswerSource?: (answer: AiGroundingAnswers) => void;
+  /** The answer to a `NeedsTopic`: the topic to go on with, changed or not. */
+  onAnswerTopic?: (topic: string) => void;
   /** Back to the form without answering. */
   onDismissSourceChoice?: () => void;
 
@@ -215,6 +218,7 @@ export const AiQuizWizardView = ({
   topicPath,
   sourceChoice = null,
   onAnswerSource,
+  onAnswerTopic,
   onDismissSourceChoice,
   onCategoryIdChange,
   onLanguageIdChange,
@@ -489,6 +493,16 @@ export const AiQuizWizardView = ({
             suggestedCategoryName={suggestedCategoryName}
             suggestedLanguageName={suggestedLanguageName}
             onStartOver={onStartOver}
+          />
+        </div>
+      ) : sourceChoice?.status === "NeedsTopic" && resultsMayShow && onAnswerTopic ? (
+        <div className={arriving}>
+          <TopicClarifyCard
+            question={sourceChoice}
+            topic={topic}
+            busy={isGenerating}
+            onAnswer={onAnswerTopic}
+            onBack={() => onDismissSourceChoice?.()}
           />
         </div>
       ) : sourceChoice && resultsMayShow && onAnswerSource ? (

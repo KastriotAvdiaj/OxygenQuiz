@@ -108,12 +108,18 @@ namespace QuizAPI.Services.Ai
 
             // The topic plan in front of grounding (Sources.TopicPlanner): "general knowledge" is
             // the broad topic, with real article titles so a dev stack with Ai:Source:Enabled reads
-            // them; anything else is one subject, which is what every topic was before.
+            // them; one that ends on "of" or "the" is unfinished, so the clarifying step can be
+            // seen without a key; anything else is one subject, which is what every topic was before.
             if (prompt.Contains(Sources.TopicPlanner.Marker, StringComparison.Ordinal))
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(200), ct);
                 // Only what follows "TOPIC:" — the instructions above it name the phrase as an example.
                 var topic = prompt[(prompt.LastIndexOf("TOPIC:", StringComparison.Ordinal) + 1)..];
+                var typed = topic.Trim('"', ' ', '\r', '\n');
+                if (typed.EndsWith(" of", StringComparison.OrdinalIgnoreCase) || typed.EndsWith(" the", StringComparison.OrdinalIgnoreCase))
+                    return Reply("""
+                        {"kind":"unclear","subtopics":[],"anchor":null,"question":"What should the quiz be about? The topic seems to stop half-way.","suggestions":["The causes of the First World War","The causes of the French Revolution","The causes of climate change"]}
+                        """);
                 return Reply(topic.Contains("general knowledge", StringComparison.OrdinalIgnoreCase)
                     ? """
                       {"kind":"broad","subtopics":["Solar System","French Revolution","Photosynthesis","Amazon River","Leonardo da Vinci","Human heart","Olympic Games","Printing press","Mount Everest","Periodic table"]}

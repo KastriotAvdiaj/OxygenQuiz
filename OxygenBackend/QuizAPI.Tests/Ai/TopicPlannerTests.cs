@@ -409,6 +409,29 @@ public class TopicPlannerTests
     public void Anything_else_is_no_plan(string? reply) => Assert.Null(TopicPlanner.Parse(reply, 10));
 
     [Fact]
+    public void Unclear_carries_its_question_and_finished_topics()
+    {
+        var plan = TopicPlanner.Parse("""
+            {"kind":"unclear","subtopics":[],"question":" The causes of what? ",
+             "suggestions":[" The causes of the First World War ","the causes of the first world war","",7,"B","C","D","E"]}
+            """, 10);
+
+        Assert.Equal(TopicKind.Unclear, plan!.Kind);
+        Assert.Equal("The causes of what?", plan.Question);
+        Assert.Equal(["The causes of the First World War", "B", "C", "D"], plan.Suggestions);
+    }
+
+    [Fact]
+    public void Unclear_with_nothing_else_still_asks()
+    {
+        var plan = TopicPlanner.Parse("""{"kind":"unclear"}""", 10);
+
+        Assert.Equal(TopicKind.Unclear, plan!.Kind);
+        Assert.Null(plan.Question);
+        Assert.Empty(plan.Suggestions);
+    }
+
+    [Fact]
     public void Subtopics_are_trimmed_deduplicated_capped_and_must_look_like_titles()
     {
         var sentence = new string('x', TopicPlanner.MaxSubtopicLength + 1);

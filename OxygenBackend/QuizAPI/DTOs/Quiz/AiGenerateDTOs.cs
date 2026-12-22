@@ -24,7 +24,7 @@ namespace QuizAPI.DTOs.Quiz
         public string Mode { get; set; } = nameof(AiGenerationMode.Topic);
 
         /// <summary>Topic mode: what the quiz is about.</summary>
-        [MaxLength(200)]
+        [MaxLength(200, ErrorMessage = "The topic can be at most 200 characters.")]
         public string? Topic { get; set; }
 
         /// <summary>Source mode: the material to build questions from.</summary>
@@ -81,8 +81,11 @@ namespace QuizAPI.DTOs.Quiz
         /// <summary>The author's answer "none of these" to "which article?" — generate from memory.</summary>
         public bool SourceDeclined { get; set; }
 
-        /// <summary>The source was down; the author chose to write from memory rather than wait.</summary>
+        /// <summary>The source was down, or nothing fitted; the author chose to write from memory.</summary>
         public bool SourceAcceptFromMemory { get; set; }
+
+        /// <summary>The author's answer to <c>NeedsTopic</c>: <see cref="Topic"/>, finished or left as it was. Not asked again.</summary>
+        public bool TopicConfirmed { get; set; }
 
         /// <summary><c>ai-prompt</c> only: ground the prompt as generation would. See <see cref="AiGenerationRequest.Ground"/>.</summary>
         public bool Ground { get; set; }
@@ -122,6 +125,7 @@ namespace QuizAPI.DTOs.Quiz
                 SourceProvider = SourceProvider,
                 SourceDeclined = SourceDeclined,
                 SourceAcceptFromMemory = SourceAcceptFromMemory,
+                TopicConfirmed = TopicConfirmed,
                 Ground = Ground,
                 AddImages = AddImages,
                 TargetDifficulty = TargetDifficulty,
@@ -150,13 +154,13 @@ namespace QuizAPI.DTOs.Quiz
     /// </summary>
     public class AiGroundingDTO
     {
-        /// <summary>"Grounded", "Ungrounded", "NeedsLanguage", "NeedsArticle" or "SourceUnavailable".</summary>
+        /// <summary>"Grounded", "Ungrounded", "NeedsLanguage", "NeedsArticle", "SourceUnavailable", "NeedsTopic" or "NoSource".</summary>
         public string Status { get; set; } = string.Empty;
 
         /// <summary>The language settled on, when one was.</summary>
         public string? Language { get; set; }
 
-        /// <summary>Ungrounded: "too-thin", "not-found", "unavailable", "declined" or "no-source-for-language".</summary>
+        /// <summary>Ungrounded or NoSource: "too-thin", "not-found", "unavailable", "declined" or "no-source-for-language".</summary>
         public string? Reason { get; set; }
 
         /// <summary>Grounded: the article. Its text is what the browser checks each <c>sourceQuote</c> against.</summary>
@@ -170,6 +174,12 @@ namespace QuizAPI.DTOs.Quiz
 
         /// <summary>SourceUnavailable, or Ungrounded "unavailable": which sources were down ("wikipedia", "microsoft-learn").</summary>
         public List<string>? Unreachable { get; set; }
+
+        /// <summary>NeedsTopic: what to ask, in the quiz's language. Null for the wizard's own words.</summary>
+        public string? Question { get; set; }
+
+        /// <summary>NeedsTopic: finished topics to choose between. Null when there are none.</summary>
+        public List<string>? Suggestions { get; set; }
 
         public static AiGroundingDTO? From(GroundingResult g) => g.Status == GroundingStatus.Off ? null : new()
         {
@@ -206,6 +216,8 @@ namespace QuizAPI.DTOs.Quiz
                 : null,
             Languages = g.Status == GroundingStatus.NeedsLanguage ? g.Languages.ToList() : null,
             Unreachable = g.Unreachable.Count > 0 ? g.Unreachable.ToList() : null,
+            Question = g.Question,
+            Suggestions = g.Suggestions.Count > 0 ? g.Suggestions.ToList() : null,
         };
     }
 
