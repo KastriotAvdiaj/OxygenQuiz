@@ -317,6 +317,9 @@ namespace QuizAPI.DTOs.Quiz
             public string QuizTitle { get; set; } = string.Empty;
             /// <summary>"Classic" or "Associations" — a Board play has no questions and its own results page.</summary>
             public string Format { get; set; } = "Classic";
+            /// <summary>The quiz's category and its colours, as on the quiz's own card. Empty / null without one.</summary>
+            public string Category { get; set; } = string.Empty;
+            public string? ColorPaletteJson { get; set; }
             public DateTime StartTime { get; set; }
             public DateTime? EndTime { get; set; }
             public int TotalScore { get; set; }

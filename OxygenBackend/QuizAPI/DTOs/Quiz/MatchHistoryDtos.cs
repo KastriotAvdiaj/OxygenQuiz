@@ -44,6 +44,22 @@ namespace QuizAPI.DTOs.Quiz
     }
 
     /// <summary>
+    /// A player's matches, counted over the same ones their history lists. Lost is what is left:
+    /// <c>Played − Won − Tied</c>.
+    /// </summary>
+    public sealed class MatchStatsDto
+    {
+        public int Played { get; set; }
+        public int Won { get; set; }
+
+        /// <summary>No winner, so nobody lost it.</summary>
+        public int Tied { get; set; }
+
+        /// <summary>Different people played against, each counted once.</summary>
+        public int Opponents { get; set; }
+    }
+
+    /// <summary>
     /// One lobby in a player's history: every match they played in it, oldest first. Everything a
     /// row shows about the lobby — how many matches, how many of them this player won, who else
     /// was there — is derived from <see cref="Matches"/> by the client, so the list and its

@@ -184,7 +184,8 @@ export const MultiplayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
         await connectionRef.current.invoke("SelectQuiz", sessionId, quiz);
       } catch (err) {
         console.error("Error selecting quiz:", err);
-        throw new Error("Failed to select quiz. Only the host can select a quiz.");
+        // The hub's own reason: not the host, not a quiz you can host, solo-only.
+        throw new Error(hubErrorMessage(err, "Couldn't pick that quiz."));
       }
     } else {
       throw new Error("Not connected to server. Please refresh and try again.");

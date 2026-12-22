@@ -113,6 +113,21 @@ public class MatchRepositoryTests
     }
 
     [Fact]
+    public async Task Stats_CountTheCallersMatches_AndEachOpponentOnce()
+    {
+        Match(Guid.NewGuid(), 0, 1, false, _ana, _ben);          // Ana wins
+        Match(Guid.NewGuid(), 10, 1, false, _ben, _ana, _cleo);  // Ben wins
+        Match(Guid.NewGuid(), 20, 1, tie: true, _ana, _ben);
+        Match(Guid.NewGuid(), 30, 1, false, _ben, _cleo);        // not Ana's
+
+        var stats = await Repo.GetStatsForUserAsync(_ana);
+        var nobody = await Repo.GetStatsForUserAsync(Guid.NewGuid());
+
+        Assert.Equal((3, 1, 1, 2), (stats.Played, stats.Won, stats.Tied, stats.Opponents));
+        Assert.Equal((0, 0, 0, 0), (nobody.Played, nobody.Won, nobody.Tied, nobody.Opponents));
+    }
+
+    [Fact]
     public async Task ATie_HasNoWinner()
     {
         var lobby = Guid.NewGuid();

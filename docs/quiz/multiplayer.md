@@ -601,8 +601,15 @@ both were taught the difference **before** anything started writing:
   author's average score is their signal for exactly that
   ([`quiz-analytics-page.md`](./quiz-analytics-page.md)).
 - **Personal stats always include it.** The player played; it counts.
-- **The results page is the single-player page.** `/quiz/results/:sessionId` and its review tab
-  already render a session, so a match's per-player session gets those URLs for free.
+- **The results page is shared; its Overview isn't.** `/quiz/results/:sessionId` renders a match's
+  per-player session too, but since 2026-12-21 it asks `match-players` first and shows a match as one:
+  *You won* / *2nd of 3*, then everyone's standings (`match-overview.tsx`), no fanfare, and *Match
+  history* instead of *New Quiz*. Before that a match looked like a quiz you had played alone.
+- **Play again on a match asks how** (`play-again-button.tsx`, on that page and in the history's
+  panel): *Play together* creates a lobby with the quiz already picked, *Play alone* starts it. The
+  pick is an ordinary `SelectQuiz` right after `CreateSession`, before the lobby page opens; the hub
+  replays it when that page joins (§3). If the hub refuses the quiz, private since, say, the lobby
+  still opens with none picked and says why. It invites nobody by itself: the host shares the code.
 - **Everyone in a match can read everyone's answers, permanently**, through `MatchPlayerTabs` on the
   review tab. You were all in the same room being asked the same questions, and hiding it a week
   later would be strange. `EnsureSessionOrMatchPeerAccessAsync` admits a match peer to exactly two
@@ -633,6 +640,7 @@ there is no rule here that is neither the HTTP shape nor the query):
 |---|---|
 | `GET /api/matches/lobby/{roomCode}` | The matches of the open lobby with that code that the caller played in, oldest first. The code is resolved to the lobby's id on the server; **404** once the lobby is gone. |
 | `GET /api/matches/mine?page=&pageSize=` | The caller's multiplayer history, one entry per lobby, most recently played first, each with its matches. Paged by lobby, not by match. |
+| `GET /api/matches/mine/stats` | The caller's matches played, won and tied, and how many different people they played: the summary over that history. |
 
 Each match is a `MatchSummaryDto`: quiz, format, times, and every player's score with the
 **session id that holds their answers**. No answers travel with it; a review loads

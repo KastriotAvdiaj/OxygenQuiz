@@ -40,7 +40,7 @@ test("a player answers every question type and the result is scored and saved", 
   // Saved to the player's history, pointing at this very result.
   const resultUrl = new URL(page.url()).pathname;
   await page.goto("/my-dashboard/history");
-  const row = page.getByRole("row").filter({ hasText: sampleQuiz.title });
+  const row = page.getByRole("listitem").filter({ hasText: sampleQuiz.title });
   await expect(row).toContainText("67/100");
   await expect(row.getByRole("link", { name: sampleQuiz.title, exact: true })).toHaveAttribute("href", resultUrl);
 });

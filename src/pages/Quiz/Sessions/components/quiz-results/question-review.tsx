@@ -21,12 +21,17 @@ import { reviewRowEntrance } from "./results-motion";
 
 interface QuestionReviewProps {
   session: QuizSession;
+  /** One question at a time, or all of them down the page. The history's panel scrolls, so it opens as a list. */
+  defaultView?: ViewMode;
+  /** False for someone else's answers in a match, which aren't "Your Answer". */
+  isOwn?: boolean;
 }
 
 type ViewMode = "list" | "cards";
 
-export function QuestionReview({ session }: QuestionReviewProps) {
-  const [viewMode, setViewMode] = useState<ViewMode>("cards");
+export function QuestionReview({ session, defaultView = "cards", isOwn = true }: QuestionReviewProps) {
+  const answerLabel = isOwn ? "Your Answer" : "Their Answer";
+  const [viewMode, setViewMode] = useState<ViewMode>(defaultView);
   // Each time the tab opens, its rows rise in (results-motion.ts); read synchronously.
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -88,7 +93,7 @@ export function QuestionReview({ session }: QuestionReviewProps) {
     <div className="flex items-center gap-2">
       {isSelected && (
         <Badge variant="secondary" className="text-xs">
-          Your Answer
+          {answerLabel}
         </Badge>
       )}
       {isCorrect && (
@@ -233,7 +238,7 @@ export function QuestionReview({ session }: QuestionReviewProps) {
                     <span>{answer.submittedAnswer}</span>
                     <div className="flex items-center gap-2">
                       <Badge variant="secondary" className="text-xs">
-                        Your Answer
+                        {answerLabel}
                       </Badge>
                       <Badge
                         variant="secondary"
@@ -250,7 +255,7 @@ export function QuestionReview({ session }: QuestionReviewProps) {
                   <div className="flex items-center justify-between">
                     <span>{answer.submittedAnswer || "No answer"}</span>
                     <Badge variant="secondary" className="text-xs">
-                      Your Answer
+                      {answerLabel}
                     </Badge>
                   </div>
                 </div>

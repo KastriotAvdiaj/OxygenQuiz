@@ -24,7 +24,7 @@ namespace QuizAPI.Controllers.Users.Services.UserStatsService
             _logger = logger;
         }
 
-        public async Task<Result<UserQuizStatsDto>> GetUserQuizStatsAsync(Guid userId, CancellationToken ct = default)
+        public async Task<Result<UserQuizStatsDto>> GetUserQuizStatsAsync(Guid userId, QuizSessionMode? mode = null, CancellationToken ct = default)
         {
             try
             {
@@ -38,6 +38,10 @@ namespace QuizAPI.Controllers.Users.Services.UserStatsService
                     // IgnoreQueryFilters so a soft-deleted quiz's plays still count, as they always have.
                     .Where(s => _context.Quizzes.IgnoreQueryFilters()
                         .Any(q => q.Id == s.QuizId && q.Format == QuizFormat.Classic));
+
+                // The history page's Single player tab counts what it lists; everyone else asks for all.
+                if (mode is not null)
+                    sessions = sessions.Where(s => s.Mode == mode);
 
                 // Completed = finished the quiz; abandoned sessions carry a reason and are
                 // reported separately, matching the analytics convention in docs/quiz/statistics-export.md.
@@ -73,6 +77,8 @@ namespace QuizAPI.Controllers.Users.Services.UserStatsService
                     .Where(a => a.Status == AnswerStatus.Correct
                              || a.Status == AnswerStatus.Incorrect
                              || a.Status == AnswerStatus.TimedOut);
+                if (mode is not null)
+                    gradedAnswers = gradedAnswers.Where(a => a.QuizSession.Mode == mode);
 
                 var answerAgg = await gradedAnswers
                     .GroupBy(_ => 1)

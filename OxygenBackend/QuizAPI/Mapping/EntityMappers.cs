@@ -906,6 +906,8 @@ namespace QuizAPI.Mapping
                 QuizTitle = s.Quiz.Title,
                 // The history list routes a Board play to its own results page and badges it.
                 Format = s.Quiz.Format == QuizFormat.Associations ? QuizMappers.FormatNames.Associations : QuizMappers.FormatNames.Classic,
+                Category = s.Quiz.Category == null ? string.Empty : s.Quiz.Category.Name,
+                ColorPaletteJson = s.Quiz.Category == null ? null : s.Quiz.Category.ColorPaletteJson,
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,
                 TotalScore = s.TotalScore,

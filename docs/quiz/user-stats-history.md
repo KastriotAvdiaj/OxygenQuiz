@@ -31,7 +31,8 @@ for it would be a dead link; the play itself still happened, so the totals keep 
 
 | Route | Returns | Access |
 |---|---|---|
-| `GET /api/users/{id}/quiz-stats` | `UserQuizStatsDto` | owner or admin |
+| `GET /api/users/{id}/quiz-stats?mode=` | `UserQuizStatsDto`, over every play or only `SinglePlayer` / `Multiplayer` ones | owner or admin |
+| `GET /api/matches/mine/stats` | `MatchStatsDto`: matches played, won, tied, and different opponents | the caller's own |
 | `GET /api/QuizSessions/user/{userId}?search=&filter=&sort=&page=&pageSize=` | `PagedResponse<QuizSessionSummaryDto>` | owner or admin |
 | `GET /api/userAnswers/session/{sessionId}` | `List<UserAnswerDto>` (per-question review — pre-existing; answer key withheld mid-quiz, see [quiz-grading.md](quiz-grading.md)) | owner or admin — since 2026-09-26; it was anonymous before |
 
@@ -244,9 +245,8 @@ Conventions this follows:
   `useQuizHistory(userId)` (paging, filters, lookups, the query), `QuizHistoryToolbar`,
   `QuizHistoryResults` (pills, table, pager, loading / error / no-match states) and
   `QuizHistoryEmpty`. The profile mounts `QuizHistoryList`, which arranges them with a filter
-  drawer; the dashboard page arranges the same pieces in the My Quizzes shell — title row, the
-  table in a `Card`, filters in a sticky `bg-background` sidebar from `lg` up and a sheet below
-  it — so the three dashboard lists read as one set.
+  drawer; the dashboard page puts its own rows in `QuizHistoryResults` (`renderSessions`), with
+  the filters in a sticky sidebar from `lg` up and a sheet below it, as on My Quizzes.
 - **`ProfileView` stays presentational.** It takes `quizStats` and `userId` as props and serves
   both the private and public profile from one component; `UserProfile` is its only container.
 - **Privacy mirrors the API.** On `ProfileView`, stats and history render only when
@@ -259,7 +259,8 @@ Conventions this follows:
 - **One query key per result set** (`["user-sessions", userId, <serialized FilterQuery>]`) with
   `placeholderData: keepPreviousData`, so paging or filtering doesn't collapse the list into a
   spinner — the previous results stay up, dimmed, until the next set lands.
-- **A table, not cards** (2026-09-26). `QuizHistoryList` renders a `DataTable` with
+- **A table on the profile** (2026-09-26; the dashboard's rows replaced it there on 2026-12-21, see
+  "The dashboard's rows"). `QuizHistoryList` renders a `DataTable` with
   `quizHistoryColumns` (`quiz-history-columns.tsx`): Quiz, Score, Played, Correct, Status,
   Points, Duration, and a review link. History is for comparing plays, and columns line
   scores and dates up where cards scattered them. Priorities follow
@@ -269,10 +270,8 @@ Conventions this follows:
   `PaginationControls` fed through `pagedResponseToPagination`.
   On the profile it uses `DataTable`'s `tone="neutral"`: a `bg-background` surface with rows
   alternating `muted` and `background`, instead of the dashboard tables' primary wash — the
-  profile is a tinted page and the history reads as plain content there. On the dashboard it
-  sits in a `Card` beside My Quizzes and uses the default `"primary"` tone like that table.
-  Both use `density="compact"` (see [RESPONSIVE.md](../RESPONSIVE.md)), which sets the score's
-  type size. The score is the number alone: a thin bar beside it was removed (2026-10-13) — it
+  profile is a tinted page and the history reads as plain content there. `density="compact"` (see
+  [RESPONSIVE.md](../RESPONSIVE.md)) sets the score's type size. The score is the number alone: a thin bar beside it was removed (2026-10-13) — it
   restated the number, and a page of mostly-zero bars read as empty progress tracks.
 - **Duration is a .NET TimeSpan string** (`[d.]hh:mm:ss[.fffffff]`), parsed by
   `formatSessionDuration`. A real session's span always has the fractional part; the first parser
@@ -305,8 +304,8 @@ Conventions this follows:
 - **Two empty states.** No plays at all → "No quizzes played yet" and no toolbar (a search box
   over nothing is noise). Plays, but none match → "No sessions match these filters" with a
   clear action, toolbar still visible.
-- History rows link to the existing `/quiz/results/{sessionId}` page — the per-question review
-  already exists, so the feature adds no second detail view.
+- The profile's rows link to the existing `/quiz/results/{sessionId}` page. The dashboard's open the
+  same review in a panel (see "Opening a play").
 
 The old `getUserSessions` helper that lived inside `resume-quiz-session.ts` is now
 `findActiveSessionForQuiz`, a named intent on the shared history endpoint. It asks for exactly
@@ -319,10 +318,10 @@ the page and the lookup came back empty.
 
 Decided 2026-10-11, for `/my-dashboard/history` (`MyQuizHistory.tsx`).
 
-The page has one header (title and description) and one `Tabs` (`components/ui/tabs.tsx`, the
-sliding primary pill) above both lists; only what is under the tabs changes. Each tab used to
-render its own header and control, so the multiplayer tab lost the description and the pill was
-remounted on every switch instead of sliding. The single-player list's filters and page live on
+The page has one header and one `Tabs` (`components/ui/tabs.tsx`,
+`variant="muted"`: a grey track and a raised pill, so the tabs don't outshout the plays) above both
+lists; only what is under the tabs changes. Each tab used to render its own header and control, so
+the pill was remounted on every switch instead of sliding. The single-player list's filters and page live on
 the page, so they survive a trip to the other tab.
 
 History used to be one list of sessions, and a match is one session per player — so an evening of
@@ -331,17 +330,18 @@ solo ones. They are now two lists:
 
 | Tab | Rows | Read |
 |---|---|---|
-| **Single player** | One per session, as before: the table, search, facets, sort | `GET /quizsessions/user/{id}` with `mode:eq:0` |
+| **Single player** | One per session, with search, facets and sort | `GET /quizsessions/user/{id}` with `mode:eq:0` |
 | **Multiplayer** | One per **lobby**, opening into its matches | `GET /matches/mine` ([multiplayer.md §7.6](./multiplayer.md)) |
 
 - **Two tabs rather than one table with grouped rows**, because a lobby is not a session with more
   in it. A session has one score, one duration, one status; a lobby has several matches, possibly
   of different quizzes, and none of those as a single value. The columns that make the first list
   worth sorting and filtering have nothing to say about the second.
-- **A lobby row** shows the quiz (or "3 quizzes"), when it was last played, who else was there,
-  how many matches, and how many of them you won. Opened, it lists each match with your score, the
-  outcome (a tie has no winner, so nobody lost it) and a link to the results page that already
-  reviews it. All of it is derived from the lobby's own matches (`multiplayer-history.tsx`), so
+- **A lobby row** leads with who you played — their avatars, then "vs arben, dren" — then the quiz (or
+  "3 quizzes") and the time, the last five matches as a run of W / L / T marks, and how many you won.
+  Opened, it lists each match with the outcome (a tie has no winner, so nobody lost it) and every
+  player's score, the whole line linking to the results page that already reviews it (a duel to its
+  own, `sessionResultsPath`). All of it is derived from the lobby's own matches (`multiplayer-history.tsx`), so
   the summary and the list under it cannot disagree.
 - **Matches are left out of the first tab, not listed twice.** That is `useQuizHistory`'s
   `singlePlayerOnly` option: it adds the `mode` rule to the query without making it a visible
@@ -354,6 +354,69 @@ solo ones. They are now two lists:
 - **Duels appear as matches** in a lobby's row and link to their own results page. Anything more
   for them is deferred ([`known-issues.md`](../deployment/known-issues.md)).
 - **Matches recorded before lobbies had an id are a lobby each** — see multiplayer.md §7.6.
+
+## The dashboard's rows
+
+Since 2026-12-21 `/my-dashboard/history` shows rows under day headings instead of the profile's table.
+The table lined numbers up well but said nothing at a glance: every row was the same line of text, and
+a good evening looked like a bad one.
+
+- **Grouped by day** — Today, Yesterday, then the date (`history-days.ts`), the way a feed or a match
+  history is read. Only when the list is in date order; sorted by score, points or title there are no
+  headings and each row carries its date.
+- **The score leads a single-player row**, on a tile coloured by how it went: green from 80, the
+  app's blue from 50, amber below. Never red — a low score isn't an error — and grey for an abandoned
+  play. A board shows its icon, since it has no /100. No bar or ring round the number: the score bar
+  was removed on 2026-10-13 because mostly-zero bars read as empty progress tracks.
+- **The numbers still line up.** Correct, points and duration keep fixed right-aligned columns from
+  `xl`, so plays can be compared as in the table; below that they wrap under the title.
+- **The category's name and colour** come with each row (`Category`, `ColorPaletteJson` on
+  `QuizSessionSummaryDto`), the same palette the quiz's own card wears.
+- **The whole row is the link**, stretched from the title, so it stays one link to a screen reader.
+- **An unfinished quiz links to its play page**, which offers to resume it, not to results it hasn't got.
+- **Motion**: rows arrive with the catalogue's wave, again for each new page or filter; a lobby opens
+  on the `collapsible` keyframes.
+
+### The summary
+
+Each tab opens with one panel (`history-parts.tsx`): how much you've played, large, then how it went as
+one split bar.
+
+| Tab | The number | The bar | Beside it |
+|---|---|---|---|
+| Single player | Quizzes played, and how many different | Answers correct / missed | Average time per answer |
+| Multiplayer | Matches played, and against how many people | Won / tied / lost | |
+
+- **One panel, not four equal cards** (tried first, the same day). Equal cards give every number the
+  same weight, and "accuracy", "correct answers" and "of 505 questions" were one fact said three times.
+- **Each tab counts what it lists.** The first version showed one set above the tabs, solo plays and
+  matches together, which matched neither list. `?mode=` narrows the stats to single player; a match's
+  result is won or lost rather than right or wrong, so Multiplayer has its own read. The account
+  overlay still shows the combined stats.
+- **Boards aren't in the single-player number** though the list shows them, as everywhere in these
+  stats ("Classic plays only"). The multiplayer number does count duels: a win is a win.
+- A failed or empty read shows no panel; the list doesn't depend on it.
+
+### Opening a play
+
+A row opens in a panel over the list (`play-review-panel.tsx`), not on the results page.
+
+- **Why not the page.** The results page is the finish line: a fanfare, a score that counts up, *New
+  Quiz*. Looking up what you answered last week got all of that again, with your answers a tab away and
+  the list gone. The panel is the answers, straight away, and **previous / next** walks the page's plays
+  without closing it.
+- **The page stays** for the end of a quiz, for *Full page* in the panel, and for a Ctrl- or
+  middle-click: a row is still a link to it. Boards and duels always open their own page, since a board
+  needs the width.
+- **`?play=<sessionId>`** holds which one is open (`use-play-review.ts`), so Back closes the panel
+  instead of leaving, and a refresh keeps it. Stepping replaces the entry; closing goes back over the
+  one it pushed.
+- It is built from the results page's own parts and cache entry (`QuestionReview`, `MatchPlayerTabs`,
+  `sessionResultsQueryOptions`), so a play can't read differently in the two places. In a match you can
+  switch to anyone's answers, as there.
+- **Play again always asks**, since a quiz's clock starts as it opens; for a match it offers another
+  match first ([multiplayer.md §7.5](./multiplayer.md)). A match's header says where you came.
+- **`?tab=multiplayer`** holds the tab, so a refresh with a match open comes back to its own list.
 
 ## Key files
 
@@ -369,4 +432,7 @@ solo ones. They are now two lists:
 | History filter whitelist | `Controllers/Quizzes/QuizSessionFilterFields.cs` |
 | History paging + filter tests | `QuizAPI.Tests/Playing/SessionHistoryPagingTests.cs` |
 | History filter UI | `src/pages/UserRelated/Profile/components/quiz-history-filters.tsx` |
+| Dashboard page and rows | `src/pages/UserDashboard/MyQuizHistory.tsx`, `single-player-history.tsx`, `multiplayer-history.tsx`, `history-parts.tsx`, `history-days.ts` |
+| Review panel | `src/pages/UserDashboard/play-review-panel.tsx`, `use-play-review.ts` |
+| Match counts | `Repositories/MatchRepository.cs` → `GetStatsForUserAsync` |
 | Index + score rescale | `Migrations/20260728120000_RescaleScoresToHighResolutionBase.cs` |

@@ -126,6 +126,12 @@ export const useGetSessionResults = ({
   });
 };
 
+/** Shared with the results route's loader, which has to warm this exact key. */
+export const matchPlayersQueryOptions = (sessionId: string) => ({
+  queryKey: ['match-players', sessionId],
+  queryFn: () => getMatchPlayers({ sessionId }),
+});
+
 /**
  * The other players in this session's match, or an empty list for single player.
  *
@@ -135,10 +141,11 @@ export const useGetSessionResults = ({
  */
 export const useMatchPlayers = ({ sessionId }: { sessionId: string }) => {
   return useQuery({
-    queryKey: ['match-players', sessionId],
-    queryFn: () => getMatchPlayers({ sessionId }),
+    ...matchPlayersQueryOptions(sessionId),
     enabled: !!sessionId,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+    // Whose answers to switch between is an extra: without it, your own review still reads.
+    throwOnError: false,
   });
 };

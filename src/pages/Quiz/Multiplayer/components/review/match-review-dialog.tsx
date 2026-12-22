@@ -127,7 +127,7 @@ function MatchReview({ match, userId }: { match: MatchSummary; userId: string | 
         ownSessionId={ownSessionId}
       />
       {reviewed.data ? (
-        <QuestionReview session={reviewed.data} />
+        <QuestionReview session={reviewed.data} isOwn={reviewedSessionId === ownSessionId} />
       ) : reviewed.isError ? (
         <p className="text-sm text-muted-foreground">Couldn&apos;t load that player&apos;s answers.</p>
       ) : (

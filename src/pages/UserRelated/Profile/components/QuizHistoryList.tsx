@@ -159,16 +159,16 @@ export const QuizHistoryFilterButton = forwardRef<
 QuizHistoryFilterButton.displayName = "QuizHistoryFilterButton";
 
 /**
- * Active-filter pills, then the table and pager — or the loading / error / no-match states.
- * `tone` follows the surface: `"neutral"` on the tinted profile page, `"primary"` inside the
- * dashboard's card so it matches the My Quizzes table beside it.
+ * Active-filter pills, then the plays and pager — or the loading / error / no-match states.
+ * The plays are the compact table on the profile (`"neutral"`: it sits on a tinted page); the
+ * dashboard passes `renderSessions` for its own rows.
  */
 export const QuizHistoryResults = ({
   history,
-  tone = "neutral",
+  renderSessions,
 }: {
   history: QuizHistoryState;
-  tone?: "primary" | "neutral";
+  renderSessions?: (sessions: QuizHistoryState["sessions"]) => React.ReactNode;
 }) => {
   const { filters, sessionsQuery, sessions, setPage, isFiltering } = history;
   const { data, isLoading, isError, isPlaceholderData } = sessionsQuery;
@@ -208,16 +208,13 @@ export const QuizHistoryResults = ({
         </div>
       ) : (
         <>
-          {/* A table rather than cards: history is for comparing plays — score against score,
-              date against date — and columns line those up. Dimmed while the next result set
-              loads (the previous one stays up — keepPreviousData). */}
+          {/* Dimmed while the next result set loads (the previous one stays up — keepPreviousData). */}
           <div className={isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}>
-            <DataTable
-              data={sessions}
-              columns={quizHistoryColumns}
-              tone={tone}
-              density="compact"
-            />
+            {renderSessions ? (
+              renderSessions(sessions)
+            ) : (
+              <DataTable data={sessions} columns={quizHistoryColumns} tone="neutral" density="compact" />
+            )}
           </div>
 
           {/* The app's standard pagination; it hides itself when there is only one page. */}

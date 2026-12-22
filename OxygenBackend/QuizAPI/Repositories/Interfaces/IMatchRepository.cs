@@ -23,5 +23,8 @@ namespace QuizAPI.Repositories.Interfaces
         /// played first. A match recorded before lobbies had an id is a lobby of one.
         /// </summary>
         Task<PagedResponse<LobbyHistoryDto>> ListLobbiesForUserAsync(Guid userId, int page, int pageSize, CancellationToken ct = default);
+
+        /// <summary>How many matches <paramref name="userId"/> played, won and tied, and against how many people.</summary>
+        Task<MatchStatsDto> GetStatsForUserAsync(Guid userId, CancellationToken ct = default);
     }
 }

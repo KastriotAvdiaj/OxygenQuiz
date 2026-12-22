@@ -53,6 +53,16 @@ public class SessionHistoryPagingTests
     private static Quiz AddQuiz(ApplicationDbContext ctx, int id, string title,
         int categoryId = 1, int difficultyId = 1, int languageId = 1, bool deleted = false)
     {
+        // The summary reads the quiz's category through a required FK, i.e. an inner join: without
+        // the row, which the real database guarantees, every session of the quiz drops out.
+        if (ctx.Find<QuestionCategory>(categoryId) is null)
+            ctx.Add(new QuestionCategory
+            {
+                Id = categoryId,
+                Name = $"Category {categoryId}",
+                ColorPaletteJson = "[\"#112233\"]",
+            });
+
         var quiz = new Quiz
         {
             Id = id,
@@ -93,6 +103,19 @@ public class SessionHistoryPagingTests
     }
 
     private static FilterQuery Q(params string[] filters) => new() { Filter = filters.ToList() };
+
+    [Fact]
+    public async Task Summary_CarriesTheQuizCategoryAndItsColours()
+    {
+        using var ctx = NewContext();
+        AddSession(ctx, AddQuiz(ctx, 1, "Capitals", categoryId: 7), minutesAgo: 0);
+        ctx.SaveChanges();
+
+        var session = Assert.Single((await Query(ctx, Q())).Items);
+
+        Assert.Equal("Category 7", session.Category);
+        Assert.Equal("[\"#112233\"]", session.ColorPaletteJson);
+    }
 
     // ── Paging ──────────────────────────────────────────────────────────────
 

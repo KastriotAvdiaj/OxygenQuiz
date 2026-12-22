@@ -1,32 +1,44 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ChevronDown, Trophy, Users } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { format } from "date-fns";
+import { ChevronDown, ChevronRight, Swords, Users } from "lucide-react";
+import { LiftedButton } from "@/common/LiftedButton";
 import { BlobLoader } from "@/components/ui";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { PaginationControls } from "@/components/ui/pagination-control";
 import { pagedResponseToPagination } from "@/lib/pagination-query";
-import formatDate from "@/lib/date-format";
 import { cn } from "@/utils/cn";
 import {
   useMyLobbies,
   type LobbyHistory,
   type MatchSummary,
+  type MatchSummaryPlayer,
 } from "@/pages/Quiz/Multiplayer/api/matches";
+import { initialsFromName } from "@/pages/Quiz/components/quiz-palette";
+import { sessionResultsPath } from "@/pages/Quiz/quiz-play-path";
+import { groupByDay } from "./history-days";
+import { HISTORY_ROW, HistoryDays, HistoryEmpty } from "./history-parts";
+import { PlayReviewPanel } from "./play-review-panel";
+import { usePlayReview, type PlayReview } from "./use-play-review";
 
 /**
  * The Multiplayer tab of `/my-dashboard/history`: one row per lobby, not per match
  * (docs/quiz/user-stats-history.md § "Two tabs").
  *
  * An evening of five rematches used to be five history rows that looked like five unrelated
- * plays. Here it is one row — when, which quiz, who with, how many matches, how many of them you
- * won — that opens into its matches, each linking to the results page that already reviews it.
+ * plays. Here it is one row — who with, which quiz, and how each match went as a run of W / L / T —
+ * that opens into its matches, each linking to the results page that already reviews it.
  *
  * Everything a row shows is derived from the lobby's own `matches`, so the summary line and the
  * list under it cannot disagree.
  */
 export const MultiplayerHistory = ({ userId }: { userId: string }) => {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, isPlaceholderData } = useMyLobbies({ page });
   const lobbies = data?.items ?? [];
+  const review = usePlayReview();
 
   if (isLoading) {
     return (
@@ -46,121 +58,223 @@ export const MultiplayerHistory = ({ userId }: { userId: string }) => {
 
   if (lobbies.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground">
-        <Users className="mb-3 h-8 w-8 opacity-50" />
-        <p className="font-medium">No multiplayer matches yet</p>
-        <p className="mt-1 text-sm">Matches you finish in a lobby show up here, grouped by lobby.</p>
-      </div>
+      <HistoryEmpty
+        icon={Swords}
+        title="No multiplayer matches yet"
+        text="Matches you finish in a lobby show up here, grouped by lobby."
+        action={
+          <LiftedButton onClick={() => navigate("/multiplayer-menu")} className="flex items-center gap-2">
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Play together
+          </LiftedButton>
+        }
+      />
     );
   }
 
   return (
-    <>
-      <ul
-        className={cn(
-          "divide-y divide-border rounded-lg border border-border transition-opacity",
-          isPlaceholderData && "opacity-60",
-        )}
-      >
-        {lobbies.map((lobby) => (
-          <LobbyRow key={lobby.lobbyKey} lobby={lobby} userId={userId} />
-        ))}
-      </ul>
+    <div className="space-y-4">
+      <div className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
+        <HistoryDays
+          key={lobbies.map((l) => l.lobbyKey).join()}
+          days={groupByDay(lobbies, (l) => l.lastPlayedAt)}
+          itemKey={(l) => l.lobbyKey}
+        >
+          {(lobby) => <LobbyRow lobby={lobby} userId={userId} onOpen={review.openFromClick} />}
+        </HistoryDays>
+      </div>
 
       {/* The app's standard pagination; it hides itself when there is only one page. */}
       <PaginationControls
         pagination={data ? pagedResponseToPagination(data) : undefined}
         onPageChange={setPage}
       />
-    </>
+
+      <PlayReviewPanel review={review} ids={reviewableIds(lobbies, userId)} />
+    </div>
   );
 };
 
+/** The viewer's own session of every match on the page that has answers — a duel has a board instead. */
+const reviewableIds = (lobbies: LobbyHistory[], userId: string) =>
+  lobbies.flatMap((lobby) =>
+    lobby.matches
+      .filter((m) => m.format === "Classic")
+      .flatMap((m) => m.players.filter((p) => p.userId === userId).map((p) => p.sessionId)),
+  );
+
+type OnOpen = PlayReview["openFromClick"];
+
+type Outcome = "Won" | "Lost" | "Tie";
+
 /** What happened to the viewer in one match. A tie has no winner, so nobody "lost" it. */
-const outcomeOf = (match: MatchSummary, userId: string): "Won" | "Lost" | "Tie" => {
+const outcomeOf = (match: MatchSummary, userId: string): Outcome => {
   if (!match.players.some((p) => p.isWinner)) return "Tie";
   return match.players.some((p) => p.userId === userId && p.isWinner) ? "Won" : "Lost";
 };
 
-const LobbyRow = ({ lobby, userId }: { lobby: LobbyHistory; userId: string }) => {
+const OUTCOME_TONE: Record<Outcome, string> = {
+  Won: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+  Lost: "bg-destructive/10 text-destructive dark:text-red-400",
+  Tie: "bg-muted text-muted-foreground",
+};
+
+/** W / L / T, as a league table's form guide. The word is there for screen readers. */
+const OutcomeMark = ({ outcome }: { outcome: Outcome }) => (
+  <span
+    className={cn(
+      "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold",
+      OUTCOME_TONE[outcome],
+    )}
+  >
+    <span aria-hidden="true">{outcome[0]}</span>
+    <span className="sr-only">{outcome}</span>
+  </span>
+);
+
+const PlayerAvatar = ({ player, className }: { player: MatchSummaryPlayer; className?: string }) => (
+  <Avatar className={className}>
+    {player.profileImageUrl && <AvatarImage src={player.profileImageUrl} alt="" className="object-cover" />}
+    <AvatarFallback className="bg-primary/10 text-xs text-primary">{initialsFromName(player.username)}</AvatarFallback>
+  </Avatar>
+);
+
+/** Faces shown before the rest become "+2". */
+const MAX_FACES = 3;
+/** The run shows the latest matches; a longer evening's earlier ones are in the opened row. */
+const MAX_FORM = 5;
+
+const LobbyRow = ({ lobby, userId, onOpen }: { lobby: LobbyHistory; userId: string; onOpen: OnOpen }) => {
   const [open, setOpen] = useState(false);
   const { matches } = lobby;
 
-  const wins = matches.filter((m) => outcomeOf(m, userId) === "Won").length;
+  const outcomes = matches.map((m) => outcomeOf(m, userId));
+  const wins = outcomes.filter((o) => o === "Won").length;
   const quizTitles = [...new Set(matches.map((m) => m.quizTitle))];
-  // Everyone the viewer played against here, across all of the lobby's matches.
+  // Everyone the viewer played against here, once each, across all of the lobby's matches.
   const others = [
-    ...new Set(matches.flatMap((m) => m.players).filter((p) => p.userId !== userId).map((p) => p.username)),
+    ...new Map(
+      matches.flatMap((m) => m.players).filter((p) => p.userId !== userId).map((p) => [p.userId, p] as const),
+    ).values(),
   ];
-  const panelId = `lobby-${lobby.lobbyKey}`;
 
   return (
-    <li className="bg-card">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">
-            {quizTitles.length === 1 ? quizTitles[0] : `${quizTitles.length} quizzes`}
-          </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {formatDate(lobby.lastPlayedAt)}
-            {others.length > 0 && <> · with {others.join(", ")}</>}
-          </p>
-        </div>
-        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-          {matches.length} {matches.length === 1 ? "match" : "matches"}
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className={cn(HISTORY_ROW, "overflow-hidden transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-md")}
+    >
+      <CollapsibleTrigger className="flex w-full items-center gap-3 p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:gap-4">
+        <span className="flex shrink-0 -space-x-3" aria-hidden="true">
+          {others.length === 0 ? (
+            <Avatar className="h-9 w-9 sm:h-12 sm:w-12">
+              <AvatarFallback />
+            </Avatar>
+          ) : (
+            others
+              .slice(0, MAX_FACES)
+              .map((p) => <PlayerAvatar key={p.userId} player={p} className="h-9 w-9 sm:h-12 sm:w-12 bg-card ring-2 ring-card" />)
+          )}
+          {others.length > MAX_FACES && (
+            <span className="relative flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground ring-2 ring-card">
+              +{others.length - MAX_FACES}
+            </span>
+          )}
         </span>
-        <span className="flex w-16 shrink-0 items-center justify-end gap-1 text-sm font-semibold tabular-nums">
-          <Trophy className="h-3.5 w-3.5 text-yellow-500" aria-hidden />
-          {wins}
-          <span className="sr-only">{wins === 1 ? "win" : "wins"}</span>
-        </span>
-        <ChevronDown
-          className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
-          aria-hidden
-        />
-      </button>
 
-      {open && (
-        <ol id={panelId} className="space-y-1 border-t border-border bg-muted/30 px-4 py-3">
-          {matches.map((match, index) => {
-            const mine = match.players.find((p) => p.userId === userId);
-            const outcome = outcomeOf(match, userId);
-            return (
-              <li key={match.matchId} className="flex items-center gap-3 text-sm">
-                <span className="w-16 shrink-0 text-muted-foreground">Match {index + 1}</span>
-                <span className="min-w-0 flex-1 truncate">{match.quizTitle}</span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {(mine?.totalScore ?? 0).toLocaleString()} pts
-                </span>
-                <span
-                  className={cn(
-                    "w-10 shrink-0 text-right font-medium",
-                    outcome === "Won" && "text-emerald-600 dark:text-emerald-400",
-                    outcome === "Tie" && "text-muted-foreground",
-                  )}
-                >
-                  {outcome}
-                </span>
-                {mine && (
-                  // The existing results page: per-question review for a Classic match, with
-                  // every player's answers; the board and move log for a duel.
-                  <Link
-                    to={`/quiz/results/${mine.sessionId}`}
-                    className="shrink-0 font-medium text-primary underline underline-offset-4"
-                  >
-                    Review
-                  </Link>
-                )}
-              </li>
-            );
-          })}
+        <span className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">
+              {others.length > 0 ? `vs ${others.map((p) => p.username).join(", ")}` : "Played alone"}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {quizTitles.length === 1 ? quizTitles[0] : `${quizTitles.length} quizzes`} · {format(new Date(lobby.lastPlayedAt), "HH:mm")}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-3">
+            <span className="flex gap-1">
+              {outcomes.slice(-MAX_FORM).map((outcome, i) => (
+                <OutcomeMark key={i} outcome={outcome} />
+              ))}
+            </span>
+            <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground sm:w-28 sm:text-right">
+              <span className="font-semibold text-foreground">{wins}</span> of {matches.length} won
+            </span>
+          </span>
+        </span>
+
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200",
+            open && "rotate-180",
+          )}
+          aria-hidden="true"
+        />
+      </CollapsibleTrigger>
+
+      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
+        <ol className="space-y-1 border-t p-2 dark:border-foreground/30">
+          {matches.map((match, index) => (
+            <MatchLine key={match.matchId} match={match} number={index + 1} userId={userId} onOpen={onOpen} />
+          ))}
         </ol>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+};
+
+/** One match: how it went, the quiz, and everyone's score — the comparison a match is about. */
+const MatchLine = ({
+  match,
+  number,
+  userId,
+  onOpen,
+}: {
+  match: MatchSummary;
+  number: number;
+  userId: string;
+  onOpen: OnOpen;
+}) => {
+  const mine = match.players.find((p) => p.userId === userId);
+  const body = (
+    <>
+      <OutcomeMark outcome={outcomeOf(match, userId)} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">{match.quizTitle}</span>
+        <span className="flex flex-wrap gap-x-3 text-xs tabular-nums text-muted-foreground">
+          {match.players.map((p) => (
+            <span key={p.userId} className={cn(p.userId === userId && "font-semibold text-foreground")}>
+              {p.userId === userId ? "You" : p.username} {p.totalScore.toLocaleString()}
+            </span>
+          ))}
+        </span>
+      </span>
+    </>
+  );
+  const line = "flex items-center gap-3 rounded-lg px-2 py-2";
+
+  return (
+    <li>
+      {mine ? (
+        // Opens in the panel, with every player's answers. A duel, or a new tab, gets the page.
+        <Link
+          to={sessionResultsPath({ id: mine.sessionId, format: match.format })}
+          data-play={mine.sessionId}
+          onClick={(e) => match.format === "Classic" && onOpen(e, mine.sessionId)}
+          aria-label={`Review match ${number}, ${match.quizTitle}`}
+          className={cn(
+            line,
+            "group/match transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
+          )}
+        >
+          {body}
+          <ChevronRight
+            className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover/match:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </Link>
+      ) : (
+        <div className={line}>{body}</div>
       )}
     </li>
   );

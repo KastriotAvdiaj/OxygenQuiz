@@ -79,3 +79,14 @@ export const useMyLobbies = ({ page, pageSize = MY_LOBBIES_PAGE_SIZE }: { page: 
     placeholderData: keepPreviousData,
     throwOnError: false,
   });
+
+/** The caller's matches, counted — mirrors `MatchStatsDto`. Lost is the rest. */
+export type MatchStats = { played: number; won: number; tied: number; opponents: number };
+
+/** GET /api/matches/mine/stats. A failure hides the summary rather than taking the page down. */
+export const useMyMatchStats = () =>
+  useQuery({
+    queryKey: matchKeys.myStats(),
+    queryFn: (): Promise<MatchStats> => apiService.get("/matches/mine/stats"),
+    throwOnError: false,
+  });

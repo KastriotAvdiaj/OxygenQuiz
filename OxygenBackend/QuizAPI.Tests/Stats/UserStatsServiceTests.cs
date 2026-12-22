@@ -53,6 +53,28 @@ public class UserStatsServiceTests
         Assert.Equal(10, stats.AverageScore);
     }
 
+    [Fact]
+    public async Task Mode_CountsOnlyThatModesPlaysAndAnswers()
+    {
+        await using var ctx = NewContext();
+        var userId = Guid.NewGuid();
+        var solo = Session(userId, quizId: 1, totalScore: 10);
+        var match = Session(userId, quizId: 2, totalScore: 90);
+        match.Mode = QuizSessionMode.Multiplayer;
+        ctx.QuizSessions.AddRange(solo, match);
+        ctx.UserAnswers.AddRange(
+            Answer(solo, AnswerStatus.Incorrect, 4),
+            Answer(match, AnswerStatus.Correct, 8), Answer(match, AnswerStatus.Correct, 8));
+        await ctx.SaveChangesAsync();
+
+        var single = (await NewService(ctx).GetUserQuizStatsAsync(userId, QuizSessionMode.SinglePlayer)).Data!;
+        var all = (await NewService(ctx).GetUserQuizStatsAsync(userId)).Data!;
+
+        Assert.Equal((1, 1, 1, 0, 4d), (single.QuizzesPlayed, single.DistinctQuizzesPlayed,
+            single.TotalQuestionsAnswered, single.TotalCorrectAnswers, single.AverageAnswerTimeSeconds));
+        Assert.Equal((2, 3), (all.QuizzesPlayed, all.TotalQuestionsAnswered));
+    }
+
     private static UserStatsService NewService(ApplicationDbContext ctx) =>
         new(ctx, NullLogger<UserStatsService>.Instance);
 

@@ -2,14 +2,16 @@
 
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { PlayAgainButton } from "@/pages/Quiz/components/play-again-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RotateCcw, ArrowRight, BarChart3, FileText } from "lucide-react";
+import { RotateCcw, ArrowRight, BarChart3, FileText, History } from "lucide-react";
 import {
   QuizSession,
   AnswerStatus,
 } from "../../../../../types/quiz-session-types";
 import { audio } from "@/lib/audio";
 import { QuizOverview } from "./quiz-overview";
+import { MatchOverview } from "./match-overview";
 import { QuestionReview } from "./question-review";
 import { MatchPlayerTabs } from "./match-player-tabs";
 import { LiftedButton } from "@/common/LiftedButton";
@@ -44,10 +46,10 @@ export function QuizResults({
   };
 
   // ── Whose answers the Review tab is showing ──
-  // Empty for single player, so this costs one cheap request and renders nothing there. The
-  // Overview tab stays yours throughout: it is your score and your result, and a scoreboard of
-  // everyone is what the match itself already showed.
-  const { data: matchPlayers } = useMatchPlayers({ sessionId: session.id });
+  // Empty for single player, which is how the page knows: a match gets the standings for an
+  // Overview and its own way out below (docs/quiz/multiplayer.md §7.5).
+  const { data: matchPlayers = [] } = useMatchPlayers({ sessionId: session.id });
+  const isMatch = matchPlayers.length > 0;
   const [reviewedSessionId, setReviewedSessionId] = useState(session.id);
 
   // Your own session is already in hand; anyone else's is fetched when you ask for it, and cached
@@ -62,6 +64,8 @@ export function QuizResults({
   // Play a fanfare once when results appear: celebratory if the user got at least half
   // right, a gentler sound otherwise.
   useEffect(() => {
+    // Not for a match: it had its ending in the lobby, and this page is only opened to look back.
+    if (isMatch) return;
     const correct = session.userAnswers.filter(
       (a) => a.status === AnswerStatus.Correct
     ).length;
@@ -125,19 +129,28 @@ export function QuizResults({
           </TabsList>
 
           <TabsContent value="overview">
-            <QuizOverview session={session} entrance={!overviewSeen} />
+            {isMatch ? (
+              <MatchOverview
+                players={matchPlayers}
+                ownSessionId={session.id}
+                totalQuestions={session.totalQuestions}
+                entrance={!overviewSeen}
+              />
+            ) : (
+              <QuizOverview session={session} entrance={!overviewSeen} />
+            )}
           </TabsContent>
 
           <TabsContent value="review">
             <MatchPlayerTabs
-              players={matchPlayers ?? []}
+              players={matchPlayers}
               value={reviewedSessionId}
               onValueChange={setReviewedSessionId}
               ownSessionId={session.id}
             />
 
             {reviewedSession ? (
-              <QuestionReview session={reviewedSession} />
+              <QuestionReview session={reviewedSession} isOwn={isOwnSession} />
             ) : otherPlayerQuery.isError ? (
               <p className="text-sm text-muted-foreground">
                 Couldn&apos;t load that player&apos;s answers.
@@ -155,25 +168,41 @@ export function QuizResults({
           {...actionsEntrance(entranceMode(true, reduceMotion))}
           className="flex flex-col sm:flex-row gap-3 justify-center mt-5 pt-5 sm:mt-6 sm:pt-6"
         >
-          {/* New Quiz is the primary: after a finished quiz most players move on, and a retry of
-              the same questions is the lesser path. Try Again is the muted secondary beside it —
-              two blue buttons side by side means neither is the obvious one (CLAUDE.md, Styling). */}
-          <LiftedButton
-            onClick={handleSelectNewQuiz}
-            className="flex items-center justify-center gap-2"
-          >
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            New Quiz
-          </LiftedButton>
+          {isMatch ? (
+            <>
+              <PlayAgainButton session={session} playerCount={matchPlayers.length} />
+              <LiftedButton
+                onClick={() => navigate("/my-dashboard/history?tab=multiplayer")}
+                className="flex items-center justify-center gap-2 bg-muted text-foreground"
+                liftColor="muted"
+              >
+                <History className="h-4 w-4" aria-hidden="true" />
+                Match history
+              </LiftedButton>
+            </>
+          ) : (
+            <>
+              {/* New Quiz is the primary: after a finished quiz most players move on, and a retry of
+                  the same questions is the lesser path. Try Again is the muted secondary beside it —
+                  two blue buttons side by side means neither is the obvious one (CLAUDE.md, Styling). */}
+              <LiftedButton
+                onClick={handleSelectNewQuiz}
+                className="flex items-center justify-center gap-2"
+              >
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                New Quiz
+              </LiftedButton>
 
-          <LiftedButton
-            onClick={handleRetryQuiz}
-            className="flex items-center justify-center gap-2 bg-muted text-foreground"
-            liftColor="muted"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Try Again
-          </LiftedButton>
+              <LiftedButton
+                onClick={handleRetryQuiz}
+                className="flex items-center justify-center gap-2 bg-muted text-foreground"
+                liftColor="muted"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Try Again
+              </LiftedButton>
+            </>
+          )}
         </motion.div>
       </div>
     </div>
