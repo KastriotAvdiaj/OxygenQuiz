@@ -1,6 +1,6 @@
 name: Tests
 
-# Runs the backend, frontend and end-to-end test suites on every push and pull request to main.
+# Runs the backend, frontend, story and end-to-end test suites on every push and pull request to main.
 # Nothing deploys from here: the API is deployed by hand over SSH, so a green run is what to check
 # before deploying. See docs/development/testing.md §6.
 
@@ -57,6 +57,30 @@ jobs:
       # site just stops updating, as it did from 2026-11-08 15:15 until this step.
       - name: Production build
         run: npm run build
+
+  # Every Storybook story in a real Chromium: one that crashes, or whose `play` fails, fails here.
+  # Seven had been showing an error instead of their screen, unnoticed, until 2026-12-22.
+  story-tests:
+    name: Stories (Storybook) tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Open every story
+        run: npx vitest run --project storybook
 
   e2e-tests:
     name: End-to-end (Playwright) tests

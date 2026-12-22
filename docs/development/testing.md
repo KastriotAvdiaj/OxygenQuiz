@@ -540,11 +540,10 @@ Optionally protect `main` (GitHub → Settings → Branches) and mark **Backend 
   dotnet sln OxygenBackend/QuizAPI/QuizAPI.sln add OxygenBackend/QuizAPI.Tests/QuizAPI.Tests.csproj
   ```
 
-- **Storybook test project.** `.storybook/vitest.setup.ts` **now exists**, so the `storybook`
-  project is no longer broken for a missing file — but it runs stories in a real Chromium
-  through Playwright, which is why `npm test` (bare `vitest`, all projects) is still the wrong
-  command for everyday work and every recipe above says `--project unit`. Decide deliberately
-  whether the story run belongs in CI; today nothing asserts on it.
+- **Storybook test project.** In CI since 2026-12-22 (`story-tests` in `tests.yml`):
+  `npx vitest run --project storybook` opens every story in a real Chromium and fails on one that
+  crashes or whose `play` fails. About 30 seconds; locally it needs `npx playwright install chromium`
+  once. Everyday work still uses `--project unit`, and `npm test` (all projects) runs both.
 
 - **Out of scope this pass.** The Classic multiplayer match loop has no automated tests yet (the
   hub and the Associations Duel loop do — `QuizAPI.Tests/Multiplayer/`), and the E2E suite
