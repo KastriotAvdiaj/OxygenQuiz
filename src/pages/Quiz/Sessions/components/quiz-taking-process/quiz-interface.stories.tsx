@@ -150,7 +150,18 @@ export const VeryLongOption: Story = {
   },
 };
 
-/** Just answered correctly, mid-quiz: feedback + "Next" button + auto-advance countdown. */
+/** A new quiz: 3-2-1, then "GO" until the question arrives (here it never does). */
+export const Countdown: Story = {
+  args: {
+    currentQuestion: null,
+    lastAnswerResult: null,
+    showInstantFeedback: false,
+    totalQuestions: 7,
+    onBegin: fn(),
+  },
+};
+
+/** Just answered correctly, mid-quiz: the verdict on Next's line, one mark on the answer. */
 export const AnsweredCorrectly: Story = {
   ...answered,
   args: {
@@ -163,6 +174,55 @@ export const AnsweredCorrectly: Story = {
       correctOptionId: 1,
       timeSpentInSeconds: 8,
     } satisfies InstantFeedbackAnswerResult,
+  },
+};
+
+/** Answered wrongly, with the author's explanation over the line. */
+export const AnsweredWrongly: Story = {
+  ...answered,
+  args: {
+    currentQuestion: sampleQuestion,
+    showInstantFeedback: true,
+    lastAnswerResult: {
+      status: AnswerStatus.Incorrect,
+      scoreAwarded: 0,
+      isQuizComplete: false,
+      correctOptionId: 3,
+      timeSpentInSeconds: 1.9,
+      readingAllowanceSeconds: 10,
+      explanation: "In this story the answer pressed is wrong, so both marks show: ✕ on it and ✓ on the right one.",
+    } satisfies InstantFeedbackAnswerResult,
+  },
+};
+
+const trueFalse: CurrentQuestion = {
+  ...sampleQuestion,
+  questionType: QuestionType.TrueFalse,
+  questionText: "Oxygen is a noble gas.",
+  options: [
+    { id: 1, text: "True" },
+    { id: 2, text: "False" },
+  ],
+};
+
+/** True / False, answered wrongly: the mark sits at the left and the word doesn't move. */
+export const TrueFalseWrong: Story = {
+  ...answered,
+  args: {
+    currentQuestion: trueFalse,
+    showInstantFeedback: true,
+    lastAnswerResult: {
+      status: AnswerStatus.Incorrect,
+      scoreAwarded: 0,
+      isQuizComplete: false,
+      correctAnswer: "False",
+      timeSpentInSeconds: 1.9,
+    } satisfies InstantFeedbackAnswerResult,
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await userEvent.click(await screen.findByText("True"));
+    await userEvent.click(await screen.findByRole("button", { name: /submit/i }));
   },
 };
 

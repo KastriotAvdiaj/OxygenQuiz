@@ -39,6 +39,9 @@ export const useGuestQuizSession = ({ quizId, resumeSessionId }: UseGuestQuizSes
   const [error, setError] = useState<string | null>(null);
   const [completedAnswers, setCompletedAnswers] = useState<InstantFeedbackAnswerResult[]>([]);
 
+  /** A new session, not a resumed one: it opens with a countdown, which calls `beginQuiz`. */
+  const [countsDown, setCountsDown] = useState(false);
+
   const createSessionMutation = useCreateGuestQuizSession();
   const getNextQuestionMutation = useGetGuestNextQuestion();
 
@@ -114,13 +117,19 @@ export const useGuestQuizSession = ({ quizId, resumeSessionId }: UseGuestQuizSes
       try {
         const sessionData = await createSessionMutation.mutateAsync({ quizId });
         setQuizSession(sessionData);
-        await fetchNextQuestion(sessionData.id);
+        // The first question waits for the 3-2-1 (`beginQuiz`) — see activateSession in use-quiz-session.ts.
+        if (sessionData.allWhatHappensNext) await fetchNextQuestion(sessionData.id);
+        else setCountsDown(true);
       } catch (err: any) {
         setError(extractErrorMessage(err, "Failed to start guest quiz session"));
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quizId]);
+
+  const beginQuiz = useCallback(() => {
+    if (quizSession) void fetchNextQuestion(quizSession.id);
+  }, [quizSession, fetchNextQuestion]);
 
   const handleAnswerSubmissionSuccess = useCallback(
     (answerResult: InstantFeedbackAnswerResult) => {
@@ -141,6 +150,8 @@ export const useGuestQuizSession = ({ quizId, resumeSessionId }: UseGuestQuizSes
   );
 
   return {
+    countsDown,
+    beginQuiz,
     quizSession,
     currentQuestion,
     lastAnswerResult,

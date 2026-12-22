@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { CountdownNumber } from "@/pages/Quiz/components/countdown-number";
+import { cn } from "@/utils/cn";
+
+const COUNT_FROM = 3;
+
+/**
+ * 3-2-1 before a new quiz's first question, which used to appear with its clock already running.
+ * `onDone` asks for the question, and "GO" stays up until it arrives, so there is no loading screen in
+ * between; a slow one gets a line saying so. *Start now* is for whoever has seen it before.
+ */
+export const QuizCountdown = ({
+  quizTitle,
+  totalQuestions,
+  onDone,
+}: {
+  quizTitle: string;
+  totalQuestions?: number;
+  onDone: () => void;
+}) => {
+  const [count, setCount] = useState(COUNT_FROM);
+  // In a ref, so the timer depends on the count alone and a parent's re-render can't restart it.
+  const done = useRef(onDone);
+  done.current = onDone;
+
+  useEffect(() => {
+    if (count === 0) {
+      done.current();
+      return;
+    }
+    const timer = setTimeout(() => setCount(count - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [count]);
+
+  const isGo = count === 0;
+
+  return (
+    <div className="flex w-full flex-col items-center justify-center gap-6 py-8 text-center">
+      <div className="space-y-2">
+        <h1 className="font-quiz text-xl font-bold tracking-wide sm:text-2xl">{quizTitle}</h1>
+        {/* Announced once: the numbers are for the eye. */}
+        <p role="status" className="text-sm text-muted-foreground sm:text-base">
+          {totalQuestions === 1 ? "Your question is coming up" : "First question coming up"}
+          {!!totalQuestions && totalQuestions > 1 && ` · 1 of ${totalQuestions}`}
+        </p>
+      </div>
+
+      <div aria-hidden="true" className="flex h-32 items-center justify-center">
+        <CountdownNumber value={count} />
+      </div>
+
+      <div className="relative flex h-9 items-center justify-center">
+        <button
+          type="button"
+          onClick={() => setCount(0)}
+          disabled={isGo}
+          className={cn(
+            "cursor-pointer rounded-md px-3 py-2 text-sm font-medium text-muted-foreground underline-offset-4 transition-opacity duration-200 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+            isGo && "pointer-events-none opacity-0"
+          )}
+        >
+          Start now
+        </button>
+        {isGo && (
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.2, duration: 0.2 }}
+            className="absolute whitespace-nowrap text-sm text-muted-foreground"
+          >
+            Loading the question…
+          </motion.p>
+        )}
+      </div>
+    </div>
+  );
+};

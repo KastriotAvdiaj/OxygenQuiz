@@ -13,6 +13,9 @@ import * as React from "react";
 import { LiftedButton } from "@/common/LiftedButton";
 import { QuizLeaveButton } from "./quiz-leave-button";
 import { QuizLoadingView } from "../quiz-loading-view";
+import { QuizCountdown } from "./quiz-countdown";
+import { QuestionType } from "@/types/question-types";
+import { cn } from "@/utils/cn";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { answerEntrance } from "./question-reveal";
 import {
@@ -61,6 +64,13 @@ interface QuizInterfaceProps {
    * "Full-screen").
    */
   fullScreen?: boolean;
+  /**
+   * A new quiz, whose first question has not been asked for: shows 3-2-1, then calls this to ask for
+   * it. The server starts the question's clock when it hands the question over, so the countdown has
+   * to come before the request — after it, those seconds would be the player's. Omitted when resuming,
+   * and for a quiz of videos, where every clip has a countdown of its own.
+   */
+  onBegin?: () => void;
 }
 
 export function QuizInterface({
@@ -75,6 +85,8 @@ export function QuizInterface({
   fullScreen = false,
   currentQuestionNumber,
   totalQuestions,
+  quizTitle,
+  onBegin,
 }: QuizInterfaceProps) {
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [autoAdvanceCounter, setAutoAdvanceCounter] = React.useState(DEFAULT_ADVANCE_SECONDS);
@@ -197,62 +209,43 @@ export function QuizInterface({
     onNextQuestion();
   };
 
-  // After instant feedback: Next (or Finish), with the auto-advance countdown. Over the video's
-  // foot in the full-screen layout; in the card layout QuestionDisplay puts it in the pinned panel
-  // under the verdict. One row — the button and the countdown side by side — because stacked they
-  // cost the 50px that put Next under the fold on a laptop screen.
-  const nextControls =
+  // After instant feedback: Next (or Finish), and when the quiz moves on by itself. On a text
+  // question QuestionDisplay puts them on the verdict's line; a video question has its verdict on the
+  // picture, so there they stand together.
+  const nextButton =
     showInstantFeedback && lastAnswerResult && !awaitingReveal ? (
-      <motion.div
-        {...answerEntrance(0.5)}
-        className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-        {/* Normal button proportions — the old p-4/p-6 square padding
-            made this a slab on phones (docs/RESPONSIVE.md) */}
-        <LiftedButton
-          onClick={handleNextQuestion}
-          disabled={isFetchingNextQuestion}
-          className="px-6 py-2.5 sm:px-8 sm:py-3 short:py-2 text-lg sm:text-xl tracking-wide font-semibold rounded-md transition-shadow duration-200 group bg-primary text-white">
-          <div className="flex items-center gap-2">
-            {isQuizComplete && !isFetchingNextQuestion && <Trophy className="w-4 h-4" />}
-            <span>{isQuizComplete ? "Finish" : "Next"}</span>
-            {/* The only "loading" this flow has left. The question stays on screen
-                the whole time, so a spinner in the button is the entire story even
-                on a slow connection — no screen to cover, nothing to fill. */}
-            {isFetchingNextQuestion ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-200" />
-            )}
-          </div>
-        </LiftedButton>
-
-        {/* Auto-advance countdown — hidden on last question. While the next question loads it
-            keeps its place, invisible, so Next doesn't jump sideways under the pointer. */}
-        {!isQuizComplete && (
-          <div
-            aria-hidden={isFetchingNextQuestion}
-            className={isFetchingNextQuestion ? "invisible flex flex-col items-start gap-1.5" : "flex flex-col items-start gap-1.5"}>
-            <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
-              Advancing in{" "}
-              <span className="font-bold color-primary">
-                {autoAdvanceCounter}s
-              </span>
-            </p>
-            {/* Progress bar */}
-            <div className="w-32 h-1 bg-gray-300 dark:bg-gray-600 rounded-full overflow-hidden">
-              <motion.div
-                className="h-full rounded-full bg-primary"
-                initial={{ width: "100%" }}
-                animate={{
-                  width: `${(autoAdvanceCounter / advanceSeconds) * 100}%`,
-                }}
-                transition={{ duration: 0.3 }}
-              />
-            </div>
-          </div>
+      <LiftedButton
+        onClick={handleNextQuestion}
+        disabled={isFetchingNextQuestion}
+        outerClassName="shrink-0"
+        className="group flex items-center gap-2 rounded-md bg-primary px-6 py-2.5 text-lg font-semibold tracking-wide text-white sm:px-8 sm:py-3 sm:text-xl short:py-2">
+        {isQuizComplete && !isFetchingNextQuestion && <Trophy className="h-4 w-4" aria-hidden="true" />}
+        <span>{isQuizComplete ? "Finish" : "Next"}</span>
+        {/* The only "loading" this flow has left. The question stays on screen the whole time, so a
+            spinner in the button is the entire story even on a slow connection. */}
+        {isFetchingNextQuestion ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          !isQuizComplete && (
+            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+          )
         )}
-      </motion.div>
+      </LiftedButton>
     ) : null;
+  const advanceNote =
+    nextButton && !isQuizComplete && !isFetchingNextQuestion ? `next in ${autoAdvanceCounter}s` : null;
+  const videoControls = nextButton && (
+    <motion.div {...answerEntrance(0.5)} className="flex items-center justify-center gap-4">
+      {nextButton}
+      {!isQuizComplete && (
+        // Keeps its place while the next question loads, so Next doesn't jump under the pointer.
+        <span className={cn("text-sm tabular-nums text-muted-foreground", !advanceNote && "invisible")}>
+          {advanceNote ?? "next in 0s"}
+        </span>
+      )}
+    </motion.div>
+  );
+  const isVideo = currentQuestion?.questionType === QuestionType.WhatHappensNext;
 
   if (fullScreen) {
     return (
@@ -281,9 +274,9 @@ export function QuizInterface({
                   totalQuestions={totalQuestions}
                   fullScreen
                 />
-                {nextControls && (
+                {videoControls && (
                   <div className="absolute inset-x-0 bottom-0 flex justify-center px-3 pb-5">
-                    <div className="rounded-xl bg-background/95 px-5 py-3 shadow-lg">{nextControls}</div>
+                    <div className="rounded-xl bg-background/95 px-5 py-3 shadow-lg">{videoControls}</div>
                   </div>
                 )}
               </motion.div>
@@ -365,7 +358,8 @@ export function QuizInterface({
                   onRevealEnded={handleRevealEnded}
                   questionNumber={currentQuestionNumber}
                   totalQuestions={totalQuestions}
-                  footer={nextControls}
+                  footer={isVideo ? videoControls : nextButton}
+                  footerNote={advanceNote}
                 />
               </motion.div>
             ) : (
@@ -381,7 +375,11 @@ export function QuizInterface({
                 // thrown off the screen would claim the player had just finished something.
                 exit={{ opacity: 0, transition: { duration: 0.3 } }}
                 transition={{ duration: 0.2 }}>
-                <QuizLoadingView label="Loading the first question" />
+                {onBegin ? (
+                  <QuizCountdown quizTitle={quizTitle} totalQuestions={totalQuestions} onDone={onBegin} />
+                ) : (
+                  <QuizLoadingView label="Loading the first question" />
+                )}
               </motion.div>
             )}
           </AnimatePresence>

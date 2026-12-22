@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { LoadingWave } from "@/components/ui/loading-wave";
 import { Trophy, Crown, Check, X } from "lucide-react";
 import type { useMatch, ScoreboardEntry } from "../../hooks/use-match";
 import type { Participant } from "../../hooks/use-lobby-connection";
+import { CountdownNumber } from "@/pages/Quiz/components/countdown-number";
 import { MultiplayerQuestionView } from "./multiplayer-question-view";
 import {
   FloatingAvatarCluster,
@@ -134,20 +135,7 @@ const CountdownPanel = ({
         </p>
 
         <div className="relative flex items-center justify-center">
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={isGo ? "go" : remaining}
-              initial={{ scale: 1.3, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
-              className={`font-quiz text-8xl font-extrabold tabular-nums sm:text-9xl ${
-                isGo ? "text-emerald-500" : "text-primary"
-              }`}
-            >
-              {isGo ? "GO" : remaining}
-            </motion.span>
-          </AnimatePresence>
+          <CountdownNumber value={remaining} />
         </div>
 
         <FloatingAvatarCluster

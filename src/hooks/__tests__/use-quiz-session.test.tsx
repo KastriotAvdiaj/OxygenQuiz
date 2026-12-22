@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
@@ -70,5 +70,30 @@ describe("useQuizSession — starting a new session (Try again)", () => {
     // Copied field by field, this was dropped, and a quiz of clips came back in a card.
     expect(result.current.quizSession?.allWhatHappensNext).toBe(true);
     expect(result.current.quizSession).toEqual(session);
+  });
+
+  const asksForQuestion = () =>
+    [...get.mock.calls, ...post.mock.calls].filter(([url]) => /next-question/i.test(String(url)));
+
+  it("counts down first, and asks for the first question only when told to", async () => {
+    post.mockImplementation((url: string) =>
+      Promise.resolve(url === "/quizsessions" ? { ...session, allWhatHappensNext: false } : question),
+    );
+    const { result } = renderHook(() => useQuizSession({ quizId: 1, userId: USER }), { wrapper });
+
+    await waitFor(() => expect(result.current.countsDown).toBe(true));
+    // Asking is what starts the question's clock, so nothing may ask during the 3-2-1.
+    expect(asksForQuestion()).toHaveLength(0);
+
+    act(() => result.current.beginQuiz());
+    await waitFor(() => expect(result.current.currentQuestion).toEqual(question));
+    expect(result.current.currentQuestionNumber).toBe(1);
+  });
+
+  it("goes straight into a quiz of videos, whose clips count down themselves", async () => {
+    const { result } = renderHook(() => useQuizSession({ quizId: 1, userId: USER }), { wrapper });
+
+    await waitFor(() => expect(result.current.currentQuestion).toEqual(question));
+    expect(result.current.countsDown).toBe(false);
   });
 });
