@@ -373,7 +373,8 @@ export function QuizInterface({
                 animate={{ opacity: 1 }}
                 // Fades rather than deals: there is no outgoing card to mirror, and a loader
                 // thrown off the screen would claim the player had just finished something.
-                exit={{ opacity: 0, transition: { duration: 0.3 } }}
+                // The countdown draws in on itself as the question rises (reduced motion: just fades).
+                exit={{ opacity: 0, scale: onBegin ? 0.85 : 1, transition: { duration: 0.3, ease: "easeIn" } }}
                 transition={{ duration: 0.2 }}>
                 {onBegin ? (
                   <QuizCountdown quizTitle={quizTitle} totalQuestions={totalQuestions} onDone={onBegin} />

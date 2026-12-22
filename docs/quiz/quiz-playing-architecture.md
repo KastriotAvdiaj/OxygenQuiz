@@ -304,7 +304,11 @@ now* for whoever has seen it before. The first question used to appear with its 
   counts down twice; the session doesn't say what its first question is.
 - A reload during the countdown resumes the session, straight into the question.
 
-The number itself (`CountdownNumber`) is the multiplayer match's.
+- **"GO" is held for 0.6 s before the request.** On a fast connection the question lands at once, and the
+  end of the countdown would never be seen.
+
+The dial (`CountdownDial`, also the multiplayer match's) moves once per beat: the ring clicks round by a
+third, the number springs in on a lifted edge, a ripple leaves; "GO" turns green and throws a few dots.
 
 ### What this changed, and why
 

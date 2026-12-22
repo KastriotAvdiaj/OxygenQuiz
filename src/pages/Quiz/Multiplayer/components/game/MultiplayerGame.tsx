@@ -7,7 +7,7 @@ import { LoadingWave } from "@/components/ui/loading-wave";
 import { Trophy, Crown, Check, X } from "lucide-react";
 import type { useMatch, ScoreboardEntry } from "../../hooks/use-match";
 import type { Participant } from "../../hooks/use-lobby-connection";
-import { CountdownNumber } from "@/pages/Quiz/components/countdown-number";
+import { CountdownDial } from "@/pages/Quiz/components/countdown-dial";
 import { MultiplayerQuestionView } from "./multiplayer-question-view";
 import {
   FloatingAvatarCluster,
@@ -135,7 +135,7 @@ const CountdownPanel = ({
         </p>
 
         <div className="relative flex items-center justify-center">
-          <CountdownNumber value={remaining} />
+          <CountdownDial value={remaining} from={seconds} />
         </div>
 
         <FloatingAvatarCluster
