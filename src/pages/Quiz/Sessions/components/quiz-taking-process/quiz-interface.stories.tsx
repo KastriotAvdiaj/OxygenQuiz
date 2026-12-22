@@ -1,5 +1,6 @@
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "@storybook/test";
+import { fn, userEvent, within } from "@storybook/test";
 
 import { QuizInterface } from "./quiz-interface";
 import { QuestionType } from "@/types/question-types";
@@ -65,6 +66,37 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/**
+ * The answered states are reached by answering. The screen itself remembers which option was pressed,
+ * so a story that only passes a result shows "Correct!" over four untouched options — a picture the
+ * app never draws (these stories did until 2026-12-22). So: the question first, `play` presses "O" and
+ * Submit, and the result arrives then, as it does from the API.
+ */
+const AnswersFirst = (args: ComponentProps<typeof QuizInterface>) => {
+  const [answered, setAnswered] = useState(false);
+  return (
+    <QuizInterface
+      {...args}
+      lastAnswerResult={answered ? args.lastAnswerResult : null}
+      showInstantFeedback={answered}
+      isFetchingNextQuestion={answered && args.isFetchingNextQuestion}
+      onSubmitAnswer={(...answer) => {
+        args.onSubmitAnswer(...answer);
+        setAnswered(true);
+      }}
+    />
+  );
+};
+
+const answered = {
+  render: (args) => <AnswersFirst {...args} />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await userEvent.click(await screen.findByText("O"));
+    await userEvent.click(await screen.findByRole("button", { name: /submit/i }));
+  },
+} satisfies Partial<Story>;
+
 /** A new question, waiting for the user to answer. */
 export const FreshQuestion: Story = {
   args: {
@@ -76,6 +108,7 @@ export const FreshQuestion: Story = {
 
 /** Just answered correctly, mid-quiz: feedback + "Next" button + auto-advance countdown. */
 export const AnsweredCorrectly: Story = {
+  ...answered,
   args: {
     currentQuestion: sampleQuestion,
     showInstantFeedback: true,
@@ -91,6 +124,7 @@ export const AnsweredCorrectly: Story = {
 
 /** Final question answered: shows "Finish" (no countdown) instead of "Next". */
 export const FinalQuestionComplete: Story = {
+  ...answered,
   args: {
     currentQuestion: sampleQuestion,
     showInstantFeedback: true,
@@ -129,6 +163,7 @@ export const FirstQuestionLoading: Story = {
  * else moving. Compare it with AnsweredCorrectly — same screen, one changed prop.
  */
 export const FetchingNextQuestion: Story = {
+  ...answered,
   args: {
     currentQuestion: sampleQuestion,
     showInstantFeedback: true,

@@ -53,13 +53,15 @@ export const Success: Story = {
   },
 };
 
+/** The one the app shows today (question-display.tsx). */
 export const Warning: Story = {
   args: {
     notification: {
       id: "3",
       type: "warning",
-      title: "10 seconds left",
-      message: "Lock in your answer.",
+      title: "Time's Up!",
+      message:
+        "You didn't submit your answer in time. Tip: Double-click an answer to submit it instantly, or use the Submit button.",
     },
   },
 };
@@ -69,8 +71,8 @@ export const Error: Story = {
     notification: {
       id: "4",
       type: "error",
-      title: "Time's up!",
-      message: "That one timed out.",
+      title: "Something went wrong",
+      message: "Please try again.",
     },
   },
 };

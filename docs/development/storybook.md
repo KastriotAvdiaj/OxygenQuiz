@@ -275,27 +275,22 @@ export const LiveQuestion: Story = {
   on that story's `meta`.
 - **`MemoryRouter`** whenever anything in the tree renders a react-router `Link` — it throws
   outside a router. See `Not-Found-Content.stories.tsx`, `create-quiz-method-dialog.stories.tsx`.
-- **`QueryClientProvider`** when a *leaf* still calls React Query even though the component
-  you're storying is prop-driven. The entity selects
-  (`CategorySelect`/`DifficultySelect`/`LanguageSelect`) call
-  `useCanSelectUnspecifiedLookup` → `useUser` to decide whether to offer the seeded
-  "Unspecified" lookup, so any story containing them needs a client:
+- **React Query** is handled globally (`.storybook/preview.tsx`): every story has a client with queries
+  switched off and nobody signed in, so nothing calls the API and a component that asks who the viewer is
+  gets a guest. A story that needs data, or a signed-in viewer, brings its own `QueryClientProvider`
+  with the data set on it; the nearer one wins. See `ai-quiz-wizard-view.stories.tsx`.
 
-  ```tsx
-  decorators: [(Story) => (
-    <QueryClientProvider client={new QueryClient({
-      defaultOptions: { queries: { retry: false, enabled: false } },
-    })}>
-      <MemoryRouter><Story /></MemoryRouter>
-    </QueryClientProvider>
-  )],
-  ```
+  Until 2026-12-22 each story that needed a client added its own, as a visible reminder that something
+  down there wasn't prop-driven. In practice a leaf changed and nobody reopened the stories above it:
+  `QuestionMedia` began calling `useUser`, and seven QuizInterface and MultiplayerGame stories showed
+  *No QueryClient set* instead of the screen.
 
-  `retry: false` / `enabled: false` keep a doomed `/Authentication/me` call from retrying in
-  a loop; with no auth the user resolves to "not an admin", which only matters if a fixture
-  includes an "Unspecified" row. Prefer this local decorator over adding a global one — the
-  provider in a story file is a visible reminder that something down there isn't prop-driven
-  yet. See `ai-quiz-wizard-view.stories.tsx`.
+### 7. A state the component remembers is reached by `play`
+
+Props can't set what a component keeps in its own state, such as which answer was pressed. A story that
+passes only the result then draws a screen the app never shows: *Answered Correctly* said "Correct!"
+over four untouched options until 2026-12-22. Start from the state before and get there with a `play`
+function, as `quiz-interface.stories.tsx` does.
 
 ---
 
@@ -311,8 +306,9 @@ Before you consider a story done:
 - [ ] Right `layout` (`centered` for widgets, `fullscreen` for pages).
 - [ ] Complex object props use a **typed factory** (`Partial<RealType>` overrides) — or, if
       the value comes from a pure function we own, the **real function on a fixture input**.
-- [ ] Decorators for anything the tree needs: `MemoryRouter` for `Link`s,
-      `QueryClientProvider` if a leaf still calls React Query.
+- [ ] The picture is one the app can really show: a remembered choice is made in `play` (§7).
+- [ ] Decorators for anything the tree needs: `MemoryRouter` for `Link`s, a `QueryClientProvider` of its
+      own only when it needs data.
 - [ ] `npm run build-storybook` passes (stories type-check). `npx tsc -p tsconfig.app.json
       --noEmit` covers the same types faster, since `include: ["src"]` picks up story files.
 
