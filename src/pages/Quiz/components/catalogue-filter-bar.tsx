@@ -1,11 +1,10 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { motion } from "framer-motion";
-import { ArrowRight, Check, Search, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ArrowUpDown, Check, ChevronDown, LayoutGrid, Search, SlidersHorizontal, X } from "lucide-react";
 import type { QuestionCategory, QuestionDifficulty, QuestionLanguage } from "@/types/question-types";
 import { LiftedButton } from "@/common/LiftedButton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/utils/cn";
 import { categoryIcon } from "./category-icon";
@@ -13,6 +12,21 @@ import { HorizontalScroller } from "./horizontal-scroller";
 import { parseQuizPalette } from "./quiz-palette";
 import { QuizSortSelect, type SortOption } from "./quiz-header";
 import type { QuizFacetKey, QuizFilterSelections } from "./quiz-filters";
+
+/**
+ * The catalogue's controls (docs/quiz/quiz-discovery.md, "The page"), in three places since
+ * 2026-12-22, because they do three jobs. They had been one pinned block of three rows, with two
+ * search boxes and five menus of equal weight, which read as crowded and kept ~150px of the screen:
+ *
+ *  1. `CatalogueFilterBar` — the search and *Filters*. The only row that stays while scrolling.
+ *  2. `CategoryChips` — the categories, as the way to browse. Scrolls away; the bar then grows a
+ *     *Categories* button (`showCategoryMenu`), so changing category never needs a trip back up.
+ *  3. `CatalogueResultsBar` — over the grid: how many, what is filtering them, and the sort.
+ *
+ * Colour: everything neutral; the primary tint only on what is selected. A chip says it is chosen
+ * with a check and `aria-pressed` too, never by colour alone. On hover a category chip shows its
+ * category's colour (`CATEGORY_HOVER_COLOURS`, a trial).
+ */
 
 /**
  * Category chips take their category's colour on hover (2026-11-26) — a trial: the page is
@@ -23,8 +37,7 @@ export const CATEGORY_HOVER_COLOURS = true;
 
 /** The catalogue's format filter. "all" sends no rule; the others filter server-side (QuizFilterFields: format). */
 export type FormatFilter = "all" | "Classic" | "Associations";
-const FORMAT_OPTIONS: { value: FormatFilter; label: string }[] = [
-  { value: "all", label: "Any format" },
+export const FORMAT_OPTIONS: { value: Exclude<FormatFilter, "all">; label: string }[] = [
   { value: "Classic", label: "Quizzes" },
   { value: "Associations", label: "Boards" },
 ];
@@ -41,9 +54,10 @@ interface CatalogueFilterBarProps {
   onToggle: (facet: QuizFacetKey, id: number) => void;
   /** Replace a facet's selection — Difficulty and Language are single-choice here. */
   onSetFacet: (facet: QuizFacetKey, ids: number[]) => void;
-  /** "All" on the category row: every category off, the other facets untouched. */
+  /** "All" among the categories: every category off, the other facets untouched. */
   onClearCategories: () => void;
-
+  /** The chips have scrolled out of view, so the bar offers the categories itself. */
+  showCategoryMenu: boolean;
 
   /** Offered only to someone who can see boards (format-access.ts). */
   boardsAvailable: boolean;
@@ -55,122 +69,156 @@ interface CatalogueFilterBarProps {
 
   /** The live result count, or null while the next results are on their way. */
   resultCount: number | null;
-  /** Filters the visitor chose (search included) — the starting English doesn't count. */
-  activeFilterCount: number;
-  onClearFilters: () => void;
+  /** Choices made inside *Filters* — the starting English isn't one. */
+  panelFilterCount: number;
 }
 
-/**
- * The catalogue's one filter bar (docs/quiz/quiz-discovery.md, "The page"), in place of the
- * sidebar it replaced on 2026-11-23 — at the catalogue's size a sidebar was more control than
- * content, and it took a quarter of the width from the cards.
- *
- * Three rows, pinned to the top of the scroll container as one block:
- *  1. The search — large, the first thing to reach for — and sort; below `lg`, the
- *     *Filters* button that opens the rest in a bottom sheet.
- *  2. The categories: a search button that opens into a field, then the chips (icon + name) in a
- *     sideways scroller. Multi-select; "All" clears them.
- *  3. Difficulty, Language and — for whoever can see boards — the format (from `lg`) as the app's
- *     `Select`, single-choice, then the live count and *Clear filters*.
- *
- * Picked / Community is not here: it chooses which catalogue you are in, a level above any filter,
- * so it is the page's tabs, beside its title (Quiz-Selection.tsx, catalogue-scope-switch.tsx).
- *
- * Colour: everything neutral; the primary tint only on what is selected (a chosen chip, a select
- * with a value). A chip says it is chosen with a check and `aria-pressed` too, never by colour
- * alone. On hover a category chip shows its category's colour (`CATEGORY_HOVER_COLOURS`, a trial).
- */
 export function CatalogueFilterBar(props: CatalogueFilterBarProps) {
-  const {
-    searchQuery,
-    onSearchChange,
-    categories,
-    difficulties,
-    languages,
-    selections,
-    onToggle,
-    onSetFacet,
-    onClearCategories,
-    boardsAvailable,
-    formatFilter,
-    onFormatChange,
-    sortBy,
-    onSortChange,
-    resultCount,
-    activeFilterCount,
-    onClearFilters,
-  } = props;
-
-  const sheetCount = selections.difficultyIds.length + selections.languageIds.length;
+  const { searchQuery, onSearchChange, categories, selections, onToggle, onClearCategories, showCategoryMenu } = props;
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  // An open menu stays, even when a choice shortens the page and brings the chips back into view.
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-        <SearchField value={searchQuery} onChange={onSearchChange} />
-        <div className="ml-auto flex items-center gap-2">
-          <QuizSortSelect value={sortBy} onValueChange={onSortChange} className="hidden w-[170px] sm:flex" />
-          <FiltersSheet {...props} count={sheetCount} />
-        </div>
-      </div>
-
-      <CategoryRow
-        categories={categories}
-        selected={selections.categoryIds}
-        onToggle={(id) => onToggle("categoryIds", id)}
-        onClear={onClearCategories}
+    <div className="flex items-center">
+      <SearchField
+        value={searchQuery}
+        onChange={onSearchChange}
+        categories={categories.filter((c) => !selections.categoryIds.includes(c.id))}
+        onPickCategory={(id) => {
+          // The text was the category's name, not a search: leaving it would find nothing in it.
+          onSearchChange("");
+          onToggle("categoryIds", id);
+        }}
       />
-
-      <div className="flex items-center gap-2">
-        <div className="hidden items-center gap-2 lg:flex">
-          <FacetSelect
-            label="Difficulty"
-            anyLabel="Any difficulty"
-            options={difficulties.map((d) => ({ id: d.id, label: d.level }))}
-            selected={selections.difficultyIds}
-            onChange={(ids) => onSetFacet("difficultyIds", ids)}
-          />
-          <FacetSelect
-            label="Language"
-            anyLabel="Any language"
-            options={languages.map((l) => ({ id: l.id, label: l.language }))}
-            selected={selections.languageIds}
-            onChange={(ids) => onSetFacet("languageIds", ids)}
-          />
-          {boardsAvailable && <FormatSelect value={formatFilter} onChange={onFormatChange} />}
-        </div>
-        <ResultCount count={resultCount} />
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={onClearFilters}
-            className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            Clear filters
-          </button>
-        )}
+      {/* Beside the search, not across the page from it. The categories join on the outside, so
+          Filters never moves. */}
+      <div className="flex items-center pl-2 sm:pl-3">
+        <Filters {...props} />
+        <AnimatePresence initial={false}>
+          {(showCategoryMenu || menuOpen) && categories.length > 0 && (
+            <motion.div
+              key="categories"
+              initial={{ width: reduceMotion ? "auto" : 0, opacity: 0 }}
+              animate={{ width: "auto", opacity: 1 }}
+              exit={{ width: reduceMotion ? "auto" : 0, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0.15 : 0.22, ease: "easeOut" }}
+              // Clips only sideways while it grows; the margin keeps the button's focus ring whole.
+              className="-my-1 -mr-1 overflow-hidden py-1 pl-2 pr-1"
+            >
+              <CategoryMenu
+                open={menuOpen}
+                onOpenChange={setMenuOpen}
+                categories={categories}
+                selected={selections.categoryIds}
+                onToggle={(id) => onToggle("categoryIds", id)}
+                onClear={onClearCategories}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
 }
 
-function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+/** A button in the bar, beside the search and as tall as it. Tinted while it has something chosen. */
+const barButton = (active: boolean) =>
+  cn(
+    "inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border px-3 text-sm font-medium transition-colors sm:px-4",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+    active
+      ? "border-primary/40 bg-primary/10 text-primary"
+      : "border-foreground/15 bg-background text-foreground hover:border-foreground/25"
+  );
+
+/** Lower-cased, accents dropped — "gjeografi" finds "Gjeografí", "e" finds "ë". */
+const fold = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+
+const MAX_SUGGESTIONS = 5;
+
+/**
+ * The page's one search. The text finds quizzes by title and description, live, in the grid; the
+ * categories whose names match are offered under the field, because the API doesn't search those and
+ * someone typing "geography" wants the category. Until 2026-12-22 the categories had a second search
+ * box of their own, a row down, that looked the same and found something else.
+ *
+ * A combobox: arrows move through the suggestions, Enter takes one, Escape closes them. Nothing is
+ * highlighted until an arrow is pressed, so Enter on plain text never picks a category by surprise.
+ */
+function SearchField({
+  value,
+  onChange,
+  categories,
+  onPickCategory,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** The ones that can still be chosen. */
+  categories: QuestionCategory[];
+  onPickCategory: (id: number) => void;
+}) {
+  const listId = useId();
+  const roomy = useMediaQuery("(min-width: 640px)");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+
+  const needle = fold(value.trim());
+  const matches =
+    needle.length < 2 ? [] : categories.filter((c) => fold(c.name).includes(needle)).slice(0, MAX_SUGGESTIONS);
+  const showing = open && matches.length > 0;
+
+  const pick = (id: number) => {
+    setOpen(false);
+    setActive(-1);
+    onPickCategory(id);
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!showing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      // -1 is the field itself, so the arrows go round through it.
+      setActive((i) => ((i + 1 + step + matches.length + 1) % (matches.length + 1)) - 1);
+    } else if (e.key === "Enter" && matches[active]) {
+      e.preventDefault();
+      pick(matches[active].id);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+    }
+  };
+
   return (
-    <div className="relative w-full sm:w-auto sm:min-w-[18rem] sm:flex-1 lg:max-w-xl">
+    <div className="relative min-w-0 flex-1 sm:max-w-xl" onBlur={() => setOpen(false)}>
       <Search
         className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
       />
       <input
         type="text"
-        role="searchbox"
-        aria-label="Search quizzes"
-        placeholder="Search quizzes…"
+        role="combobox"
+        aria-label="Search quizzes and categories"
+        aria-autocomplete="list"
+        aria-expanded={showing}
+        aria-controls={showing ? listId : undefined}
+        aria-activedescendant={showing && matches[active] ? `${listId}-${active}` : undefined}
+        placeholder={roomy ? "Search quizzes or categories…" : "Search quizzes…"}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+          setActive(-1);
+        }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={onKeyDown}
         // Large (2026-11-29): the search is the main way into the catalogue, and a field the height
-        // of the chips read as one more filter. On the page background with a faint border (it was
-        // bg-muted for an evening); the primary ring on focus.
+        // of the chips read as one more filter.
         className="h-11 w-full rounded-xl border border-foreground/15 bg-background pl-11 pr-10 text-base text-foreground placeholder:text-muted-foreground transition-colors hover:border-foreground/25 focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/30"
       />
       {value && (
@@ -183,154 +231,218 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
+
+      <AnimatePresence>
+        {showing && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="absolute inset-x-0 top-full z-30 mt-1.5 rounded-xl border border-foreground/15 bg-popover p-1.5 shadow-lg"
+          >
+            <p id={`${listId}-label`} className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">
+              Categories
+            </p>
+            <ul id={listId} role="listbox" aria-labelledby={`${listId}-label`}>
+              {matches.map((category, i) => {
+                const Icon = categoryIcon(category.name);
+                return (
+                  <li
+                    key={category.id}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={i === active}
+                    // Keeps the focus in the field, whose blur would close the list before the click.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => pick(category.id)}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors hover:bg-muted",
+                      i === active && "bg-muted"
+                    )}
+                  >
+                    <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    {category.name}
+                  </li>
+                );
+              })}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-/** Lower-cased, accents dropped — "gjeografi" finds "Gjeografí", "e" finds "ë". */
-const fold = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
-
-/**
- * The category row: the category search on the left, outside the scroller, so it never moves and
- * opening it narrows the row rather than shifting the chips; then the chips. Only what is
- * scrolled out of view is faded, and arrows appear on hover (horizontal-scroller.tsx).
- *
- * The search filters the chips, not the quizzes. A chosen category stays chosen while hidden by
- * the search — the count below still says what is filtered.
- */
-function CategoryRow({
-  categories,
-  selected,
-  onToggle,
-  onClear,
-}: {
+interface CategoriesProps {
   categories: QuestionCategory[];
   selected: number[];
   onToggle: (id: number) => void;
   onClear: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const needle = fold(query.trim());
-  const shown = needle ? categories.filter((c) => fold(c.name).includes(needle)) : categories;
+}
+
+/** "All", then a chip per category. Several can be chosen. */
+const CategoryOptions = ({ categories, selected, onToggle, onClear }: CategoriesProps) => (
+  <>
+    <Chip pressed={selected.length === 0} onClick={onClear}>
+      All
+    </Chip>
+    {categories.map((category) => (
+      <CategoryChip
+        key={category.id}
+        category={category}
+        pressed={selected.includes(category.id)}
+        onClick={() => onToggle(category.id)}
+      />
+    ))}
+  </>
+);
+
+/**
+ * The category row, under the pinned bar: the way to browse. `onOutOfView` says when it has scrolled
+ * behind the bar, which is when the bar offers the same choices as a menu.
+ */
+export function CategoryChips({
+  onOutOfView,
+  ...options
+}: CategoriesProps & { onOutOfView: (hidden: boolean) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+
+  // The scroll position is the outside system. The margin is the pinned bar's height: a chip row
+  // behind the bar is as gone as one above the screen.
+  useEffect(() => {
+    const el = row.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => onOutOfView(!entry.isIntersecting), {
+      rootMargin: "-68px 0px 0px 0px",
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [onOutOfView]);
 
   return (
-    <div className="-mx-4 flex items-center gap-2 pl-4 sm:-mx-6 sm:pl-6 md:-mx-8 md:pl-8 lg:mx-0 lg:pl-0">
-      <CategorySearch query={query} onQueryChange={setQuery} />
-      <HorizontalScroller
-        label="categories"
-        className="flex-1"
-        viewportClassName="gap-2 py-0.5 pr-4 sm:pr-6 md:pr-8 lg:pr-0"
-      >
+    <div ref={row} className="-mx-4 sm:-mx-6 md:-mx-8 lg:mx-0">
+      <HorizontalScroller label="categories" viewportClassName="gap-2 px-4 py-0.5 sm:px-6 md:px-8 lg:px-0.5">
         <div role="group" aria-label="Categories" className="flex gap-2">
-          {!needle && (
-            <Chip pressed={selected.length === 0} onClick={onClear}>
-              All
-            </Chip>
-          )}
-          {shown.map((category) => (
-            <CategoryChip
-              key={category.id}
-              category={category}
-              pressed={selected.includes(category.id)}
-              onClick={() => onToggle(category.id)}
-            />
-          ))}
-          {needle && shown.length === 0 && (
-            <span className="flex h-8 items-center whitespace-nowrap px-1 text-sm text-muted-foreground">
-              No categories match “{query.trim()}”
-            </span>
-          )}
+          <CategoryOptions {...options} />
         </div>
       </HorizontalScroller>
     </div>
   );
 }
 
-/**
- * A round search button that opens into a field (2026-11-26). The width animates from the
- * button's 2rem to the field's, so the field grows out of the button rather than replacing it.
- * Escape, or leaving it empty, closes it; the X clears and closes.
- */
-function CategorySearch({ query, onQueryChange }: { query: string; onQueryChange: (q: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const wide = useMediaQuery("(min-width: 640px)");
-
-  const close = () => {
-    onQueryChange("");
-    setOpen(false);
-  };
+/** The same categories, wrapped in a popover — the pinned bar's way to them. */
+function CategoryMenu({
+  open,
+  onOpenChange,
+  ...options
+}: CategoriesProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { categories, selected } = options;
+  const only = selected.length === 1 ? categories.find((c) => c.id === selected[0]) : undefined;
+  const label = only?.name ?? (selected.length > 1 ? `${selected.length} categories` : "Categories");
+  const Icon = only ? categoryIcon(only.name) : LayoutGrid;
 
   return (
-    <motion.div
-      initial={false}
-      animate={{ width: open ? (wide ? "13rem" : "10rem") : "2rem" }}
-      transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
-      className={cn(
-        "relative flex h-8 shrink-0 items-center overflow-hidden rounded-full border bg-background",
-        open
-          ? "border-primary/50 ring-2 ring-primary/20"
-          : "border-border hover:border-foreground/25 dark:border-foreground/15"
-      )}
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={selected.length ? `Categories: ${label}` : label} className={barButton(selected.length > 0)}>
+          <Icon className="h-4 w-4" aria-hidden="true" />
+          {/* A phone has room for the icon only, beside a search that can still be typed in. */}
+          <span className="hidden max-w-[10rem] truncate sm:inline">{label}</span>
+          <ChevronDown className="hidden h-4 w-4 opacity-60 sm:block" aria-hidden="true" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={8} collisionPadding={16} className="w-[min(30rem,calc(100vw-2rem))] rounded-xl border-foreground/15 shadow-lg">
+        <div role="group" aria-label="Categories" className="flex max-h-[50dvh] flex-wrap gap-2 overflow-y-auto p-0.5">
+          <CategoryOptions {...options} />
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** One applied filter, as the results bar and the empty state show it. */
+export type FilterChip = { key: string; label: string; onClear: () => void };
+
+export function AppliedFilterChip({ chip }: { chip: FilterChip }) {
+  return (
+    <button
+      type="button"
+      onClick={chip.onClear}
+      aria-label={`Remove filter ${chip.label}`}
+      className="inline-flex h-7 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-foreground/15"
     >
-      {open ? (
-        <>
-          <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-          <input
-            ref={input}
-            autoFocus
-            type="text"
-            role="searchbox"
-            aria-label="Search categories"
-            placeholder="Categories…"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") close();
-            }}
-            onBlur={() => {
-              if (!query.trim()) close();
-            }}
-            className="h-full w-full bg-transparent pl-7 pr-7 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-          />
-          <button
-            type="button"
-            aria-label="Close category search"
-            // mousedown, not click: the input's blur would close the field first and the press
-            // would land on nothing.
-            onMouseDown={(e) => {
-              e.preventDefault();
-              close();
-            }}
-            onClick={close}
-            className="absolute right-1 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </>
-      ) : (
-        <TooltipProvider>
-          <Tooltip delayDuration={200}>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label="Search categories"
-                onClick={() => setOpen(true)}
-                className="inline-flex h-full w-full cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
-              >
-                <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>Search categories</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      )}
-    </motion.div>
+      {chip.label}
+      <X className="h-3 w-3 opacity-60" aria-hidden="true" />
+    </button>
+  );
+}
+
+/**
+ * Over the grid: how many quizzes, each filter that made it so (one press removes it), and the sort.
+ * **Every** filter shows, the starting English included: with the menus behind *Filters* this is the
+ * only place that says why a quiz isn't here.
+ */
+export function CatalogueResultsBar({
+  resultCount,
+  chips,
+  onClearAll,
+  sortBy,
+  onSortChange,
+}: {
+  resultCount: number | null;
+  chips: FilterChip[];
+  /** Given only when the visitor has chosen something to clear. */
+  onClearAll?: () => void;
+  sortBy: SortOption;
+  onSortChange: (next: SortOption) => void;
+}) {
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  return (
+    <div className="mb-3 flex min-h-9 items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <span role="status" aria-live="polite" className="mr-1 text-sm tabular-nums text-muted-foreground">
+          {resultCount === null
+            ? "Searching…"
+            : `${resultCount.toLocaleString()} ${resultCount === 1 ? "quiz" : "quizzes"}`}
+        </span>
+        <AnimatePresence initial={false} mode="popLayout">
+          {chips.map((chip) => (
+            <motion.span
+              key={chip.key}
+              layout={!reduceMotion}
+              initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.9 }}
+              transition={{ duration: 0.18 }}
+              className="inline-flex"
+            >
+              <AppliedFilterChip chip={chip} />
+            </motion.span>
+          ))}
+          {onClearAll && (
+            <motion.button
+              key="clear"
+              layout={!reduceMotion}
+              type="button"
+              onClick={onClearAll}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="h-7 cursor-pointer whitespace-nowrap rounded-md px-1.5 text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+            >
+              Clear all
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
+      {/* On a phone the sort is in the Filters sheet. */}
+      <div className="hidden shrink-0 items-center gap-2 sm:flex">
+        <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+        <QuizSortSelect value={sortBy} onValueChange={onSortChange} className="w-[150px]" />
+      </div>
+    </div>
   );
 }
 
@@ -399,173 +511,49 @@ function Chip({
   );
 }
 
-type FacetOption = { id: number; label: string };
-
-/** "No choice" in a facet select: Radix's Select can't hold an empty string as a value. */
-const ANY = "any";
-
 /**
- * A facet as the app's `Select` (minimal, as the sort beside it), one choice or any
- * (2026-11-26 — it was a checkbox menu). A facet that arrives with several ids (a remembered
- * language choice from before) shows "N languages" until one is picked.
+ * Difficulty, language and format: a popover under its button from `lg`, a bottom sheet below it
+ * (Baymard's mobile pattern), where the sort joins them. Applied live either way.
  */
-function FacetSelect({
-  label,
-  anyLabel,
-  options,
-  selected,
-  onChange,
-}: {
-  label: string;
-  anyLabel: string;
-  options: FacetOption[];
-  selected: number[];
-  onChange: (ids: number[]) => void;
-}) {
-  const value = selected.length === 1 ? String(selected[0]) : selected.length === 0 ? ANY : "many";
-  return (
-    <Select value={value} onValueChange={(v) => onChange(v === ANY ? [] : [Number(v)])}>
-      <SelectTrigger
-        variant="minimal"
-        aria-label={label}
-        className={cn(
-          "w-auto min-w-[9.5rem] gap-2",
-          selected.length > 0 && "border-primary/40 bg-primary/10 text-primary"
-        )}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent variant="minimal">
-        <SelectItem variant="minimal" value={ANY}>
-          {anyLabel}
-        </SelectItem>
-        {selected.length > 1 && (
-          <SelectItem variant="minimal" value="many" disabled>
-            {`${selected.length} ${label.toLowerCase() === "language" ? "languages" : "chosen"}`}
-          </SelectItem>
-        )}
-        {options.map((option) => (
-          <SelectItem variant="minimal" key={option.id} value={String(option.id)}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-/** The format, as the same `Select` as the facets beside it (2026-11-29 — it was a segmented control). */
-function FormatSelect({ value, onChange }: { value: FormatFilter; onChange: (next: FormatFilter) => void }) {
-  return (
-    <Select value={value} onValueChange={(v) => onChange(v as FormatFilter)}>
-      <SelectTrigger
-        variant="minimal"
-        aria-label="Format"
-        className={cn("w-auto min-w-[9.5rem] gap-2", value !== "all" && "border-primary/40 bg-primary/10 text-primary")}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent variant="minimal">
-        {FORMAT_OPTIONS.map((option) => (
-          <SelectItem variant="minimal" key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-function ResultCount({ count }: { count: number | null }) {
-  return (
-    <span role="status" aria-live="polite" className="text-sm tabular-nums text-muted-foreground">
-      {count === null ? "Searching…" : `${count.toLocaleString()} ${count === 1 ? "quiz" : "quizzes"}`}
-    </span>
-  );
-}
-
-/**
- * Below `lg`: difficulty, language, format and sort in a bottom sheet (Baymard's mobile pattern),
- * applied live, closed by a button that carries the live count. Difficulty and language are one
- * choice each, as in the bar's selects: tapping the chosen chip again goes back to any.
- */
-function FiltersSheet({
-  difficulties,
-  languages,
-  selections,
-  onSetFacet,
-  boardsAvailable,
-  formatFilter,
-  onFormatChange,
-  sortBy,
-  onSortChange,
-  resultCount,
-  count,
-}: CatalogueFilterBarProps & { count: number }) {
+function Filters(props: CatalogueFilterBarProps) {
+  const { panelFilterCount: count, sortBy, onSortChange, resultCount } = props;
   const [open, setOpen] = useState(false);
-  const pick = (facet: QuizFacetKey, current: number[], id: number) =>
-    onSetFacet(facet, current.length === 1 && current[0] === id ? [] : [id]);
+  const wide = useMediaQuery("(min-width: 1024px)");
+
+  const trigger = (
+    <button type="button" className={barButton(count > 0)}>
+      <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+      Filters
+      {count > 0 && <span className="font-semibold tabular-nums">{count}</span>}
+    </button>
+  );
+
+  if (wide)
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        <PopoverContent align="start" sideOffset={8} collisionPadding={16} aria-label="Filters" className="w-96 rounded-xl border-foreground/15 p-5 shadow-lg">
+          <FilterChoices {...props} />
+        </PopoverContent>
+      </Popover>
+    );
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors lg:hidden",
-            count > 0
-              ? "border-primary/40 bg-primary/10 text-primary"
-              : "border-border bg-background text-foreground hover:border-foreground/25 dark:border-foreground/15"
-          )}
-        >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          Filters
-          {count > 0 && <span className="font-semibold tabular-nums">{count}</span>}
-        </button>
-      </SheetTrigger>
+      <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent
         side="bottom"
-        className="max-h-[85dvh] overflow-y-auto rounded-t-2xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 font-app"
+        className="max-h-[85dvh] overflow-y-auto rounded-t-2xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6"
       >
         <SheetHeader className="mb-4 text-left">
           <SheetTitle>Filters</SheetTitle>
         </SheetHeader>
 
-        <div className="space-y-6">
-          <SheetSection title="Difficulty">
-            {difficulties.map((d) => (
-              <Chip
-                key={d.id}
-                pressed={selections.difficultyIds.length === 1 && selections.difficultyIds[0] === d.id}
-                onClick={() => pick("difficultyIds", selections.difficultyIds, d.id)}
-              >
-                {d.level}
-              </Chip>
-            ))}
-          </SheetSection>
-
-          <SheetSection title="Language">
-            {languages.map((l) => (
-              <Chip
-                key={l.id}
-                pressed={selections.languageIds.length === 1 && selections.languageIds[0] === l.id}
-                onClick={() => pick("languageIds", selections.languageIds, l.id)}
-              >
-                {l.language}
-              </Chip>
-            ))}
-          </SheetSection>
-
-          {boardsAvailable && (
-            <SheetSection title="Format">
-              <FormatSelect value={formatFilter} onChange={onFormatChange} />
-            </SheetSection>
-          )}
-
-          <SheetSection title="Sort by">
+        <FilterChoices {...props}>
+          <FilterSection title="Sort by">
             <QuizSortSelect value={sortBy} onValueChange={onSortChange} />
-          </SheetSection>
-        </div>
+          </FilterSection>
+        </FilterChoices>
 
         <LiftedButton
           outerClassName="mt-6 w-full"
@@ -582,11 +570,63 @@ function FiltersSheet({
   );
 }
 
-function SheetSection({ title, children }: { title: string; children: ReactNode }) {
+/** One choice each: pressing the chosen chip again goes back to any. */
+function FilterChoices({
+  difficulties,
+  languages,
+  selections,
+  onSetFacet,
+  boardsAvailable,
+  formatFilter,
+  onFormatChange,
+  children,
+}: CatalogueFilterBarProps & { children?: ReactNode }) {
+  const isOnly = (ids: number[], id: number) => ids.length === 1 && ids[0] === id;
+  const facets = [
+    { title: "Difficulty", key: "difficultyIds" as const, options: difficulties.map((d) => ({ id: d.id, label: d.level })) },
+    { title: "Language", key: "languageIds" as const, options: languages.map((l) => ({ id: l.id, label: l.language })) },
+  ];
+
   return (
-    <section className="space-y-2.5">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
+    <div className="space-y-6">
+      {facets.map(({ title, key, options }) => (
+        <FilterSection key={key} title={title}>
+          {options.map((option) => {
+            const pressed = isOnly(selections[key], option.id);
+            return (
+              <Chip key={option.id} pressed={pressed} onClick={() => onSetFacet(key, pressed ? [] : [option.id])}>
+                {option.label}
+              </Chip>
+            );
+          })}
+        </FilterSection>
+      ))}
+
+      {boardsAvailable && (
+        <FilterSection title="Format">
+          {FORMAT_OPTIONS.map((option) => (
+            <Chip
+              key={option.value}
+              pressed={formatFilter === option.value}
+              onClick={() => onFormatChange(formatFilter === option.value ? "all" : option.value)}
+            >
+              {option.label}
+            </Chip>
+          ))}
+        </FilterSection>
+      )}
+
+      {children}
+    </div>
+  );
+}
+
+function FilterSection({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="space-y-2.5">
+      <h3 id={id} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
       <div className="flex flex-wrap gap-2">{children}</div>
-    </section>
+    </div>
   );
 }
