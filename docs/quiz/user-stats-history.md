@@ -225,14 +225,14 @@ Three surfaces, deliberately split by how each is used:
 
 | Surface | Shows | Fetches |
 |---|---|---|
-| `AccountOverlay/panels/StatsPanel.tsx` (`?settings=stats`) | stats only, plus a link to the history page | `useUserQuizStats` |
+| `AccountOverlay/panels/StatsPanel.tsx` (`?settings=stats`) | stats and the last ten solo scores, plus a button to the history page | `useUserQuizStats`, `useUserSessions` |
 | `UserDashboard/MyQuizHistory.tsx` (`/my-dashboard/history`) | full paginated history | `useQuizHistory` → `useUserSessions` |
 | `Profile/ProfileView.tsx` (`/users/:userId`) | both, owner only | props from `UserProfile` |
 
 Stats and history used to sit together in the overlay. They were split because the overlay is
 something you open over your current page and dismiss, while history is a list you scroll,
 paginate and click into — and every click navigates away and closes the overlay anyway. The
-panel's link is a plain `<Link>`; navigating to a path without `?settings=` closes the overlay
+panel's button is a plain navigation; going to a path without `?settings=` closes the overlay
 by itself (see [account-overlay.md](../development/account-overlay.md)).
 
 `Profile/MyProfile.tsx` — the old self-profile container this section used to name — is a
@@ -403,6 +403,17 @@ one split bar.
 - **Boards aren't in the single-player number** though the list shows them, as everywhere in these
   stats ("Classic plays only"). The multiplayer number does count duels: a win is a win.
 - A failed or empty read shows no panel; the list doesn't depend on it.
+
+### The overlay's Quiz Stats
+
+`StatsPanel.tsx`, redesigned 2026-12-23 on the same reasoning. It was four equal cards over a
+"Breakdown" list that repeated three of them, and a fifth card for the history link. Now, with no
+cards at all: quizzes played, large; the answers as the same split bar (`SplitBar`,
+`components/ui/split-bar.tsx`) with the average time in its headline; the last ten finished **solo**
+scores as the history rows' coloured tiles, each opening that play in the history page's panel
+(`?play=`); then best points, average points and abandoned as plain figures. Each fact appears once.
+The totals still count every play, matches included; the scores are solo only because `?play=` opens
+on the Single player tab.
 
 ### Opening a play
 

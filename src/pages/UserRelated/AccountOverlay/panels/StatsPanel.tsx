@@ -1,174 +1,181 @@
-import { Link } from "react-router-dom";
-import { ArrowRight, Gamepad2, Target, Timer, Trophy } from "lucide-react";
-import { useUser } from "@/lib/Auth";
+import { Link, useNavigate } from "react-router-dom";
+import { format } from "date-fns";
+import { History, Play } from "lucide-react";
+import { LiftedButton } from "@/common/LiftedButton";
 import { BlobLoader } from "@/components/ui";
-import { useUserQuizStats } from "@/pages/UserRelated/Profile/api/get-user-quiz-stats";
-import type { UserQuizStats } from "@/types/quiz-session-types";
+import { SplitBar } from "@/components/ui/split-bar";
+import { useUser } from "@/lib/Auth";
 import formatDate from "@/lib/date-format";
+import { rule } from "@/lib/filtering";
+import { SESSION_HISTORY_STATUS, useUserSessions } from "@/pages/Quiz/Sessions/api/get-user-sessions";
+import { SCORE_TILE, scoreTone } from "@/pages/UserDashboard/score-tone";
+import { useUserQuizStats } from "@/pages/UserRelated/Profile/api/get-user-quiz-stats";
+import { sessionScore } from "@/pages/UserRelated/Profile/components/quiz-history-columns";
+import type { QuizSessionSummary, UserQuizStats } from "@/types/quiz-session-types";
+import { cn } from "@/utils/cn";
 
-const number = (n?: number | null) =>
-  n === undefined || n === null ? "—" : Math.round(n).toLocaleString();
+const number = (n: number) => Math.round(n).toLocaleString();
 
-/**
- * A headline figure. Label above, value below — the value is what the eye should land on,
- * so it gets the size and the label stays quiet.
- */
-const StatTile = ({
-  icon: Icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: React.ReactNode;
-  hint?: string;
-}) => (
-  <div className="rounded-xl border border-border bg-card p-4">
-    <div className="flex items-center gap-1.5 text-muted-foreground">
-      <Icon size={14} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
-      <span className="truncate text-xs font-medium">{label}</span>
-    </div>
-    <p className="mt-2 text-2xl font-bold tabular-nums leading-none">{value}</p>
-    {hint && (
-      <p className="mt-1.5 truncate text-[11px] text-muted-foreground">{hint}</p>
-    )}
-  </div>
-);
+const RECENT_COUNT = 10;
 
-/** One line of the secondary breakdown. */
-const DetailRow = ({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) => (
-  <div className="flex items-baseline justify-between gap-4 py-2.5">
-    <dt className="text-sm text-muted-foreground">{label}</dt>
-    <dd className="text-sm font-semibold tabular-nums">{value}</dd>
-  </div>
-);
-
-const StatsContent = ({ stats }: { stats: UserQuizStats }) => (
-  <div className="space-y-6">
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatTile
-        icon={Gamepad2}
-        label="Played"
-        value={number(stats.quizzesPlayed)}
-        hint={`${number(stats.distinctQuizzesPlayed)} different`}
-      />
-      <StatTile
-        icon={Target}
-        label="Accuracy"
-        value={
-          stats.totalQuestionsAnswered > 0 ? `${stats.accuracyPercent}%` : "—"
-        }
-        hint={`${number(stats.totalCorrectAnswers)} of ${number(stats.totalQuestionsAnswered)} correct`}
-      />
-      <StatTile
-        icon={Trophy}
-        label="Avg. score"
-        value={number(stats.averageScore)}
-        hint={`Best ${number(stats.bestScore)}`}
-      />
-      <StatTile
-        icon={Timer}
-        label="Avg. answer"
-        value={`${number(stats.averageAnswerTimeSeconds)}s`}
-        hint="Per question"
-      />
-    </div>
-
-    {/* The finer numbers, as a definition list rather than more tiles — eight equal-weight
-        boxes would flatten the hierarchy and none of these deserve headline treatment. */}
-    <section>
-      <h3 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-        Breakdown
-      </h3>
-      <dl className="divide-y divide-border">
-        <DetailRow
-          label="Questions answered"
-          value={number(stats.totalQuestionsAnswered)}
-        />
-        <DetailRow
-          label="Correct answers"
-          value={number(stats.totalCorrectAnswers)}
-        />
-        <DetailRow label="Best score" value={number(stats.bestScore)} />
-        {/* Abandoned sessions are tracked separately and kept out of the averages above
-            — a half-finished quiz's score would drag them down. */}
-        <DetailRow label="Abandoned" value={number(stats.quizzesAbandoned)} />
-        <DetailRow
-          label="Last played"
-          value={stats.lastPlayedAt ? formatDate(stats.lastPlayedAt) : "—"}
-        />
-      </dl>
-    </section>
-  </div>
-);
+/** Finished solo plays, newest first (the endpoint's default order): the history page's first tab. */
+const RECENT_QUERY = {
+  pageSize: RECENT_COUNT,
+  filters: [rule.eq("status", SESSION_HISTORY_STATUS.Completed), rule.eq("mode", 0)],
+};
 
 /**
- * Play statistics inside the account overlay.
- *
- * Stats only. The history list that used to sit under these numbers moved to
- * `/my-dashboard/history`: the overlay is something you open over your current page and
- * dismiss, so a paginated list you click into fought the format. The button below is a
- * plain `Link` to a different path, which drops the `?settings=` param and therefore closes
- * the overlay on its own — no explicit close call needed.
+ * The last solo scores as the history rows' tiles, each opening that play's answers on the history
+ * page. Boards have no /100, so they are left out and the row may be shorter than ten.
  */
-export const StatsPanel = () => {
-  const { data: user } = useUser();
-  const { data: stats, isLoading } = useUserQuizStats(user?.id ?? "");
+const RecentScores = ({ sessions }: { sessions: QuizSessionSummary[] }) => {
+  const scored = sessions.flatMap((session) => {
+    const score = sessionScore(session);
+    return score === null ? [] : [{ session, score }];
+  });
+  if (scored.length === 0) return null;
 
   return (
-    <div className="space-y-6">
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <BlobLoader size="sm" />
-        </div>
-      ) : !stats ? (
+    <section aria-labelledby="recent-scores">
+      <div className="mb-2 flex items-baseline justify-between gap-4">
+        <h3 id="recent-scores" className="text-sm font-semibold">
+          Recent solo scores
+        </h3>
+        <span className="text-xs text-muted-foreground">Newest first, out of 100</span>
+      </div>
+      <ol className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+        {scored.map(({ session, score }) => {
+          const played = format(new Date(session.startTime), "MMM d");
+          return (
+            <li key={session.id}>
+              <Link
+                to={`/my-dashboard/history?play=${session.id}`}
+                title={`${session.quizTitle} · ${played}`}
+                aria-label={`${session.quizTitle}, ${score} out of 100, ${played}`}
+                className={cn(
+                  SCORE_TILE,
+                  "w-full transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:hover:translate-y-0",
+                  scoreTone(score)
+                )}
+              >
+                {score}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};
+
+/** A secondary number: no box, only a line between it and the next. */
+const Figure = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex min-w-0 flex-col-reverse px-3 first:pl-0 last:pr-0 sm:px-6">
+    <dt className="text-xs text-muted-foreground sm:text-sm">{label}</dt>
+    <dd className="text-xl font-bold tabular-nums sm:text-2xl">{value}</dd>
+  </div>
+);
+
+/**
+ * One number leads, then how the answers went, the latest scores, and three figures. No cards
+ * (2026-12-23): it was four equal tiles over a list that repeated three of them, which gave every
+ * number the same weight and said "163 of 554 correct" three times. Each fact is here once.
+ */
+export const StatsContent = ({ stats, recent }: { stats: UserQuizStats; recent: QuizSessionSummary[] }) => (
+  <div className="animate-in space-y-8 fade-in-0 duration-200 motion-reduce:animate-none">
+    <div className="flex items-center gap-4">
+      <span className="text-5xl font-bold leading-none tabular-nums text-primary sm:text-6xl">
+        {number(stats.quizzesPlayed)}
+      </span>
+      <div className="min-w-0">
+        <p className="text-lg font-semibold leading-tight">
+          {stats.quizzesPlayed === 1 ? "quiz played" : "quizzes played"}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {number(stats.distinctQuizzesPlayed)} different
+          {stats.lastPlayedAt && ` · last on ${formatDate(stats.lastPlayedAt)}`}
+        </p>
+      </div>
+    </div>
+
+    {stats.totalQuestionsAnswered > 0 && (
+      <SplitBar
+        headline={`${Math.round(stats.accuracyPercent)}% of answers correct, ${number(stats.averageAnswerTimeSeconds)}s each on average`}
+        shares={[
+          { label: "correct", count: stats.totalCorrectAnswers, bar: "bg-emerald-500" },
+          // Not red: a missed question isn't an error (the history page's rule).
+          { label: "missed", count: stats.totalQuestionsAnswered - stats.totalCorrectAnswers, bar: "bg-foreground/15" },
+        ]}
+      />
+    )}
+
+    <RecentScores sessions={recent} />
+
+    {/* Points, not the /100 above: they grow with a quiz's length and speed bonus. Abandoned plays
+        are counted apart and kept out of the averages. */}
+    <dl className="grid grid-cols-3 divide-x divide-border">
+      <Figure label="Best points" value={number(stats.bestScore)} />
+      <Figure label="Average points" value={number(stats.averageScore)} />
+      <Figure label="Abandoned" value={number(stats.quizzesAbandoned)} />
+    </dl>
+  </div>
+);
+
+/**
+ * Play statistics inside the account overlay: numbers to glance at. The list of plays is
+ * `/my-dashboard/history`, since a list you page through and click into fights a panel you open
+ * over your page and dismiss. Going there drops `?settings=`, which closes the overlay by itself.
+ */
+export const StatsPanel = () => {
+  const navigate = useNavigate();
+  const { data: user } = useUser();
+  const userId = user?.id ?? "";
+  const { data: stats, isLoading } = useUserQuizStats(userId);
+  // Waited for with the stats, so the scores don't push the figures down when they arrive.
+  const recent = useUserSessions({ userId, query: RECENT_QUERY });
+  const empty = stats?.quizzesPlayed === 0;
+
+  if (isLoading || recent.isLoading)
+    return (
+      <div className="flex justify-center py-12">
+        <BlobLoader size="sm" />
+      </div>
+    );
+
+  return (
+    <div className="space-y-8">
+      {!stats ? (
         // The query sets `throwOnError: false` precisely so a missing or failing endpoint
         // degrades to a message here instead of taking the overlay down.
-        <p className="py-12 text-center text-sm text-muted-foreground">
-          Your stats couldn't be loaded right now.
-        </p>
-      ) : stats.quizzesPlayed === 0 ? (
-        <div className="py-10 text-center">
-          <p className="font-medium">No quizzes played yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your stats will appear here once you've finished a quiz.
-          </p>
-          <Link
-            to="/choose-quiz"
-            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-          >
-            Browse quizzes
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+        <p className="py-8 text-center text-sm text-muted-foreground">Your stats couldn't be loaded right now.</p>
+      ) : empty ? (
+        <div className="pt-8 text-center">
+          <p className="text-lg font-semibold">No quizzes played yet</p>
+          <p className="mt-1 text-sm text-muted-foreground">Your stats will appear here once you've finished a quiz.</p>
         </div>
       ) : (
-        <StatsContent stats={stats} />
+        <StatsContent stats={stats} recent={recent.data?.items ?? []} />
       )}
 
-      {/* Shown even in the error and empty states — the history page stands on its own and
-          is the only nav path to it from inside the overlay. */}
-      <Link
-        to="/my-dashboard/history"
-        className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:border-primary/50 hover:bg-primary/5"
-      >
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold">View quiz history</span>
-          <span className="block truncate text-xs text-muted-foreground">
-            Every quiz you've played, with your answers
-          </span>
-        </span>
-        <ArrowRight
-          className="h-4 w-4 shrink-0 text-muted-foreground"
-          aria-hidden="true"
-        />
-      </Link>
+      {/* The history button stays in the error and empty states: a board or an unfinished quiz is
+          in the history but not in these numbers. */}
+      <div className={cn("flex flex-wrap gap-3", (!stats || empty) && "justify-center")}>
+        {empty && (
+          <LiftedButton size="sm" className="flex items-center gap-2" onClick={() => navigate("/choose-quiz")}>
+            <Play className="h-3.5 w-3.5" aria-hidden="true" />
+            Find a quiz
+          </LiftedButton>
+        )}
+        <LiftedButton
+          size="sm"
+          liftColor="muted"
+          className="flex items-center gap-2 bg-muted text-foreground"
+          onClick={() => navigate("/my-dashboard/history")}
+        >
+          <History className="h-3.5 w-3.5" aria-hidden="true" />
+          View quiz history
+        </LiftedButton>
+      </div>
     </div>
   );
 };
