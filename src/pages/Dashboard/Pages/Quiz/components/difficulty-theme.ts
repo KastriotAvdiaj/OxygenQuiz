@@ -46,6 +46,44 @@ const TONES: DifficultyTone[] = [
   },
 ];
 
+/** Spread `tones` over `count` levels: the easiest always gets the first, the hardest the last. */
+const byPosition = <T>(tones: T[], index: number, count: number): T =>
+  count < 2 ? tones[0] : tones[Math.round((index * (tones.length - 1)) / (count - 1))];
+
 /** The tone of the level at `index` among `count` levels, easiest first. */
-export const difficultyTone = (index: number, count: number): DifficultyTone =>
-  count < 2 ? TONES[0] : TONES[Math.round((index * (TONES.length - 1)) / (count - 1))];
+export const difficultyTone = (index: number, count: number): DifficultyTone => byPosition(TONES, index, count);
+
+/** The same ramp for the catalogue's filter chips, where a level is tinted before it is chosen. */
+export interface DifficultyChipTone {
+  rest: string;
+  /** Solid, so a chosen chip can't be mistaken for its tinted neighbours. */
+  chosen: string;
+  dot: string;
+}
+
+/** Green at the easy end, not `primary`: on the catalogue a blue tint is what a chosen chip looks like. */
+const CHIP_TONES: DifficultyChipTone[] = [
+  {
+    rest: "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 hover:bg-emerald-500/20 dark:text-emerald-400",
+    chosen: "border-emerald-700 bg-emerald-700 text-white",
+    dot: "bg-emerald-500",
+  },
+  {
+    rest: "border-amber-500/50 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-400",
+    chosen: "border-amber-700 bg-amber-700 text-white",
+    dot: "bg-amber-400",
+  },
+  {
+    rest: "border-orange-500/50 bg-orange-500/10 text-orange-800 hover:bg-orange-500/20 dark:text-orange-400",
+    chosen: "border-orange-700 bg-orange-700 text-white",
+    dot: "bg-orange-500",
+  },
+  {
+    rest: "border-red-500/40 bg-red-500/10 text-red-800 hover:bg-red-500/20 dark:text-red-400",
+    chosen: "border-red-700 bg-red-700 text-white",
+    dot: "bg-red-500",
+  },
+];
+
+export const difficultyChipTone = (index: number, count: number): DifficultyChipTone =>
+  byPosition(CHIP_TONES, index, count);
