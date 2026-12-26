@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, ArrowDown, Loader2, Search } from "lucide-react";
+import { AlertCircle, ArrowDown, Images, Loader2, Search } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { LiftedButton } from "@/common/LiftedButton";
 import { apiErrorMessage } from "@/lib/Api-client";
@@ -117,17 +117,22 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
         )}
       </AnimatePresence>
 
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+      {/* Always there, empty or not: it is where the images go, and without it the hint floated in a
+          blank window. A solid edge — the dashed one on the Upload tab means "drop here". */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border bg-muted/30 p-3 dark:border-foreground/20">
         {!query ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            Free images anyone may reuse — flags, landmarks, artworks, photos. The credit is added for you.
-          </p>
+          <div className="m-auto flex max-w-sm flex-col items-center gap-3 py-6 text-center">
+            <Images className="h-10 w-10 text-muted-foreground/60" strokeWidth={1.5} aria-hidden="true" />
+            <p className="text-sm text-muted-foreground">
+              Free images anyone may reuse — flags, landmarks, artworks, photos. The credit is added for you.
+            </p>
+          </div>
         ) : search.isLoading ? (
-          <div className="flex justify-center py-12">
+          <div className="m-auto py-6">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Searching" />
           </div>
         ) : items.length === 0 && !search.isError ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">Nothing found for “{query}”.</p>
+          <p className="m-auto py-6 text-center text-sm text-muted-foreground">Nothing found for “{query}”.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4" aria-label="Results">
             {items.map((image) => (

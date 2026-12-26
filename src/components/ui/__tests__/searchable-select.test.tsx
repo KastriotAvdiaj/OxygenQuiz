@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom";
 import { useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { SearchableSelect } from "../searchable-select";
@@ -84,5 +84,29 @@ describe("SearchableSelect", () => {
     await user.click(screen.getByRole("option", { name: "Mythology & Folklore" }));
     expect(screen.getByRole("status")).toHaveTextContent("4");
     expect(trigger()).toHaveTextContent("Mythology & Folklore");
+  });
+
+  // Lost once: the categories had it as a Select, and not when they became searchable (2026-12-26).
+  it("steps one row at a time while the pointer rests on the bottom chevron, and stops when it leaves", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(trigger());
+    const list = screen.getByRole("listbox");
+    Object.defineProperties(list, { scrollHeight: { value: 600 }, clientHeight: { value: 200 } });
+    const scrollBy = vi.fn();
+    list.scrollBy = scrollBy as never;
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const down = list.querySelector('[data-edge="down"]')!;
+
+    vi.useFakeTimers();
+    fireEvent.pointerMove(down);
+    expect(scrollBy).toHaveBeenCalledTimes(1);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(scrollBy).toHaveBeenCalledTimes(3);
+    fireEvent.pointerLeave(down);
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(scrollBy).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 });

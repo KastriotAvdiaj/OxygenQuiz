@@ -168,7 +168,9 @@ body {
     --popover: 240 6% 11%;
     --popover-foreground: 240 10% 96%;
     --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    /* White on the primary, as in light mode and on every LiftedButton. It was near-black until
+       2026-12-26, so the flat buttons had dark text beside lifted ones with white. */
+    --primary-foreground: 210 40% 98%;
     --secondary: 240 5% 15%;          /* item-on-card contrast, neutral */
     --secondary-foreground: 240 10% 96%;
     --muted: 240 5% 15%;

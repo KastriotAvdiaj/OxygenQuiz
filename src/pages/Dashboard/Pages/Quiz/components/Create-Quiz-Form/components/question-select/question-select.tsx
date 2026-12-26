@@ -279,15 +279,20 @@ const SelectQuestionComponent: React.FC<SelectQuestionComponentProps> = ({
                   <TabsTrigger value="public">Public questions</TabsTrigger>
                 </TabsList>
               </Tabs>
+              {/* The muted tabs: whose questions is the choice, what type narrows it. Two blue bars, one
+                  over the other, read as two of the same control. */}
               <Tabs
+                variant="muted"
                 value={activeTab}
                 onValueChange={(value) => setActiveTab(value as QuestionType)}
                 className="w-full"
               >
-                <TabsList className="grid grid-cols-3 mb-4">
+                <TabsList className="grid h-auto grid-cols-2 mb-4 sm:h-10 sm:grid-cols-4" aria-label="Question type">
                   <TabsTrigger value={QuestionType.MultipleChoice}>Multiple Choice</TabsTrigger>
                   <TabsTrigger value={QuestionType.TrueFalse}>True/False</TabsTrigger>
                   <TabsTrigger value={QuestionType.TypeTheAnswer}>Type Answer</TabsTrigger>
+                  {/* For everyone, unlike making one: a Public clip can be in anybody's quiz. */}
+                  <TabsTrigger value={QuestionType.WhatHappensNext}>Video Question</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value={QuestionType.MultipleChoice}>
@@ -298,6 +303,9 @@ const SelectQuestionComponent: React.FC<SelectQuestionComponentProps> = ({
                 </TabsContent>
                 <TabsContent value={QuestionType.TypeTheAnswer}>
                   <QuestionTabContent questionType={QuestionType.TypeTheAnswer} queryParams={queryParams} onPageChange={(p) => setCurrentPage(p)} page="user" scope={source} isModalOpen={isOpen} />
+                </TabsContent>
+                <TabsContent value={QuestionType.WhatHappensNext}>
+                  <QuestionTabContent questionType={QuestionType.WhatHappensNext} queryParams={queryParams} onPageChange={(p) => setCurrentPage(p)} page="user" scope={source} isModalOpen={isOpen} />
                 </TabsContent>
               </Tabs>
             </div>

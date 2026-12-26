@@ -1,9 +1,10 @@
 import * as React from "react";
-import { CaretSortIcon, CheckIcon, ChevronDownIcon, MagnifyingGlassIcon } from "@radix-ui/react-icons";
+import { CaretSortIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "@/utils/cn";
 import { selectContentClass, selectItemClass, selectTriggerClass, type SelectVariant } from "./select-classes";
+import { useSteadyScroll } from "./use-steady-scroll";
 
 export interface SearchableSelectOption {
   value: string;
@@ -30,6 +31,42 @@ interface SearchableSelectProps {
 const fold = (text: string) =>
   text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase();
 
+const findListbox = (chevron: HTMLElement) => chevron.closest<HTMLElement>("[role=listbox]");
+
+/**
+ * The strip over the list's first or last visible row while there is more that way. Inside the list and
+ * sticky, taking no height of its own: the wheel still scrolls over it, and nothing moves when it comes
+ * and goes. Only where there is a pointer to rest on it.
+ */
+const EdgeChevron = ({
+  direction,
+  visible,
+  className,
+}: {
+  direction: 1 | -1;
+  visible: boolean;
+  /** The list's own surface, which the strip fades into. */
+  className: string;
+}) => {
+  const Icon = direction === 1 ? ChevronDownIcon : ChevronUpIcon;
+  return (
+    <div
+      aria-hidden="true"
+      data-edge={direction === 1 ? "down" : "up"}
+      onMouseDown={(e) => e.preventDefault()}
+      {...useSteadyScroll(direction, findListbox)}
+      className={cn(
+        "sticky z-10 -mx-1 hidden h-7 cursor-default items-center justify-center from-60% to-transparent transition-opacity duration-150 [@media(hover:hover)]:flex",
+        direction === 1 ? "-bottom-1 -mt-7 bg-gradient-to-t" : "-top-1 -mb-7 bg-gradient-to-b",
+        !visible && "pointer-events-none opacity-0",
+        className
+      )}
+    >
+      <Icon />
+    </div>
+  );
+};
+
 /**
  * A select with a search field, for a list too long to scan — the question categories. The usual
  * combobox: a Popover holding a text field and a listbox, the field keeping focus while ↑ / ↓
@@ -40,7 +77,9 @@ const fold = (text: string) =>
  * trigger shows the chosen item's own text — filter that item out and the trigger goes blank.
  *
  * Portalled with `pointer-events-auto`, as popover.tsx asks for anything inside a modal dialog.
- * The list scrolls natively — the wheel, a scrollbar, no chevrons.
+ * The list scrolls natively — the wheel, a scrollbar, a finger — and, with a mouse, by resting on the
+ * chevron at either end while there is more that way: one item every half second, as in `Select`
+ * (2026-12-26; this list had none, so the categories lost them when they became searchable).
  */
 export function SearchableSelect({
   options,
@@ -60,6 +99,11 @@ export function SearchableSelect({
   const [active, setActive] = React.useState(0);
   const listRef = React.useRef<HTMLDivElement>(null);
   const listId = React.useId();
+  // Whether there is more above and below, for the chevrons: a fact about the DOM, so measured.
+  const [more, setMore] = React.useState({ up: false, down: false });
+  // The active row is brought into view when the keys (or opening) move it, not when the pointer does:
+  // a row half under a chevron would jump out from under the mouse.
+  const follow = React.useRef(true);
 
   const matches = React.useMemo(() => {
     const q = fold(query.trim());
@@ -67,7 +111,18 @@ export function SearchableSelect({
   }, [options, query]);
   const chosen = options.find((o) => o.value === value);
 
+  const measure = () => {
+    const el = listRef.current;
+    if (!el) return;
+    const up = el.scrollTop > 1;
+    const down = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+    setMore((was) => (was.up === up && was.down === down ? was : { up, down }));
+  };
+
+  const surface = variant === "default" ? "from-muted" : "from-background";
+
   const openChange = (next: boolean) => {
+    follow.current = true;
     setOpen(next);
     if (next) {
       setQuery("");
@@ -79,11 +134,13 @@ export function SearchableSelect({
   // Keep the active row in view — on open, and as the keys move it.
   React.useEffect(() => {
     if (!open) return;
-    const frame = requestAnimationFrame(() =>
-      listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" })
-    );
+    const frame = requestAnimationFrame(() => {
+      if (follow.current)
+        listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
+      measure();
+    });
     return () => cancelAnimationFrame(frame);
-  }, [open, active]);
+  }, [open, active, matches]);
 
   const pick = (option: SearchableSelectOption | undefined) => {
     if (!option) return;
@@ -93,6 +150,7 @@ export function SearchableSelect({
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const last = matches.length - 1;
+    follow.current = true;
     if (e.key === "ArrowDown") setActive((i) => Math.min(last, i + 1));
     else if (e.key === "ArrowUp") setActive((i) => Math.max(0, i - 1));
     else if (e.key === "Home") setActive(0);
@@ -158,6 +216,7 @@ export function SearchableSelect({
               onChange={(e) => {
                 setQuery(e.target.value);
                 setActive(0);
+                follow.current = true;
               }}
               onKeyDown={onKeyDown}
               placeholder={searchPlaceholder}
@@ -168,9 +227,11 @@ export function SearchableSelect({
             ref={listRef}
             id={listId}
             role="listbox"
+            onScroll={measure}
             aria-label={ariaLabel ?? placeholder}
             className="max-h-72 overflow-y-auto overscroll-contain p-1"
           >
+            <EdgeChevron direction={-1} visible={more.up} className={surface} />
             {matches.length === 0 && <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyText}</p>}
             {matches.map((option, i) => {
               const selected = option.value === value;
@@ -187,8 +248,12 @@ export function SearchableSelect({
                   // list on a phone scrolls it rather than picking what the finger landed on.
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => pick(option)}
-                  onPointerMove={() => setActive(i)}
-                  className={selectItemClass(variant)}
+                  onPointerMove={() => {
+                    follow.current = false;
+                    setActive(i);
+                  }}
+                  // Clear of the chevron when the keys bring it into view.
+                  className={selectItemClass(variant, "scroll-my-7")}
                 >
                   <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
                     {selected && <CheckIcon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
@@ -197,6 +262,7 @@ export function SearchableSelect({
                 </div>
               );
             })}
+            <EdgeChevron direction={1} visible={more.down} className={surface} />
           </div>
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>

@@ -21,7 +21,7 @@ import type { QuizStatus } from "@/types/quiz-types";
  *
  * | | light | dark |
  * |---|---|---|
- * | Public — `text-primary-foreground` on `bg-primary` | 4.94 | 4.85 |
+ * | Public — `text-primary-foreground` (dark: `text-background`) on `bg-primary` | 4.94 | 5.14 |
  * | Unlisted — `text-foreground` on `bg-primary/15` | 16.20 | 11.65 |
  * | Draft — `text-foreground` on `bg-primary/5` | 18.66 | 13.26 |
  *
@@ -29,7 +29,7 @@ import type { QuizStatus } from "@/types/quiz-types";
  * compiler only generates what it can read verbatim in source.
  */
 const STATUS_STYLES: Record<QuizStatus, string> = {
-  Public: "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
+  Public: "border-primary bg-primary text-primary-foreground hover:bg-primary/90 dark:text-background",
   Unlisted: "border-primary/70 bg-primary/15 text-foreground hover:bg-primary/25",
   Draft: "border-primary/30 bg-primary/5 text-foreground hover:bg-primary/10",
 };
