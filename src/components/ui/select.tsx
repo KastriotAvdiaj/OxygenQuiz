@@ -9,6 +9,7 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 
 import { cn } from "@/utils/cn";
 import { selectContentClass, selectItemClass, selectTriggerClass, type SelectVariant } from "./select-classes";
+import { useSteadyScroll } from "./use-steady-scroll";
 
 const Select = SelectPrimitive.Root;
 
@@ -51,42 +52,8 @@ const SelectTrigger = React.forwardRef<
 ));
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
 
-/** One item each step while the pointer rests on a list's chevron. */
-const SCROLL_STEP_MS = 200;
-
-/**
- * The chevrons at the ends of a long list: one item at a time, each step animated. Radix's own
- * moves one item every 50 ms with no animation — twenty a second, too fast to read or stop on
- * the one you want (2026-12-08). Its handlers skip when ours call `preventDefault`, so this
- * replaces it rather than running beside it. The wheel and the keyboard are left as they are.
- * A chevron unmounts once its end is reached, which stops the steps.
- */
-function useSteadyScroll(direction: 1 | -1) {
-  const timer = React.useRef<number | null>(null);
-  const stop = React.useCallback(() => {
-    if (timer.current !== null) {
-      window.clearInterval(timer.current);
-      timer.current = null;
-    }
-  }, []);
-  React.useEffect(() => stop, [stop]);
-
-  const start = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    if (timer.current !== null) return;
-    const viewport = e.currentTarget.parentElement?.querySelector<HTMLElement>("[data-radix-select-viewport]");
-    if (!viewport) return;
-    const step = () => {
-      const item = viewport.querySelector<HTMLElement>("[role=option]");
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      viewport.scrollBy({ top: direction * (item?.offsetHeight ?? 32), behavior: reduce ? "auto" : "smooth" });
-    };
-    step();
-    timer.current = window.setInterval(step, SCROLL_STEP_MS);
-  };
-
-  return { onPointerDown: start, onPointerMove: start, onPointerLeave: stop };
-}
+const findViewport = (chevron: HTMLElement) =>
+  chevron.parentElement?.querySelector<HTMLElement>("[data-radix-select-viewport]");
 
 const SelectScrollUpButton = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.ScrollUpButton>,
@@ -99,7 +66,7 @@ const SelectScrollUpButton = React.forwardRef<
       className
     )}
     {...props}
-    {...useSteadyScroll(-1)}
+    {...useSteadyScroll(-1, findViewport)}
   >
     <ChevronUpIcon />
   </SelectPrimitive.ScrollUpButton>
@@ -117,7 +84,7 @@ const SelectScrollDownButton = React.forwardRef<
       className
     )}
     {...props}
-    {...useSteadyScroll(1)}
+    {...useSteadyScroll(1, findViewport)}
   >
     <ChevronDownIcon />
   </SelectPrimitive.ScrollDownButton>

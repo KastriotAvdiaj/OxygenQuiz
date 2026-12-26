@@ -398,7 +398,7 @@ ramp is *reach*: nobody → anyone with the link → everybody (see
 |---|---|---|
 | Draft | `border-primary/30 bg-primary/5 text-foreground` | 18.66 / 13.26 |
 | Unlisted | `border-primary/70 bg-primary/15 text-foreground` | 16.20 / 11.65 |
-| Public | `border-primary bg-primary text-primary-foreground` | 4.94 / 4.85 |
+| Public | `border-primary bg-primary text-primary-foreground dark:text-background` | 4.94 / 5.14 |
 
 It replaced a hard-coded `bg-green-500` for Public and the grey `secondary` variant for Draft —
 two states from apparently unrelated systems rather than two ends of one axis. Green also

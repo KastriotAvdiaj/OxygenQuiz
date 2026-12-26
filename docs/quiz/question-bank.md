@@ -40,6 +40,9 @@ The quiz builder's *Choose questions* dialog has two tabs, **Your questions** (o
 **Public questions**. Nobody can put someone else's private question in a quiz — admins included,
 for whom it would be a privacy breach.
 
+Under them, the four question types as muted tabs. *Video Question* is there for everyone (missing until
+2026-12-26): only making one is limited by role, and a Public clip can go in anybody's quiz.
+
 | Where | What it returns |
 |---|---|
 | `GET /questions/mine/{type}/search` | the caller's own |

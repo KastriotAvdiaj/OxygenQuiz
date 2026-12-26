@@ -8,11 +8,13 @@ import {
   MultipleChoiceQuestion,
   TrueFalseQuestion,
   TypeTheAnswerQuestion,
+  WhatHappensNextQuestion,
 } from "@/types/question-types";
 import {
   ImageIcon,
   Check,
   CheckCircle,
+  Clapperboard,
   XCircle,
   Type,
   Trash2,
@@ -181,6 +183,21 @@ const TypeAnswerBadges = React.memo<{
         )}
       >
         {question.acceptableAnswers.length} acceptable
+      </Badge>
+    )}
+  </>
+));
+
+/** It is a clip — and whether the clip is ready, since a quiz with one that isn't can't be published. */
+const VideoBadges = React.memo<{ question: WhatHappensNextQuestion }>(({ question }) => (
+  <>
+    <Badge variant="secondary" className="text-xs font-normal">
+      <Clapperboard className="h-3 w-3 mr-1" aria-hidden="true" />
+      Video
+    </Badge>
+    {question.videoStatus !== "Ready" && (
+      <Badge variant="outline" className="text-xs font-normal text-muted-foreground">
+        {question.videoStatus === "Failed" ? "Video didn't process" : "Video still processing"}
       </Badge>
     )}
   </>
@@ -399,6 +416,8 @@ export const CommonSelectQuestionCard: React.FC<CommonSelectQuestionCard> = ({
             isSelected={selectionState.isSelected}
           />
         );
+      case QuestionType.WhatHappensNext:
+        return <VideoBadges question={question as WhatHappensNextQuestion} />;
       default:
         return null;
     }
@@ -473,7 +492,7 @@ export const CommonSelectQuestionCard: React.FC<CommonSelectQuestionCard> = ({
                 )}
               >
                 {question.text}
-                {question.mediaUrl && (
+                {question.mediaUrl && question.type !== QuestionType.WhatHappensNext && (
                   <ImageBadge
                     isSelected={
                       isSelected ||
