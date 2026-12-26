@@ -52,14 +52,16 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
      searches titles and descriptions only. Picking one sets the category filter and clears the text. It
      is a combobox: arrows move, Enter picks only after an arrow, Escape closes.
    - ***Filters*** holds difficulty, language and, for whoever can see boards, the format, as chips, one
-     choice each (pressing the chosen one goes back to any), applied live. A popover from `lg`; below it
+     choice each (pressing the chosen one goes back to any), applied live. The difficulty
+     chips are coloured, green to red ("Colour" below). A popover from `lg`; below it
      a bottom sheet that also has the sort and is closed by *Show N quizzes*. Its number counts the
      visitor's own choices, not the starting English.
 3. **The categories** — *All*, then a chip each, icon + name, multi-select, scrolling sideways. They
    scroll away with the page; the bar then grows a ***Categories*** button (icon only on a phone) with
    the same chips in a popover, so changing category never needs a trip back up. A chip takes its
    category's colour on hover (`CATEGORY_HOVER_COLOURS` — a trial, 2026-11-26; the chosen state stays
-   the primary).
+   the primary). Every chip on the page — categories, the choices in *Filters*, the applied filters —
+   is `rounded-lg`, like the app's buttons (full pills until 2026-12-23).
 
    **No *Unspecified*** among the categories, difficulties or languages, for anyone (2026-11-29;
    admins used to get them): it's the seeded internal default, not something to browse by. A quiz
@@ -93,9 +95,12 @@ controls are used less; if people miss it, difficulty and language go back besid
 **Sideways rows** — the category chips and both shelves — are `HorizontalScroller`
 (`horizontal-scroller.tsx`): no scrollbar, a fade only at an edge with more beyond it — a mask on
 the row itself, so whatever is behind it (the page, a shelf's panel) shows through (measured on
-scroll and resize, so a row that fits shows none), and while a row that overflows is hovered, a
-square arrow (`rounded-lg`, the app's usual corner; round until 2026-11-29) on each side that scrolls by most of a screenful — larger on the shelves (`h-11`) than
-on the chips (`h-8`). At the end of the row its arrow stays in place, dimmed and inert, and takes
+scroll and resize, so a row that fits shows none), and on a row that overflows, two square arrows
+(`rounded-lg`, the app's usual corner; round until 2026-11-29) that each scroll by most of a
+screenful. On the shelves they are large (`h-11`), one over each side of the row, shown while it is
+hovered. On the chips they are small (`h-8`) and sit **beside** the row, as a pair at its right end,
+always shown (`arrows="beside"`, 2026-12-23): a chip is about an arrow's size, so an arrow over the
+row covered the first or last one, and *All* could barely be pressed. At the end of the row its arrow stays in place, dimmed and inert, and takes
 the click: when it used to disappear, the next click of someone clicking through opened the chip or
 quiz underneath (2026-11-26). The rows don't loop: a looping row hides where it ends, and an
 eight-card shelf would repeat itself. On touch there is no hover; the row is swiped and the fades
@@ -107,7 +112,9 @@ padding, without making the page scroll (the page is a flex column to the bottom
 `flex-1` with a 16rem floor for short screens).
 
 **Colour.** The page is `bg-background` (it was `bg-muted`, a blue tint, under tinted controls).
-Everything is neutral; the primary tint marks only what is selected — a chip, a button with choices
+Everything is neutral except the difficulty chips in *Filters* (2026-12-23, to make them easier to
+spot): green, amber, orange, red, tinted with a dot at rest, solid with a check when chosen
+(`difficultyChipTone`). Elsewhere the primary tint marks only what is selected — a chip, a button with choices
 behind it — and the primary ring keyboard focus. The table is in
 [`quiz-card.md`](./quiz-card.md) §5.
 

@@ -36,8 +36,8 @@ one hue left that reads apart from blue, teal and amber and can't be mistaken fo
 
 ## Difficulty
 
-Difficulty is the one other thing coloured by meaning, and only on the AI wizard's difficulty
-meter (`DifficultySlider`) so far. It is a **heat ramp**, from the app's own blue at the easy end
+Difficulty is the one other thing coloured by meaning, on the AI wizard's difficulty meter
+(`DifficultySlider`) and the catalogue's difficulty filter chips. It is a **heat ramp**, from the app's own blue at the easy end
 to red at the hard end:
 
 | Position        | Tone             |
@@ -51,6 +51,9 @@ The tones go **by position, not by name**: the levels are the instance's own row
 and an admin may rename or add them, so `difficultyTone(index, count)` spreads the four tones over
 however many there are, with the easiest always blue and the hardest always red. The source is
 `src/pages/Dashboard/Pages/Quiz/components/difficulty-theme.ts`.
+
+The filter chips (`difficultyChipTone`, 2026-12-23) start at green instead of blue: on the catalogue
+a blue tint is what a chosen chip looks like, so *Easy* would read as already picked.
 
 Red is also the error colour above. On the meter it sits beside amber and orange and reads as
 "hottest"; anywhere a red difficulty could be taken for a validation error, don't use these tones.

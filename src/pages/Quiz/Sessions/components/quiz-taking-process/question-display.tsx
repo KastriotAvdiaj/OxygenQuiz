@@ -35,10 +35,12 @@ interface QuestionDisplayProps {
   questionNumber?: number;
   totalQuestions?: number;
   /**
-   * What comes after the answer — Next and its countdown (quiz-interface.tsx). Rendered with the
-   * verdict, in the one pinned panel under the answers, so the two travel together.
+   * What comes after the answer — Next (quiz-interface.tsx). Rendered on the verdict's line, in the
+   * one pinned panel under the answers, so the two travel together.
    */
   footer?: React.ReactNode;
+  /** When it moves on by itself ("next in 3s"), beside the verdict. */
+  footerNote?: string | null;
 }
 
 export function QuestionDisplay(props: QuestionDisplayProps) {
@@ -73,6 +75,7 @@ function TextQuestionDisplay({
   instantFeedback = false,
   answerResult = null,
   footer,
+  footerNote,
 }: QuestionDisplayProps) {
   const [isTimedOut, setIsTimedOut] = useState(false);
 
@@ -263,21 +266,21 @@ function TextQuestionDisplay({
         {renderQuestionContent()}
       </motion.div>
 
-      {/* After the answer: the verdict (Correct, Incorrect or Time's Up, with the explanation) and
-          Next, in one panel under the answers — not between the question and the answers, where
-          it pushed the answers the player had just clicked down the page and Next off it. Pinned
-          to the bottom of the screen like the Submit button before it, so a long question or a
-          picture never puts the result out of reach (docs/quiz/quiz-playing-architecture.md,
-          "Fitting one screen"). The fade is the page colour: invisible where everything fits. */}
+      {/* After the answer: the verdict and Next on one line, where Submit was, with the explanation
+          over it. Pinned to the bottom of the screen like Submit, so a long question or a picture
+          never puts the result out of reach (docs/quiz/quiz-playing-architecture.md, "Fitting one
+          screen"). The fade is the page colour: invisible where everything fits. */}
       {((instantFeedback && answerResult) || footer) && (
-        <div className="sticky bottom-0 z-20 -mx-3 space-y-3 bg-gradient-to-t from-background from-80% to-transparent px-3 pb-3 pt-4 sm:-mx-4 sm:px-4 short:pt-3">
-          {instantFeedback && answerResult && (
-            <motion.div {...answerEntrance(0)}>
-              <FeedbackDisplay result={answerResult} />
-            </motion.div>
+        <motion.div
+          {...answerEntrance(0)}
+          className="sticky bottom-0 z-20 -mx-3 bg-gradient-to-t from-background from-80% to-transparent px-3 pb-3 pt-4 sm:-mx-4 sm:px-4 short:pt-3"
+        >
+          {instantFeedback && answerResult ? (
+            <FeedbackDisplay result={answerResult} note={footerNote} action={footer} />
+          ) : (
+            footer
           )}
-          {footer}
-        </div>
+        </motion.div>
       )}
     </div>
   );

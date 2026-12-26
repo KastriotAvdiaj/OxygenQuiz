@@ -28,6 +28,8 @@ export function GuestQuizPage({ quizId, resumeSessionId }: GuestQuizPageProps) {
     isFetchingNextQuestion,
     handleAnswerSubmissionSuccess,
     fetchNextQuestion,
+    countsDown,
+    beginQuiz,
   } = useGuestQuizSession({ quizId, resumeSessionId });
 
   const submitAnswerMutation = useSubmitGuestAnswer();
@@ -135,6 +137,7 @@ export function GuestQuizPage({ quizId, resumeSessionId }: GuestQuizPageProps) {
       onLeave={handleGoBack}
       isFetchingNextQuestion={isFetchingNextQuestion}
       fullScreen={quizSession.allWhatHappensNext ?? false}
+      onBegin={countsDown ? beginQuiz : undefined}
     />
   );
 }

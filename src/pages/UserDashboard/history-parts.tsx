@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
+import { SplitBar, type Share } from "@/components/ui/split-bar";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useMyMatchStats } from "@/pages/Quiz/Multiplayer/api/matches";
 import { cardEntrance } from "@/pages/Quiz/components/catalogue-motion";
@@ -49,9 +50,6 @@ export const HistoryPanel = ({
   </div>
 );
 
-/** One share of a `SplitBar`: a complete class string for its colour. */
-type Share = { label: string; count: number; bar: string };
-
 /**
  * What each tab opens with: how much you've played, large, then how it went as one split bar
  * (docs/quiz/user-stats-history.md, "The summary"). One panel, not a row of equal cards — equal
@@ -73,7 +71,6 @@ const HistorySummary = ({
   shares: Share[];
   aside?: { value: string; label: string };
 }) => {
-  const shown = shares.filter((s) => s.count > 0);
   return (
     <section
       aria-label="Summary"
@@ -89,25 +86,13 @@ const HistorySummary = ({
         </span>
       </div>
 
-      {shown.length > 0 && (
+      {shares.some((s) => s.count > 0) && (
         <>
-          <div className="min-w-0 flex-1 md:border-l md:pl-8 md:dark:border-foreground/20">
-            <p className="mb-2 text-sm font-semibold">{headline}</p>
-            {/* The counts under it say the same in text, so the bar itself is decoration. */}
-            <div aria-hidden="true" className="flex h-3 gap-0.5 overflow-hidden rounded-full">
-              {shown.map((s) => (
-                <span key={s.label} style={{ flexGrow: s.count }} className={`min-w-1 basis-0 ${s.bar}`} />
-              ))}
-            </div>
-            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              {shown.map((s) => (
-                <li key={s.label} className="flex items-center gap-1.5 tabular-nums">
-                  <span aria-hidden="true" className={`h-2 w-2 rounded-full ${s.bar}`} />
-                  {s.count.toLocaleString()} {s.label}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <SplitBar
+            headline={headline}
+            shares={shares}
+            className="flex-1 md:border-l md:pl-8 md:dark:border-foreground/20"
+          />
 
           {aside && (
             <p className="flex items-baseline gap-2 md:block md:border-l md:pl-8 md:dark:border-foreground/20">

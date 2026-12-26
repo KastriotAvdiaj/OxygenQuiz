@@ -21,7 +21,7 @@ export class QuizPlayPage {
     await this.page.goto(`/quiz/${quizId}/play`);
   }
 
-  /** The question on screen right now. */
+  /** The question on screen right now. A new quiz counts down 3-2-1 before its first. */
   question(text: string): Locator {
     return this.page.getByRole("heading", { level: 2, name: text });
   }
@@ -65,7 +65,7 @@ export class QuizPlayPage {
     await expect(this.verdict(correctly)).toBeVisible();
   }
 
-  /** "Correct!" or "Incorrect" — the text is followed by the answer time ("Correct! 0.7s"). */
+  /** "Correct!" or "Incorrect", on Next's line. */
   verdict(correct: boolean): Locator {
     return this.page.getByText(correct ? /^Correct!/ : /^Incorrect/);
   }

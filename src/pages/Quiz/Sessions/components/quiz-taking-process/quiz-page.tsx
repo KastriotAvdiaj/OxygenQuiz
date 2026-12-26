@@ -34,6 +34,8 @@ export function QuizPage({ quizId, userId, shareToken }: QuizPageProps) {
     handleRetry,
     handleAnswerSubmissionSuccess,
     fetchNextQuestion,
+    countsDown,
+    beginQuiz,
     isValidationError,
     completedAnswers,
     existingActiveSession,
@@ -187,6 +189,7 @@ export function QuizPage({ quizId, userId, shareToken }: QuizPageProps) {
       onLeave={handleLeave}
       isFetchingNextQuestion={isFetchingNextQuestion}
       fullScreen={quizSession.allWhatHappensNext ?? false}
+      onBegin={countsDown ? beginQuiz : undefined}
     />
   );
 }

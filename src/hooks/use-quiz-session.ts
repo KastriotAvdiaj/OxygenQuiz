@@ -4,7 +4,7 @@
  * @description This hook is the central engine for a user's quiz experience. It handles:
  * 1. Creating a new quiz session on the backend.
  * 2. Detecting and resuming existing active sessions.
- * 3. Fetching questions sequentially.
+ * 3. Fetching questions sequentially — the first after a countdown (`beginQuiz`).
  * 4. Tracking the current question number and user progress.
  * 5. Managing loading, error, and validation states.
  * 6. Handling the result of an answer submission and navigating to the next question or the results page.
@@ -65,7 +65,11 @@ interface UseQuizSessionReturn {
   /** A next-question request is in flight. The current question is still on screen. */
   isFetchingNextQuestion: boolean;
 
+  /** The session is new and its first question hasn't been asked for: count down, then `beginQuiz`. */
+  countsDown: boolean;
+
   // Actions
+  beginQuiz: () => void;
   handleRetry: () => void;
   fetchNextQuestion: (sessionId: string) => void;
   handleAnswerSubmissionSuccess: (
@@ -191,6 +195,9 @@ export const useQuizSession = ({
     InstantFeedbackAnswerResult[]
   >([]);
 
+  /** A new session, not a resumed one: it opens with a countdown, which calls `beginQuiz`. */
+  const [countsDown, setCountsDown] = useState(false);
+
   // --- Active Session State ---
   const [existingActiveSession, setExistingActiveSession] =
     useState<QuizSession | null>(null);
@@ -295,10 +302,17 @@ export const useQuizSession = ({
       setCurrentQuestionNumber(answeredCount);
       initializationRef.current.hasInitialized = true;
 
-      fetchNextQuestion(session.id);
+      // The first question waits for the 3-2-1 (`beginQuiz`): handing it over is what starts its
+      // clock. A quiz of videos goes straight in — each clip has a countdown of its own.
+      if (session.allWhatHappensNext) fetchNextQuestion(session.id);
+      else setCountsDown(true);
     },
     [fetchNextQuestion]
   );
+
+  const beginQuiz = useCallback(() => {
+    if (quizSession) fetchNextQuestion(quizSession.id);
+  }, [quizSession, fetchNextQuestion]);
 
   /**
    * Resumes an existing active session using the backend's mathematical catch-up.
@@ -316,6 +330,7 @@ export const useQuizSession = ({
       });
 
       setQuizSession(result.session);
+      setCountsDown(false);
       rememberPlayingSession(result.session.id);
       setExistingActiveSession(null);
       initializationRef.current.hasInitialized = true;
@@ -508,6 +523,9 @@ export const useQuizSession = ({
     setError(null);
     setIsValidationError(false);
     setExistingActiveSession(null);
+    // Retrying after the first question failed: a countdown over the session being replaced would ask
+    // for its question. The new session decides for itself.
+    setCountsDown(false);
     setRetryCount((prev) => prev + 1);
   }, []);
 
@@ -525,6 +543,8 @@ export const useQuizSession = ({
     isFetchingNextQuestion: getNextQuestionMutation.isPending,
     completedAnswers,
     existingActiveSession,
+    countsDown,
+    beginQuiz,
     handleRetry,
     fetchNextQuestion,
     handleAnswerSubmissionSuccess,

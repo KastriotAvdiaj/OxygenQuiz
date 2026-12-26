@@ -55,6 +55,10 @@ Host a board left an empty page (2026-12-21), but only after a Team count or for
 takes it out of the wait. Do the same for any new `layoutId` element that can sit inside one
 (`components/ui/__tests__/sliding-pill-presence.test.tsx`).
 
+The same provider is the way out of a surrounding `initial={false}`, which stops not only the first
+screen's own entrance but every entrance inside it, for as long as it stays: the quiz's 3-2-1 lost its
+ripple and its pop until `QuizCountdown` stepped out (2026-12-22).
+
 ## Page entrances
 
 A browse page — a grid or list the user arrives at to pick something — can arrive with an

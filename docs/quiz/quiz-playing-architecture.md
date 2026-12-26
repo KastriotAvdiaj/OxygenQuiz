@@ -51,7 +51,8 @@ All paths are under `src/pages/Quiz/Sessions/`.
 | `components/.../question-display-type-files/*.tsx` | The three **input components** (multiple-choice, true-or-false, type-the-answer). Each owns its own selection state and reports the answer via `onSubmit`. **Shared with multiplayer.** |
 | `components/.../quiz-submit-button.tsx` | The **single Submit button** used by all three input components (and both modes). Owns styling, the loading spinner, the visibility rule, and the disabled logic. |
 | `components/.../question-card.tsx` | The styled question-text card. Shared with the multiplayer match view. |
-| `components/.../feedback-display.tsx`, `quiz-timer.tsx` | Instant-feedback panel and the countdown timer. **Shared with multiplayer**, and it has its own contract — anchored deadline, primitive-only effect dependencies. Read [`quiz-timer.md`](./quiz-timer.md) before changing it. |
+| `components/.../quiz-countdown.tsx` | The 3-2-1 before a new quiz's first question (§3d). |
+| `components/.../feedback-display.tsx`, `quiz-timer.tsx` | The verdict line and the countdown timer. **Shared with multiplayer**, and it has its own contract — anchored deadline, primitive-only effect dependencies. Read [`quiz-timer.md`](./quiz-timer.md) before changing it. |
 | `api/submit-answer.ts` | `useSubmitAnswer` mutation → `POST /QuizSessions/answer`, then invalidates the current-state query. |
 | `api/get-current-state.ts`, `get-next-question.ts`, … | The rest of the session API surface. |
 
@@ -284,8 +285,30 @@ about a second on a long question. Under reduced motion all three arrive togethe
 **The only loading left is a spinner in the Next button** (`isFetchingNextQuestion`). The
 question never leaves the screen, so a slow connection needs nothing more than that.
 
-`QuizInterface` still renders the loading board in exactly one case: the FIRST question of a
-session, where there genuinely is nothing to hold.
+`QuizInterface` still renders the loading board in exactly one case: a session with no question yet
+and no countdown — a resumed one, or a quiz of videos.
+
+### 3-2-1 before the first question
+
+A new quiz opens on `QuizCountdown` (2026-12-22): the title, *First question coming up*, 3-2-1, *Start
+now* for whoever has seen it before. The first question used to appear with its clock already running.
+
+- **The countdown comes before the request, not after.** `next-question` stamps
+  `CurrentQuestionStartTime`, so the clock starts when the question is handed over. The hooks therefore
+  create the session, set `countsDown`, and fetch nothing until `beginQuiz`. Counting down over a question
+  already fetched would spend three seconds of the player's answer time.
+- **"GO" stays up until the question lands,** so there is no loading screen in between; after ~1s it says
+  it is loading.
+- **Not when resuming** — that question's clock is already running — **nor for a quiz of videos**
+  (`allWhatHappensNext`), where every clip has a 3-2-1 of its own. A *mixed* quiz that opens on a video
+  counts down twice; the session doesn't say what its first question is.
+- A reload during the countdown resumes the session, straight into the question.
+
+- **"GO" is held for 0.6 s before the request.** On a fast connection the question lands at once, and the
+  end of the countdown would never be seen.
+
+The dial (`CountdownDial`, also the multiplayer match's) moves once per beat: the ring clicks round by a
+third, the number springs in on a lifted edge, a ripple leaves; "GO" turns green and throws a few dots.
 
 ### What this changed, and why
 
@@ -381,7 +404,7 @@ Two fixes, in this order of importance:
 1. **The action is pinned, not just squeezed.** `QuizSubmitButton` is `sticky bottom-0` (prop
    `pinned`, on by default; the full-screen what-happens-next stage turns it off). After the answer,
    `QuestionDisplay` renders the verdict (`FeedbackDisplay`) and Next (`footer`, passed in by
-   `QuizInterface`) in one panel **under the answers**, sticky the same way. This is the answer bar
+   `QuizInterface`) on one line **under the answers**, sticky the same way. This is the answer bar
    of Duolingo and most quiz apps: however long the question or tall the picture, the thing to press
    is on screen. Where everything fits, sticky does nothing and the panel sits in place. Its
    background is a fade to the page colour, so it shows only when answers scroll under it.
@@ -391,9 +414,14 @@ Two fixes, in this order of importance:
    is capped at `min(16rem, 28dvh)` (video `min(18rem, 32dvh)`) everywhere it appears, so the picture
    gives way before the answers do.
 
-Also: the verdict and the explanation are now **one card** (verdict on a row, the why under a
-hairline), and Next sits **beside** its *Advancing in* countdown instead of above it. The countdown
-keeps its slot, invisible, while the next question loads, so Next does not jump sideways.
+**The verdict has no box** (2026-12-22). The answers turn green and red themselves, so a coloured panel
+under them said it twice and took the room. It is now a word on Next's line — mark, *Correct!*, the answer
+time and "next in 3s" on the left, Next on the right — with the explanation in a quiet note above. The word
+stays because colour alone doesn't tell everyone, and it is what a screen reader hears (`role="status"` on
+the word only, not on the ticking seconds).
+
+**One mark per answer** (`AnswerMark`): a filled circle with a plain ✓ or ✕, in the option's own circle on
+the left. There were two, the second an outlined circle at the right.
 
 Sticky works here because nothing between the panel and the app shell's scroll container
 (`.app-shell-viewport`) is a scroll container: the content area is `overflow-x-clip`, not

@@ -25,8 +25,11 @@ export function quizSizeLabel(
   };
 }
 
-/** Difficulty as a 1–3 rank for the meter. `null` if it isn't one of easy/medium/hard. */
-export function difficultyRank(difficulty?: string): 1 | 2 | 3 | null {
+/** One of the meter's four bars, easiest first. */
+export type DifficultyRank = 1 | 2 | 3 | 4;
+
+/** Difficulty as a rank for the meter: the four seeded levels. `null` for any other name. */
+export function difficultyRank(difficulty?: string): DifficultyRank | null {
   switch (difficulty?.trim().toLowerCase()) {
     case "easy":
       return 1;
@@ -34,6 +37,8 @@ export function difficultyRank(difficulty?: string): 1 | 2 | 3 | null {
       return 2;
     case "hard":
       return 3;
+    case "expert":
+      return 4;
     default:
       return null;
   }

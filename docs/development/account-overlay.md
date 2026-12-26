@@ -207,8 +207,9 @@ profile at `/users/:userId`.
 
 ## Stats vs. history
 
-The **Quiz Stats** panel holds aggregate numbers only — headline tiles plus a breakdown
-list — and ends with a link to `/my-dashboard/history`.
+The **Quiz Stats** panel holds aggregate numbers and the last ten solo scores, and ends with a
+button to `/my-dashboard/history` (what it shows and why:
+[user-stats-history.md](../quiz/user-stats-history.md), "The overlay's Quiz Stats").
 
 The history list used to sit inside the panel, under the stats. It moved out because the
 two have different shapes of use: the overlay is something you open over your current page,
@@ -216,11 +217,11 @@ read, and dismiss, whereas history is a paginated list you scroll and click into
 click navigates away and closes the overlay anyway. Same reasoning that kept the dashboard
 a workspace and account details an overlay.
 
-The link is a plain `<Link>` to a different path. Because the overlay is driven by
+The button and the score tiles are plain navigations to a different path. Because the overlay is driven by
 `?settings=`, navigating to a path without that param closes it — no explicit `close()`
 call, and the unsaved-changes `useBlocker` still fires because it's a normal navigation.
 
 The panel and the page share the hooks documented in
-[user-stats-history.md](../quiz/user-stats-history.md). The panel reads stats only;
+[user-stats-history.md](../quiz/user-stats-history.md). The panel reads the stats and one short page of finished plays;
 `QuizHistoryList` (the filterable history table) has one implementation, mounted by the
 dashboard page and the owner's profile.

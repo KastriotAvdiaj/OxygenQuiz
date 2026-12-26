@@ -10,13 +10,18 @@ import { cn } from "@/utils/cn";
  *  - **A fade at an edge** means there is more that way. Measured, not assumed — the old chip row
  *    always faded on the right, even when every chip already fitted, and read as "scroll for more"
  *    when there was none.
- *  - **Arrows on both sides** while the pointer is over a row that overflows (or an arrow has
- *    keyboard focus); each scrolls by most of a screenful. On touch there is no hover: the row is
- *    swiped, and the fades still say which way.
+ *  - **Arrows** on a row that overflows; each scrolls by most of a screenful. On touch there are
+ *    none: the row is swiped, and the fades still say which way. Where they go is `arrows`:
+ *     - `over` (the shelves): one on each side, over the row, while the pointer is on it or an arrow
+ *       has keyboard focus. A card is far bigger than the arrow, so it can still be pressed.
+ *     - `beside` (the chips): a pair after the row, always shown (2026-12-23). A chip is about the
+ *       arrow's own size, so an arrow over the row covered the first or last one: "All" could
+ *       barely be pressed under the dimmed left arrow.
  *
  * **An arrow at the end stays where it is, disabled** (2026-11-26). It used to vanish once there was
  * nothing more that way, and the next click of someone clicking through landed on the chip or card
- * that had been under it. Now it dims and swallows the click. Not infinite: a looping row hides
+ * that had been under it (beside the row, the other arrow would move under the pointer). Now it
+ * dims and swallows the click. Not infinite: a looping row hides
  * where it ends, repeats "All" among the categories, and an eight-card shelf would show the same
  * cards again.
  *
@@ -36,12 +41,18 @@ export function HorizontalScroller({
   className,
   viewportClassName,
   arrowSize = "sm",
+  arrows = "over",
+  arrowsClassName,
 }: {
   children: ReactNode;
   /** What the row holds, for the arrows' names: "categories", "new picks". */
   label: string;
   /** `lg` for rows of cards — a bigger target over a bigger row. */
   arrowSize?: "sm" | "lg";
+  /** `beside` for rows of small targets, which an arrow over the row would cover. */
+  arrows?: "over" | "beside";
+  /** The `beside` pair's own spacing, for a row that bleeds to the page edge. */
+  arrowsClassName?: string;
   className?: string;
   viewportClassName?: string;
 }) {
@@ -90,38 +101,56 @@ export function HorizontalScroller({
   const fadeRight = edges.right ? FADE : 0;
   const mask = `linear-gradient(to right, transparent 0, #000 ${fadeLeft}px, #000 calc(100% - ${fadeRight}px), transparent 100%)`;
 
+  const beside = arrows === "beside";
+  const pair = overflows && (
+    <>
+      <EdgeArrow side="left" beside={beside} enabled={edges.left} size={arrowSize} label={label} onClick={() => scrollBy(-1)} />
+      <EdgeArrow side="right" beside={beside} enabled={edges.right} size={arrowSize} label={label} onClick={() => scrollBy(1)} />
+    </>
+  );
+
   return (
-    <div className={cn("group/scroller relative min-w-0", className)}>
+    <div className={cn("group/scroller relative min-w-0", beside && "flex items-center", className)}>
       <div
         ref={viewport}
         onScroll={measure}
         style={{ maskImage: mask, WebkitMaskImage: mask }}
         className={cn(
-          "flex overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          "flex min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          beside && "flex-1",
           viewportClassName
         )}
       >
         {children}
       </div>
 
-      {overflows && (
-        <>
-          <EdgeArrow side="left" enabled={edges.left} size={arrowSize} label={label} onClick={() => scrollBy(-1)} />
-          <EdgeArrow side="right" enabled={edges.right} size={arrowSize} label={label} onClick={() => scrollBy(1)} />
-        </>
-      )}
+      {beside
+        ? pair && (
+            <div
+              className={cn(
+                "hidden shrink-0 gap-1 pl-2 animate-in fade-in duration-200 [@media(hover:hover)]:flex",
+                arrowsClassName
+              )}
+            >
+              {pair}
+            </div>
+          )
+        : pair}
     </div>
   );
 }
 
 function EdgeArrow({
   side,
+  beside,
   enabled,
   size,
   label,
   onClick,
 }: {
   side: "left" | "right";
+  /** In the pair after the row, rather than over the row's edge. */
+  beside: boolean;
   /** False at the end of the row: the arrow stays, dimmed, and takes the click itself. */
   enabled: boolean;
   size: "sm" | "lg";
@@ -140,17 +169,23 @@ function EdgeArrow({
       tabIndex={enabled ? 0 : -1}
       className={cn(
         // rounded-lg, the app's usual corner (LiftedButton's) — not a circle (2026-11-29).
-        "absolute top-1/2 z-10 inline-flex -translate-y-1/2 items-center justify-center rounded-lg",
-        "border border-border bg-background text-foreground shadow-md transition-[opacity,transform,color] duration-200",
+        "inline-flex items-center justify-center rounded-lg",
+        "border border-border bg-background text-foreground transition-[opacity,transform,color,border-color] duration-200",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-foreground/15",
         size === "lg" ? "h-11 w-11" : "h-8 w-8",
-        side === "left" ? (size === "lg" ? "left-2" : "left-1") : size === "lg" ? "right-2" : "right-1",
-        // Hidden until the row is hovered or an arrow focused; but once shown, an arrow keeps its
-        // place and takes clicks whether or not it can scroll.
-        "pointer-events-none opacity-0 group-hover/scroller:pointer-events-auto focus-visible:pointer-events-auto",
-        enabled
-          ? "cursor-pointer group-hover/scroller:opacity-100 focus-visible:opacity-100 hover:scale-105 hover:border-foreground/25"
-          : "cursor-default text-muted-foreground/50 group-hover/scroller:opacity-60"
+        enabled ? "cursor-pointer hover:border-foreground/25" : "cursor-default text-muted-foreground/50",
+        beside
+          ? !enabled && "opacity-60"
+          : [
+              "absolute top-1/2 z-10 -translate-y-1/2 shadow-md",
+              side === "left" ? (size === "lg" ? "left-2" : "left-1") : size === "lg" ? "right-2" : "right-1",
+              // Hidden until the row is hovered or an arrow focused; but once shown, an arrow keeps
+              // its place and takes clicks whether or not it can scroll.
+              "pointer-events-none opacity-0 group-hover/scroller:pointer-events-auto focus-visible:pointer-events-auto",
+              enabled
+                ? "group-hover/scroller:opacity-100 focus-visible:opacity-100 hover:scale-105"
+                : "group-hover/scroller:opacity-60",
+            ]
       )}
     >
       <Icon className={size === "lg" ? "h-5 w-5" : "h-4 w-4"} aria-hidden="true" />

@@ -6,6 +6,7 @@ import { LiftedButton } from "@/common/LiftedButton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { difficultyChipTone, type DifficultyChipTone } from "@/pages/Dashboard/Pages/Quiz/components/difficulty-theme";
 import { cn } from "@/utils/cn";
 import { categoryIcon } from "./category-icon";
 import { HorizontalScroller } from "./horizontal-scroller";
@@ -23,7 +24,8 @@ import type { QuizFacetKey, QuizFilterSelections } from "./quiz-filters";
  *     *Categories* button (`showCategoryMenu`), so changing category never needs a trip back up.
  *  3. `CatalogueResultsBar` — over the grid: how many, what is filtering them, and the sort.
  *
- * Colour: everything neutral; the primary tint only on what is selected. A chip says it is chosen
+ * Colour: everything neutral but the difficulties, which wear their heat ramp (2026-12-23); the
+ * primary tint only on what is selected. A chip says it is chosen
  * with a check and `aria-pressed` too, never by colour alone. On hover a category chip shows its
  * category's colour (`CATEGORY_HOVER_COLOURS`, a trial).
  */
@@ -322,7 +324,12 @@ export function CategoryChips({
 
   return (
     <div ref={row} className="-mx-4 sm:-mx-6 md:-mx-8 lg:mx-0">
-      <HorizontalScroller label="categories" viewportClassName="gap-2 px-4 py-0.5 sm:px-6 md:px-8 lg:px-0.5">
+      <HorizontalScroller
+        label="categories"
+        arrows="beside"
+        arrowsClassName="pr-4 sm:pr-6 md:pr-8 lg:pr-0"
+        viewportClassName="gap-2 px-4 py-0.5 sm:px-6 md:px-8 lg:px-0.5"
+      >
         <div role="group" aria-label="Categories" className="flex gap-2">
           <CategoryOptions {...options} />
         </div>
@@ -370,7 +377,7 @@ export function AppliedFilterChip({ chip }: { chip: FilterChip }) {
       type="button"
       onClick={chip.onClear}
       aria-label={`Remove filter ${chip.label}`}
-      className="inline-flex h-7 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-foreground/15"
+      className="inline-flex h-7 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-foreground/15"
     >
       {chip.label}
       <X className="h-3 w-3 opacity-60" aria-hidden="true" />
@@ -469,6 +476,7 @@ function Chip({
   onClick,
   icon,
   hue,
+  tone,
   children,
 }: {
   pressed: boolean;
@@ -476,6 +484,8 @@ function Chip({
   icon?: ReactNode;
   /** A category's colour, shown on hover while the chip isn't chosen. */
   hue?: string;
+  /** A difficulty's colours, in place of the neutral and primary ones. */
+  tone?: DifficultyChipTone;
   children: ReactNode;
 }) {
   return (
@@ -485,27 +495,39 @@ function Chip({
       onClick={onClick}
       style={hue ? ({ "--cat": hue } as CSSProperties) : undefined}
       className={cn(
-        "group/chip inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors duration-150",
+        // rounded-lg, the app's corner for anything pressed; a full pill until 2026-12-23.
+        "group/chip inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-sm font-medium transition-colors duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-        pressed
+        tone
+          ? pressed
+            ? tone.chosen
+            : tone.rest
+          : pressed
           ? "border-primary/40 bg-primary/10 text-primary"
           : hue
             ? "border-border bg-background text-foreground hover:border-[color-mix(in_srgb,var(--cat)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--cat)_12%,transparent)] dark:border-foreground/15"
             : "border-border bg-background text-foreground hover:border-foreground/25 hover:bg-muted/60 dark:border-foreground/15"
       )}
     >
-      {pressed && icon ? (
-        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-      ) : icon ? (
-        <span
-          className={cn(
-            "inline-flex transition-colors duration-150",
-            hue && "group-hover/chip:text-[var(--cat)]"
-          )}
-        >
-          {icon}
+      {/* The check fades in over the icon, in the same cell: a difficulty's dot is smaller than
+          it, and swapping one for the other would resize the chip and move the ones after it. */}
+      {icon && (
+        <span className="grid place-items-center [&>*]:[grid-area:1/1]">
+          <span
+            className={cn(
+              "inline-flex transition-[color,opacity] duration-150",
+              pressed && "opacity-0",
+              hue && "group-hover/chip:text-[var(--cat)]"
+            )}
+          >
+            {icon}
+          </span>
+          <Check
+            className={cn("h-3.5 w-3.5 transition-opacity duration-150", !pressed && "opacity-0")}
+            aria-hidden="true"
+          />
         </span>
-      ) : null}
+      )}
       {children}
     </button>
   );
@@ -582,9 +604,19 @@ function FilterChoices({
   children,
 }: CatalogueFilterBarProps & { children?: ReactNode }) {
   const isOnly = (ids: number[], id: number) => ids.length === 1 && ids[0] === id;
+  // The ramp goes by position, easiest first, so the order can't be left to the API.
+  const byWeight = [...difficulties].sort((a, b) => a.weight - b.weight);
   const facets = [
-    { title: "Difficulty", key: "difficultyIds" as const, options: difficulties.map((d) => ({ id: d.id, label: d.level })) },
-    { title: "Language", key: "languageIds" as const, options: languages.map((l) => ({ id: l.id, label: l.language })) },
+    {
+      title: "Difficulty",
+      key: "difficultyIds" as const,
+      options: byWeight.map((d, i) => ({ id: d.id, label: d.level, tone: difficultyChipTone(i, byWeight.length) })),
+    },
+    {
+      title: "Language",
+      key: "languageIds" as const,
+      options: languages.map((l) => ({ id: l.id, label: l.language, tone: undefined })),
+    },
   ];
 
   return (
@@ -594,7 +626,13 @@ function FilterChoices({
           {options.map((option) => {
             const pressed = isOnly(selections[key], option.id);
             return (
-              <Chip key={option.id} pressed={pressed} onClick={() => onSetFacet(key, pressed ? [] : [option.id])}>
+              <Chip
+                key={option.id}
+                pressed={pressed}
+                tone={option.tone}
+                icon={option.tone && <span className={cn("h-2 w-2 rounded-full", option.tone.dot)} />}
+                onClick={() => onSetFacet(key, pressed ? [] : [option.id])}
+              >
                 {option.label}
               </Chip>
             );

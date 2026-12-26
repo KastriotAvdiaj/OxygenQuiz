@@ -74,8 +74,10 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
   (2026-11-26). The same icons are on the filter bar's category chips.
 - **The title is `font-quiz`** (DynaPuff by default, swappable per user via `--font-quiz`) — the
   face the quiz is played in, so the card previews what it opens. Everything else is `font-app`.
-- **Difficulty is bars and a word, never a colour** (`DifficultyMeter`): three rising bars,
-  filled `foreground/70` or faint `foreground/15`, then "Easy" / "Medium" / "Hard". WCAG 1.4.1 —
+- **Difficulty is bars and a word, never a colour** (`DifficultyMeter`): four rising bars,
+  filled `foreground/70` or faint `foreground/15`, then "Easy" / "Medium" / "Hard" / "Expert" (three
+  bars until 2026-12-23, so Expert had none). The catalogue's
+  difficulty *filter* is coloured instead ([quiz-discovery.md](./quiz-discovery.md), "Colour"). WCAG 1.4.1 —
   the bars differ in lightness and the word says it anyway. An unrecognised difficulty shows the
   word alone.
 - **The count depends on the format.** `quizSizeLabel` (card-model.ts) gives "13 questions" for

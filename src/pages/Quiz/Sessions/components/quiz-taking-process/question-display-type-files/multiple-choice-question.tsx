@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle, XCircle, ListChecks, CircleDot } from "lucide-react";
+import { Check, X, ListChecks, CircleDot } from "lucide-react";
 import type {
   CurrentQuestion,
   InstantFeedbackAnswerResult,
@@ -195,7 +195,8 @@ export function MultipleChoiceQuestion({
                           : undefined,
                 }}
               >
-                {/* Option indicator — square (checkbox) for multi-select, round (radio) for single */}
+                {/* Option indicator — square (checkbox) for multi-select, round (radio) for single. It
+                    is also where the result shows: ✓ or ✕ in the circle that was picked, once. */}
                 <div
                   className={`
                     w-5 h-5 sm:w-6 sm:h-6 ${indicatorRadius} border-2 flex items-center justify-center
@@ -223,12 +224,12 @@ export function MultipleChoiceQuestion({
                   }}
                 >
                   {feedbackState === "correct" ? (
-                    <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
+                    <Check className="h-3 w-3 text-white sm:h-4 sm:w-4" strokeWidth={3} />
                   ) : feedbackState === "incorrect" ? (
-                    <XCircle className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
+                    <X className="h-3 w-3 text-white sm:h-4 sm:w-4" strokeWidth={3} />
                   ) : isSelected ? (
                     isMulti ? (
-                      <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
+                      <Check className="h-3 w-3 text-white sm:h-4 sm:w-4" strokeWidth={3} />
                     ) : (
                       <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-white" />
                     )
@@ -248,22 +249,6 @@ export function MultipleChoiceQuestion({
                 >
                   {option.text}
                 </span>
-
-                {/* Feedback icon. Its place is kept from the start: arriving with the answer, it
-                    narrowed the text, and a line that wrapped then would resize every option. */}
-                {instantFeedback && (
-                  <span className="h-5 w-5 shrink-0 sm:h-6 sm:w-6">
-                    {feedbackState !== "default" && (
-                      <motion.span className="block" initial={{ scale: 0 }} animate={{ scale: 1 }}>
-                        {feedbackState === "correct" ? (
-                          <CheckCircle className="h-5 w-5 text-green-600 sm:h-6 sm:w-6" />
-                        ) : (
-                          <XCircle className="h-5 w-5 text-red-600 sm:h-6 sm:w-6" />
-                        )}
-                      </motion.span>
-                    )}
-                  </span>
-                )}
               </button>
             </motion.div>
           );

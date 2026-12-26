@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import type { QuizSummaryDTO } from "@/types/quiz-types";
 import { cn } from "@/utils/cn";
-import { quizSizeLabel } from "./card-model";
+import { quizSizeLabel, type DifficultyRank } from "./card-model";
 
 /**
  * The rendered pieces of a quiz card.
@@ -58,9 +58,9 @@ export function QuizCardFrame({
 }
 
 /**
- * Difficulty as three bars and its word — never a colour. The bars are the same neutral as the
+ * Difficulty as four bars and its word — never a colour. The bars are the same neutral as the
  * text, filled or faint (WCAG 1.4.1: the difference is lightness, and the word says it too).
- * Falls back to the raw label alone when the difficulty isn't one of easy/medium/hard, so an
+ * Falls back to the raw label alone when the difficulty isn't one of the seeded levels, so an
  * unexpected value from the API shows up rather than an empty meter.
  */
 export function DifficultyMeter({
@@ -68,18 +68,18 @@ export function DifficultyMeter({
   rank,
 }: {
   difficulty: string;
-  rank: 1 | 2 | 3 | null;
+  rank: DifficultyRank | null;
 }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       {rank !== null && (
         <span aria-hidden="true" className="flex items-end gap-[2px]">
-          {[1, 2, 3].map((step) => (
+          {[1, 2, 3, 4].map((step) => (
             <span
               key={step}
               className={cn(
                 "w-[3px] rounded-[1px]",
-                step === 1 ? "h-[6px]" : step === 2 ? "h-[9px]" : "h-[12px]",
+                step === 1 ? "h-[5px]" : step === 2 ? "h-[8px]" : step === 3 ? "h-[11px]" : "h-[14px]",
                 step <= rank ? "bg-foreground/70" : "bg-foreground/15"
               )}
             />
