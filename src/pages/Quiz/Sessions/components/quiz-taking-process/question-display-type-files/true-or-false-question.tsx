@@ -6,12 +6,8 @@ import type {
 } from "../../../../../../types/quiz-session-types";
 import { QuizSubmitButton } from "../quiz-submit-button";
 import { answerEntrance } from "../question-reveal";
-import {
-  ANSWER_SELECTED_BACKGROUND,
-  ANSWER_SELECTED_BORDER,
-  OPTION_SCALE_TRANSITION,
-} from "../answer-colors";
-import { AnswerMark } from "../answer-mark";
+import { AnswerOption, AnswerOptionMark } from "../answer-option";
+import { answerState } from "../answer-state";
 
 interface TrueOrFalseQuestionProps {
   question: CurrentQuestion;
@@ -71,26 +67,14 @@ export function TrueOrFalseQuestion({
     }
   };
 
-  const getFeedbackState = (option: { id: number; text: string }) => {
-    if (!instantFeedback || !answerResult) return "default";
-
-    // On a correct submission the backend omits the correct answer, so treat the user's
-    // own pick as correct. Otherwise highlight whichever option matches `correctAnswer`
-    // ("True"/"False") — the backend does NOT send correctOptionId for T/F questions.
-    if (answerResult.status === "Correct") {
-      return selectedOptionId === option.id ? "correct" : "default";
-    }
-
-    const isThisCorrect =
-      answerResult.correctAnswer != null &&
-      option.text.trim().toLowerCase() ===
-        answerResult.correctAnswer.trim().toLowerCase();
-
-    if (isThisCorrect) return "correct";
-    // A timed-out pick was never submitted, so it isn't wrong — only the key is shown.
-    if (selectedOptionId === option.id && answerResult.status !== "TimedOut") return "incorrect";
-    return "default";
-  };
+  // The key comes as the word, not an id, for these. A right answer comes back without it, and then
+  // the key is what was picked.
+  const key = answerResult?.correctAnswer?.trim().toLowerCase();
+  const correctIds = key
+    ? question.options.filter((o) => o.text.trim().toLowerCase() === key).map((o) => o.id)
+    : answerResult?.status === "Correct" && selectedOptionId !== null
+      ? [selectedOptionId]
+      : [];
 
   const isAnswered = instantFeedback && !!answerResult;
   const isDisabled = isAnswered || isTimedOut;
@@ -99,68 +83,26 @@ export function TrueOrFalseQuestion({
     option: { id: number; text: string },
     animDelay: number,
   ) => {
-    const feedback = getFeedbackState(option);
-    const isSelected = selectedOptionId === option.id;
+    const state = answerState(option.id, {
+      picked: selectedOptionId === null ? [] : [selectedOptionId],
+      correct: correctIds,
+      judged: isAnswered,
+      timedOut: answerResult?.status === "TimedOut",
+    });
+    const judged = state !== "idle" && state !== "selected";
 
     return (
-      <motion.div
-        {...answerEntrance(revealDelay + animDelay, OPTION_SCALE_TRANSITION)}
-        whileHover={{ scale: isDisabled ? 1 : 1.03 }}
-        whileTap={{ scale: isDisabled ? 1 : 0.97 }}
-      >
-        <button
-          onClick={() => !isDisabled && handleOptionClick(option.id)}
+      <motion.div {...answerEntrance(revealDelay + animDelay)}>
+        <AnswerOption
+          state={state}
           disabled={isDisabled}
-          className={`
-            relative w-full h-14 sm:h-16 md:h-[4.5rem] rounded-xl border-3 transition-all duration-300
-            flex items-center justify-center gap-3 text-base sm:text-lg font-semibold
-            ${
-              feedback === "correct"
-                ? "border-green-500 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300"
-                : ""
-            }
-            ${
-              feedback === "incorrect"
-                ? "border-red-500 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300"
-                : ""
-            }
-            ${
-              feedback === "default" && isSelected
-                ? "shadow-lg transform scale-105"
-                : ""
-            }
-            ${
-              feedback === "default" && !isSelected
-                ? // Same surface as the multiple-choice options, so the two question types
-                  // don't look like two different games.
-                  "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800 text-foreground"
-                : ""
-            }
-          `}
-          style={{
-            borderColor:
-              feedback === "correct"
-                ? "#10b981"
-                : feedback === "incorrect"
-                  ? "#ef4444"
-                  : isSelected
-                    ? ANSWER_SELECTED_BORDER
-                    : undefined,
-            backgroundColor:
-              feedback === "correct"
-                ? "#10b98115"
-                : feedback === "incorrect"
-                  ? "#ef444415"
-                  : isSelected
-                    ? ANSWER_SELECTED_BACKGROUND
-                    : undefined,
-            borderWidth: "3px",
-          }}
+          onClick={() => handleOptionClick(option.id)}
+          className="min-h-16 justify-center text-xl sm:min-h-20 sm:short:min-h-[4.5rem]"
         >
           <span>{option.text}</span>
           {/* Off to the left, where the other questions' circle is, so the word doesn't move. */}
-          {feedback !== "default" && <AnswerMark kind={feedback} className="absolute left-3 sm:left-4" />}
-        </button>
+          {judged && <AnswerOptionMark state={state} className="absolute left-3 sm:left-4" />}
+        </AnswerOption>
       </motion.div>
     );
   };
@@ -171,7 +113,7 @@ export function TrueOrFalseQuestion({
       {/* pt on the row, not the shared `space-y`: two big buttons sat almost against the
           question card, which read as one block. Modest on phones — the whole question screen
           still has to fit one viewport (docs/RESPONSIVE.md). */}
-      <div className="grid grid-cols-2 gap-2.5 pt-1 sm:gap-6 sm:pt-3 short:gap-4 short:pt-1 max-w-2xl mx-auto">
+      <div className="grid grid-cols-2 gap-2.5 pt-1 sm:gap-6 sm:pt-3 short:gap-4 short:pt-1 max-w-3xl mx-auto">
         {/* True Option */}
         {trueOption && renderOption(trueOption, 0)}
 

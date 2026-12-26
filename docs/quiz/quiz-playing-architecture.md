@@ -81,7 +81,8 @@ submit button affects both singleplayer and multiplayer** — verify both when e
    [ADR 0042](../adr/0042-the-feedback-screen-cannot-outwait-the-session-deadline.md)).
 
 Timeouts: `QuestionDisplay.handleTimeUp` submits `onSubmit(null, undefined, true)` once, shows the
-"Time's Up" banner, and suppresses per-option red/green feedback for that question.
+"Time's Up" banner. With instant feedback the options are judged as after an answer, except that the
+unsubmitted pick counts as any other wrong option rather than as the player's wrong answer.
 
 ---
 
@@ -420,8 +421,32 @@ time and "next in 3s" on the left, Next on the right — with the explanation in
 stays because colour alone doesn't tell everyone, and it is what a screen reader hears (`role="status"` on
 the word only, not on the ticking seconds).
 
-**One mark per answer** (`AnswerMark`): a filled circle with a plain ✓ or ✕, in the option's own circle on
-the left. There were two, the second an outlined circle at the right.
+**One mark per answer**: a plain ✓ or ✕ in the option's own circle on the left (`AnswerOptionMark`; the
+typed answer and the verdict use `AnswerMark`). There were two, the second an outlined circle at the right.
+
+### The answers' look
+
+`AnswerOption` (`answer-option.tsx`) is one answer for multiple choice and True / False, in both modes
+(2026-12-26). What each option is comes from `answerState` (`answer-state.ts`):
+
+| State | When | Look |
+|---|---|---|
+| `idle` / `selected` | before submitting | card / solid primary |
+| `correct` | the right one, picked or not | solid green, ✓ |
+| `wrongPick` | the player's wrong answer | solid red, ✕ |
+| `wrong` | every other wrong option | muted red, ✕ |
+
+So the two that make up the result are solid and the rest recede. Without the key (the API didn't send it)
+an option nobody picked stays `idle`: it can't be called wrong.
+
+They stand on an edge and go down when pressed, like a `LiftedButton`; the question card stays flat, since
+in this app raised means pressable.
+
+**Large type.** The question's size steps with its length (`questionSize` in `question-card.tsx`), so a short
+one is as large as it can be and a paragraph still fits. Question and answers step down when there is a
+picture or clip, and the answers when one of them is a sentence. The stage is `max-w-5xl` (a video question stays at
+`max-w-3xl`: its height follows its width). The laptop sizes are `sm:short:`, not `short:`, because most
+phones are under 860px tall too.
 
 Sticky works here because nothing between the panel and the app shell's scroll container
 (`.app-shell-viewport`) is a scroll container: the content area is `overflow-x-clip`, not

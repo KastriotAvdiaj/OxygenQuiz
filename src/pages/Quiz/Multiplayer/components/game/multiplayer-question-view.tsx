@@ -163,7 +163,7 @@ export function MultiplayerQuestionView({ match, username, participants }: Multi
           Question {question.index + 1} / {question.total}
         </p>
 
-        <QuestionCard text={question.text} />
+        <QuestionCard text={question.text} withMedia={!!currentQuestion.mediaUrl} />
 
         <QuestionMedia
           mediaUrl={currentQuestion.mediaUrl}

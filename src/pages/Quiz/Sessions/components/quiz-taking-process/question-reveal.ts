@@ -49,15 +49,14 @@ const POP_DURATION = 0.34;
 /**
  * An entrance for anything that pops into the question screen — the answers, the media, Submit,
  * the feedback and Next. `delay` is the moment it starts (the reveal plus its place in the
- * stagger). `scale` keeps the answers' hover/tap spring — it isn't part of the entrance.
+ * stagger).
  */
-export const answerEntrance = (delay: number, scaleTransition?: Transition) => ({
+export const answerEntrance = (delay: number) => ({
   initial: { opacity: 0, y: POP_Y[0] },
   animate: { opacity: 1, y: POP_Y },
   transition: {
     opacity: { delay, duration: 0.18, ease: "easeOut" },
     y: { delay, duration: POP_DURATION, times: POP_TIMES, ease: POP_EASE },
-    ...(scaleTransition ? { scale: scaleTransition } : {}),
   } satisfies Transition,
 });
 

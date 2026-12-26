@@ -204,7 +204,7 @@ function TextQuestionDisplay({
         transition={{ duration: 0.3 }}
         className="relative">
         {/* Shared with the multiplayer match screen — see QuestionCard. */}
-        <QuestionCard text={question.questionText} typeIn />
+        <QuestionCard text={question.questionText} typeIn withMedia={!!question.mediaUrl} />
 
         {/* Media and the report link arrive with the answers, after the text. */}
         <motion.div {...answerEntrance(reveal)}>

@@ -151,10 +151,67 @@ describe("QuestionDisplay", () => {
       }),
     );
 
-    expect(option("Paris").className).toContain("border-green-500");
-    // Berlin was selected but never submitted: not judged, so not red.
-    expect(option("Berlin").className).not.toContain("border-red-500");
+    expect(option("Paris").dataset.state).toBe("correct");
+    // Berlin was selected but never submitted: a wrong option like Madrid, not the player's wrong answer.
+    expect(option("Berlin").dataset.state).toBe("wrong");
+    expect(option("Madrid").dataset.state).toBe("wrong");
     expect(screen.getByText("Paris has been the capital since 987.")).toBeTruthy();
+  });
+
+  describe("once the answer is known, every option is judged", () => {
+    const answer = (q: CurrentQuestion, pick: string[], result: Partial<InstantFeedbackAnswerResult>) => {
+      const tree = (answerResult: InstantFeedbackAnswerResult | null) => (
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter>
+            <QuestionDisplay question={q} onSubmit={vi.fn()} isSubmitting={false} instantFeedback answerResult={answerResult} />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+      const { rerender } = render(tree(null));
+      pick.forEach((text) => fireEvent.click(option(text)));
+      rerender(tree({ status: AnswerStatus.Incorrect, scoreAwarded: 0, isQuizComplete: false, timeSpentInSeconds: 1, ...result }));
+      return Object.fromEntries(q.options.map((o) => [o.text, option(o.text).dataset.state]));
+    };
+
+    it("a wrong pick, the right one, and the rest muted", () => {
+      expect(answer(question(), ["Berlin"], { correctOptionId: 12 })).toEqual({
+        Berlin: "wrongPick",
+        Paris: "correct",
+        Madrid: "wrong",
+      });
+    });
+
+    it("a right pick, which comes back without the key", () => {
+      expect(answer(question(), ["Paris"], { status: AnswerStatus.Correct })).toEqual({
+        Berlin: "wrong",
+        Paris: "correct",
+        Madrid: "wrong",
+      });
+    });
+
+    it("without the key, only the pick is called wrong", () => {
+      expect(answer(question(), ["Berlin"], {})).toEqual({ Berlin: "wrongPick", Paris: "idle", Madrid: "idle" });
+    });
+
+    it("several right answers, one of them missed", () => {
+      const q = question({ allowMultipleSelections: true });
+      expect(answer(q, ["Berlin", "Paris"], { correctOptionIds: [12, 13] })).toEqual({
+        Berlin: "wrongPick",
+        Paris: "correct",
+        Madrid: "correct",
+      });
+    });
+
+    it("True / False, whose key is the word", () => {
+      const q = question({
+        questionType: QuestionType.TrueFalse,
+        options: [
+          { id: 1, text: "True" },
+          { id: 2, text: "False" },
+        ],
+      });
+      expect(answer(q, ["True"], { correctAnswer: "False" })).toEqual({ True: "wrongPick", False: "correct" });
+    });
   });
 
   it("does not also time out a question that was answered in time", () => {
