@@ -80,6 +80,9 @@ namespace QuizAPI.DTOs.Quiz
 
         public bool Gradient {  get; set; } = false;
 
+        /// <summary>The icon picked for the category, by key; null when the app picks it from the name.</summary>
+        public string? CategoryIcon { get; set; }
+
         // Soft-delete timestamp. Null = live. Only ever non-null in admin (includeDeleted) reads;
         // the frontend uses it to badge a row as deleted.
         public DateTime? DeletedAt { get; set; }
@@ -161,6 +164,8 @@ namespace QuizAPI.DTOs.Quiz
         public string Category { get; set; } = string.Empty;
         public string? ColorPaletteJson { get; set; }
         public bool Gradient { get; set; }
+        /// <summary>The icon picked for the category, by key; null when the app picks it from the name.</summary>
+        public string? CategoryIcon { get; set; }
         public string Difficulty { get; set; } = string.Empty;
         public string Language { get; set; } = string.Empty;
         public int QuestionCount { get; set; }

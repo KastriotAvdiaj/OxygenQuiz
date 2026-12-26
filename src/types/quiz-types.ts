@@ -34,6 +34,8 @@ export type QuizSummaryDTO = {
   language: string;
   imageUrl?: string; 
   colorPaletteJson?:string;
+  /** The icon picked for the category (`categoryIcon`); null when it comes from the name. */
+  categoryIcon?: string | null;
   gradient:boolean;
   timeLimitInSeconds:number;
   status: QuizStatus;

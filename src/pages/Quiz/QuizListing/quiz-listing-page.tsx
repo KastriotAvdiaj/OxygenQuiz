@@ -59,7 +59,7 @@ export function QuizListingPage() {
 
 function ListingCard({ listing }: { listing: QuizListing }) {
   const navigate = useNavigate();
-  const CategoryIcon = categoryIcon(listing.category);
+  const CategoryIcon = categoryIcon(listing.category, listing.categoryIcon);
   const isBoard = listing.format === "Associations";
   const created = new Date(listing.createdAt).toLocaleDateString("en-US", {
     year: "numeric",
@@ -76,7 +76,7 @@ function ListingCard({ listing }: { listing: QuizListing }) {
       >
         <figure>
           <div className="aspect-[2/1] w-full overflow-hidden bg-muted dark:bg-foreground/[0.06]">
-            <QuizCoverArt category={listing.category} imageUrl={listing.imageUrl} isBoard={isBoard} eager fit="meet" />
+            <QuizCoverArt category={listing.category} icon={listing.categoryIcon} imageUrl={listing.imageUrl} isBoard={isBoard} eager fit="meet" />
           </div>
           {listing.imageUrl && listing.coverCredit && (
             <figcaption className="px-5 pt-1.5 sm:px-7">

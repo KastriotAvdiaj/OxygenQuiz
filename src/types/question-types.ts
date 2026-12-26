@@ -9,6 +9,8 @@ export type CategoryDTO = {
    *  `parseQuizPalette`. Sent on a quiz's detail read, so a full `Quiz` can colour its own UI. */
   colorPaletteJson?: string | null;
   gradient?: boolean;
+  /** The icon picked for it, a `CATEGORY_ICONS` key; null when it comes from the name. */
+  icon?: string | null;
 };
 
 export type DifficultyDTO = {
@@ -54,6 +56,8 @@ export type QuestionCategory = {
   createdAt: string;
   colorPaletteJson: string;
   gradient: boolean;
+  /** The icon an admin picked, a `CATEGORY_ICONS` key; null when it comes from the name. */
+  icon?: string | null;
   name: string;
   /**
    * Who created the row. **Only present on the admin search response**

@@ -8,12 +8,14 @@ import {
   createQuestionCategoryInputSchema,
   CreateQuestionCategoryInput,
 } from "../api/create-question-categories";
+import { CategoryIconInput } from "./category-icon-input";
 import { ColorPaletteInput } from "./color-palette-input";
 
 export const CreateQuestionCategoryForm = () => {
   const { addNotification } = useNotifications();
   const [palette, setPalette] = React.useState<string[]>(["", "", ""]);
   const [isGradient, setIsGradient] = React.useState(false);
+  const [icon, setIcon] = React.useState<string | null>(null);
 
   const createQuestionCategoryMutation = useCreateQuestionCategory({
     mutationConfig: {
@@ -22,9 +24,10 @@ export const CreateQuestionCategoryForm = () => {
           type: "success",
           title: "Question Category Created",
         });
-        // Reset palette state. The form state will reset when the drawer closes/re-opens.
+        // Reset the palette and icon. The form state will reset when the drawer closes/re-opens.
         setPalette(["", "", ""]);
         setIsGradient(false);
+        setIcon(null);
       },
     },
   });
@@ -45,7 +48,8 @@ export const CreateQuestionCategoryForm = () => {
     const submissionData = {
       ...values,
       colorPalette: validColors,
-      isGradient: isGradient,
+      gradient: isGradient,
+      icon,
     };
     createQuestionCategoryMutation.mutate({ data: submissionData });
   };
@@ -97,6 +101,8 @@ export const CreateQuestionCategoryForm = () => {
                   registration={register("name")}
                 />
               </div>
+
+              <CategoryIconInput value={icon} onChange={setIcon} categoryName={categoryName} />
 
               {/* The AI proposer lives inside the picker, which is the only thing it writes
                   to. See docs/entities/category-palettes.md. */}

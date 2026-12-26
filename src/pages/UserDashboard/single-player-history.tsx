@@ -102,7 +102,7 @@ const SessionRow = ({
     >
       <ScoreTile session={session} />
       {session.category && (
-        <CategoryTile category={session.category} palette={session.colorPaletteJson} className="hidden sm:flex" />
+        <CategoryTile category={session.category} icon={session.categoryIcon} palette={session.colorPaletteJson} className="hidden sm:flex" />
       )}
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 xl:flex-row xl:items-center xl:gap-4">

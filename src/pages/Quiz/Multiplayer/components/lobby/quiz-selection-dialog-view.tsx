@@ -263,7 +263,7 @@ export const QuizSelectionDialogView = ({
                       />
 
                       <div className="relative flex items-start justify-between gap-3">
-                        <CategoryTile category={quiz.category} palette={quiz.colorPaletteJson} className="h-10 w-10" />
+                        <CategoryTile category={quiz.category} icon={quiz.categoryIcon} palette={quiz.colorPaletteJson} className="h-10 w-10" />
                         <div className="flex-1 min-w-0 space-y-2">
                           {/* Title block */}
                           <div className="flex items-center justify-between gap-2">

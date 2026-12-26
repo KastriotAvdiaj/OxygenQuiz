@@ -1,4 +1,7 @@
-﻿namespace QuizAPI.DTOs.Question
+﻿using System.ComponentModel.DataAnnotations;
+using QuizAPI.Common;
+
+namespace QuizAPI.DTOs.Question
 {
 
     //CM = Create Model
@@ -7,6 +10,11 @@
         public string Name { get; set; }
         public List<string>? ColorPalette { get; set; } 
         public bool Gradient { get; set; } = false;    
+
+        /// <summary>The picked icon's key; null (or left out) to match one to the name.</summary>
+        [MaxLength(CategoryIconKey.MaxLength)]
+        [RegularExpression(CategoryIconKey.Pattern, ErrorMessage = "That isn't an icon's key.")]
+        public string? Icon { get; set; }
     }
 
     /// <summary>
@@ -27,6 +35,8 @@
         public string? ColorPaletteJson { get; set; }
         public DateTime CreatedAt { get; set; }
         public bool Gradient { get; set; }
+        /// <summary>The icon an admin picked, by key; null when the app picks it from the name.</summary>
+        public string? Icon { get; set; }
     }
 
     /// <summary>

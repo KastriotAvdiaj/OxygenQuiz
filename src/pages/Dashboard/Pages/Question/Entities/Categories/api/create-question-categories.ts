@@ -10,7 +10,9 @@ export const createQuestionCategoryInputSchema = z.object({
   colorPalette: z
     .array(z.string().regex(/^#[0-9a-fA-F]{6}$/, "Invalid hex color format"))
     .optional(),
-  isGradient: z.boolean().optional().default(false),
+  gradient: z.boolean().optional().default(false),
+  /** A `CATEGORY_ICONS` key; null matches one to the name. The API checks its shape (CategoryIconKey.cs). */
+  icon: z.string().nullable().optional(),
 });
 
 export type CreateQuestionCategoryInput = z.infer<

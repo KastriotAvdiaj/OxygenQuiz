@@ -61,6 +61,7 @@ public class SessionHistoryPagingTests
                 Id = categoryId,
                 Name = $"Category {categoryId}",
                 ColorPaletteJson = "[\"#112233\"]",
+                Icon = "plane",
             });
 
         var quiz = new Quiz
@@ -115,6 +116,7 @@ public class SessionHistoryPagingTests
 
         Assert.Equal("Category 7", session.Category);
         Assert.Equal("[\"#112233\"]", session.ColorPaletteJson);
+        Assert.Equal("plane", session.CategoryIcon);
     }
 
     // ── Paging ──────────────────────────────────────────────────────────────

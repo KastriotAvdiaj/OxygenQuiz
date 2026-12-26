@@ -39,7 +39,7 @@ interface QuizCardProps {
 export function QuizCard({ quiz, onClick, eager = false }: QuizCardProps) {
   const { duration, difficultyRank } = useQuizCardModel(quiz);
   const isBoard = quiz.format === "Associations";
-  const CategoryIcon = categoryIcon(quiz.category);
+  const CategoryIcon = categoryIcon(quiz.category, quiz.categoryIcon);
 
   const handleSelect = useCallback(() => {
     onClick?.(quiz);
@@ -83,7 +83,7 @@ export function QuizCard({ quiz, onClick, eager = false }: QuizCardProps) {
 function QuizCover({ quiz, isBoard, eager }: { quiz: QuizSummaryDTO; isBoard: boolean; eager: boolean }) {
   return (
     <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-muted dark:bg-foreground/[0.06]">
-      <QuizCoverArt category={quiz.category} imageUrl={quiz.imageUrl} isBoard={isBoard} eager={eager} />
+      <QuizCoverArt category={quiz.category} icon={quiz.categoryIcon} imageUrl={quiz.imageUrl} isBoard={isBoard} eager={eager} />
 
       {showsPickBadge(quiz) && (
         <span

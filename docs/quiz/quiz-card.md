@@ -27,7 +27,7 @@ src/pages/Quiz/components/
 │   ├── grid.ts                the grid's classes, shared with the skeleton
 │   ├── quiz-card-skeleton.tsx the card's loading shape, and a grid of them
 │   └── index.ts               public surface: `QuizCard`
-├── category-icon.ts           a category's icon, picked from its name
+├── category-icon.ts           the icons, and a category's: the admin's pick, else from its name
 └── cover-art/                 the category drawings (clay/*.svg) — see §2a
 ```
 
@@ -67,11 +67,14 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
   `bg-background/90` so it reads over any image.
 - **The size chip, bottom-right of the cover:** "12 Qs", or "Board" for an Associations quiz,
   which has no questions (§ "The count depends on the format" below). Same place on every card.
-- **Categories are told by icon and name** (`category-icon.ts`). Categories are admin-made rows
-  with no icon of their own, so the icon comes from keywords in the name, English and Albanian;
+- **Categories are told by icon and name** (`category-icon.ts`). An admin can pick the icon in the
+  category form (2026-12-26): the row stores its key in `CATEGORY_ICONS` (`QuestionCategory.Icon`), and
+  the quiz, listing and history payloads carry it as `categoryIcon`. The API checks the key's shape only,
+  so a new icon is one line in the frontend; a key a build doesn't know counts as no pick. With no pick
+  (null, *Automatic* in the form), the icon comes from keywords in the name, English and Albanian;
   keywords under four letters must be the whole word ("Arts", not "Party"), and a name nothing
-  matches gets `Shapes`. Every seeded category has a rule (a test reads the seed file); a new one an
-  admin adds may need a keyword. YouTube is a plain play button, not its logo, which is a trademark
+  matches gets `Shapes`. Every seeded category has a rule (a test reads the seed file); one an
+  admin adds needs no keyword, only a pick. YouTube is a plain play button, not its logo, which is a trademark
   and would be the one brand mark in a line-icon set. Pop Culture takes Music ("pop") and Mythology & Folklore Sparkles
   (2026-11-26). The same icons are on the filter bar's category chips.
 - **The title is `font-quiz`** (DynaPuff by default, swappable per user via `--font-quiz`) — the
@@ -173,7 +176,7 @@ reading "0 questions"); `../cover-art/__tests__/rules.test.ts` that every catego
 gets its own drawing, Albanian names too, that one without a drawing gets none, and that the
 drawings carry no ids of their own but clip paths;
 `../__tests__/category-icon.test.ts` covers the icon keywords (English and
-Albanian, the whole-word rule for short keywords, rule order, the `Shapes` fallback). There are no
+Albanian, the whole-word rule for short keywords, rule order, the `Shapes` fallback) and that a pick wins. There are no
 stories. If you add one, the cases worth having are the ones the grid won't show on demand: **no
 image** (the stand-in), a **broken image** (falls back to the stand-in), a **board** with and
 without an image, a **picked community quiz** (the badge), a **one-line and a very long title**

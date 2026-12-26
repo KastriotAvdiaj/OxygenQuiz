@@ -1,5 +1,7 @@
 ﻿using QuizAPI.DTOs.Question;
+using QuizAPI.Common;
 using QuizAPI.Models;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace QuizAPI.Models
@@ -20,6 +22,13 @@ namespace QuizAPI.Models
         public string? ColorPaletteJson { get; set; }
 
         public bool Gradient { get; set; } = false;
+
+        /// <summary>
+        /// The icon an admin picked, by its key in the frontend's set (category-icon.ts), such as
+        /// "plane". Null = none picked: the app matches one to the name (docs/quiz/quiz-card.md).
+        /// </summary>
+        [MaxLength(CategoryIconKey.MaxLength)]
+        public string? Icon { get; set; }
 
     }
 }

@@ -53,7 +53,7 @@ public class QuizListingTests
             });
             var category = new QuestionCategory
             {
-                Name = "Geography", UserId = OwnerId, ColorPaletteJson = "[\"#123456\",\"#abcdef\"]",
+                Name = "Geography", UserId = OwnerId, ColorPaletteJson = "[\"#123456\",\"#abcdef\"]", Icon = "plane",
             };
             var language = new QuestionLanguage { Language = "Albanian", UserId = OwnerId };
             var difficulty = new QuestionDifficulty { Level = "Hard", UserId = OwnerId };
@@ -125,6 +125,7 @@ public class QuizListingTests
         Assert.Equal("Capitals of the Balkans", dto.Description);
         Assert.Equal("Geography", dto.Category);
         Assert.Equal("[\"#123456\",\"#abcdef\"]", dto.ColorPaletteJson);
+        Assert.Equal("plane", dto.CategoryIcon);
         Assert.Equal("Hard", dto.Difficulty);
         Assert.Equal("Albanian", dto.Language);
         Assert.Equal(490, dto.TimeLimitInSeconds);

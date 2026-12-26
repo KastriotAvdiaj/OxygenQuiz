@@ -16,14 +16,17 @@ export const categoryColour = (palette?: string | null) =>
  */
 export const CategoryTile = ({
   category,
+  icon,
   palette,
   className,
 }: {
   category: string;
+  /** The icon picked for the category, if any. */
+  icon?: string | null;
   palette?: string | null;
   className?: string;
 }) => {
-  const Icon = categoryIcon(category);
+  const Icon = categoryIcon(category, icon);
   return (
     <span
       aria-hidden="true"

@@ -59,6 +59,7 @@ export const sharedQuizToSummary = (quiz: Quiz): QuizSummaryDTO => ({
   language: quiz.language?.language ?? "",
   imageUrl: quiz.imageUrl,
   colorPaletteJson: quiz.category?.colorPaletteJson ?? undefined,
+  categoryIcon: quiz.category?.icon,
   gradient: quiz.category?.gradient ?? false,
   timeLimitInSeconds: quiz.timeLimitInSeconds,
   status: quiz.status,

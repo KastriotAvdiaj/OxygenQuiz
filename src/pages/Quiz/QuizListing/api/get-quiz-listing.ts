@@ -13,6 +13,8 @@ export type QuizListing = {
   description?: string | null;
   category: string;
   colorPaletteJson?: string | null;
+  /** The icon picked for the category (`categoryIcon`); null when it comes from the name. */
+  categoryIcon?: string | null;
   gradient: boolean;
   difficulty: string;
   language: string;

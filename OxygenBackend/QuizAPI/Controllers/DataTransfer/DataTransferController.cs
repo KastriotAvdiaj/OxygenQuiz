@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuizAPI.Common;
 using QuizAPI.Controllers.Questions.Services;
 using QuizAPI.Controllers.Quizzes.Services.QuizServices;
 using QuizAPI.Data;
@@ -81,6 +82,7 @@ namespace QuizAPI.Controllers.DataTransfer
                     Name = c.Name,
                     Gradient = c.Gradient,
                     ColorPaletteJson = c.ColorPaletteJson,
+                    Icon = c.Icon,
                     CreatedBy = c.User.Username,
                     CreatedAt = c.CreatedAt,
                 })
@@ -126,6 +128,7 @@ namespace QuizAPI.Controllers.DataTransfer
                     Name = r.Name.Trim(),
                     Gradient = r.Gradient,
                     ColorPaletteJson = r.ColorPaletteJson,
+                    Icon = CategoryIconKey.OrNull(r.Icon),
                     UserId = userId,
                     CreatedAt = DateTime.UtcNow,
                 });

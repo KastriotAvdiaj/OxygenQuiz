@@ -30,7 +30,8 @@ namespace QuizAPI.Mapping
                 Name = c.Name,
                 ColorPaletteJson = c.ColorPaletteJson,
                 CreatedAt = c.CreatedAt,
-                Gradient = c.Gradient
+                Gradient = c.Gradient,
+                Icon = c.Icon
             };
 
         /// <summary>
@@ -46,7 +47,8 @@ namespace QuizAPI.Mapping
                 Username = c.User == null ? null : c.User.Username,
                 ColorPaletteJson = c.ColorPaletteJson,
                 CreatedAt = c.CreatedAt,
-                Gradient = c.Gradient
+                Gradient = c.Gradient,
+                Icon = c.Icon
             };
 
         public static readonly Expression<Func<QuestionLanguage, QuestionLanguageDTO>> ProjectLanguage =
@@ -110,6 +112,7 @@ namespace QuizAPI.Mapping
         {
             entity.Name = cm.Name;
             entity.Gradient = cm.Gradient;
+            entity.Icon = cm.Icon;
             entity.ColorPaletteJson = cm.ColorPalette != null && cm.ColorPalette.Any()
                 ? JsonConvert.SerializeObject(cm.ColorPalette)
                 : null;
@@ -151,7 +154,8 @@ namespace QuizAPI.Mapping
                     Name = q.Category.Name,
                     ColorPaletteJson = q.Category.ColorPaletteJson,
                     CreatedAt = q.Category.CreatedAt,
-                    Gradient = q.Category.Gradient
+                    Gradient = q.Category.Gradient,
+                    Icon = q.Category.Icon
                 },
                 Language = q.Language == null ? null : new QuestionLanguageDTO
                 {
@@ -199,7 +203,8 @@ namespace QuizAPI.Mapping
                     Name = q.Category.Name,
                     ColorPaletteJson = q.Category.ColorPaletteJson,
                     CreatedAt = q.Category.CreatedAt,
-                    Gradient = q.Category.Gradient
+                    Gradient = q.Category.Gradient,
+                    Icon = q.Category.Icon
                 },
                 Language = q.Language == null ? null : new QuestionLanguageDTO
                 {
@@ -253,7 +258,8 @@ namespace QuizAPI.Mapping
                     Name = q.Category.Name,
                     ColorPaletteJson = q.Category.ColorPaletteJson,
                     CreatedAt = q.Category.CreatedAt,
-                    Gradient = q.Category.Gradient
+                    Gradient = q.Category.Gradient,
+                    Icon = q.Category.Icon
                 },
                 Language = q.Language == null ? null : new QuestionLanguageDTO
                 {
@@ -318,7 +324,8 @@ namespace QuizAPI.Mapping
                     Name = q.Category.Name,
                     ColorPaletteJson = q.Category.ColorPaletteJson,
                     CreatedAt = q.Category.CreatedAt,
-                    Gradient = q.Category.Gradient
+                    Gradient = q.Category.Gradient,
+                    Icon = q.Category.Icon
                 },
                 Language = q.Language == null ? null : new QuestionLanguageDTO
                 {
@@ -367,7 +374,8 @@ namespace QuizAPI.Mapping
                     Name = q.Category.Name,
                     ColorPaletteJson = q.Category.ColorPaletteJson,
                     CreatedAt = q.Category.CreatedAt,
-                    Gradient = q.Category.Gradient
+                    Gradient = q.Category.Gradient,
+                    Icon = q.Category.Icon
                 },
                 Language = q.Language == null ? null : new QuestionLanguageDTO
                 {
@@ -527,6 +535,7 @@ namespace QuizAPI.Mapping
                 Category = q.Category == null ? string.Empty : q.Category.Name,
                 ColorPaletteJson = q.Category == null ? null : q.Category.ColorPaletteJson,
                 Gradient = q.Category != null && q.Category.Gradient,
+                CategoryIcon = q.Category == null ? null : q.Category.Icon,
                 Difficulty = q.Difficulty == null ? string.Empty : q.Difficulty.Level,
                 Language = q.Language == null ? string.Empty : q.Language.Language,
                 // Live rows only — retired rows belong to past versions (docs/quiz/quiz-editing.md).
@@ -557,6 +566,7 @@ namespace QuizAPI.Mapping
                 Category = q.Category == null ? string.Empty : q.Category.Name,
                 ColorPaletteJson = q.Category == null ? null : q.Category.ColorPaletteJson,
                 Gradient = q.Category != null && q.Category.Gradient,
+                CategoryIcon = q.Category == null ? null : q.Category.Icon,
                 Difficulty = q.Difficulty == null ? string.Empty : q.Difficulty.Level,
                 Language = q.Language == null ? string.Empty : q.Language.Language,
                 QuestionCount = q.QuizQuestions.Count(qq => qq.RemovedInVersion == null),
@@ -618,7 +628,8 @@ namespace QuizAPI.Mapping
                     Name = q.Category.Name,
                     ColorPaletteJson = q.Category.ColorPaletteJson,
                     CreatedAt = q.Category.CreatedAt,
-                    Gradient = q.Category.Gradient
+                    Gradient = q.Category.Gradient,
+                    Icon = q.Category.Icon
                 },
                 Language = q.Language == null ? new QuestionLanguageDTO() : new QuestionLanguageDTO
                 {
@@ -908,6 +919,7 @@ namespace QuizAPI.Mapping
                 Format = s.Quiz.Format == QuizFormat.Associations ? QuizMappers.FormatNames.Associations : QuizMappers.FormatNames.Classic,
                 Category = s.Quiz.Category == null ? string.Empty : s.Quiz.Category.Name,
                 ColorPaletteJson = s.Quiz.Category == null ? null : s.Quiz.Category.ColorPaletteJson,
+                CategoryIcon = s.Quiz.Category == null ? null : s.Quiz.Category.Icon,
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,
                 TotalScore = s.TotalScore,

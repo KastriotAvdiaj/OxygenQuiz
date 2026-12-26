@@ -206,6 +206,8 @@ export interface QuizSessionSummary {
   /** Empty for a quiz with no category; absent from an API older than 2026-12-21. */
   category?: string;
   colorPaletteJson?: string | null;
+  /** The icon picked for the category (`categoryIcon`); null when it comes from the name. */
+  categoryIcon?: string | null;
   startTime: string;
   endTime: string | null;
   totalScore: number;

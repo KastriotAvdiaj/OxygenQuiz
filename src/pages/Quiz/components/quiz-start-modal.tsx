@@ -39,7 +39,7 @@ export function QuizStartModal({
   onStartQuiz,
 }: QuizStartModalProps) {
   const isBoard = quiz.format === "Associations";
-  const CategoryIcon = categoryIcon(quiz.category);
+  const CategoryIcon = categoryIcon(quiz.category, quiz.categoryIcon);
 
   // Teachers and SuperAdmins may host a board for a class (docs/quiz/classroom.md, C16).
   const navigate = useNavigate();
@@ -93,7 +93,7 @@ export function QuizStartModal({
         <div className="overflow-y-auto">
           {/* Hidden on a screen too short for it (a phone on its side): Start comes first. */}
           <div className="h-36 w-full overflow-hidden bg-muted dark:bg-foreground/[0.06] sm:h-48 [@media(max-height:500px)]:hidden">
-            <QuizCoverArt category={quiz.category} imageUrl={quiz.imageUrl} isBoard={isBoard} eager fit="meet" />
+            <QuizCoverArt category={quiz.category} icon={quiz.categoryIcon} imageUrl={quiz.imageUrl} isBoard={isBoard} eager fit="meet" />
           </div>
 
           <div className="space-y-5 p-5 sm:p-7">

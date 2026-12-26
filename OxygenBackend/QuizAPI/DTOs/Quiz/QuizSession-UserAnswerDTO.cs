@@ -320,6 +320,8 @@ namespace QuizAPI.DTOs.Quiz
             /// <summary>The quiz's category and its colours, as on the quiz's own card. Empty / null without one.</summary>
             public string Category { get; set; } = string.Empty;
             public string? ColorPaletteJson { get; set; }
+            /// <summary>The icon picked for the category, by key; null when the app picks it from the name.</summary>
+            public string? CategoryIcon { get; set; }
             public DateTime StartTime { get; set; }
             public DateTime? EndTime { get; set; }
             public int TotalScore { get; set; }

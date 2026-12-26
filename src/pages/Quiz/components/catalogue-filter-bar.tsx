@@ -248,7 +248,7 @@ function SearchField({
             </p>
             <ul id={listId} role="listbox" aria-labelledby={`${listId}-label`}>
               {matches.map((category, i) => {
-                const Icon = categoryIcon(category.name);
+                const Icon = categoryIcon(category.name, category.icon);
                 return (
                   <li
                     key={category.id}
@@ -347,7 +347,7 @@ function CategoryMenu({
   const { categories, selected } = options;
   const only = selected.length === 1 ? categories.find((c) => c.id === selected[0]) : undefined;
   const label = only?.name ?? (selected.length > 1 ? `${selected.length} categories` : "Categories");
-  const Icon = only ? categoryIcon(only.name) : LayoutGrid;
+  const Icon = only ? categoryIcon(only.name, only.icon) : LayoutGrid;
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -462,7 +462,7 @@ function CategoryChip({
   pressed: boolean;
   onClick: () => void;
 }) {
-  const Icon = categoryIcon(category.name);
+  const Icon = categoryIcon(category.name, category.icon);
   const hue = CATEGORY_HOVER_COLOURS ? parseQuizPalette(category.colorPaletteJson)[0] : undefined;
   return (
     <Chip pressed={pressed} onClick={onClick} hue={hue} icon={<Icon className="h-3.5 w-3.5" aria-hidden="true" />}>

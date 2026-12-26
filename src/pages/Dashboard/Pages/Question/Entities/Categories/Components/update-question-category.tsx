@@ -8,6 +8,7 @@ import {
   UpdateQuestionCategoryInput,
 } from "../api/update-question-category";
 import { QuestionCategory } from "@/types/question-types";
+import { CategoryIconInput } from "./category-icon-input";
 import { ColorPaletteInput } from "./color-palette-input";
 
 interface UpdateQuestionCategoryFormProps {
@@ -31,6 +32,7 @@ export const UpdateQuestionCategoryForm: React.FC<
   const [isGradient, setIsGradient] = React.useState(
     category.gradient || false
   );
+  const [icon, setIcon] = React.useState<string | null>(category.icon ?? null);
 
   const updateQuestionCategoryMutation = useUpdateQuestionCategory({
     mutationConfig: {
@@ -60,6 +62,7 @@ export const UpdateQuestionCategoryForm: React.FC<
       ...values,
       colorPalette: validColors,
       gradient: isGradient,
+      icon,
     };
 
     updateQuestionCategoryMutation.mutate({
@@ -80,6 +83,7 @@ export const UpdateQuestionCategoryForm: React.FC<
       setPalette(["", "", ""]);
     }
     setIsGradient(category.gradient || false);
+    setIcon(category.icon ?? null);
   }, [category]);
 
   return (
@@ -139,6 +143,8 @@ export const UpdateQuestionCategoryForm: React.FC<
                   registration={register("name")}
                 />
               </div>
+
+              <CategoryIconInput value={icon} onChange={setIcon} categoryName={categoryName} />
 
               <ColorPaletteInput
                 palette={palette}

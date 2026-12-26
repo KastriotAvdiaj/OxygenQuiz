@@ -1,6 +1,6 @@
-import { Brain, Car, Cpu, Earth, Landmark, Music, Palette, Shapes, Sparkles, SquarePlay } from "lucide-react";
+import { Brain, Car, Cpu, Earth, Landmark, Music, Palette, Plane, Shapes, Sparkles, SquarePlay } from "lucide-react";
 import seeded from "../../../../../OxygenBackend/QuizAPI/Data/ReferenceData/categories.json";
-import { categoryIcon } from "../category-icon";
+import { CATEGORY_ICONS, categoryIcon } from "../category-icon";
 
 // Categories are admin-made names, so the icon comes from keywords (docs/quiz/quiz-card.md).
 describe("categoryIcon", () => {
@@ -32,6 +32,18 @@ describe("categoryIcon", () => {
     expect(categoryIcon("Artificial intelligence")).toBe(Cpu);
     expect(categoryIcon("Computer Science")).toBe(Cpu);
     expect(categoryIcon("General knowledge")).toBe(Brain);
+  });
+
+  test("a picked icon wins over the name; an unknown key counts as no pick", () => {
+    expect(categoryIcon("History", "plane")).toBe(Plane);
+    expect(categoryIcon("Zzz", "plane")).toBe(Plane);
+    expect(categoryIcon("History", null)).toBe(Landmark);
+    expect(categoryIcon("History", "not-an-icon")).toBe(Landmark);
+    expect(categoryIcon("History", "toString")).toBe(Landmark);
+  });
+
+  test("every key is one the API accepts (CategoryIconKey.cs)", () => {
+    expect(Object.keys(CATEGORY_ICONS).filter((key) => key.length > 40 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key))).toEqual([]);
   });
 
   test("no match, or no name, still gets an icon", () => {

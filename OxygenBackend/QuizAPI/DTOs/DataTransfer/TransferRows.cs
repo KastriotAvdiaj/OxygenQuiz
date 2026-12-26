@@ -17,6 +17,7 @@ namespace QuizAPI.DTOs.DataTransfer
         public string Name { get; set; } = string.Empty;
         public bool Gradient { get; set; }
         public string? ColorPaletteJson { get; set; }
+        public string? Icon { get; set; }
         public string CreatedBy { get; set; } = string.Empty;
         public DateTime CreatedAt { get; set; }
     }
@@ -26,6 +27,7 @@ namespace QuizAPI.DTOs.DataTransfer
         public string Name { get; set; } = string.Empty;
         public bool Gradient { get; set; }
         public string? ColorPaletteJson { get; set; }
+        public string? Icon { get; set; }
     }
 
     // ── Difficulties ────────────────────────────────────────────────────────────

@@ -186,6 +186,7 @@ const BoardChoice = ({ quiz, onPick }: { quiz: QuizSummaryDTO; onPick: () => voi
     >
       <CategoryTile
         category={quiz.category}
+        icon={quiz.categoryIcon}
         palette={quiz.colorPaletteJson}
         className="h-10 w-10 transition-transform duration-200 group-hover:-rotate-6 motion-reduce:transition-none"
       />

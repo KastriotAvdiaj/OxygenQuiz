@@ -1763,6 +1763,10 @@ namespace QuizAPI.Migrations
                     b.Property<bool>("Gradient")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Icon")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");

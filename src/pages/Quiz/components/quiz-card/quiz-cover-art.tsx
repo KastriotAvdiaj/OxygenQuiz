@@ -14,12 +14,15 @@ import { hasCategoryCover } from "../cover-art/rules";
  */
 export function QuizCoverArt({
   category,
+  icon,
   imageUrl,
   isBoard,
   eager = false,
   fit,
 }: {
   category: string;
+  /** The icon picked for the category. A drawing, where the name has one, still comes first. */
+  icon?: string | null;
   imageUrl?: string | null;
   isBoard: boolean;
   eager?: boolean;
@@ -28,7 +31,7 @@ export function QuizCoverArt({
 }) {
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(imageUrl) && !failed;
-  const CategoryIcon = categoryIcon(category);
+  const CategoryIcon = categoryIcon(category, icon);
 
   return showImage ? (
         <img
