@@ -37,7 +37,7 @@ one hue left that reads apart from blue, teal and amber and can't be mistaken fo
 ## Difficulty
 
 Difficulty is the one other thing coloured by meaning, on the AI wizard's difficulty meter
-(`DifficultySlider`) and the catalogue's difficulty filter chips. It is a **heat ramp**, from the app's own blue at the easy end
+(`DifficultySlider`), the catalogue's difficulty filter chips and the bars on a quiz card. It is a **heat ramp**, from the app's own blue at the easy end
 to red at the hard end:
 
 | Position        | Tone             |

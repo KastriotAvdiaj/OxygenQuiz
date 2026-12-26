@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import type { QuizSummaryDTO } from "@/types/quiz-types";
+import { difficultyChipTone } from "@/pages/Dashboard/Pages/Quiz/components/difficulty-theme";
 import { cn } from "@/utils/cn";
 import { quizSizeLabel, type DifficultyRank } from "./card-model";
 
@@ -58,8 +59,9 @@ export function QuizCardFrame({
 }
 
 /**
- * Difficulty as four bars and its word — never a colour. The bars are the same neutral as the
- * text, filled or faint (WCAG 1.4.1: the difference is lightness, and the word says it too).
+ * Difficulty as four bars and its word. The filled bars wear the level's colour, the filter chips'
+ * own (2026-12-26); the word stays muted, so a grid of cards isn't a grid of coloured labels. Never
+ * colour alone (WCAG 1.4.1): how many bars are filled says it, and so does the word.
  * Falls back to the raw label alone when the difficulty isn't one of the seeded levels, so an
  * unexpected value from the API shows up rather than an empty meter.
  */
@@ -78,9 +80,9 @@ export function DifficultyMeter({
             <span
               key={step}
               className={cn(
-                "w-[3px] rounded-[1px]",
+                "w-1 rounded-full",
                 step === 1 ? "h-[5px]" : step === 2 ? "h-[8px]" : step === 3 ? "h-[11px]" : "h-[14px]",
-                step <= rank ? "bg-foreground/70" : "bg-foreground/15"
+                step <= rank ? difficultyChipTone(rank - 1, 4).dot : "bg-foreground/15"
               )}
             />
           ))}

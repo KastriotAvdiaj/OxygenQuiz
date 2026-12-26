@@ -18,11 +18,13 @@ import {
   Music,
   Palette,
   PawPrint,
+  Plane,
   Rocket,
   Scale,
   Shapes,
   Shirt,
   Sparkles,
+  SquarePlay,
   Trophy,
   Tv,
   UtensilsCrossed,
@@ -38,20 +40,25 @@ import {
  * category always has an icon, never a gap.
  *
  * Rules are tried in order, so the more specific ones come first (Physics before Science,
- * Technology before Arts for "Artificial intelligence").
+ * Technology before Arts for "Artificial intelligence", computers before Science for "Computer
+ * Science"). Every category we ship has a rule (the test reads the seed file); one an admin adds
+ * needs a keyword here, or it shows `Shapes`.
  */
 const RULES: { keywords: string[]; icon: LucideIcon }[] = [
   { keywords: ["physic", "fizik", "chemi", "kimi"], icon: Atom },
+  { keywords: ["comput", "kompjuter"], icon: Cpu },
   { keywords: ["scien", "shkenc", "biolog"], icon: FlaskConical },
   { keywords: ["space", "astro", "hapësir", "hapesir"], icon: Rocket },
   { keywords: ["histor"], icon: Landmark },
   { keywords: ["geograph", "gjeograf", "countr", "capital", "kryeqytet", "shtet"], icon: Earth },
-  { keywords: ["tech", "teknolog", "comput", "program", "kompjuter", "artificial", "ai", "inteligjenc"], icon: Cpu },
+  { keywords: ["tech", "teknolog", "program", "artificial", "ai", "inteligjenc"], icon: Cpu },
   { keywords: ["math", "matemat", "number", "numra"], icon: Calculator },
   { keywords: ["literat", "letërsi", "letersi", "book", "libr", "writer", "shkrimtar"], icon: BookOpen },
   { keywords: ["language", "gjuh", "word", "fjal"], icon: Languages },
   { keywords: ["music", "muzik", "song", "këng", "keng", "pop"], icon: Music },
   { keywords: ["myth", "mitolog", "folklor", "legend"], icon: Sparkles },
+  // A plain play button, not YouTube's logo: that is their trademark, and it wouldn't match the set.
+  { keywords: ["youtub", "stream", "influenc"], icon: SquarePlay },
   { keywords: ["film", "movie", "cinema", "kinema"], icon: Clapperboard },
   { keywords: ["tv", "televi", "series", "seriale"], icon: Tv },
   { keywords: ["football", "futboll", "sport", "olymp"], icon: Trophy },
@@ -61,6 +68,7 @@ const RULES: { keywords: string[]; icon: LucideIcon }[] = [
   { keywords: ["animal", "kafsh"], icon: PawPrint },
   { keywords: ["food", "ushqim", "cook", "gatim", "kitchen"], icon: UtensilsCrossed },
   { keywords: ["game", "lojë", "loje", "gaming"], icon: Gamepad2 },
+  { keywords: ["travel", "udhët", "udhet", "turiz", "tourism"], icon: Plane },
   { keywords: ["car", "cars", "makin", "automobil", "vehicle"], icon: Car },
   { keywords: ["health", "shëndet", "shendet", "medic", "mjekës", "mjekes", "body"], icon: HeartPulse },
   { keywords: ["law", "ligj", "politi"], icon: Scale },

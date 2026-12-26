@@ -112,8 +112,8 @@ padding, without making the page scroll (the page is a flex column to the bottom
 `flex-1` with a 16rem floor for short screens).
 
 **Colour.** The page is `bg-background` (it was `bg-muted`, a blue tint, under tinted controls).
-Everything is neutral except the difficulty chips in *Filters* (2026-12-23, to make them easier to
-spot): green, amber, orange, red, tinted with a dot at rest, solid with a check when chosen
+Everything is neutral except difficulty: the bars on the cards, and the chips in *Filters* (2026-12-23,
+to make them easier to spot): green, amber, orange, red, tinted with a dot at rest, solid with a check when chosen
 (`difficultyChipTone`). Elsewhere the primary tint marks only what is selected — a chip, a button with choices
 behind it — and the primary ring keyboard focus. The table is in
 [`quiz-card.md`](./quiz-card.md) §5.
