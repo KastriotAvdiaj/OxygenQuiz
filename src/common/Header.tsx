@@ -12,6 +12,9 @@ import { getAppScrollContainer } from "@/lib/app-scroll";
 import { CreateQuizMethodDialog } from "@/pages/Dashboard/Pages/Quiz/components/create-quiz-method-dialog";
 import { useAiAvailable } from "@/pages/Dashboard/Pages/Quiz/ai-access";
 
+/** How far you scroll back up before the header returns: a small correction isn't a trip to the menu. */
+const REVEAL_AFTER_PX = 24;
+
 interface HeaderProps {
   BackgroundColor?: boolean;
 }
@@ -60,6 +63,8 @@ const Header = ({ BackgroundColor }: HeaderProps) => {
     if (!container) return;
 
     let lastScrollY = container.scrollTop;
+    // The lowest point since the last scroll down, which the way back up is measured from.
+    let turnedAt = lastScrollY;
 
     const handleScroll = () => {
       const y = container.scrollTop;
@@ -67,9 +72,10 @@ const Header = ({ BackgroundColor }: HeaderProps) => {
       // and only hide once the header is actually out of the way of content.
       if (y <= 0) {
         setHidden(false);
-      } else if (y > lastScrollY && y > 64) {
-        setHidden(true);
-      } else if (y < lastScrollY) {
+      } else if (y > lastScrollY) {
+        turnedAt = y;
+        if (y > 64) setHidden(true);
+      } else if (turnedAt - y >= REVEAL_AFTER_PX) {
         setHidden(false);
       }
       lastScrollY = y;
@@ -82,6 +88,16 @@ const Header = ({ BackgroundColor }: HeaderProps) => {
     };
   }, []);
 
+  // How much of the top of the screen the header covers right now, for a bar that sticks below it (the
+  // catalogue's search bar): it moves down as the header arrives instead of being covered by it.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--header-visible", hidden ? "0px" : "var(--header-height, 4rem)");
+    return () => {
+      root.style.removeProperty("--header-visible");
+    };
+  }, [hidden]);
+
   return (
     // Responsive header (docs/RESPONSIVE.md): a flex row — nav left, actions
     // right — with the wordmark absolutely centered so it never squeezes the
@@ -92,7 +108,7 @@ const Header = ({ BackgroundColor }: HeaderProps) => {
     // sits outside the app shell's padded scroll container.
     <HeaderComponent
       ref={headerRef}
-      className={`fixed top-0 left-0 right-0 z-30 text-sm sm:text-lg shadow-md border-b border-border h-12 sm:h-16 items-center gap-2 sm:gap-4 px-3 sm:px-4 transition-transform duration-400 ${
+      className={`fixed top-0 left-0 right-0 z-30 text-sm sm:text-lg shadow-md border-b border-border h-12 sm:h-16 items-center gap-2 sm:gap-4 px-3 sm:px-4 transition-transform duration-300 ease-out motion-reduce:transition-none ${
         hidden ? "-translate-y-full" : "translate-y-0"
       } ${BackgroundColor ? "bg-background" : "bg-transparent"}`}
       style={{

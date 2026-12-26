@@ -433,14 +433,15 @@ export function QuizSelection() {
           </div>
         </motion.div>
 
-        {/* The one row that stays: search and Filters. Its top is minus the header's height: the
-            header hides on scrolling down (Header.tsx), and this way the bar takes the very top of
-            the screen then; scrolling up, the header slides back in over it. It bleeds to the page
+        {/* The one row that stays: search and Filters. The header hides on scrolling down (Header.tsx)
+            and the bar takes the very top of the screen; scrolling up, the header slides back in and
+            the bar moves down with it, so both can be used. (Its top is measured from under the
+            layout's header padding, hence minus the height.) It bleeds to the page
             edges, and is only marked off from the page (the line under it) once cards pass below. */}
         <motion.div
           {...controlsEntrance(reduceMotion)}
           className={cn(
-            "sticky top-[calc(-1*var(--header-height,4rem))] z-20 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur transition-colors duration-200 supports-[backdrop-filter]:bg-background/80 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8",
+            "sticky top-[calc(var(--header-visible,0px)-var(--header-height,4rem))] z-20 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur transition-[top,border-color] duration-300 ease-out motion-reduce:transition-none supports-[backdrop-filter]:bg-background/80 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8",
             chipsOutOfView ? "border-border dark:border-foreground/10" : "border-transparent"
           )}
         >

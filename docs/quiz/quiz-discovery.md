@@ -44,9 +44,12 @@ Redesigned 2026-11-23 (`ui/quiz-selection-redesign`). Top to bottom:
    devices only — Radix tooltips don't open on touch). The first switch to Community still shows its own notice:
    a heads-up about unchecked content, not an explanation.
 2. **The search bar** — the search and a *Filters* button beside it. The only row pinned while
-   scrolling (`sticky top-[calc(-1*var(--header-height))]`: the header hides on scrolling down and the
-   bar takes the very top; scrolling up, the header slides back in over it). The line under it shows
-   only once cards pass beneath.
+   scrolling: the header hides on scrolling down and the bar takes the very top; scrolling up, the
+   header slides back in and the bar moves down under it (`--header-visible`, set by `Header.tsx`).
+   Until 2026-12-26 the header covered the bar. Putting the search inside the header, where the
+   wordmark is, was weighed and turned down: there is no room for it on a phone or tablet, and the
+   controls would jump away from the cards they filter. The line under it shows only once cards pass
+   beneath.
    - **One search** for quizzes and categories. The text searches quizzes live in the grid; categories
      whose names match (accents ignored, from two letters) are offered under the field, because the API
      searches titles and descriptions only. Picking one sets the category filter and clears the text. It

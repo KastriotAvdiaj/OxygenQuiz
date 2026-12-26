@@ -20,7 +20,7 @@ container it renders (`src/layouts/layout.tsx`), styled by the
 Structure (simplified):
 
 ```
-<Header />                            fixed, h-16, sets --header-height
+<Header />                            fixed, h-16, sets --header-height and --header-visible
 <div .app-shell-viewport #app-scroll-container>   ← THE scroll container
   <effect canvas />                   absolute, first viewport only
   <div .flex .min-h-full .flex-col>   ← grows with content, never pins it
