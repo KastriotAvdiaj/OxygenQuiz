@@ -1,17 +1,14 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Check, X, ListChecks, CircleDot } from "lucide-react";
+import { ListChecks, CircleDot } from "lucide-react";
 import type {
   CurrentQuestion,
   InstantFeedbackAnswerResult,
 } from "../../../../../../types/quiz-session-types";
 import { QuizSubmitButton } from "../quiz-submit-button";
 import { ANSWER_STAGGER, answerEntrance } from "../question-reveal";
-import {
-  ANSWER_SELECTED_BACKGROUND,
-  ANSWER_SELECTED_BORDER,
-  OPTION_SCALE_TRANSITION,
-} from "../answer-colors";
+import { AnswerOption, AnswerOptionMark } from "../answer-option";
+import { answerState } from "../answer-state";
 
 interface MultipleChoiceQuestionProps {
   question: CurrentQuestion;
@@ -90,32 +87,16 @@ export function MultipleChoiceQuestion({
     }
   };
 
-  // Correct option ids reported by instant feedback (multi list, or the single id).
-  const correctIds =
+  // The key as instant feedback sends it: several ids, or one. A right answer comes back without
+  // it, and then the key is what was picked.
+  const reportedIds =
     answerResult?.correctOptionIds ??
-    (answerResult?.correctOptionId != null
-      ? [answerResult.correctOptionId]
-      : []);
-
-  const getFeedbackState = (
-    optionId: number,
-  ): "correct" | "incorrect" | "default" => {
-    if (!instantFeedback || !answerResult) return "default";
-
-    // On a correct answer the backend omits the correct ids, so treat the user's
-    // own selection as correct; otherwise highlight the actual correct option(s).
-    if (answerResult.status === "Correct") {
-      return selectedIds.includes(optionId) ? "correct" : "default";
-    }
-    if (correctIds.includes(optionId)) return "correct";
-    // A timed-out pick was never submitted, so it isn't wrong — only the key is shown.
-    if (selectedIds.includes(optionId) && answerResult.status !== "TimedOut") return "incorrect";
-    return "default";
-  };
+    (answerResult?.correctOptionId != null ? [answerResult.correctOptionId] : []);
+  const correctIds =
+    reportedIds.length === 0 && answerResult?.status === "Correct" ? selectedIds : reportedIds;
 
   const isAnswered = instantFeedback && !!answerResult;
   const longestOption = Math.max(0, ...question.options.map((option) => option.text.length));
-  const indicatorRadius = isMulti ? "rounded-md" : "rounded-full";
 
   return (
     // Compact base spacing/padding: phones must fit question + options + submit
@@ -149,107 +130,25 @@ export function MultipleChoiceQuestion({
         }`}
       >
         {question.options.map((option, index) => {
-          const feedbackState = getFeedbackState(option.id);
-          const isSelected = selectedIds.includes(option.id);
           const isDisabled = isAnswered || isTimedOut;
+          const state = answerState(option.id, {
+            picked: selectedIds,
+            correct: correctIds,
+            judged: isAnswered,
+            timedOut: answerResult?.status === "TimedOut",
+          });
 
           return (
-            <motion.div
-              key={option.id}
-              {...answerEntrance(revealDelay + index * ANSWER_STAGGER, OPTION_SCALE_TRANSITION)}
-              whileHover={{ scale: isDisabled ? 1 : 1.02 }}
-              whileTap={{ scale: isDisabled ? 1 : 0.98 }}
-            >
-              <button
-                onClick={() => !isDisabled && handleOptionClick(option.id)}
+            <motion.div key={option.id} {...answerEntrance(revealDelay + index * ANSWER_STAGGER)}>
+              <AnswerOption
+                state={state}
                 disabled={isDisabled}
-                className={`
-                  h-full w-full p-2.5 sm:p-4 short:p-3 rounded-xl border-2 transition-all duration-300
-                  flex items-center gap-3 sm:gap-4 text-left group
-                  ${isSelected && !answerResult ? "shadow-lg transform scale-[1.02]" : ""}
-                  ${feedbackState === "correct" ? "border-green-500 bg-green-50 dark:bg-green-900/20" : ""}
-                  ${feedbackState === "incorrect" ? "border-red-500 bg-red-50 dark:bg-red-900/20" : ""}
-                  ${feedbackState === "default" && isSelected ? `bg-opacity-10` : ""}
-                  ${
-                    feedbackState === "default" && !isSelected
-                      ? "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800"
-                      : ""
-                  }
-                `}
-                style={{
-                  borderColor:
-                    feedbackState === "correct"
-                      ? "#10b981"
-                      : feedbackState === "incorrect"
-                        ? "#ef4444"
-                        : isSelected
-                          ? ANSWER_SELECTED_BORDER
-                          : undefined,
-                  backgroundColor:
-                    feedbackState === "correct"
-                      ? "#10b98115"
-                      : feedbackState === "incorrect"
-                        ? "#ef444415"
-                        : isSelected
-                          ? ANSWER_SELECTED_BACKGROUND
-                          : undefined,
-                }}
+                onClick={() => handleOptionClick(option.id)}
+                compact={longestOption > TWO_PHONE_LINES || !!question.mediaUrl}
               >
-                {/* Option indicator — square (checkbox) for multi-select, round (radio) for single. It
-                    is also where the result shows: ✓ or ✕ in the circle that was picked, once. */}
-                <div
-                  className={`
-                    w-5 h-5 sm:w-6 sm:h-6 ${indicatorRadius} border-2 flex items-center justify-center
-                    transition-all duration-200 shrink-0
-                  `}
-                  style={{
-                    borderColor:
-                      feedbackState === "correct"
-                        ? "#10b981"
-                        : feedbackState === "incorrect"
-                          ? "#ef4444"
-                          : isSelected
-                            ? ANSWER_SELECTED_BORDER
-                            : "#d1d5db",
-                    // The indicator fills solid on selection — the icon inside is white,
-                    // so this one takes the opaque token, not the faint wash.
-                    backgroundColor:
-                      feedbackState === "correct"
-                        ? "#10b981"
-                        : feedbackState === "incorrect"
-                          ? "#ef4444"
-                          : isSelected
-                            ? ANSWER_SELECTED_BORDER
-                            : "transparent",
-                  }}
-                >
-                  {feedbackState === "correct" ? (
-                    <Check className="h-3 w-3 text-white sm:h-4 sm:w-4" strokeWidth={3} />
-                  ) : feedbackState === "incorrect" ? (
-                    <X className="h-3 w-3 text-white sm:h-4 sm:w-4" strokeWidth={3} />
-                  ) : isSelected ? (
-                    isMulti ? (
-                      <Check className="h-3 w-3 text-white sm:h-4 sm:w-4" strokeWidth={3} />
-                    ) : (
-                      <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-white" />
-                    )
-                  ) : (
-                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  )}
-                </div>
-
-                {/* Option text */}
-                <span
-                  className={`
-                    text-base sm:text-lg font-medium flex-1 transition-colors
-                    ${feedbackState === "correct" ? "text-green-700 dark:text-green-300" : ""}
-                    ${feedbackState === "incorrect" ? "text-red-700 dark:text-red-300" : ""}
-                    ${feedbackState === "default" ? "text-gray-900 dark:text-gray-100" : ""}
-                  `}
-                >
-                  {option.text}
-                </span>
-              </button>
+                <AnswerOptionMark state={state} multi={isMulti} />
+                <span className="min-w-0 flex-1 break-words">{option.text}</span>
+              </AnswerOption>
             </motion.div>
           );
         })}

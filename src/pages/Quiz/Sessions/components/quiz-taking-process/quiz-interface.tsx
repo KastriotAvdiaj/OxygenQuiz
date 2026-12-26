@@ -334,7 +334,9 @@ export function QuizInterface({
           clips, so a card sliding out cannot give the app shell a horizontal scrollbar
           (docs/RESPONSIVE.md — the page body never scrolls sideways). */}
       <div className="flex-1 flex items-center justify-center overflow-x-clip px-3 py-3 sm:px-4 sm:py-6 md:py-8 short:py-2">
-        <div className="w-full max-w-3xl">
+        {/* Wide, so the question and answers can be large. A video keeps the old width: its height
+            follows it, and a wider one would push its controls off a laptop screen. */}
+        <div className={cn("w-full", isVideo ? "max-w-3xl" : "max-w-5xl")}>
           {/* One card leaves as the next rises into its place. popLayout takes the
               outgoing card out of layout flow so the incoming one does not wait for it — with
               mode="wait" there would be an empty stage between the two, which is the hole this

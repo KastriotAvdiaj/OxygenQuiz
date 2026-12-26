@@ -67,7 +67,7 @@ export function TypeTheAnswerQuestion({
       <div className="flex flex-col items-center space-y-4 sm:space-y-6 short:space-y-3">
         <motion.div
           {...answerEntrance(revealDelay)}
-          className="w-full max-w-lg relative">
+          className="w-full max-w-2xl relative">
           <Input
             type="text"
             value={answer}
@@ -75,7 +75,7 @@ export function TypeTheAnswerQuestion({
             onKeyUp={handleKeyPress}
             placeholder="Type your answer here..."
             className={`
-              h-12 sm:h-16 text-lg sm:text-xl text-center border-3 rounded-xl transition-all duration-300
+              h-14 sm:h-[4.5rem] text-xl sm:text-2xl text-center border-3 rounded-xl transition-all duration-300
               ${isDisabled ? "cursor-not-allowed" : ""}
               ${
                 isJudged

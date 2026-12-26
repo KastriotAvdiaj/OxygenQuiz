@@ -57,7 +57,7 @@ export const MultiplayerGame = ({
 
   return (
     <div className="relative w-full min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 font-quiz">
-      <div className="w-full max-w-3xl mx-auto">
+      <div className={`w-full mx-auto ${phase === "question" ? "max-w-5xl" : "max-w-3xl"}`}>
         {phase === "starting" && (
           <CountdownPanel
             seconds={match.countdownSeconds}
