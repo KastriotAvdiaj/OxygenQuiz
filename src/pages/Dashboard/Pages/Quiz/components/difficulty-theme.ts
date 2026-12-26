@@ -58,6 +58,7 @@ export interface DifficultyChipTone {
   rest: string;
   /** Solid, so a chosen chip can't be mistaken for its tinted neighbours. */
   chosen: string;
+  /** The chip's dot, and the filled bars on a quiz card (`DifficultyMeter`). */
   dot: string;
 }
 
@@ -71,17 +72,17 @@ const CHIP_TONES: DifficultyChipTone[] = [
   {
     rest: "border-amber-500/50 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-400",
     chosen: "border-amber-700 bg-amber-700 text-white",
-    dot: "bg-amber-400",
+    dot: "bg-amber-500",
   },
   {
     rest: "border-orange-500/50 bg-orange-500/10 text-orange-800 hover:bg-orange-500/20 dark:text-orange-400",
     chosen: "border-orange-700 bg-orange-700 text-white",
-    dot: "bg-orange-500",
+    dot: "bg-orange-600",
   },
   {
     rest: "border-red-500/40 bg-red-500/10 text-red-800 hover:bg-red-500/20 dark:text-red-400",
     chosen: "border-red-700 bg-red-700 text-white",
-    dot: "bg-red-500",
+    dot: "bg-red-600",
   },
 ];
 

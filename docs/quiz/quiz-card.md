@@ -70,15 +70,18 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
 - **Categories are told by icon and name** (`category-icon.ts`). Categories are admin-made rows
   with no icon of their own, so the icon comes from keywords in the name, English and Albanian;
   keywords under four letters must be the whole word ("Arts", not "Party"), and a name nothing
-  matches gets `Shapes`. Pop Culture takes Music ("pop") and Mythology & Folklore Sparkles
+  matches gets `Shapes`. Every seeded category has a rule (a test reads the seed file); a new one an
+  admin adds may need a keyword. YouTube is a plain play button, not its logo, which is a trademark
+  and would be the one brand mark in a line-icon set. Pop Culture takes Music ("pop") and Mythology & Folklore Sparkles
   (2026-11-26). The same icons are on the filter bar's category chips.
 - **The title is `font-quiz`** (DynaPuff by default, swappable per user via `--font-quiz`) — the
   face the quiz is played in, so the card previews what it opens. Everything else is `font-app`.
-- **Difficulty is bars and a word, never a colour** (`DifficultyMeter`): four rising bars,
-  filled `foreground/70` or faint `foreground/15`, then "Easy" / "Medium" / "Hard" / "Expert" (three
-  bars until 2026-12-23, so Expert had none). The catalogue's
-  difficulty *filter* is coloured instead ([quiz-discovery.md](./quiz-discovery.md), "Colour"). WCAG 1.4.1 —
-  the bars differ in lightness and the word says it anyway. An unrecognised difficulty shows the
+- **Difficulty is bars and a word** (`DifficultyMeter`): four rising bars, rounded, filled in the
+  level's colour (green, amber, orange, red — the filter chips' tones, `difficultyChipTone`; neutral
+  until 2026-12-26) or faint `foreground/15`, then "Easy" / "Medium" / "Hard" / "Expert" (three
+  bars until 2026-12-23, so Expert had none). Only
+  the bars are coloured, so the cards stay quiet. WCAG 1.4.1 — the number of filled bars and the
+  word say it without the colour. An unrecognised difficulty shows the
   word alone.
 - **The count depends on the format.** `quizSizeLabel` (card-model.ts) gives "13 questions" for
   Classic and "Associations board" for a board, never "0 questions"; the frame's `aria-label` uses
@@ -142,6 +145,7 @@ The page's colour rule, which the card follows:
 | Page | `bg-background` |
 | Cards, chips at rest, inputs | `bg-card` / `bg-background`, `border-border` (`dark:border-foreground/15`) |
 | Metadata, icons, eyebrow | `text-muted-foreground` |
+| Difficulty bars | green / amber / orange / red (`difficultyChipTone`) |
 | Titles, body | `text-foreground` |
 | Selected chip, a menu with choices, the *Oxygen Pick* badge | `bg-primary/10`, `border-primary/40`, `text-primary` |
 | Hover on a card | `border-primary/40` |
