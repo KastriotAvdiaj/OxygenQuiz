@@ -100,12 +100,13 @@ export function QuizResults({
       {/* Anchored to the top, a fixed way down — never centred. It was `m-auto`, which centred
           it vertically: the Overview sat mid-screen, Question Review (taller) started higher,
           and switching tabs moved the tabs themselves out from under the pointer. Now the title
-          and the tabs stay put and each tab's content runs on below them; 12vh puts them a little
-          above the middle of a short tab, where the review already sat. */}
-      <div className="container mx-auto w-full px-3 pb-4 pt-4 sm:px-4 sm:pb-6 sm:pt-[12vh] max-w-4xl">
+          and the tabs stay put and each tab's content runs on below them, at one width: the quiz's
+          own (quiz-interface.tsx), so the result is the size of what was just played. The gaps
+          follow the screen's height, like the Overview (quiz-overview.tsx). */}
+      <div className="container mx-auto w-full px-3 pb-4 pt-4 sm:px-4 sm:pb-[clamp(0.75rem,3dvh,2rem)] sm:pt-[clamp(0.75rem,8dvh-2.5rem,5rem)] max-w-5xl">
         {/* Header */}
-        <div className="mb-4 sm:mb-5 text-center">
-          <h1 className="inline-block text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+        <div className="mb-4 sm:mb-[clamp(0.75rem,2.5dvh,1.5rem)] text-center">
+          <h1 className="inline-block text-2xl sm:text-[clamp(1.5rem,4.2dvh,2.75rem)] sm:leading-tight font-black tracking-tight text-foreground">
             {session.quizTitle}
           </h1>
           <div className="mx-auto mt-1.5 h-1 w-16 rounded-full bg-primary/60" />
@@ -113,15 +114,15 @@ export function QuizResults({
 
         {/* Main Content */}
         <Tabs value={activeTab} onValueChange={changeTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-4 sm:mb-6 h-auto">
+          <TabsList className="grid w-full grid-cols-2 mb-4 sm:mb-[clamp(0.75rem,2.5dvh,1.5rem)] h-auto">
             <TabsTrigger value="overview" className="px-2 sm:px-4">
-              <span className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
+              <span className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base">
                 <BarChart3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 Overview
               </span>
             </TabsTrigger>
             <TabsTrigger value="review" className="px-2 sm:px-4">
-              <span className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
+              <span className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base">
                 <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 Question Review
               </span>
@@ -166,7 +167,7 @@ export function QuizResults({
         {/* Persistent Action Buttons — last in the entrance, but pressable from the first frame. */}
         <motion.div
           {...actionsEntrance(entranceMode(true, reduceMotion))}
-          className="flex flex-col sm:flex-row gap-3 justify-center mt-5 pt-5 sm:mt-6 sm:pt-6"
+          className="flex flex-col sm:flex-row gap-3 justify-center mt-5 pt-5 sm:mt-0 sm:pt-[clamp(1rem,4dvh,2.5rem)]"
         >
           {isMatch ? (
             <>

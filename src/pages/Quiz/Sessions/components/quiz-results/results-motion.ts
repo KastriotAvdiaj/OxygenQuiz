@@ -8,7 +8,7 @@ import type { Transition } from "framer-motion";
  *      0 ─ the score card rises in (the title and tabs are already there — the frame, not news)
  *    250 ─ the score counts up from 0 (850 ms, slowing as it lands), then pops
  *   1000 ─ the Correct / Incorrect pills pop in, one after the other
- *   1100 ─ the Raw Score and Time Taken cards rise in, left then right; the raw score counts up
+ *   1100 ─ the raw score and time taken rise in, left then right; the raw score counts up
  *   1250 ─ Try Again and New Quiz fade up — pressable from the first frame all the same
  *
  * Longer than a browse page's ~550 ms on purpose: there the motion must never read as lag; here

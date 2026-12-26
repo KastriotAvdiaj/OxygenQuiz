@@ -207,16 +207,23 @@ rest of the screen was dead background. That is the empty half of the screenshot
 The wrappers are now `flex flex-1 flex-col pt-[var(--header-height,4rem)]` — a real column
 in the shell's viewport (the padding clears the OVERLAY header these routes use, read from
 the shell's own variable rather than a hard-coded 4rem). `QuizResults` is `flex flex-1
-w-full`, and its inner container is **anchored to the top, a fixed way down**: `mx-auto`
-with `sm:pt-[12vh]`.
+w-full`, and its inner container is **anchored to the top**: `mx-auto`, a gap above it that
+follows the screen's height.
 
 It was centred with `m-auto` until 2026-12-02. That put the Overview mid-screen, but the
 title and the tabs then moved with the length of whichever tab was open: switching to
 Question Review (taller) jumped them up, out from under the pointer of someone about to
-switch back. Now they stay put and each tab's content runs on below them; 12vh puts them a
-little above the middle of a short tab — where Question Review already put them. Don't
+switch back. Now they stay put and each tab's content runs on below them. Don't
 centre this page on either axis again: `justify-center` / `items-center` also clip the top
 of a tall tab.
+
+**Sized by the screen's height** (2026-12-26). The Overview was one small size everywhere, in a
+narrower column than its own tabs. Title, tabs, score and stats now share the quiz's width
+(`max-w-5xl`), and from `sm` the type and the gaps are `clamp(…dvh…)`: large on a tall screen,
+smaller on a short one, so on a tablet or laptop the whole Overview and its buttons are on screen
+without scrolling. Checked at 1366×625, 1024×690, 1180×750, 1440×730, 768×950 and 1920×950. Adding
+a row here means taking the room from the others: measure again at 1366×625, the tightest. A match's
+standings and Question Review are lists, and do scroll.
 
 ---
 

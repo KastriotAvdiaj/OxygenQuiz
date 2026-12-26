@@ -32,14 +32,14 @@ export function MatchOverview({
   const top = Math.max(1, ...players.map((p) => p.totalScore));
 
   return (
-    <div className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       {outcome && (
         <motion.div {...scoreCardEntrance(mode)}>
           <Card className="overflow-hidden bg-primary" variant="lifted">
-            <CardContent className="py-6 text-center text-white">
-              <Trophy className="mx-auto mb-2 h-8 w-8" aria-hidden="true" />
-              <h2 className="text-4xl font-black tracking-tight sm:text-5xl">{outcome.headline}</h2>
-              {outcome.detail && <p className="mt-1.5 text-sm font-medium sm:text-base">{outcome.detail}</p>}
+            <CardContent className="py-6 text-center text-white sm:py-[clamp(1rem,7dvh-2rem,3rem)]">
+              <Trophy className="mx-auto mb-2 h-8 w-8 sm:h-[clamp(2rem,5dvh,3.5rem)] sm:w-[clamp(2rem,5dvh,3.5rem)]" aria-hidden="true" />
+              <h2 className="text-4xl font-black tracking-tight sm:text-[clamp(2.5rem,9dvh,5rem)] sm:leading-tight">{outcome.headline}</h2>
+              {outcome.detail && <p className="mt-1.5 text-sm font-medium sm:text-lg">{outcome.detail}</p>}
             </CardContent>
           </Card>
         </motion.div>
