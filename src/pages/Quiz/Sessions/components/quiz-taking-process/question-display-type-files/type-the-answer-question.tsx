@@ -7,6 +7,9 @@ import { QuizSubmitButton } from "../quiz-submit-button";
 import { answerEntrance } from "../question-reveal";
 import { ANSWER_SELECTED_BORDER } from "../answer-colors";
 
+/** Letters only: capitals, accents and spacing aren't a spelling worth pointing out. */
+const letters = (text: string) => text.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+
 export interface TypeTheAnswerQuestionProps {
   onSubmit: (selectedOptionId: number | null, submittedAnswer?: string) => void;
   isSubmitting: boolean;
@@ -114,18 +117,18 @@ export function TypeTheAnswerQuestion({
           )}
         </motion.div>
 
-        {/* Show correct answer if incorrect */}
+        {/* The answer, unless it is what they typed: a right one may have been accepted with a typo,
+            or as another spelling (docs/quiz/typed-answer-matching.md) */}
         {instantFeedback &&
-          answerResult &&
-          !isCorrect &&
-          answerResult.correctAnswer && (
+          answerResult?.correctAnswer &&
+          (!isCorrect || letters(answer) !== letters(answerResult.correctAnswer)) && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
               className="text-center p-3 sm:p-4 rounded-lg bg-gray-100 dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700">
               <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mb-1">
-                Correct answer:
+                {isCorrect ? "Full answer:" : "Correct answer:"}
               </p>
               <p className="text-base sm:text-lg font-semibold text-green-700 dark:text-green-300">
                 {answerResult.correctAnswer}

@@ -276,8 +276,7 @@ export const UpdateTypeAnswerQuestionForm: React.FC<
                           </TooltipTrigger>
                           <TooltipContent>
                             <p className="bg-background p-2 rounded-md text-sm text-foreground border border-foreground dark:border-foreground/30 mb-2">
-                              If DISABLED, "new york" will be accepted for "New
-                              York"
+                              When off, capitals and one typo in a longer answer are forgiven. When on, it must be written exactly.
                             </p>
                           </TooltipContent>
                         </Tooltip>
@@ -288,22 +287,21 @@ export const UpdateTypeAnswerQuestionForm: React.FC<
                             <div className="flex items-center space-x-2 cursor-default">
                               <Switch
                                 id="allowPartialMatch"
-                                checked={!watch("allowPartialMatch") === true}
+                                checked={watch("allowPartialMatch") === true}
                                 onCheckedChange={(checked) =>
-                                  setValue("allowPartialMatch", !checked)
+                                  setValue("allowPartialMatch", checked)
                                 }
                               />
                               <Label
                                 htmlFor="allowPartialMatch"
                                 className="text-sm text-gray-700 dark:text-gray-400">
-                                Exact Match Required
+                                Accept Partial Answers
                               </Label>
                             </div>
                           </TooltipTrigger>
                           <TooltipContent>
                             <p className="bg-background p-2 rounded-md text-sm text-foreground border border-foreground dark:border-foreground/30 mb-2 mr-3">
-                              If DISABLED, "New York" will be accepted for "New
-                              York City"
+                              When on, "the Eiffel Tower" is accepted for "Eiffel".
                             </p>
                           </TooltipContent>
                         </Tooltip>

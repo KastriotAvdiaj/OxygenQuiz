@@ -129,6 +129,6 @@ partial credit at all, and having shipped it would make the real change harder t
 ## Related
 
 - [`quiz/quiz-grading.md`](../quiz/quiz-grading.md) — the grading and scoring pipeline this changes.
-- [`typed-answer-typo-tolerance.md`](./typed-answer-typo-tolerance.md) — the parallel "how right is
+- [ADR 0055](../adr/0055-one-typo-in-a-longer-answer-is-forgiven.md) — the parallel "how right is
   right enough" question for typed answers.
 - [`quiz/user-stats-history.md`](../quiz/user-stats-history.md) — the comparability constraint.

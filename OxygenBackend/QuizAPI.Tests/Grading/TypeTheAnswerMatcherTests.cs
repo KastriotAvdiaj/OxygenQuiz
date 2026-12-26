@@ -210,6 +210,43 @@ public class TypeTheAnswerMatcherTests
             Question(correct: "고양이", partial: true), "검은고양이입니다"));
     }
 
+    // ── One typo (ADR 0055) ───────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("Mitochondria", "mitoxhondria")]   // wrong letter
+    [InlineData("Mitochondria", "mitochndria")]    // missing
+    [InlineData("Mitochondria", "mitochonndria")]  // extra
+    [InlineData("Mitochondria", "mitochodnria")]   // swapped
+    [InlineData("Mitochondria", "mitochondri")]    // last one missing
+    [InlineData("Mitochondria", "mitochondriaa")]
+    [InlineData("Mitochondria", "mitochondrai")]
+    [InlineData("New York", "new yrok")]
+    public void OneTypo_InALongerAnswer_IsForgiven(string correct, string submitted)
+    {
+        Assert.True(TypeTheAnswerMatcher.IsCorrect(Question(correct: correct), submitted));
+        Assert.True(TypeTheAnswerMatcher.IsCorrect(Question(correct: correct, partial: true), submitted));
+        Assert.True(TypeTheAnswerMatcher.IsCorrect(Question(correct: "Something else", alternatives: correct), submitted));
+    }
+
+    [Theory]
+    [InlineData("Mitochondria", "mitoxhondrai")]  // two typos
+    [InlineData("Mitochondria", "mitochondr")]
+    [InlineData("Australia", "Austria")]
+    [InlineData("Slovenia", "Slovakia")]
+    [InlineData("Monet", "Manet")]                // too short
+    [InlineData("Iran", "Iraq")]
+    [InlineData("Gambia", "Zambia")]              // another first letter
+    [InlineData("1000000", "1000001")]            // a number is right or wrong
+    [InlineData("Apollo 11", "Apollo 12")]
+    [InlineData("東京都庁舎前", "東京都庁舎駅")]
+    public void WhatMayBeAnotherAnswer_StaysWrong(string correct, string submitted) =>
+        Assert.False(TypeTheAnswerMatcher.IsCorrect(Question(correct: correct), submitted));
+
+    [Fact]
+    public void ACaseSensitiveQuestion_TakesNoTypo() =>
+        Assert.False(TypeTheAnswerMatcher.IsCorrect(
+            Question(correct: "Mitochondria", caseSensitive: true), "Mitoxhondria"));
+
     // ── Empty input ───────────────────────────────────────────────────────────
     // Every string contains the empty string, so without an explicit guard an empty submission
     // would match everything once partial match is on.

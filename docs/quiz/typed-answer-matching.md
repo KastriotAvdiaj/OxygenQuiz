@@ -1,8 +1,6 @@
 # Typed-answer matching
 
-How a `TypeTheAnswer` submission is judged. **This describes current behaviour.** The open proposal
-for typo tolerance lives in
-[`proposals/typed-answer-typo-tolerance.md`](../proposals/typed-answer-typo-tolerance.md).
+How a `TypeTheAnswer` submission is judged.
 
 Implementation is in one place: `QuizAPI/Services/Grading/TypeTheAnswerMatcher.cs`. Both the live
 grader (`AnswerGradingService`, which singleplayer *and* multiplayer route through) and the question
@@ -133,6 +131,24 @@ everything the moment partial match is enabled.
 - **Short answers stay risky.** Even with whole-word matching, an answer of `cat` passes for anyone
   who types a sentence containing the word "cat". The builder's helper text now says so.
 
+## 4. One typo — always on, except when case-sensitive
+
+Last, a submission one slip away from an accepted answer is correct: a letter wrong, missing, extra, or two
+neighbours swapped. Why these limits, and why there is no switch:
+[ADR 0055](../adr/0055-one-typo-in-a-longer-answer-is-forgiven.md).
+
+| Expected | Player types | Result |
+|---|---|---|
+| `Mitochondria` | `mitoxhondria` | ✅ |
+| `Australia` | `Austria` | ❌ — two edits |
+| `Monet` | `Manet` | ❌ — under 6 characters |
+| `Gambia` | `Zambia` | ❌ — another first letter |
+| `Apollo 11` | `Apollo 12` | ❌ — an answer with a digit is exact |
+| `Mitochondria`, case-sensitive | `Mitoxhondria` | ❌ |
+
+A right typed answer now comes back with the stored answer, and the play screen shows it when the player
+typed something else (*Full answer*), so the spelling is learned.
+
 ---
 
 ## Where these settings come from
@@ -212,7 +228,5 @@ Two rounds, same day:
 ## Related
 
 - [`quiz-grading.md`](./quiz-grading.md) — how a graded answer becomes points.
-- [`proposals/typed-answer-typo-tolerance.md`](../proposals/typed-answer-typo-tolerance.md) —
-  accepting `parid` for `paris`. Open.
 - [`proposals/partial-credit.md`](../proposals/partial-credit.md) — the parallel "how right is right
   enough" question for multi-select. Open.

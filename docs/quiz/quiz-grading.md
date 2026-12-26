@@ -210,7 +210,8 @@ result carried the explanation and no key. `LoadSessionWithDetailsAsync` now inc
 (`TimedOutAnswerKeyTests`).
 
 The correct-answer fields are populated **only when the answer was wrong or timed out** (so a
-correct answer never reveals more than needed). `Explanation` is the exception: it is sent with
+correct answer never reveals more than needed), and on a right **typed** answer, which may have been
+accepted with a typo ([ADR 0055](../adr/0055-one-typo-in-a-longer-answer-is-forgiven.md)). `Explanation` is different: it is sent with
 every instant-feedback result, right or wrong, because a lucky guess is exactly when the "why" is
 worth reading — see [question-explanations.md](question-explanations.md). For multiple-choice, `CorrectOptionIds` lists
 **every** correct option (used to highlight all of them on multi-select); `CorrectOptionId` is the

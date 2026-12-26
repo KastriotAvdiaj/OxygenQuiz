@@ -170,7 +170,8 @@ export const TypeTheAnswerFormCard: React.FC<TypeTheAnswerFormCardProps> = ({
                     </Label>
                     <p className="text-xs text-muted-foreground">
                       &ldquo;Paris&rdquo; and &ldquo;paris&rdquo; both count as
-                      correct.
+                      correct. One typo in a longer answer is forgiven too; turn
+                      this off to require exact spelling.
                     </p>
                   </div>
                   <Switch

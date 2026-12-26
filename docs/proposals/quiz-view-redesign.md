@@ -115,7 +115,7 @@ That also settles item 5: guest sessions share one `GuestAccount.Id` and are del
   is deliberate and current. A UI that tells the owner to "enable partial credit" would be
   advertising a feature the codebase has explicitly not decided on.
 - Q10 ("11 players typed 'May Flower' … primary action `Add alternatives`") straddles
-  [`typed-answer-typo-tolerance.md`](./typed-answer-typo-tolerance.md). *Showing* the
+  [ADR 0055](../adr/0055-one-typo-in-a-longer-answer-is-forgiven.md). *Showing* the
   rejected strings is honest and useful and needs nothing new. An `Add alternatives` button
   is only real if acceptable-answer editing is reachable from here.
 
@@ -261,8 +261,9 @@ is a gap.
 | `May Flower` | **fails, always** | Normalisation collapses whitespace but never joins words, so `may flower` ≠ `mayflower`. Partial match does not help: the expected token is absent. |
 
 So the first is an **authoring default**, not a matcher defect. The second needs either an
-`AcceptableAnswers` entry (capped at 4, already supported) or the open
-[`typed-answer-typo-tolerance.md`](./typed-answer-typo-tolerance.md).
+`AcceptableAnswers` entry (capped at 4, already supported) or typo
+tolerance, which now covers one slip in a longer answer
+([ADR 0055](../adr/0055-one-typo-in-a-longer-answer-is-forgiven.md)).
 
 **Turning `AllowPartialMatch` on globally is not recommended.** `docs/quiz/typed-answer-matching.md`
 records its known limits, and they are inherent rather than fixable: `not Paris` contains

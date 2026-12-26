@@ -14,8 +14,7 @@ namespace QuizAPI.Services.Associations
     ///   whole point is the one exact linking word.</item>
     /// </list>
     ///
-    /// Typo tolerance, if ever accepted (docs/proposals/typed-answer-typo-tolerance.md), arrives
-    /// here through the shared core.
+    /// One typo in a longer solution is forgiven, through the shared core (ADR 0055).
     /// </summary>
     public static class AssociationGuessMatcher
     {

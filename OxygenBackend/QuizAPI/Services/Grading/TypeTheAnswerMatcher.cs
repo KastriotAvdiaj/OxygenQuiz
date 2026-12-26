@@ -41,6 +41,8 @@ namespace QuizAPI.Services.Grading
         ///      <c>AcceptableAnswers</c> entry.
         ///   3. Only if <c>AllowPartialMatch</c> is on, **whole-word containment**: the expected
         ///      answer appearing as a complete word (or run of words) inside what the player typed.
+        ///   4. **One typo** in a longer answer, unless the question is case-sensitive
+        ///      (<see cref="IsOneTypoFrom"/>, docs/adr/0055-one-typo-in-a-longer-answer-is-forgiven.md).
         ///
         /// Empty input is never correct, even under partial match — every string contains the empty
         /// string, so without this guard an empty submission would match everything.
@@ -85,20 +87,54 @@ namespace QuizAPI.Services.Grading
                     return true;
             }
 
-            if (!allowPartialMatch)
-                return false;
-
             // "the Eiffel Tower" is accepted when the expected answer is "Eiffel".
             //
             // One-directional on purpose: typing "Eiff" for "Eiffel" stays wrong, because accepting
             // prefixes of the answer would let a player guess a letter at a time.
-            foreach (var expected in expectedAnswers)
-            {
-                if (ContainsAsWords(answer, expected))
-                    return true;
-            }
+            if (allowPartialMatch && expectedAnswers.Any(expected => ContainsAsWords(answer, expected)))
+                return true;
 
-            return false;
+            // Last, so it can only turn a wrong into a right. A case-sensitive question is about how
+            // the answer is written, so it takes no typo.
+            return !caseSensitive && expectedAnswers.Any(expected => IsOneTypoFrom(expected, answer));
+        }
+
+        /// <summary>The shortest answer a typo is forgiven in: below it, one letter often makes another
+        /// answer (Monet/Manet, Iran/Iraq).</summary>
+        private const int MinLengthForTypo = 6;
+
+        /// <summary>
+        /// Is <paramref name="answer"/> the expected answer with one slip of the keyboard — a letter
+        /// wrong, missing, extra, or two neighbours swapped? The whole answer is compared, both sides
+        /// already normalised.
+        ///
+        /// Never for an answer with a digit (1998 is not 1999), for a different first letter (Gambia /
+        /// Zambia, affect / effect — and people rarely miss the first key), or in a script without
+        /// spaces, where one character is a word.
+        /// </summary>
+        private static bool IsOneTypoFrom(string expected, string answer)
+        {
+            if (expected.Length < MinLengthForTypo
+                || Math.Abs(expected.Length - answer.Length) > 1
+                || expected[0] != answer[0]
+                || expected.Any(char.IsDigit)
+                || IsSpacelessScript(expected))
+                return false;
+
+            // Past the first difference, one of the four slips must explain all that is left.
+            var i = 0;
+            while (i < expected.Length && i < answer.Length && expected[i] == answer[i]) i++;
+
+            var left = expected.AsSpan(i);
+            var typed = answer.AsSpan(i);
+
+            if (left.Length > typed.Length) return left[1..].SequenceEqual(typed);
+            if (left.Length < typed.Length) return left.SequenceEqual(typed[1..]);
+            if (left.Length == 0) return true;
+
+            return left[1..].SequenceEqual(typed[1..])
+                || (left.Length > 1 && left[0] == typed[1] && left[1] == typed[0]
+                    && left[2..].SequenceEqual(typed[2..]));
         }
 
         /// <summary>
@@ -196,8 +232,8 @@ namespace QuizAPI.Services.Grading
         /// a case-sensitive question too.
         ///
         /// Everything here is a formatting concern, which is why it is unconditional. Deciding
-        /// whether an answer is *close enough* — typos — is a different question and is deliberately
-        /// not done here; see docs/proposals/typed-answer-typo-tolerance.md.
+        /// whether an answer is *close enough* — typos — is a different question, asked after this
+        /// (<see cref="IsOneTypoFrom"/>).
         /// </summary>
         private static string Normalise(string? value, bool caseSensitive)
         {

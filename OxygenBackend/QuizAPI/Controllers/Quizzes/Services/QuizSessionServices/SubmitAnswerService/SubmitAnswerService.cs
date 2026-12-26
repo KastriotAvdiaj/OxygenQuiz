@@ -301,7 +301,7 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.SubmitAnswerS
                 TimeSpentInSeconds = timeContext.TimeTaken.TotalSeconds
             };
 
-            if (hasInstantFeedback && ShouldShowCorrectAnswer(userAnswer.Status))
+            if (hasInstantFeedback && ShouldShowCorrectAnswer(userAnswer.Status, currentQuestion))
             {
                 PopulateCorrectAnswerInfo(resultDto, currentQuestion);
             }
@@ -331,9 +331,12 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.SubmitAnswerS
             return resultDto;
         }
 
-        private static bool ShouldShowCorrectAnswer(AnswerStatus status)
+        private static bool ShouldShowCorrectAnswer(AnswerStatus status, QuestionBase question)
         {
-            return status == AnswerStatus.Incorrect || status == AnswerStatus.TimedOut;
+            // A right typed answer too: it may have been accepted with a typo, and the player should
+            // see how it is written (ADR 0055).
+            return status is AnswerStatus.Incorrect or AnswerStatus.TimedOut
+                || (status == AnswerStatus.Correct && question is TypeTheAnswerQuestion);
         }
 
         private void PopulateCorrectAnswerInfo(InstantFeedbackAnswerResultDto resultDto, QuestionBase question)

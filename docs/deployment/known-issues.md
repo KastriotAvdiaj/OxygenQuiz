@@ -787,14 +787,6 @@ timeLimit` points, i.e. ~33 pts on a 30s question but ~100 pts (10% of base) on 
   → `Services/Grading/TypeTheAnswerMatcher.cs`, `QuizAPI.Tests/Grading/TypeTheAnswerMatcherTests.cs`,
   `type-the-asnwer-question-form.tsx`,
   [`typed-answer-matching.md`](../quiz/typed-answer-matching.md)
-- **P3 — No typo tolerance on typed answers.** `"parid"` for `"paris"` scores zero. Under a timer
-  this punishes motor error rather than ignorance. _Not implemented — needs a decision, since it
-  changes what counts as correct._ Proposal: Damerau-Levenshtein (models transpositions, which
-  plain Levenshtein misses) with a length-scaled budget (≤4 chars exact, 5–8 → 1, 9+ → 2), skipped
-  for numeric answers, mutually exclusive with `IsCaseSensitive` and `AllowPartialMatch`, and
-  **per-question opt-in defaulting to off** so no existing quiz changes behaviour. Full reasoning,
-  rejected alternatives (Soundex, trigram, Jaro-Winkler) and risks:
-  [`proposals/typed-answer-typo-tolerance.md`](../proposals/typed-answer-typo-tolerance.md).
 - **P3 — Multi-select is all-or-nothing; 2-of-3 scores zero.** A player who knows 2 of 3 correct
   options scores the same as one who knows none. _Contemplation only, nothing decided._ The blocker
   isn't the arithmetic — it's that `IsCorrect` is a `bool` from `DetermineCorrectnessAsync` through
