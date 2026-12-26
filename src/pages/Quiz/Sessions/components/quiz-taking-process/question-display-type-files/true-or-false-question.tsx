@@ -133,7 +133,7 @@ export function TrueOrFalseQuestion({
         hint={
           selectedOptionId !== null
             ? "Click the same option again to lock in"
-            : undefined
+            : null
         }
       />
       )}

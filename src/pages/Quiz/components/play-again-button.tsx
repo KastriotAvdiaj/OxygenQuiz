@@ -4,6 +4,7 @@ import { Play, RotateCcw, User, Users } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
 import { ConfirmationDialog } from "@/components/ui/dialog";
 import { CreateLobbyDialog } from "@/pages/Quiz/Multiplayer/components/create-lobby-dialog";
+import { cn } from "@/utils/cn";
 import type { QuizSession } from "@/types/quiz-session-types";
 import { quizPlayPath } from "../quiz-play-path";
 
@@ -17,11 +18,13 @@ export const PlayAgainButton = ({
   session,
   playerCount,
   size = "default",
+  className,
 }: {
   session: Pick<QuizSession, "quizId" | "quizTitle" | "category" | "totalQuestions" | "format">;
   /** How many played it: 0 for single player. Undefined while that isn't known, and the button waits. */
   playerCount: number | undefined;
   size?: "default" | "sm";
+  className?: string;
 }) => {
   const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
@@ -36,7 +39,7 @@ export const PlayAgainButton = ({
         size={size}
         isPending={playerCount === undefined}
         onClick={() => setAsking(true)}
-        className="flex items-center justify-center gap-2"
+        className={cn("flex items-center justify-center gap-2", className)}
       >
         <RotateCcw className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden="true" />
         Play again

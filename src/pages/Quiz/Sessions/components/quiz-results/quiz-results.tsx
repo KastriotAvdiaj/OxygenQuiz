@@ -16,6 +16,7 @@ import { QuestionReview } from "./question-review";
 import { MatchPlayerTabs } from "./match-player-tabs";
 import { LiftedButton } from "@/common/LiftedButton";
 import { motion } from "framer-motion";
+import { cn } from "@/utils/cn";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { actionsEntrance, entranceMode } from "./results-motion";
 import { BlobLoader } from "@/components/ui";
@@ -23,6 +24,10 @@ import {
   useMatchPlayers,
   useGetSessionResults,
 } from "../../api/get-quiz-session";
+/** The page's way out, at the size of the quiz's own Submit and Next. */
+const ACTION =
+  "flex items-center justify-center gap-2 py-2.5 text-lg font-semibold sm:min-w-[11rem] sm:px-6 sm:py-[clamp(0.5rem,1.6dvh,0.875rem)] sm:text-xl";
+
 interface QuizResultsProps {
   session: QuizSession;
   onRetryQuiz?: () => void;
@@ -109,7 +114,6 @@ export function QuizResults({
           <h1 className="inline-block text-2xl sm:text-[clamp(1.5rem,4.2dvh,2.75rem)] sm:leading-tight font-black tracking-tight text-foreground">
             {session.quizTitle}
           </h1>
-          <div className="mx-auto mt-1.5 h-1 w-16 rounded-full bg-primary/60" />
         </div>
 
         {/* Main Content */}
@@ -171,13 +175,13 @@ export function QuizResults({
         >
           {isMatch ? (
             <>
-              <PlayAgainButton session={session} playerCount={matchPlayers.length} />
+              <PlayAgainButton session={session} playerCount={matchPlayers.length} className={ACTION} />
               <LiftedButton
                 onClick={() => navigate("/my-dashboard/history?tab=multiplayer")}
-                className="flex items-center justify-center gap-2 bg-muted text-foreground"
+                className={cn(ACTION, "bg-muted text-foreground")}
                 liftColor="muted"
               >
-                <History className="h-4 w-4" aria-hidden="true" />
+                <History className="h-5 w-5" aria-hidden="true" />
                 Match history
               </LiftedButton>
             </>
@@ -188,18 +192,18 @@ export function QuizResults({
                   two blue buttons side by side means neither is the obvious one (CLAUDE.md, Styling). */}
               <LiftedButton
                 onClick={handleSelectNewQuiz}
-                className="flex items-center justify-center gap-2"
+                className={ACTION}
               >
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 New Quiz
               </LiftedButton>
 
               <LiftedButton
                 onClick={handleRetryQuiz}
-                className="flex items-center justify-center gap-2 bg-muted text-foreground"
+                className={cn(ACTION, "bg-muted text-foreground")}
                 liftColor="muted"
               >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <RotateCcw className="h-5 w-5" aria-hidden="true" />
                 Try Again
               </LiftedButton>
             </>

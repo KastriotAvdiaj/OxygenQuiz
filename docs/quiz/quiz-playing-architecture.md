@@ -422,6 +422,11 @@ Two fixes, in this order of importance:
    is capped at `min(16rem, 28dvh)` (video `min(18rem, 32dvh)`) everywhere it appears, so the picture
    gives way before the answers do.
 
+**Nothing moves when an answer is picked.** The screen is centred, so the line under Submit (*Click the
+same option again to lock in*) keeps its place from the start (`hint={null}`): appearing, it used to push
+the question and the answers up under the pointer (2026-12-26). The verdict's bar is as tall as Submit and that
+line were, so submitting moves nothing either, unless there is an explanation to show.
+
 **The verdict has no box** (2026-12-22). The answers turn green and red themselves, so a coloured panel
 under them said it twice and took the room. It is now a word on Next's line — mark, *Correct!*, the answer
 time and "next in 3s" on the left, Next on the right — with the explanation in a quiet note above. The word

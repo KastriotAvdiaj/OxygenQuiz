@@ -1,7 +1,7 @@
 // src/components/quiz/QuizOverview.tsx
 
 import type { ReactNode } from "react";
-import { Check, Clock, Target, Trophy, X, type LucideIcon } from "lucide-react";
+import { Clock, Target, Trophy, type LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { QuizSession } from "../../../../../types/quiz-session-types";
 import {
@@ -15,7 +15,8 @@ import { CountUp } from "./count-up";
 import {
   entranceMode,
   type EntranceMode,
-  pillEntrance,
+  countEntrance,
+  markEntrance,
   SCORE_COUNT_AT,
   SCORE_COUNT_S,
   scoreCardEntrance,
@@ -31,25 +32,41 @@ interface QuizOverviewProps {
   entrance?: boolean;
 }
 
+/**
+ * The marks' strokes, each centred on 12,12. Drawn in one svg with their circle: an icon centred in a
+ * round box is two boxes of fractional size, each rounded its own way, and sat a pixel off.
+ */
+const MARKS = {
+  correct: { stroke: "M7 12l3.3 3.3L17 8.6", fill: "fill-emerald-600" },
+  incorrect: { stroke: "M8 8l8 8M16 8l-8 8", fill: "fill-red-600" },
+  timedOut: { stroke: "M12 6.8V12l3.4 2", fill: "fill-amber-600" },
+};
+
 /** How many went one way, with its mark: "3 Correct". */
 const Count = ({
   mode,
   index,
-  icon: Icon,
-  tone,
+  mark,
   children,
 }: {
   mode: EntranceMode;
   index: number;
-  icon: LucideIcon;
-  /** The icon's colour, in its white circle. */
-  tone: string;
+  /** In its colour, ringed in white so it stands off the blue; the words stay white to be read on it. */
+  mark: keyof typeof MARKS;
   children: ReactNode;
 }) => (
-  <motion.li {...pillEntrance(mode, index)} className="flex items-center gap-2 tabular-nums">
-    <span aria-hidden="true" className={`flex h-6 w-6 items-center justify-center rounded-full bg-white ${tone}`}>
-      <Icon className="h-4 w-4" strokeWidth={3} />
-    </span>
+  <motion.li {...countEntrance(mode, index)} className="flex items-center gap-2 tabular-nums">
+    <motion.svg
+      {...markEntrance(mode, index)}
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="h-[1.4em] w-[1.4em] shrink-0 fill-none stroke-white"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="11" strokeWidth="2" className={MARKS[mark].fill} />
+      <path d={MARKS[mark].stroke} strokeWidth="2.75" />
+    </motion.svg>
     <span>{children}</span>
   </motion.li>
 );
@@ -128,19 +145,19 @@ export function QuizOverview({ session, entrance = false }: QuizOverviewProps) {
             <span className="text-xl sm:text-[clamp(1.5rem,5dvh-0.5rem,2.5rem)] font-medium">/ 100</span>
           </div>
 
-          {/* White on the card, each with the answers' own mark (answer-option.tsx). They were pills in
+          {/* White on the card, each with the answers' ✓ or ✕ in its colour. They were pills in
               green, red and yellow until 2026-12-26: coloured text on the blue was under 2:1. */}
           <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-base font-bold sm:gap-x-8 sm:text-[clamp(1.125rem,2.8dvh,1.625rem)]">
-            <Count mode={mode} index={0} icon={Check} tone="text-emerald-700">
+            <Count mode={mode} index={0} mark="correct">
               {stats.correctAnswers} Correct
             </Count>
-            <Count mode={mode} index={1} icon={X} tone="text-red-600">
+            <Count mode={mode} index={1} mark="incorrect">
               {stats.incorrectAnswers} Incorrect
             </Count>
             {/* The score is correct ÷ all questions, so the ones that ran out count too — without
                 this, 3 correct and 1 incorrect read as 43 / 100 with no reason given. */}
             {stats.timeoutAnswers > 0 && (
-              <Count mode={mode} index={2} icon={Clock} tone="text-amber-700">
+              <Count mode={mode} index={2} mark="timedOut">
                 {stats.timeoutAnswers} Timed out
               </Count>
             )}

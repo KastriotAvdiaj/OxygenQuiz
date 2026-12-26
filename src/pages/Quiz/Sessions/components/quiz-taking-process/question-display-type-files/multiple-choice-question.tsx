@@ -168,7 +168,7 @@ export function MultipleChoiceQuestion({
             ? isMulti
               ? `${selectedIds.length} selected — Submit when you've picked all that apply`
               : "Click the same option again to lock in"
-            : undefined
+            : null
         }
       />
       )}

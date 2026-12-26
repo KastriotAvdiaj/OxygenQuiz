@@ -123,8 +123,9 @@ score rather than faded in. Stated 2026-12-02.
 - **The frame is already there.** The title and the tabs don't animate; the score card rises in
   (the catalogue's rise, 300 ms) on the first frame.
 - **The score counts up** from 0 (250 ms in, 850 ms, slowing as it lands) and pops as it lands;
-  the Correct / Incorrect / Timed out counts pop in after it, then the two stats under it rise in
-  (the raw score counting too), then Try Again and New Quiz fade up at ~1250 ms.
+  Correct, Incorrect and Timed out then arrive one after another (160 ms apart), each with its mark
+  popping in, then the two stats under it rise in
+  (the raw score counting too), then Try Again and New Quiz fade up at ~1700 ms.
 - **Nothing waits on it.** The buttons can be pressed from the first frame; the motion only
   delays when they *look* settled. Screen readers get each number's final value, never the count.
 - **Once per visit.** Leaving Overview for Question Review ends the entrance; coming back shows the

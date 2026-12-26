@@ -13,6 +13,7 @@ import { QuestionCard } from "./question-card";
 import { QuestionMedia } from "@/common/QuestionMedia";
 import { creditFrom } from "@/features/media/api/upload-media";
 import { ReportButton } from "@/features/reports/components/report-dialog";
+import { cn } from "@/utils/cn";
 import * as React from "react";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useNotifications } from "@/common/Notifications";
@@ -273,7 +274,15 @@ function TextQuestionDisplay({
       {((instantFeedback && answerResult) || footer) && (
         <motion.div
           {...answerEntrance(0)}
-          className="sticky bottom-0 z-20 -mx-3 bg-gradient-to-t from-background from-80% to-transparent px-3 pb-3 pt-4 sm:-mx-4 sm:px-4 short:pt-3"
+          className={cn(
+            "sticky bottom-0 z-20 -mx-3 bg-gradient-to-t from-background from-80% to-transparent px-3 pb-3 pt-4 sm:-mx-4 sm:px-4 short:pt-3",
+            // As tall as Submit and its hint were, so the centred screen doesn't shift when they give way
+            // to the verdict. An explanation needs more room than that anyway, and a typed answer has no hint.
+            instantFeedback &&
+              !answerResult?.explanation &&
+              question.questionType !== QuestionType.TypeTheAnswer &&
+              "pb-9 short:pb-8"
+          )}
         >
           {instantFeedback && answerResult ? (
             <FeedbackDisplay result={answerResult} note={footerNote} action={footer} />

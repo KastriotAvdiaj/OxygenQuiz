@@ -13,8 +13,12 @@ interface QuizSubmitButtonProps {
   answered: boolean;
   /** Timer ran out. Hides the button. */
   isTimedOut: boolean;
-  /** Optional helper line under the button (e.g. "Click the same option again to lock in"). */
-  hint?: string;
+  /**
+   * Helper line under the button (e.g. "Click the same option again to lock in"). `null` keeps its
+   * line free while there is nothing to say: the screen is centred, so a line that came and went
+   * would move the question and the answers up under the pointer. Leave it out for no line at all.
+   */
+  hint?: string | null;
   /** Stagger delay for the entrance animation, to match each question layout. */
   motionDelay?: number;
   /**
@@ -78,9 +82,9 @@ export function QuizSubmitButton({
         )}
       </LiftedButton>
 
-      {hint && (
-        <p className="text-xs text-muted-foreground animate-in fade-in duration-300">
-          {hint}
+      {hint !== undefined && (
+        <p className="min-h-4 text-center text-xs text-muted-foreground">
+          {hint && <span className="animate-in fade-in duration-300">{hint}</span>}
         </p>
       )}
     </motion.div>

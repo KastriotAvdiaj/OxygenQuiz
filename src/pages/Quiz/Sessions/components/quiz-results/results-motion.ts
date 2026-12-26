@@ -7,9 +7,9 @@ import type { Transition } from "framer-motion";
  *
  *      0 ─ the score card rises in (the title and tabs are already there — the frame, not news)
  *    250 ─ the score counts up from 0 (850 ms, slowing as it lands), then pops
- *   1000 ─ the Correct / Incorrect pills pop in, one after the other
- *   1100 ─ the raw score and time taken rise in, left then right; the raw score counts up
- *   1250 ─ Try Again and New Quiz fade up — pressable from the first frame all the same
+ *   1150 ─ Correct, Incorrect, Timed out arrive one after the other, each with its mark popping in
+ *   1550 ─ the raw score and time taken rise in, left then right; the raw score counts up
+ *   1700 ─ Try Again and New Quiz fade up — pressable from the first frame all the same
  *
  * Longer than a browse page's ~550 ms on purpose: there the motion must never read as lag; here
  * the wait *is* the payoff, and nothing on the page is blocked by it. Played once per visit —
@@ -33,12 +33,13 @@ const AT_REST = { initial: false as const };
 export const SCORE_COUNT_AT = 0.25;
 export const SCORE_COUNT_S = 0.85;
 const SCORE_LANDS_AT = SCORE_COUNT_AT + SCORE_COUNT_S;
-const PILLS_AT = 1.0;
-const PILL_STEP = 0.08;
-export const STATS_AT = 1.1;
+const COUNTS_AT = 1.15;
+/** Far enough apart to be seen as a sequence, and read as one: right, wrong, ran out. */
+const COUNT_STEP = 0.16;
+export const STATS_AT = 1.55;
 const STAT_STEP = 0.08;
 export const STAT_COUNT_S = 0.6;
-const ACTIONS_AT = 1.25;
+const ACTIONS_AT = 1.7;
 
 /** How a stage of the entrance plays: in full, as a fade (reduced motion), or not at all (seen). */
 export type EntranceMode = "full" | "fade" | "none";
@@ -65,12 +66,23 @@ export const scoreLandingPop = (mode: EntranceMode) =>
       }
     : {};
 
-export const pillEntrance = (mode: EntranceMode, index: number) =>
+/** One of the counts under the score: the words rise in, and its mark pops a moment later. */
+export const countEntrance = (mode: EntranceMode, index: number) =>
   staged(mode, {
-    initial: { opacity: 0, scale: 0.6 },
-    animate: { opacity: 1, scale: 1 },
-    transition: { duration: 0.3, delay: PILLS_AT + index * PILL_STEP, ease: POP } satisfies Transition,
+    initial: { opacity: 0, y: 10 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.28, delay: COUNTS_AT + index * COUNT_STEP, ease: LAND } satisfies Transition,
   });
+
+/** Nothing of its own under reduced motion: it fades in with its words. */
+export const markEntrance = (mode: EntranceMode, index: number) =>
+  mode === "full"
+    ? {
+        initial: { scale: 0 },
+        animate: { scale: 1 },
+        transition: { duration: 0.34, delay: COUNTS_AT + index * COUNT_STEP + 0.06, ease: POP } satisfies Transition,
+      }
+    : {};
 
 export const statEntrance = (mode: EntranceMode, index: number) =>
   staged(mode, {
