@@ -100,9 +100,11 @@ namespace QuizAPI.Services.AccountIdentity
             await emailChangeTokenRepository.SaveChangesAsync(ct);
 
             var link = $"{AppLinks.FrontendBaseUrl(configuration)}/confirm-email-change?token={Uri.EscapeDataString(raw)}";
-            var (html, text) = EmailTemplates.Action(
+            var (html, text) = EmailTemplates.Tiles(
                 recipientName: user.Username,
                 preheader: "Confirm your new address. The link is valid for one hour.",
+                tiles: ["A", "→", "B", "✓"],
+                headline: "Same you, new address",
                 intro: "You asked to move your Oxygen Quiz account to this email address. " +
                        "Confirm it and this is where we'll write to you from now on.",
                 buttonLabel: "Confirm new email",
@@ -185,6 +187,7 @@ namespace QuizAPI.Services.AccountIdentity
             var (html, text) = EmailTemplates.Action(
                 recipientName: user.Username,
                 preheader: "The email on your account was just changed.",
+                headline: "Your email address was changed",
                 intro: $"The email address on your Oxygen Quiz account was changed to " +
                        $"{MaskEmail(user.Email)}. If you did this, there is nothing to do. If you " +
                        "didn't, someone has your password — sign in and change it, or contact us.",

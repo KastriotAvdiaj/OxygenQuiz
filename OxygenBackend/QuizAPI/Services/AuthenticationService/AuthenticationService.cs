@@ -734,9 +734,11 @@ public class AuthenticationService(
         await _passwordResetTokenRepository.SaveChangesAsync(ct);
 
         var link = $"{FrontendBaseUrl()}/reset-password?token={Uri.EscapeDataString(raw)}";
-        var (html, text) = EmailTemplates.Action(
+        var (html, text) = EmailTemplates.Tiles(
             recipientName: user.Username,
             preheader: "Your reset link is valid for one hour.",
+            tiles: ["●", "●", "●", "?"],
+            headline: "Forgot the answer?",
             intro: "Someone asked to reset the password on your Oxygen Quiz account. " +
                    "If that was you, choose a new one here.",
             buttonLabel: "Choose a new password",
@@ -841,14 +843,14 @@ public class AuthenticationService(
         await _emailVerificationTokenRepository.SaveChangesAsync(ct);
 
         var link = $"{FrontendBaseUrl()}/confirm-email?token={Uri.EscapeDataString(raw)}";
-        var (html, text) = EmailTemplates.Action(
-            recipientName: user.Username,
+        var (html, text) = EmailTemplates.Question(
             preheader: "One click to confirm your address.",
-            intro: "Confirm your email address to finish setting up your Oxygen Quiz account.",
-            buttonLabel: "Confirm my email",
+            question: $"{user.Username}, is this your email?",
+            lead: "Answer correctly to finish setting up your account.",
+            yesLabel: "Yes, confirm my email",
             url: link,
-            footer: "This link expires in 24 hours. If you didn't sign up for Oxygen Quiz, you " +
-                    "can safely ignore this email.");
+            noText: "I never signed up. Then just ignore this email.",
+            footer: "You have 24 hours to answer. After that the link expires.");
 
         await _emailSender.SendAsync(
             user.Email, "Confirm your Oxygen Quiz email", html, text, ct);

@@ -113,7 +113,7 @@ it back. The cut's source is tombstoned too: its own row if the sweep hasn't tak
 tombstone carrying `SourceContentHash`. A question left without its video can't be played until its
 author gives it another (`IsVideoReady`).
 
-**Emails** use `EmailTemplates.Message` (no button). A send that fails is logged and doesn't undo the
+**Emails** use `EmailTemplates.Message` (no button; [`email-design.md`](../auth/email-design.md)). A send that fails is logged and doesn't undo the
 decision.
 
 ## 5. Repeated notices

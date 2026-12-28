@@ -108,8 +108,8 @@ than by a user who never got their verification link.
    `POST /api/admin/email-check`). Brevo accepted it, with its `messageId`; or refused it, in its
    own words — `Brevo refused it (401): Key not found`; or couldn't be reached; or **no provider is
    configured**, which is the finding on a server whose every email so far was only logged. It is
-   the same sender instance real mail uses — key, client, From address — and the same template as
-   the verification email, so it meets the same spam filters.
+   the same sender instance real mail uses — key, client, From address — and the same frame
+   ([`email-design.md`](email-design.md)), so it meets the same spam filters.
 2. **Delivery is followed through Brevo's events** (`GET /api/admin/email-check/delivery` →
    Brevo's `GET /v3/smtp/statistics/events?messageId=`), every five seconds for up to three
    minutes. The status is the furthest the message got: *Delivered* (the recipient's mail server

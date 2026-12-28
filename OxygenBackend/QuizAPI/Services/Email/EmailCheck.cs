@@ -40,16 +40,18 @@ namespace QuizAPI.Services.Email
         Task<EmailDelivery?> GetDeliveryAsync(string messageId, CancellationToken ct = default);
     }
 
-    /// <summary>The test message itself — the same template as a verification email, so it meets
-    /// the same spam filters.</summary>
+    /// <summary>The test message itself — the same frame and sender as real mail, so it meets the
+    /// same spam filters.</summary>
     public static class TestEmail
     {
         public const string Subject = "Oxygen Quiz — test email";
 
         public static (string Html, string Text) Build(string siteUrl, DateTimeOffset sentAt) =>
-            EmailTemplates.Action(
+            EmailTemplates.Tiles(
                 recipientName: "there",
                 preheader: "Your email check worked: this message arrived.",
+                tiles: ["3", "2", "1", "GO"],
+                headline: "It works!",
                 intro: $"This is a test from Oxygen Quiz's email check, sent at {sentAt:yyyy-MM-dd HH:mm} UTC. "
                     + "If you are reading it, email from the site reaches this inbox. Nothing else needs doing.",
                 buttonLabel: "Open Oxygen Quiz",

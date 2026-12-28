@@ -192,6 +192,7 @@ namespace QuizAPI.Services.AccountClosure
             {
                 var anonymiseAt = user.DeletionRequestedAt!.Value.AddDays(_options.GracePeriodDays);
                 var daysLeft = Math.Max(1, (int)Math.Ceiling((anonymiseAt - DateTime.UtcNow).TotalDays));
+                var inDays = daysLeft == 1 ? "1 day" : $"{daysLeft} days";
 
                 try
                 {
@@ -200,8 +201,9 @@ namespace QuizAPI.Services.AccountClosure
                     // noticing: this is the one email we send whose link needs no secret at all.
                     var (html, text) = EmailTemplates.Action(
                         recipientName: user.Username,
-                        preheader: $"{daysLeft} day(s) left to keep your account.",
-                        intro: $"You asked us to close your Oxygen Quiz account. In {daysLeft} day(s) " +
+                        preheader: $"{inDays} left to keep your account.",
+                        headline: $"Your account closes in {inDays}",
+                        intro: $"You asked us to close your Oxygen Quiz account. In {inDays} " +
                                "we permanently delete the personal data on it — your quizzes and play " +
                                "history stay, but the account itself can no longer be recovered. " +
                                "If you've changed your mind, just log in and it's cancelled.",
