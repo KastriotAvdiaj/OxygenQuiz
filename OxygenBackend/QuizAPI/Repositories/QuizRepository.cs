@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using QuizAPI.Data;
 using QuizAPI.ManyToManyTables;
+using QuizAPI.DTOs.Quiz;
+using QuizAPI.Mapping;
 using QuizAPI.Models;
 using QuizAPI.Models.Quiz;
 using QuizAPI.Repositories.Interfaces;
@@ -156,6 +158,12 @@ namespace QuizAPI.Repositories
         public Task<bool> AnyVideoNotReadyAsync(IReadOnlyCollection<int> questionIds, CancellationToken ct = default) =>
             _context.WhatHappensNextQuestions.IgnoreQueryFilters()
                 .AnyAsync(q => questionIds.Contains(q.Id) && q.MediaAssetId == null, ct);
+
+        public Task<QuizSummaryDTO?> GetSummaryAsync(int quizId, CancellationToken ct = default) =>
+            _context.Quizzes.AsNoTracking().IgnoreQueryFilters()
+                .Where(q => q.Id == quizId && q.DeletedAt == null)
+                .Select(QuizMappers.ProjectSummary)
+                .FirstOrDefaultAsync(ct);
 
         public Task<bool> HasWhatHappensNextAsync(int quizId, CancellationToken ct = default) =>
             _context.QuizQuestions.IgnoreQueryFilters()

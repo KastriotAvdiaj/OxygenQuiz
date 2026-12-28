@@ -50,6 +50,7 @@ const chemistryQuiz: SelectedQuiz = {
   category: "Science",
   difficulty: "Medium",
   questionCount: 12,
+  timeLimitInSeconds: 250,
 };
 
 const quizzes: QuizSummaryDTO[] = [

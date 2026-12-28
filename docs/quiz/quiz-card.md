@@ -43,6 +43,10 @@ card's: the cover art, the category line, the title face, the difficulty bars. T
 primary border and a check on its cover; the host's own list shows *Draft* or *Unlisted* where the
 creator's avatar would be. A quiz with a Video question is shown but can't be picked (ADR 0048).
 
+Once picked, everyone in the lobby sees it standing up again, cover on top
+(`selected-quiz-display.tsx`, 2026-12-29). It is a card to look at, not a button; the host's *Change*
+is above it. The cover shrinks on a short laptop and is dropped under 720px of height.
+
 ## 2. The anatomy
 
 ```

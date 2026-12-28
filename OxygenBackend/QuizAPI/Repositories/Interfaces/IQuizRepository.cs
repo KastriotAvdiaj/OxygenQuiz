@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore.Storage;
 using QuizAPI.ManyToManyTables;
+using QuizAPI.DTOs.Quiz;
 using QuizAPI.Models.Quiz;
 
 namespace QuizAPI.Repositories.Interfaces
@@ -81,6 +82,10 @@ namespace QuizAPI.Repositories.Interfaces
 
         /// <summary>The same, for the questions live in a saved quiz's current version.</summary>
         Task<bool> AnyVideoNotReadyInQuizAsync(int quizId, CancellationToken ct = default);
+
+        /// <summary>One live quiz as its card shows it, at any status — no access check. Null when it
+        /// doesn't exist or is deleted.</summary>
+        Task<QuizSummaryDTO?> GetSummaryAsync(int quizId, CancellationToken ct = default);
 
         /// <summary>Whether the quiz's current version contains a what-happens-next question.</summary>
         Task<bool> HasWhatHappensNextAsync(int quizId, CancellationToken ct = default);

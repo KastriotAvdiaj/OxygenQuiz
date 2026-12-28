@@ -1,5 +1,6 @@
-import { Button } from "@/components/ui/button";
-import { Check, Play } from "lucide-react";
+import { LiftedButton } from "@/common/LiftedButton";
+import { cn } from "@/utils/cn";
+import { Check, CheckCheck, Play } from "lucide-react";
 import type { Participant, SelectedQuiz } from "../../hooks/use-lobby-connection";
 import { startBlockedReason } from "../../utils/lobby-start";
 
@@ -15,18 +16,16 @@ interface LobbyActionsProps {
   onStartQuiz: () => void;
 }
 
-/**
- * Both buttons share this so Ready and Start stay the same size next to each other. Sized to
- * their labels rather than stretched full-width — at full width the pill reads as a banner and
- * the corner radius stops registering; at this width `rounded-md` matches the rest of the app.
- */
-const ACTION_SIZE =
-  "h-8 rounded-md px-3 text-xs font-bold tracking-wide lg:h-9 lg:px-4 lg:text-sm";
+const FACE = "flex w-full items-center justify-center gap-2 font-semibold";
+const MUTED = "bg-muted text-foreground";
 
 /**
- * The lobby's action row. Everyone gets a Ready toggle; the host gets Start Quiz beside it at
- * matching size — starting is the host's goal, but it isn't worth shouting when it's blocked
- * most of the time anyway.
+ * The lobby's action row. Everyone gets a Ready toggle; the host gets Start beside it, the same
+ * size.
+ *
+ * **One blue button at a time, and it is the next step** (CLAUDE.md, Styling): *Ready up* until you
+ * are ready, then *Start* once everyone is. A blocked Start is muted, with the reason above it —
+ * `LiftedButton` keeps its full look when disabled, so a blue one would ask to be pressed.
  *
  * Before a quiz is picked the host gets nothing here: the quiz panel's own prompt says what to do
  * and holds the one button for it. A second "pick a quiz" under it said the same thing twice.
@@ -41,28 +40,24 @@ export const LobbyActions = ({
   onToggleReady,
   onStartQuiz,
 }: LobbyActionsProps) => {
-  // Outlined in both states — toggling ready shouldn't make the button jump between a solid
-  // and a hollow shape. The readied state is carried by the fill tint and the check instead.
   const readyButton = (
-    <Button
+    <LiftedButton
       type="button"
       onClick={onToggleReady}
-      size="none"
-      variant="outline"
-      className={`${ACTION_SIZE} gap-1.5 border-primary text-primary ${
-        isReady
-          ? "bg-primary/15 hover:bg-primary/25"
-          : "bg-transparent hover:bg-primary/10"
-      }`}
+      liftColor={isReady ? "muted" : undefined}
+      outerClassName="w-full"
+      className={cn(FACE, isReady && MUTED)}
     >
-      {isReady && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+      {isReady ? (
+        <CheckCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+      ) : (
+        <Check className="h-4 w-4" aria-hidden="true" />
+      )}
       {isReady ? "Ready" : "Ready up"}
-    </Button>
+    </LiftedButton>
   );
 
-  if (!isHost) {
-    return <div className="flex justify-end">{readyButton}</div>;
-  }
+  if (!isHost) return readyButton;
 
   if (!hasSelectedQuiz) return null;
 
@@ -77,23 +72,24 @@ export const LobbyActions = ({
       {/* On its own line: the panel is too narrow to sit this beside two buttons without
           wrapping them apart, and the buttons staying side by side matters more. */}
       {blockedReason && (
-        <p className="text-center text-[11px] text-muted-foreground">
+        <p className="text-center text-sm text-muted-foreground">
           {blockedReason}
         </p>
       )}
 
-      <div className="flex flex-nowrap items-center justify-end gap-2">
+      <div className="grid grid-cols-2 gap-3">
         {readyButton}
-        <Button
+        <LiftedButton
           type="button"
           onClick={onStartQuiz}
           disabled={!canStartQuiz}
-          size="none"
-          className={`${ACTION_SIZE} gap-1.5 text-white`}
+          liftColor={canStartQuiz ? undefined : "muted"}
+          outerClassName="w-full"
+          className={cn(FACE, !canStartQuiz && "bg-muted text-muted-foreground")}
         >
-          <Play className="h-3.5 w-3.5" />
+          <Play className="h-4 w-4" aria-hidden="true" />
           Start
-        </Button>
+        </LiftedButton>
       </div>
     </div>
   );

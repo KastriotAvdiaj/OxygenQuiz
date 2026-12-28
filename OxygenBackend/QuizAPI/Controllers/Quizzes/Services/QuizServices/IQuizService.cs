@@ -126,6 +126,12 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
         /// </summary>
         Task<Models.Quiz.QuizFormat?> GetFormatAsync(int quizId);
 
+        /// <summary>
+        /// The quiz as its card shows it, or null if it doesn't exist (or is soft-deleted). No access
+        /// check — callers authorize first. What a lobby shows of the host's pick.
+        /// </summary>
+        Task<QuizSummaryDTO?> GetSummaryAsync(int quizId);
+
         /// <summary>True when the quiz's current version has a what-happens-next question — it can
         /// only be played solo for now (ADR 0048).</summary>
         Task<bool> IsSoloOnlyAsync(int quizId);

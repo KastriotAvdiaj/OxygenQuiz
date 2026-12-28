@@ -225,6 +225,12 @@ without scrolling. Checked at 1366×625, 1024×690, 1180×750, 1440×730, 768×9
 a row here means taking the room from the others: measure again at 1366×625, the tightest. A match's
 standings and Question Review are lists, and do scroll.
 
+A small *Quiz results* (*Match results* after a match) sits over the title since 2026-12-29: alone, a
+quiz's title didn't say what the page was. **Question Review is sized the same way there** (its
+`large` prop); the history's side panel and the lobby's review dialog are narrow and keep the small
+size. Its question numbers and arrows are above the card, so they stay under the pointer when one
+question is longer than the last.
+
 ---
 
 ## 3d. There is no between-questions loading state

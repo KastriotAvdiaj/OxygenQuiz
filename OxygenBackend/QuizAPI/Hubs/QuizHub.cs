@@ -473,15 +473,21 @@ public class QuizHub : Hub<IQuizClient>
             if (await quizService.IsSoloOnlyAsync(parsedQuizId))
                 throw new HubException(QuizAPI.Models.WhatHappensNextRules.SoloOnlyMessage);
 
-            // The format is the server's, whatever the payload said: the lobby's rules follow from
-            // it (a board needs exactly 2 players), so it must not be the client's to choose.
+            // Everything shown is read from the quiz, whatever the payload said. The format decides the
+            // lobby's rules (a board needs exactly 2 players), and the image is a URL every player's
+            // browser loads — neither may be the client's to choose.
+            var card = await quizService.GetSummaryAsync(parsedQuizId)
+                ?? throw new HubException("You can't host this quiz.");
             quiz = new SelectedQuizView
             {
                 Id = quiz.Id,
-                Title = quiz.Title,
-                Category = quiz.Category,
-                Difficulty = quiz.Difficulty,
-                QuestionCount = quiz.QuestionCount,
+                Title = card.Title,
+                Category = card.Category,
+                CategoryIcon = card.CategoryIcon,
+                Difficulty = card.Difficulty,
+                QuestionCount = card.QuestionCount,
+                TimeLimitInSeconds = card.TimeLimitInSeconds,
+                ImageUrl = card.ImageUrl,
                 Format = format.ToString(),
             };
         }
@@ -490,8 +496,7 @@ public class QuizHub : Hub<IQuizClient>
         // to anyone who arrives after this point.
         await _sessionManager.SetQuizAsync(sessionId, quiz);
 
-        // Broadcast to all participants. Only the id was authorized above; the title/category/
-        // difficulty ride along purely as display labels (see SelectedQuizView).
+        // Broadcast to all participants.
         await Clients.Group(sessionId).QuizSelected(quiz);
     }
 }

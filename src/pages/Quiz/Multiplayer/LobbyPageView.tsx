@@ -233,24 +233,25 @@ export const LobbyPageView = ({
         {/* ── Bottom right: quiz choice + ready/start ──────────────────────────
             Ahead of chat in the DOM so the stacked mobile column puts the actions
             within reach; `lg:` placement pins it back to the right column. */}
-        {/* Scrolls internally rather than clipping: on a short laptop the row can end up smaller
-            than the quiz card + ready/start buttons, and losing the Start button off the bottom of
-            a panel would be worse than a little scroll inside it. */}
+        {/* On a short laptop the row can be smaller than the card and the buttons. The card is what
+            scrolls then; Ready and Start stay pinned under it. */}
         <LobbyPanel
           title="Quiz"
           className="lg:col-start-2 lg:row-start-2"
-          bodyClassName="lg:overflow-y-auto"
+          bodyClassName="min-h-0"
         >
           <div className="flex h-full min-h-0 flex-col gap-2.5 lg:gap-3">
-            {/* SelectedQuizDisplay owns its own "Change" affordance — it sits beside the
-                caption above the card, so there's no overlay to position from out here. */}
-            <SelectedQuizDisplay
-              selectedQuiz={selectedQuiz}
-              isHost={isHost}
-              onBrowse={isHost ? onOpenQuizSelect : undefined}
-            />
+            {/* The inset leaves room for the Change button's lift and the card's shadow, which a
+                scroller would clip. */}
+            <div className="-m-1.5 flex min-h-0 flex-1 flex-col p-1.5 lg:overflow-y-auto">
+              <SelectedQuizDisplay
+                selectedQuiz={selectedQuiz}
+                isHost={isHost}
+                onBrowse={isHost ? onOpenQuizSelect : undefined}
+              />
+            </div>
 
-            <div className="mt-auto empty:hidden">
+            <div className="shrink-0 empty:hidden">
               <LobbyActions
                 isHost={isHost}
                 isReady={isReady}

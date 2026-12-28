@@ -111,6 +111,9 @@ export function QuizResults({
       <div className="container mx-auto w-full px-3 pb-4 pt-4 sm:px-4 sm:pb-[clamp(0.75rem,3dvh,2rem)] sm:pt-[clamp(0.75rem,8dvh-2.5rem,5rem)] max-w-5xl">
         {/* Header */}
         <div className="mb-4 sm:mb-[clamp(0.75rem,2.5dvh,1.5rem)] text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground sm:text-[clamp(0.75rem,1.7dvh,1rem)] sm:leading-snug">
+            {isMatch ? "Match results" : "Quiz results"}
+          </p>
           <h1 className="inline-block text-2xl sm:text-[clamp(1.5rem,4.2dvh,2.75rem)] sm:leading-tight font-black tracking-tight text-foreground">
             {session.quizTitle}
           </h1>
@@ -120,13 +123,13 @@ export function QuizResults({
         <Tabs value={activeTab} onValueChange={changeTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-4 sm:mb-[clamp(0.75rem,2.5dvh,1.5rem)] h-auto">
             <TabsTrigger value="overview" className="px-2 sm:px-4">
-              <span className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base">
+              <span className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-[clamp(1rem,2dvh,1.25rem)] sm:leading-normal">
                 <BarChart3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 Overview
               </span>
             </TabsTrigger>
             <TabsTrigger value="review" className="px-2 sm:px-4">
-              <span className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base">
+              <span className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-[clamp(1rem,2dvh,1.25rem)] sm:leading-normal">
                 <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 Question Review
               </span>
@@ -155,7 +158,7 @@ export function QuizResults({
             />
 
             {reviewedSession ? (
-              <QuestionReview session={reviewedSession} isOwn={isOwnSession} />
+              <QuestionReview session={reviewedSession} isOwn={isOwnSession} large />
             ) : otherPlayerQuery.isError ? (
               <p className="text-sm text-muted-foreground">
                 Couldn&apos;t load that player&apos;s answers.

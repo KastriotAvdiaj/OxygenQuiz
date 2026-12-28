@@ -277,8 +277,9 @@ to the caller.
 
 - Anyone toggles ready (`ToggleReady`), including the host.
 - Only the host can `SelectQuiz`. The id is validated server-side via
-  `IQuizService.CanHostQuizAsync` (Public, or owned by the host) — the title/category/difficulty in
-  the payload are **display labels only** and are never trusted.
+  `IQuizService.CanHostQuizAsync` (Public, or owned by the host), and **everything the lobby shows
+  of it is read from the quiz** (`IQuizService.GetSummaryAsync`), whatever the payload said: the cover
+  is a URL every player's browser loads, so a crafted pick mustn't choose it (2026-12-29).
 - **The picker has two lists** — *Public* and *My quizzes* (`quiz-selection-dialog.tsx`). The
   second is `scope: "mine"`: the host's own quizzes at any status, which is the only place an
   Unlisted or Draft quiz can be picked. Non-Public ones show their status badge. Players in the lobby
@@ -287,6 +288,8 @@ to the caller.
   `Associations`) from the quiz itself, overwriting whatever the client sent — the lobby's rules
   follow from it, so it can't be the client's to choose. It reaches late joiners with the rest of the
   pick through the `QuizSelected` replay, so no new lobby state was needed.
+- **One blue button at a time, and it is the next step** (`lobby-actions.tsx`): *Ready up* until you
+  are ready, then *Start* once everyone is. A blocked Start is muted, with the reason above it.
 - **An Associations quiz is a Duel, for exactly 2 players** ([`associations.md`](./associations.md)
   §10). While the format is in preview only an admin may pick one; anyone else gets the same "You
   can't host this quiz." as for a quiz they may not host at all.
@@ -429,7 +432,7 @@ from the token, and — once the connection is in a lobby — the name it plays 
 | `JoinSession` | `sessionId` | any authenticated | Converts `SessionJoinException` to `HubException` so the client sees the real cause (`not-found` / `full` / `name-in-use`). Idempotent for an existing participant (matched by account id); adds to the SignalR group only **after** the participant add succeeds. |
 | `LeaveSession` | `sessionId` | participant | Broadcasts `UserLeft`, plus `HostChanged` if the host left. |
 | `ToggleReady` | `sessionId, isReady` | participant | Sets the **caller's** own flag only. |
-| `SelectQuiz` | `sessionId, quiz` | **host** | `quiz` is a `SelectedQuizView`; only `Id` is authorized (`CanHostQuizAsync`), and `Format` is filled by the server. A Board needs an admin host while in preview. |
+| `SelectQuiz` | `sessionId, quiz` | **host** | `quiz` is a `SelectedQuizView`; only `Id` is read: it is authorized (`CanHostQuizAsync`), and the server fills the rest from the quiz. A Board needs an admin host while in preview. |
 | `SendLobbyMessage` | `sessionId, text` | participant | Lobby/Starting phases only. |
 | `StartMatch` | `sessionId` | **host** | Dispatches by the pick's format (§4.3). Rethrows the orchestrator's `InvalidOperationException` as a `HubException`, so the client shows the real reason. |
 | `SubmitAnswer` | `sessionId, answer, clientElapsedMs?` | participant | Returns silently (no throw) when not accepting answers. |

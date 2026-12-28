@@ -60,9 +60,8 @@ export type QuizSummaryDTO = {
 
 /**
  * A multiplayer host's quiz pick, as it travels over SignalR (server counterpart:
- * SelectedQuizView). Only `id` is authorized server-side in QuizHub.SelectQuiz; the other
- * fields are display labels echoed from the host's picker so guests can render the selection
- * without each re-fetching the quiz.
+ * SelectedQuizView). The server fills everything but `id` from
+ * the quiz itself in QuizHub.SelectQuiz, so guests can show its card without each fetching it.
  *
  * Lives here rather than in the lobby hook because both the transport layer
  * (multiplayer-context) and the lobby UI need it.
@@ -71,8 +70,11 @@ export type SelectedQuiz = {
   id: string;
   title: string;
   category?: string | null;
+  categoryIcon?: string | null;
   difficulty?: string | null;
   questionCount?: number | null;
+  timeLimitInSeconds?: number | null;
+  imageUrl?: string | null;
   /**
    * Filled by the server from the quiz, whatever the picker sent — the lobby's rules follow from
    * it: an Associations quiz is a Duel, for exactly 2 players (docs/quiz/multiplayer.md §4.3).
@@ -85,8 +87,11 @@ export const toSelectedQuiz = (quiz: QuizSummaryDTO): SelectedQuiz => ({
   id: quiz.id.toString(),
   title: quiz.title,
   category: quiz.category,
+  categoryIcon: quiz.categoryIcon,
   difficulty: quiz.difficulty,
   questionCount: quiz.questionCount,
+  timeLimitInSeconds: quiz.timeLimitInSeconds,
+  imageUrl: quiz.imageUrl,
   format: quiz.format,
 });
 

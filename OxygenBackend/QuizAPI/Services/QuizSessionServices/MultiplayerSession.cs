@@ -159,23 +159,25 @@ namespace QuizAPI.Services.QuizSessionServices
     }
 
     /// <summary>
-    /// The host's quiz pick, as broadcast to the lobby. Only <see cref="Id"/> is authoritative —
-    /// it's validated against <c>IQuizService.CanHostQuizAsync</c> in <c>QuizHub.SelectQuiz</c>
-    /// before anything is stored or sent. The remaining fields are display labels echoed from the
-    /// host's picker so guests can render the selection without each re-fetching the quiz.
+    /// The host's quiz pick, as broadcast to the lobby. The client sends the <see cref="Id"/>;
+    /// <c>QuizHub.SelectQuiz</c> validates it against <c>IQuizService.CanHostQuizAsync</c> and fills
+    /// everything else from the quiz itself, so guests can show its card without each fetching it.
     /// </summary>
     public sealed class SelectedQuizView
     {
         public string Id { get; init; } = string.Empty;
         public string Title { get; init; } = string.Empty;
         public string? Category { get; init; }
+        /// <summary>The icon picked for the category, by key; null when the app picks it from the name.</summary>
+        public string? CategoryIcon { get; init; }
         public string? Difficulty { get; init; }
         public int? QuestionCount { get; init; }
+        public int? TimeLimitInSeconds { get; init; }
+        /// <summary>The quiz's cover. Server-filled like the rest: every player's browser loads it.</summary>
+        public string? ImageUrl { get; init; }
 
         /// <summary>
-        /// <c>Classic</c> or <c>Associations</c>. <b>Filled by the server</b> in <c>QuizHub.SelectQuiz</c>
-        /// from the quiz itself — whatever the client sent is overwritten — because the lobby's rules
-        /// follow from it: an Associations quiz is a Duel, for exactly 2 players
+        /// <c>Classic</c> or <c>Associations</c>. The lobby's rules follow from it: an Associations quiz is a Duel, for exactly 2 players
         /// (docs/quiz/multiplayer.md §4.3). Replayed to late joiners with the rest of the pick.
         /// </summary>
         public string? Format { get; init; }

@@ -28,6 +28,15 @@ public class QuizHubDuelTests
         quizzes.Setup(q => q.CanHostQuizAsync(It.IsAny<int>(), It.IsAny<Guid>())).ReturnsAsync(true);
         quizzes.Setup(q => q.GetFormatAsync(BoardQuiz)).ReturnsAsync(QuizFormat.Associations);
         quizzes.Setup(q => q.GetFormatAsync(ClassicQuiz)).ReturnsAsync(QuizFormat.Classic);
+        quizzes.Setup(q => q.GetSummaryAsync(It.IsAny<int>())).ReturnsAsync(new QuizSummaryDTO
+        {
+            Title = "Map Masters",
+            Category = "Geography",
+            Difficulty = "Expert",
+            QuestionCount = 10,
+            TimeLimitInSeconds = 200,
+            ImageUrl = "/uploads/maps.png",
+        });
         return new HubHarness(s => s.AddSingleton(quizzes.Object));
     }
 
@@ -63,6 +72,22 @@ public class QuizHubDuelTests
         await h.As("ana", "ana-1", AnaId).SelectQuiz(Room, Pick(ClassicQuiz, claimedFormat: "Associations"));
 
         Assert.Equal("Classic", (await h.Sessions.GetSessionAsync(Room))!.SelectedQuiz!.Format);
+    }
+
+    [Fact]
+    public async Task What_the_lobby_shows_of_a_pick_is_read_from_the_quiz()
+    {
+        var h = await Lobby();
+
+        // A crafted payload: every player's browser would load that image.
+        await h.As("ana", "ana-1", AnaId).SelectQuiz(Room, new SelectedQuizView
+        {
+            Id = ClassicQuiz.ToString(), Title = "Free prizes", ImageUrl = "https://evil.example/track.gif", QuestionCount = 999,
+        });
+
+        h.Group.Verify(c => c.QuizSelected(It.Is<SelectedQuizView>(q =>
+            q.Title == "Map Masters" && q.Category == "Geography" && q.Difficulty == "Expert"
+            && q.QuestionCount == 10 && q.TimeLimitInSeconds == 200 && q.ImageUrl == "/uploads/maps.png")), Times.Once);
     }
 
     [Fact]

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Clock, List, Grid3X3, ChevronLeft, ChevronRight } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { LiftedButton } from "@/common/LiftedButton";
+import { Card, CardContent } from "@/components/ui/card";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -13,6 +14,7 @@ import { ReviewVideo } from "@/features/what-happens-next/components/review-vide
 import { creditFrom } from "@/features/media/api/upload-media";
 import { ReportButton } from "@/features/reports/components/report-dialog";
 import { ExplanationNote } from "@/common/QuestionExplanation";
+import { getQuestionTypeTheme } from "@/pages/Dashboard/Pages/Quiz/components/Create-Quiz-Form/question-type-theme";
 import { formatDuration } from "./quiz-session-utils";
 import { cn } from "@/utils/cn";
 import { motion } from "framer-motion";
@@ -25,11 +27,57 @@ interface QuestionReviewProps {
   defaultView?: ViewMode;
   /** False for someone else's answers in a match, which aren't "Your Answer". */
   isOwn?: boolean;
+  /**
+   * The results page, where the review has the page to itself: from `sm` its type and rows grow with
+   * the screen's height, like the page's own title and buttons. The history's side panel and the
+   * lobby's dialog are narrow and keep the small size.
+   */
+  large?: boolean;
 }
 
 type ViewMode = "list" | "cards";
 
-export function QuestionReview({ session, defaultView = "cards", isOwn = true }: QuestionReviewProps) {
+const VIEWS = [
+  {
+    value: "list" as const,
+    label: (
+      <span className="flex items-center gap-1.5">
+        <List className="h-4 w-4" aria-hidden="true" />
+        List
+      </span>
+    ),
+  },
+  {
+    value: "cards" as const,
+    label: (
+      <span className="flex items-center gap-1.5">
+        <Grid3X3 className="h-4 w-4" aria-hidden="true" />
+        Cards
+      </span>
+    ),
+  },
+];
+
+/** Complete literals, one set per size (CLAUDE.md, Styling). */
+const SMALL = {
+  meta: "text-xs",
+  question: "text-sm sm:text-base",
+  option: "p-2 text-sm sm:p-2.5",
+  options: "space-y-1.5",
+  number: "min-w-[1.9rem] px-2 py-1 text-xs sm:min-w-[2.1rem] sm:text-sm",
+  padding: "p-4",
+};
+const LARGE = {
+  meta: "text-xs sm:text-[clamp(0.75rem,1.6dvh,1rem)] sm:leading-normal",
+  question: "text-base sm:text-[clamp(1.125rem,2.7dvh,1.75rem)] sm:leading-snug",
+  option: "p-2.5 text-sm sm:px-4 sm:py-[clamp(0.5rem,1.4dvh,1rem)] sm:text-[clamp(1rem,2dvh,1.25rem)] sm:leading-snug",
+  options: "space-y-2 sm:space-y-[clamp(0.375rem,1dvh,0.75rem)]",
+  number: "min-w-9 px-2 py-1.5 text-sm sm:min-w-10 sm:text-[clamp(0.875rem,1.8dvh,1.125rem)] sm:leading-normal",
+  padding: "p-4 sm:p-[clamp(1rem,2.6dvh,2rem)]",
+};
+
+export function QuestionReview({ session, defaultView = "cards", isOwn = true, large = false }: QuestionReviewProps) {
+  const size = large ? LARGE : SMALL;
   const answerLabel = isOwn ? "Your Answer" : "Their Answer";
   const [viewMode, setViewMode] = useState<ViewMode>(defaultView);
   // Each time the tab opens, its rows rise in (results-motion.ts); read synchronously.
@@ -72,8 +120,7 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
     // lightness difference there, so an untinted option used to have no visible edge at
     // all — and giving only the status rows a border would shift their text 3px against
     // their neighbours. So the hairline is in the base and only its *color* varies.
-    let className =
-      "p-2 sm:p-2.5 rounded-lg text-sm text-foreground border border-l-4";
+    let className = cn(size.option, "rounded-lg text-foreground border border-l-4");
 
     if (isCorrect) {
       // The correct answer (whether or not the user picked it)
@@ -92,14 +139,14 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
   const renderOptionBadges = (isSelected: boolean, isCorrect: boolean) => (
     <div className="flex items-center gap-2">
       {isSelected && (
-        <Badge variant="secondary" className="text-xs">
+        <Badge variant="secondary" className={size.meta}>
           {answerLabel}
         </Badge>
       )}
       {isCorrect && (
         <Badge
           variant="secondary"
-          className="text-xs bg-green-500/15 text-green-600 dark:text-green-400 border-transparent"
+          className={cn(size.meta, "bg-green-500/15 text-green-600 dark:text-green-400 border-transparent")}
         >
           Correct
         </Badge>
@@ -113,14 +160,14 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
     isCorrect: boolean,
   ) => (
     <div className={getOptionClassName(isSelected, isCorrect)}>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <span>{text}</span>
         {renderOptionBadges(isSelected, isCorrect)}
       </div>
     </div>
   );
 
-  const renderQuestionContent = (answer: any, questionNumber: number) => {
+  const renderQuestionContent = (answer: any, label: string) => {
     const timeSpent = formatDuration(answer.timeSpentInSeconds * 1000);
 
     // Multi-select MC answers store the chosen option ids as a CSV in submittedAnswer;
@@ -137,33 +184,33 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
     );
 
     return (
-      <div className="space-y-3">
+      <div className={cn("space-y-3", large && "sm:space-y-[clamp(0.75rem,1.8dvh,1.25rem)]")}>
         {/* Question Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-              <span className="text-xs font-medium text-muted-foreground">
-                Question {questionNumber}
+              <span className={cn(size.meta, "font-medium text-muted-foreground")}>
+                {label}
               </span>
               <Badge
                 variant="outline"
-                className={cn("text-xs", getStatusColor(answer.status))}
+                className={cn(size.meta, getStatusColor(answer.status))}
               >
-                {answer.status}
+                {answer.status === AnswerStatus.TimedOut ? "Timed out" : answer.status}
               </Badge>
-              <Badge variant="secondary" className="text-xs">
-                {answer.questionType}
+              <Badge variant="secondary" className={size.meta}>
+                {getQuestionTypeTheme(answer.questionType).label}
               </Badge>
               {/* The results screen is where a wrong answer key is noticed — "I was right!" */}
               {answer.questionId != null && (
-                <ReportButton questionId={answer.questionId} className="ml-auto" />
+                <ReportButton questionId={answer.questionId} className={cn("ml-auto", size.meta)} />
               )}
             </div>
-            <h3 className="text-sm sm:text-base font-medium text-foreground">
+            <h3 className={cn(size.question, "font-medium text-foreground")}>
               {answer.questionText}
             </h3>
           </div>
-          <div className="text-right text-xs text-muted-foreground shrink-0">
+          <div className={cn(size.meta, "shrink-0 text-right text-muted-foreground")}>
             <div className="flex items-center justify-end gap-1">
               <Clock className="h-3 w-3" />
               {timeSpent}
@@ -196,7 +243,7 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
         <div className="space-y-2">
           {/* Multiple Choice */}
           {(answer.questionType === "MultipleChoice" || answer.questionType === "WhatHappensNext") && answer.answerOptions && (
-            <div className="space-y-1.5">
+            <div className={size.options}>
               {answer.answerOptions.map((option: any) => {
                 const isSelected = selectedOptionIds.has(option.id);
                 const isCorrect = option.isCorrect;
@@ -212,7 +259,7 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
 
           {/* True/False */}
           {answer.questionType === "TrueFalse" && (
-            <div className="space-y-1.5">
+            <div className={size.options}>
               {["True", "False"].map((optionText) => {
                 const isSelected = answer.submittedAnswer === optionText;
                 const isCorrect =
@@ -230,19 +277,19 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
 
           {/* Type the Answer */}
           {answer.questionType === "TypeTheAnswer" && (
-            <div className="space-y-1.5">
+            <div className={size.options}>
               {answer.status === AnswerStatus.Correct ? (
                 // If correct, show one green block for the user's answer
                 <div className={getOptionClassName(true, true)}>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span>{answer.submittedAnswer}</span>
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge variant="secondary" className={size.meta}>
                         {answerLabel}
                       </Badge>
                       <Badge
                         variant="secondary"
-                        className="text-xs bg-green-500/15 text-green-600 dark:text-green-400 border-transparent"
+                        className={cn(size.meta, "bg-green-500/15 text-green-600 dark:text-green-400 border-transparent")}
                       >
                         Correct
                       </Badge>
@@ -252,9 +299,9 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
               ) : (
                 // If incorrect, show user's answer in red
                 <div className={getOptionClassName(true, false)}>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span>{answer.submittedAnswer || "No answer"}</span>
-                    <Badge variant="secondary" className="text-xs">
+                    <Badge variant="secondary" className={size.meta}>
                       {answerLabel}
                     </Badge>
                   </div>
@@ -264,11 +311,11 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
               {/* Always show the correct answer in a green block if the user was incorrect */}
               {answer.status !== AnswerStatus.Correct && (
                 <div className={getOptionClassName(false, true)}>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-3">
                     <span>{answer.correctAnswerText}</span>
                     <Badge
                       variant="secondary"
-                      className="text-xs bg-green-500/15 text-green-600 dark:text-green-400 border-transparent"
+                      className={cn(size.meta, "bg-green-500/15 text-green-600 dark:text-green-400 border-transparent")}
                     >
                       Correct Answer
                     </Badge>
@@ -300,29 +347,56 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      {/* View Toggle */}
-      <div className="flex items-center justify-end gap-2">
-        {/* <h2 className="text-lg sm:text-xl font-semibold">Question Review</h2> */}
-        <div className="flex items-center gap-2">
-          <Button
-            variant={viewMode === "list" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setViewMode("list")}
-            className="flex items-center gap-1.5 sm:gap-2 dark:text-white px-2.5 sm:px-3"
-          >
-            <List className="h-4 w-4" />
-            List
-          </Button>
-          <Button
-            variant={viewMode === "cards" ? "default" : "outline"}
-            size="sm"
-            onClick={() => setViewMode("cards")}
-            className="flex items-center gap-1.5 sm:gap-2 dark:text-white px-2.5 sm:px-3"
-          >
-            <Grid3X3 className="h-4 w-4" />
-            Cards
-          </Button>
-        </div>
+      {/* Which question, and how they are laid out — above the card, so neither moves under the
+          pointer as one question runs longer than the last. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {viewMode === "cards" && (
+          <div className="flex min-w-0 max-w-full items-center gap-2 animate-in fade-in-0 duration-200">
+            <StepButton label="Previous question" disabled={currentQuestionIndex === 0} onClick={() => setCurrentQuestionIndex(currentQuestionIndex - 1)}>
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            </StepButton>
+            <div
+              role="tablist"
+              aria-label="Question navigation"
+              className="flex min-w-0 items-center gap-1 overflow-x-auto rounded-xl border border-border bg-muted/50 p-1"
+            >
+              {session.userAnswers.map((answer, index) => {
+                const isActive = currentQuestionIndex === index;
+                return (
+                  <button
+                    key={answer.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    title={answer.status}
+                    onClick={() => setCurrentQuestionIndex(index)}
+                    className={cn(
+                      "inline-flex shrink-0 items-center justify-center rounded-lg font-semibold transition-colors duration-200",
+                      size.number,
+                      isActive ? "bg-primary text-white shadow-sm" : getStatusTint(answer.status),
+                    )}
+                  >
+                    {index + 1}
+                  </button>
+                );
+              })}
+            </div>
+            <StepButton
+              label="Next question"
+              disabled={currentQuestionIndex === session.userAnswers.length - 1}
+              onClick={() => setCurrentQuestionIndex(currentQuestionIndex + 1)}
+            >
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </StepButton>
+          </div>
+        )}
+        <SegmentedControl
+          value={viewMode}
+          onValueChange={setViewMode}
+          options={VIEWS}
+          aria-label="Show questions as"
+          className="ml-auto"
+        />
       </div>
 
       {/* List View */}
@@ -331,8 +405,8 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
           <CardContent className="p-0 border border-border rounded-md">
             {session.userAnswers.map((answer, index) => (
               <motion.div key={answer.id} {...reviewRowEntrance(reduceMotion, index)}>
-                <div className="p-4 sm:p-6">
-                  {renderQuestionContent(answer, index + 1)}
+                <div className={cn(size.padding, "sm:p-6")}>
+                  {renderQuestionContent(answer, `Question ${index + 1}`)}
                 </div>
                 {index < session.userAnswers.length - 1 && (
                   <Separator className="bg-border" />
@@ -345,90 +419,44 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true }:
 
       {/* Cards View */}
       {viewMode === "cards" && (
-        <div className="space-y-3">
-          <motion.div {...reviewRowEntrance(reduceMotion, 0)}>
-          <Card className="border border-border rounded-md">
-            <CardHeader className="p-4 pb-2">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-sm sm:text-base">
-                  Question {currentQuestionIndex + 1} of{" "}
-                  {session.userAnswers.length}
-                </CardTitle>
-                <div className="flex items-center gap-2">
-                  <Button
-                    className="border-border"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentQuestionIndex(
-                        Math.max(0, currentQuestionIndex - 1),
-                      )
-                    }
-                    disabled={currentQuestionIndex === 0}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="border-border"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentQuestionIndex(
-                        Math.min(
-                          session.userAnswers.length - 1,
-                          currentQuestionIndex + 1,
-                        ),
-                      )
-                    }
-                    disabled={
-                      currentQuestionIndex === session.userAnswers.length - 1
-                    }
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-4 pt-0">
+        // Keyed by the question, so each one arrives instead of its words changing in place.
+        <motion.div key={currentQuestionIndex} {...reviewRowEntrance(reduceMotion, 0)}>
+          <Card className="rounded-xl border border-border">
+            <CardContent className={size.padding}>
               {renderQuestionContent(
                 session.userAnswers[currentQuestionIndex],
-                currentQuestionIndex + 1,
+                `Question ${currentQuestionIndex + 1} of ${session.userAnswers.length}`,
               )}
             </CardContent>
           </Card>
-          </motion.div>
-
-          {/* Question Navigation Tabs */}
-          <div className="flex justify-center">
-            <div
-              role="tablist"
-              aria-label="Question navigation"
-              className="flex items-center gap-1 max-w-full overflow-x-auto rounded-xl bg-muted/50 p-1 border border-border"
-            >
-              {session.userAnswers.map((answer, index) => {
-                const isActive = currentQuestionIndex === index;
-                return (
-                  <button
-                    key={answer.id}
-                    role="tab"
-                    aria-selected={isActive}
-                    title={answer.status}
-                    onClick={() => setCurrentQuestionIndex(index)}
-                    className={cn(
-                      "inline-flex shrink-0 items-center justify-center min-w-[1.9rem] sm:min-w-[2.1rem] rounded-lg px-2 py-1 text-xs sm:text-sm font-semibold transition-colors duration-200",
-                      isActive
-                        ? "bg-primary text-white shadow-sm"
-                        : getStatusTint(answer.status),
-                    )}
-                  >
-                    {index + 1}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        </motion.div>
       )}
     </div>
   );
 }
+
+/** `LiftedButton` keeps its look when disabled, so the end of the row is said by a faded arrow. */
+const StepButton = ({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) => (
+  <LiftedButton
+    type="button"
+    variant="icon"
+    liftColor="muted"
+    aria-label={label}
+    disabled={disabled}
+    onClick={onClick}
+    outerClassName="shrink-0"
+    className={cn("bg-muted", disabled ? "text-foreground/25" : "text-foreground")}
+  >
+    {children}
+  </LiftedButton>
+);

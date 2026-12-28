@@ -1,10 +1,13 @@
 import { EditPencil } from "@/components/icons/edit-pencil";
-import type { ReactNode } from "react";
 import { Search } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
-import { Button } from "@/components/ui/button";
 import type { SelectedQuiz } from "../../hooks/use-lobby-connection";
 import { isDuelPick } from "../../utils/lobby-start";
+import { categoryIcon } from "@/pages/Quiz/components/category-icon";
+import { difficultyRank, quizSizeLabel } from "@/pages/Quiz/components/quiz-card/card-model";
+import { DifficultyMeter } from "@/pages/Quiz/components/quiz-card/card-parts";
+import { QuizCoverArt } from "@/pages/Quiz/components/quiz-card/quiz-cover-art";
+import { secondsToMinutes } from "@/pages/Quiz/components/quiz-duration";
 import { CategoryCover } from "@/pages/Quiz/components/cover-art";
 import { cn } from "@/utils/cn";
 
@@ -15,21 +18,62 @@ interface SelectedQuizDisplayProps {
   onBrowse?: () => void;
 }
 
-/** Category / difficulty / length chips. Difficulties are user-defined here, so no colour map. */
-const MetaChip = ({ children }: { children: string }) => (
-  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground lg:text-[11px]">
-    {children}
-  </span>
-);
+/**
+ * The pick, as the catalogue's card (docs/quiz/quiz-card.md §1a): the cover everyone will recognise
+ * it by, its category, title, difficulty and size. Not a button — changing it is the button above.
+ */
+const PickedQuizCard = ({ quiz }: { quiz: SelectedQuiz }) => {
+  const isBoard = isDuelPick(quiz);
+  const CategoryIcon = categoryIcon(quiz.category ?? "", quiz.categoryIcon);
+  const { count, label } = quizSizeLabel({
+    format: isBoard ? "Associations" : "Classic",
+    questionCount: quiz.questionCount ?? 0,
+  });
+  const facts = [
+    // A Board has no questions — it's played as a Duel (docs/quiz/associations.md §10).
+    isBoard ? "Board · duel for 2" : count ? `${count} ${label}` : null,
+    quiz.timeLimitInSeconds ? secondsToMinutes(quiz.timeLimitInSeconds) : null,
+  ].filter((fact): fact is string => fact !== null);
 
-const Label = ({ children }: { children: ReactNode }) => (
-  <div className="mb-1 flex min-h-[1.5rem] items-center justify-between gap-2">
-    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-      Selected quiz
-    </p>
-    {children}
-  </div>
-);
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm dark:border-foreground/15">
+      {/* The cover gives way on a short laptop, and goes on the shortest: the title and the size are
+          what the players need, and they should fit without scrolling. */}
+      <div className="h-32 overflow-hidden bg-muted dark:bg-foreground/[0.06] lg:h-[clamp(4.5rem,34dvh-11rem,12rem)] lg:[@media(max-height:719px)]:hidden">
+        <QuizCoverArt
+          category={quiz.category ?? ""}
+          icon={quiz.categoryIcon}
+          imageUrl={quiz.imageUrl}
+          isBoard={isBoard}
+          fit="meet"
+          eager
+        />
+      </div>
+      <div className="space-y-1 p-3 lg:p-3.5">
+        {quiz.category && (
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <CategoryIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{quiz.category}</span>
+          </p>
+        )}
+        <p className="line-clamp-2 font-quiz text-base font-bold leading-snug tracking-wide text-foreground lg:text-lg lg:leading-snug">
+          {quiz.title}
+        </p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs text-muted-foreground">
+          {quiz.difficulty && (
+            <DifficultyMeter difficulty={quiz.difficulty} rank={difficultyRank(quiz.difficulty)} />
+          )}
+          {facts.map((fact, i) => (
+            <span key={fact} className="flex items-center gap-2 tabular-nums">
+              {(i > 0 || quiz.difficulty) && <span aria-hidden="true">·</span>}
+              {fact}
+            </span>
+          ))}
+        </p>
+      </div>
+    </div>
+  );
+};
 
 /** Three of the catalogue's covers, fanned like a hand of cards. Hovering the prompt spreads them. */
 const FAN = [
@@ -85,49 +129,25 @@ export const SelectedQuizDisplay = ({
     );
   }
 
-  const questionCount = selectedQuiz.questionCount ?? 0;
-  const chips = [
-    selectedQuiz.category,
-    selectedQuiz.difficulty,
-    // A Board has no questions — it's played as a Duel (docs/quiz/associations.md §10).
-    isDuelPick(selectedQuiz)
-      ? "Board · duel for 2"
-      : questionCount > 0
-        ? `${questionCount} ${questionCount === 1 ? "question" : "questions"}`
-        : null,
-  ].filter((chip): chip is string => Boolean(chip));
-
   return (
-    <div className="min-w-0 animate-in fade-in-0 duration-200">
-      {/* The "Selected quiz" caption sits above the card rather than inside it — the card is the
-          quiz, and captioning it from outside keeps the card itself to just the real content. */}
-      <Label>
+    // Keyed by the quiz, so a changed pick fades in rather than swapping under the reader.
+    <div key={selectedQuiz.id} className="min-w-0 animate-in fade-in-0 duration-300">
+      <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Selected quiz</p>
         {isHost && onBrowse && (
-          <Button
+          <LiftedButton
             type="button"
-            size="none"
-            variant="ghost"
+            size="sm"
+            liftColor="muted"
             onClick={onBrowse}
-            className="h-6 gap-1 rounded-md px-2 text-[11px] text-muted-foreground hover:text-primary"
+            className="flex items-center gap-2 bg-muted text-foreground"
           >
-            <EditPencil className="h-3 w-3" />
+            <EditPencil className="h-3.5 w-3.5" aria-hidden="true" />
             Change
-          </Button>
-        )}
-      </Label>
-
-      <div className="rounded-lg border border-primary/30 bg-primary/5 p-2.5 lg:p-3">
-        <p className="truncate font-quiz text-sm font-bold tracking-wide text-foreground lg:text-base">
-          {selectedQuiz.title}
-        </p>
-        {chips.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {chips.map((chip) => (
-              <MetaChip key={chip}>{chip}</MetaChip>
-            ))}
-          </div>
+          </LiftedButton>
         )}
       </div>
+      <PickedQuizCard quiz={selectedQuiz} />
     </div>
   );
 };

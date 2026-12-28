@@ -301,6 +301,33 @@ public class ClassicEntryPointGuardTests
         Assert.Null(await sut.GetFormatAsync(quiz.Id + 999));
     }
 
+    /// <summary>What the lobby shows of a pick — a host may pick their own Draft.</summary>
+    [Fact]
+    public async Task GetSummary_ReadsADraft_OrNullForAMissingQuiz()
+    {
+        await using var ctx = NewContext();
+        // The card's names are joins, so unlike the format this one needs the lookup rows.
+        var category = new QuizAPI.Models.QuestionCategory { Name = "Geography", UserId = OwnerId };
+        var language = new QuizAPI.Models.QuestionLanguage { Language = "English", UserId = OwnerId };
+        var difficulty = new QuizAPI.Models.QuestionDifficulty { Level = "Expert", UserId = OwnerId };
+        ctx.AddRange(category, language, difficulty);
+        if (await ctx.Users.FindAsync(OwnerId) is null)
+            ctx.Users.Add(new QuizAPI.Models.User
+            {
+                Id = OwnerId, Username = "owner", ImmutableName = "owner", Email = "owner@example.com",
+                PasswordHash = "x", ProfileImageUrl = string.Empty,
+            });
+        var quiz = AddBoardQuiz(ctx, QuizStatus.Draft);
+        (quiz.CategoryId, quiz.LanguageId, quiz.DifficultyId) = (category.Id, language.Id, difficulty.ID);
+        await ctx.SaveChangesAsync();
+
+        var sut = QuizServiceFor(ctx);
+
+        Assert.Equal("Geography", (await sut.GetSummaryAsync(quiz.Id))!.Category);
+        Assert.Equal(quiz.Title, (await sut.GetSummaryAsync(quiz.Id))!.Title);
+        Assert.Null(await sut.GetSummaryAsync(quiz.Id + 999));
+    }
+
     // ── The wire ────────────────────────────────────────────────────────────
 
     [Theory]
