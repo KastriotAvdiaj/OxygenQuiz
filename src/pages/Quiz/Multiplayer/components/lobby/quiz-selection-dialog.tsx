@@ -39,18 +39,16 @@ export const QuizSelectionDialog = ({
    * (docs/quiz/quiz-visibility.md, "Unlisted via multiplayer lobby").
    */
   const [scope, setScope] = useState<LobbyQuizScope>("public");
-  // The facet panel is tucked behind a toggle — dialog space is tight.
-  const [filtersOpen, setFiltersOpen] = useState(false);
   // Read before the facets: they start on English (default-language.ts), as /choose-quiz does.
   // Undefined until loaded — the default appears once they arrive.
   const { data: languages } = useQuestionLanguageData({});
 
   const debouncedSearch = useDebounce(searchQuery, 400);
 
-  // Multi-select facets (category / difficulty / language) → `in` filter rules.
+  // One category, difficulty and language each → `in` filter rules.
   const {
     selections,
-    toggle,
+    setFacet,
     clear: clearFacets,
     filters,
     activeCount: facetCount,
@@ -71,7 +69,16 @@ export const QuizSelectionDialog = ({
     filters,
   };
 
-  const { data: quizData, isLoading } = useSearchQuizzes({ scope, query });
+  const { data: quizData, isLoading, isPlaceholderData } = useSearchQuizzes({
+    scope,
+    query,
+    queryConfig: {
+      // The results stay while the next arrive — within one list. The other list's quizzes under
+      // this tab would be the wrong ones, and pressable.
+      placeholderData: (previous, previousQuery) =>
+        previousQuery?.queryKey[2] === scope ? previous : undefined,
+    },
+  });
 
   const quizzes = quizData?.items ?? [];
   const pagination = quizData ? pagedResponseToPagination(quizData) : undefined;
@@ -112,17 +119,15 @@ export const QuizSelectionDialog = ({
       onSearchChange={setSearchQuery}
       resultCount={quizData?.totalItems ?? quizzes.length}
       onClearFilters={clearFilters}
-      filtersOpen={filtersOpen}
-      onFiltersOpenChange={setFiltersOpen}
       facetCount={facetCount}
       showUnspecified={showUnspecified}
       categories={categories}
       difficulties={difficulties}
       languages={languages ?? []}
       selections={selections}
-      onToggleFacet={toggle}
-      onClearFacets={clearFacets}
+      onSetFacet={setFacet}
       isLoading={isLoading}
+      isRefreshing={isPlaceholderData}
       quizzes={quizzes}
       onSelectQuiz={handleQuizSelect}
       pagination={pagination}

@@ -26,15 +26,11 @@ export interface FacetOption {
  * fallback, since an unsupported unit inside `min()` invalidates the whole
  * declaration and would silently restore the uncapped behaviour.
  *
- * Raised 2026-10-11 (15rem/38dvh to 20rem/48dvh, and 9rem/26dvh to 12rem/34dvh compact): about
+ * Raised 2026-10-11 (15rem/38dvh to 20rem/48dvh): about
  * six rows showed at a time, which made a category list of twenty feel like a keyhole.
  */
 export const FACET_LIST_MAX_HEIGHT =
   "max-h-80 supports-[height:100dvh]:max-h-[min(20rem,48dvh)]";
-
-/** Tighter cap for side-by-side layouts (the multiplayer dialog's 3-up grid). */
-export const FACET_LIST_MAX_HEIGHT_COMPACT =
-  "max-h-48 supports-[height:100dvh]:max-h-[min(12rem,34dvh)]";
 
 
 interface FacetSectionProps {

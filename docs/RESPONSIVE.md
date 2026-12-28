@@ -290,8 +290,7 @@ scrollable region.** Not the page's scroll, not the panel's — its own.
   ```
 
 - **Define the cap once, as an exported constant, and use it in every variant.**
-  `FACET_LIST_MAX_HEIGHT` / `FACET_LIST_MAX_HEIGHT_COMPACT` in
-  `facet-section.tsx` are the reference. Per-call-site max-height strings are how
+  `FACET_LIST_MAX_HEIGHT` in `facet-section.tsx` is the reference. Per-call-site max-height strings are how
   one variant ends up uncapped — the sidebar used to pass `""` on the theory that
   the panel's outer scroll would handle it, so on that one screen the growth
   problem was merely moved from the page to a 25-item scroll column.
@@ -539,6 +538,9 @@ with `env(safe-area-inset-*)`. If you ever add a fixed bottom bar, pad it with
   pin the message list to a hard-coded `lg:h-[17rem]` precisely *because* the
   chain wasn't there — and that pushed the board past the fold on a laptop.
   Fix the chain rather than guessing a pixel height.
+
+  *And cap it at the other end.* The board stops at `56rem` and sits in the middle of the shell: on a
+  27" screen the chat had taken every pixel left, 900px of empty panel (2026-12-28).
 
   Check at a short desktop viewport (≈768px tall). It's easy to build one of
   these on a large monitor and never see the overflow. Known gap: an

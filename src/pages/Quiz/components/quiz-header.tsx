@@ -172,7 +172,8 @@ export function QuizToolbar<S extends string = SortOption>({
 
         {/* Sort + count — pinned to the right on desktop */}
         <div
-          className="flex items-center gap-2 sm:gap-3 basis-full sm:basis-auto sm:ml-auto"
+          // Without a sort there is only the count, which fits beside Clear on a phone.
+          className={cn("ml-auto flex items-center gap-2 sm:gap-3", sortBy !== undefined && "basis-full sm:basis-auto")}
         >
           {sortBy !== undefined && onSortChange && (
             <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">

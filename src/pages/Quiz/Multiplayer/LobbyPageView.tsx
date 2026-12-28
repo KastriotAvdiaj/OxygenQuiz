@@ -197,8 +197,12 @@ export const LobbyPageView = ({
           always sits inside one screen on a laptop.
           `lg:h-full` only works here because the shell above sets a real height — see the note
           on shellClassName before changing either.
-          Below lg it's a plain stacked column that scrolls. */}
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 sm:gap-6 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] xl:gap-8">
+          Below lg it's a plain stacked column that scrolls.
+
+          The cap is for big monitors: without it the chat took every pixel left, some 900px of
+          empty panel on a 27" screen, with the message box a long way from the players. Past 56rem
+          the board stops growing and the shell's `justify-center` keeps it in the middle. */}
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 sm:gap-6 lg:h-full lg:max-h-[56rem] lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] xl:gap-8">
         {/* ── Top left: the roster ─────────────────────────────────────────── */}
         <LobbyPanel
           title="Players"
@@ -246,7 +250,7 @@ export const LobbyPageView = ({
               onBrowse={isHost ? onOpenQuizSelect : undefined}
             />
 
-            <div className="mt-auto">
+            <div className="mt-auto empty:hidden">
               <LobbyActions
                 isHost={isHost}
                 isReady={isReady}

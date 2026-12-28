@@ -216,7 +216,7 @@ to emit `FilterRule[]` instead of its bespoke per-field reducer — tracked belo
   languages, visibility, published/active tri-states, admin **author** filter, date range, pills).
   Used by the admin Quizzes page and **MyQuizzes** (scope `mine`, no author filter).
 - Public catalogue pickers (`/choose-quiz` and the multiplayer lobby dialog): faceted
-  multi-select filters in `src/pages/Quiz/components/quiz-filters/` — `useQuizFilterState`
+  filters in `src/pages/Quiz/components/quiz-filters/` — `useQuizFilterState`
   holds the selections and serializes each facet to one `in` rule
   (`categoryId`/`difficultyId`/`languageId`). `/choose-quiz` renders them in its own filter bar
   (`catalogue-filter-bar.tsx`: category chips, difficulty and language menus, a bottom sheet on
@@ -225,7 +225,8 @@ to emit `FilterRule[]` instead of its bespoke per-field reducer — tracked belo
   In the sidebar/drawer the groups are an accordion — opening one closes the other
   (`FacetAccordionContext`), so two stacked lists never overflow the panel into a scrollbar;
   sections passed through the panel's `children` (history's Status) join it automatically.
-  The compact multiplayer dialog lays facets side by side and keeps them independent.
+  The lobby dialog has three selects beside its search (`quiz-picker-filters.tsx`, 2026-12-28): one
+  choice each, the category searchable. Its checkbox lists pushed the quizzes down as they opened.
   See docs/quiz/quiz-discovery.md for how the facets compose with the variety sort.
 
 **Play history** ✅ wired end-to-end (2026-09-26):

@@ -17,11 +17,12 @@ serialized as `in` rules), the sort options (`quiz-sort.ts`) and the same defaul
 
 - **Single player** — `/choose-quiz` (`src/pages/Quiz/Quiz-Selection.tsx`), laid out as in
   "The page" below. Its own filter bar (`catalogue-filter-bar.tsx`) since 2026-11-23; the
-  left sidebar and drawer (`QuizFilterPanel`) it had before are now only the lobby's and the
+  left sidebar and drawer (`QuizFilterPanel`) it had before are now only the
   play history's.
 - **Multiplayer** — the lobby's quiz picker dialog
   (`src/pages/Quiz/Multiplayer/components/lobby/quiz-selection-dialog.tsx`);
-  the panel sits behind a "Filters" toggle in its compact variant
+  category, difficulty and language are selects beside the search, one choice each, and its cards
+  are the catalogue's lying down ([`quiz-card.md`](quiz-card.md), §1a)
 
 ## The page
 
@@ -165,8 +166,7 @@ extension points exist for that and are safe to reuse: `QuizToolbar` takes a
 `sortOptions` map (value → label) in place of the catalogue's options, and
 `QuizFilterPanel` renders `children` after its three facets. In the sidebar and drawer
 the facets behave as an accordion — opening one closes the other — so two long lists
-never stack into a scrolling panel; the compact multiplayer variant keeps them
-independent because it lays them side by side.
+never stack into a scrolling panel.
 
 Both pickers default to the variety order (`DEFAULT_SORT = "variety"` in `quiz-sort.ts`, re-exported
 by `quiz-header.tsx`), shown as *Featured* — it was *Mixed Categories* until 2026-12-22, which beside

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Check, Play, Gamepad2 } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import type { Participant, SelectedQuiz } from "../../hooks/use-lobby-connection";
 import { startBlockedReason } from "../../utils/lobby-start";
 
@@ -28,9 +28,8 @@ const ACTION_SIZE =
  * matching size — starting is the host's goal, but it isn't worth shouting when it's blocked
  * most of the time anyway.
  *
- * Before a quiz is picked this renders a status line instead of buttons: the quiz panel's own
- * dashed "select a quiz" card is the one real entry point for that action. Two clickable
- * "Browse & Select Quiz" targets doing the same thing was the bug this replaced.
+ * Before a quiz is picked the host gets nothing here: the quiz panel's own prompt says what to do
+ * and holds the one button for it. A second "pick a quiz" under it said the same thing twice.
  */
 export const LobbyActions = ({
   isHost,
@@ -65,14 +64,7 @@ export const LobbyActions = ({
     return <div className="flex justify-end">{readyButton}</div>;
   }
 
-  if (!hasSelectedQuiz) {
-    return (
-      <div className="flex h-8 w-full items-center justify-center gap-2 rounded-md border-2 border-dashed border-border px-3 text-center text-xs font-semibold text-muted-foreground lg:h-9">
-        <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
-        Pick a quiz to get started
-      </div>
-    );
-  }
+  if (!hasSelectedQuiz) return null;
 
   // Why the game can't start yet — shown as text, not as a dead-looking button. The same rule
   // that disables the button (lobby-start.ts), so the two can't disagree; a Board's is exactly 2.

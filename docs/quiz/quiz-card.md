@@ -35,6 +35,14 @@ Rendered by `Quiz-Selection.tsx` at `/choose-quiz` — in the grid (`CATALOGUE_G
 `auto-rows-fr`: every card in a row is the height of the tallest) and on the shelves above it
 (*New picks*, *New: Associations boards*).
 
+## 1a. In the lobby's picker
+
+A host picks from a dialog, so there the card lies down: the cover on the left, the text beside it,
+two columns (`Multiplayer/components/lobby/lobby-quiz-card.tsx`, 2026-12-28). Everything else is this
+card's: the cover art, the category line, the title face, the difficulty bars. The current pick has a
+primary border and a check on its cover; the host's own list shows *Draft* or *Unlisted* where the
+creator's avatar would be. A quiz with a Video question is shown but can't be picked (ADR 0048).
+
 ## 2. The anatomy
 
 ```

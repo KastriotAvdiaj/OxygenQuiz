@@ -70,7 +70,6 @@ const meta = {
     scope: "public",
     searchQuery: "",
     resultCount: quizzes.length,
-    filtersOpen: false,
     facetCount: 0,
     categories,
     difficulties,
@@ -82,9 +81,7 @@ const meta = {
     onScopeChange: fn(),
     onSearchChange: fn(),
     onClearFilters: fn(),
-    onFiltersOpenChange: fn(),
-    onToggleFacet: fn(),
-    onClearFacets: fn(),
+    onSetFacet: fn(),
     onSelectQuiz: fn(),
     onPageChange: fn(),
   },
@@ -107,6 +104,11 @@ export const Loading: Story = {
   args: { isLoading: true, quizzes: [] },
 };
 
+/** Shown but not choosable: Video questions are solo-only (ADR 0048). */
+export const WithSoloOnlyQuiz: Story = {
+  args: { quizzes: [...quizzes, makeQuiz({ id: 4, title: "What Happens Next?", hasWhatHappensNext: true })] },
+};
+
 export const NoResults: Story = {
   args: {
     quizzes: [],
@@ -124,9 +126,10 @@ export const NoResultsWithActiveFacets: Story = {
   },
 };
 
-export const FiltersOpen: Story = {
+/** The results on screen while a changed filter fetches the next. */
+export const Refreshing: Story = {
   args: {
-    filtersOpen: true,
+    isRefreshing: true,
     facetCount: 1,
     selections: { categoryIds: [1], difficultyIds: [], languageIds: [] },
   },

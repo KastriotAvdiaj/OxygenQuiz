@@ -10,8 +10,6 @@ import { isUnspecifiedLookup } from "@/pages/Dashboard/Pages/Question/Entities/l
 import { FacetAccordionContext } from "./facet-accordion";
 import {
   FacetSection,
-  FACET_LIST_MAX_HEIGHT,
-  FACET_LIST_MAX_HEIGHT_COMPACT,
   type FacetOption,
 } from "./facet-section";
 import type { QuizFacetKey, QuizFilterSelections } from "./use-quiz-filter-state";
@@ -25,12 +23,6 @@ interface QuizFilterPanelProps {
   onClearAll: () => void;
   activeCount: number;
   /**
-   * "sidebar" (default) — standalone card for the /choose-quiz left column and
-   * the mobile drawer. "compact" — frameless, tighter spacing, facets closed by
-   * default and side-by-side where width allows; for the multiplayer dialog.
-   */
-  variant?: "sidebar" | "compact";
-  /**
    * Offer the seeded "Unspecified" row as a facet. Off by default: it is an internal default,
    * and a public quiz can never carry it, so for a player it only ever filters to nothing.
    * Callers pass `useCanSelectUnspecifiedLookup()` — the dashboard selects' rule, catalog admins
@@ -41,8 +33,8 @@ interface QuizFilterPanelProps {
   /**
    * When true (desktop sidebar), the panel fills its parent's height and scrolls
    * its facet list internally — the header stays pinned and the panel never grows
-   * past the viewport. Left false for the mobile drawer / compact dialog, which
-   * scroll as a whole.
+   * past the viewport. Left false for the mobile drawer, which scrolls
+   * as a whole.
    */
   fillHeight?: boolean;
   /**
@@ -75,8 +67,8 @@ interface QuizFilterPanelProps {
  * Size contract: the panel's height is bounded by the layout, never by the data.
  * Every facet list caps itself and scrolls internally (`FACET_LIST_MAX_HEIGHT`),
  * so seeding another twenty categories changes what's inside a facet, not the
- * footprint of the panel or the length of the page. Outside the compact
- * dialog the facets are an accordion (one open at a time), so at most one
+ * footprint of the panel or the length of the page. The
+ * facets are an accordion (one open at a time), so at most one
  * capped list is ever expanded. The outer dvh cap below is the second line of
  * defence, for a short viewport where even that doesn't fit.
  */
@@ -88,7 +80,6 @@ export function QuizFilterPanel({
   onToggle,
   onClearAll,
   activeCount,
-  variant = "sidebar",
   showUnspecified = false,
   fillHeight = false,
   frameless = false,
@@ -118,11 +109,7 @@ export function QuizFilterPanel({
     [languages, showUnspecified]
   );
 
-  const compact = variant === "compact";
-
-  // Sidebar / drawer: one facet open at a time (see FacetAccordionContext). The
-  // compact dialog lays facets out side by side, where independent sections
-  // don't stack and so can stay open together.
+  // One facet open at a time (see FacetAccordionContext).
   const [openId, setOpenId] = useState<string | null>(null);
   const accordion = useMemo(() => ({ openId, setOpenId }), [openId]);
 
@@ -137,7 +124,7 @@ export function QuizFilterPanel({
   ];
 
   return (
-    <FacetAccordionContext.Provider value={compact ? null : accordion}>
+    <FacetAccordionContext.Provider value={accordion}>
       <div
         className={cn(
           // Adapts to the viewport: full width inside the mobile drawer, natural
@@ -146,9 +133,9 @@ export function QuizFilterPanel({
           // blobs (removed 2026-09-28) show through as a blue smear behind the filter
           // text. Kept opaque so any future page decoration can't do that again
           // (docs/development/decorative-shapes.md — text never sits on a shape).
-          !compact && !frameless &&
+          !frameless &&
             "w-full rounded-xl border border-border bg-background p-5 shadow-sm lg:w-auto sm:p-6 font-app",
-          !compact && frameless && "w-full font-app",
+          frameless && "w-full font-app",
           // Sidebar: hugs its content when short (collapsed), but never grows past
           // the viewport — it caps at the page height and scrolls its body
           // internally, so it can't spill onto the footer.
@@ -156,7 +143,7 @@ export function QuizFilterPanel({
           // makes 100vh over-measure); the vh class is the older-browser fallback.
           // 10rem, not 7rem: /choose-quiz's Back button (h-9 + gap-6) sits above the panel in
           // the same sticky column, so the panel gives up that height.
-          !compact && fillHeight &&
+          fillHeight &&
             "flex max-h-[calc(100vh-10rem)] supports-[height:100dvh]:max-h-[calc(100dvh-10rem)] flex-col overflow-hidden",
           className
         )}
@@ -182,19 +169,16 @@ export function QuizFilterPanel({
 
         <div
           className={cn(
-            compact
-              ? "sm:grid sm:grid-cols-3 sm:gap-x-6 divide-y divide-border/60 sm:divide-y-0"
-              : // Full-strength divider: at 60% the hairline dropped out between some rows when the
-                // browser scaled the page (a phone emulator, a zoom level) — one separator missing.
-                "divide-y divide-border",
+            // Full-strength divider: at 60% the hairline dropped out between some rows when the
+            // browser scaled the page (a phone emulator, a zoom level) — one separator missing.
+            "divide-y divide-border",
             // Full-height sidebar: the facet column takes the leftover height and
             // scrolls the *headers* on a viewport too short for one open facet. Each
             // facet list already caps itself, so this outer scrollbar is a fallback
             // rather than the primary mechanism — min-h-0 is what lets it shrink
             // (docs/RESPONSIVE.md), and overscroll-contain stops a flick here from
             // scrolling the page behind it.
-            !compact &&
-              fillHeight &&
+            fillHeight &&
               "-mr-2 flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2 scrollbar-thin"
           )}
         >
@@ -208,12 +192,6 @@ export function QuizFilterPanel({
               // Collapsed by default — the panel opens tidy and the user expands
               // only the facet they want.
               defaultOpen={false}
-              // Same cap in the sidebar, the mobile drawer and the compact dialog —
-              // one behaviour to reason about, and no variant where a long facet is
-              // allowed to grow without bound.
-              listMaxHeight={
-                compact ? FACET_LIST_MAX_HEIGHT_COMPACT : FACET_LIST_MAX_HEIGHT
-              }
             />
           ))}
           {children}

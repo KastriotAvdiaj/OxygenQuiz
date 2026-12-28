@@ -198,6 +198,11 @@ export function SearchableSelect({
             variant,
             "pointer-events-auto flex w-[var(--radix-popover-trigger-width)] flex-col"
           )}
+          // A modal dialog locks scrolling outside itself, and this list is portalled outside it: the
+          // lock would swallow the wheel and the finger (2026-12-28). It listens on the document,
+          // so it never hears of the ones kept here.
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
           onOpenAutoFocus={(e) => {
             // Focus goes to the search field (its autoFocus), not the first focusable thing.
             e.preventDefault();
