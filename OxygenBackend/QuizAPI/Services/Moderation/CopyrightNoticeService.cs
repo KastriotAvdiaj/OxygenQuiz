@@ -167,12 +167,8 @@ namespace QuizAPI.Services.Moderation
                 await notices.SaveChangesAsync(ct);
                 await audit.LogAsync("moderation.copyright.rejected", "CopyrightNotice", notice.Id.ToString(),
                     newValue: new { note }, userId: moderatorId, ct: ct);
-                await ReplyAsync(notice, $"Your copyright notice {reference}: nothing was removed",
-                [
-                    $"We reviewed your notice about {notice.ContentUrl} and haven't removed anything.",
-                    note,
-                    "If you can add what was missing, send a new notice from the copyright page.",
-                ], ct);
+                await ReplyAsync(notice, Emails.CopyrightRejected(
+                    notice.ClaimantName, notice.ContentUrl, reference, note, CopyrightPage()), ct);
                 return;
             }
 
@@ -224,12 +220,8 @@ namespace QuizAPI.Services.Moderation
                 + $" Only upload what you made or have the right to use — repeated notices can close an account. {CopyrightPage()}",
                 ct);
 
-            await ReplyAsync(notice, $"Your copyright notice {reference}: the material was removed",
-            [
-                $"Thank you for your notice about {notice.ContentUrl}. We have removed the material you reported, " +
-                "and the same file can't be uploaded to Oxygen Quiz again.",
-                .. note is null ? Array.Empty<string>() : new[] { note },
-            ], ct);
+            await ReplyAsync(notice, Emails.CopyrightRemoved(
+                notice.ClaimantName, notice.ContentUrl, reference, note, CopyrightPage()), ct);
         }
 
         private static void Close(CopyrightNotice n, CopyrightNoticeOutcome outcome, string? note, Guid moderatorId, DateTime now)
@@ -244,11 +236,9 @@ namespace QuizAPI.Services.Moderation
         private string CopyrightPage() => AppLinks.FrontendBaseUrl(configuration).TrimEnd('/') + "/copyright";
 
         /// <summary>The claimant's reply. A failed send doesn't undo the decision — it is logged.</summary>
-        private async Task ReplyAsync(CopyrightNotice notice, string subject, IReadOnlyList<string> paragraphs, CancellationToken ct)
+        private async Task ReplyAsync(CopyrightNotice notice, EmailContent mail, CancellationToken ct)
         {
-            var (html, text) = EmailTemplates.Message(notice.ClaimantName, subject, paragraphs,
-                $"Reference {ReferenceOf(notice.Id)}. Copyright policy: {CopyrightPage()}");
-            try { await email.SendAsync(notice.ClaimantEmail, subject, html, text, ct); }
+            try { await email.SendAsync(notice.ClaimantEmail, mail.Subject, mail.Html, mail.Text, ct); }
             catch (Exception ex) { logger.LogError(ex, "Could not email the outcome of copyright notice {NoticeId}", notice.Id); }
         }
 

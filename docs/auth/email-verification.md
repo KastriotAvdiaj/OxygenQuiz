@@ -98,11 +98,19 @@ every message. The key comes from user-secrets in development and the environmen
 
 ## Checking that email arrives
 
-> **Status: implemented (2026-12-12).**
+> **Status: implemented (2026-12-12); every email, with a preview, since 2026-12-28.**
 
-**System checks → Email** in the admin dashboard sends a real test message to an address (the
+**System checks → Email** in the admin dashboard sends a real message to an address (the
 admin's own by default) and follows it, so "do our emails arrive?" is answered in a minute rather
 than by a user who never got their verification link.
+
+**Any email the app sends can be picked**, seen at a desktop or phone width, and sent
+(`GET /api/admin/email-check/samples`, `EmailSamples`). The preview is the very HTML that goes out,
+and its words come from `Emails`, the same methods the real sends call, so the two can't drift apart.
+Sample links carry a token that was never issued, so they open the right page but can't change an account. The
+subject starts with `[Test]`, because the check can write to any address and "your account is about
+to be deleted" must not frighten whoever opens it. A new method in `Emails` needs a sample — a test
+counts them.
 
 1. **The send reports what happened** (`IEmailDiagnostics.SendTestAsync` →
    `POST /api/admin/email-check`). Brevo accepted it, with its `messageId`; or refused it, in its
@@ -118,7 +126,7 @@ than by a user who never got their verification link.
 3. **Delivered is as far as anyone can see.** Brevo knows the recipient's server took it, not
    whether it went to the inbox or the spam folder — so the result says to check both.
 
-Five test emails per admin per ten minutes (`email-check` rate limit), each one written to the
+Ten test emails per admin per ten minutes (`email-check` rate limit), each one written to the
 audit log (`TestEmailSent`). Admin and SuperAdmin only.
 
 **Why not an automated test that opens an inbox.** It would need a mailbox the suite can read

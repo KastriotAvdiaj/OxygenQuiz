@@ -28,34 +28,16 @@ namespace QuizAPI.Services.Email
     public sealed record EmailDelivery(string Status, bool Opened, IReadOnlyList<EmailEvent> Events);
 
     /// <summary>
-    /// The admin's email check (System checks → Email): send a test message and follow it. The
+    /// The admin's email check (System checks → Email): send one of our emails and follow it. The
     /// senders implement it beside <see cref="IEmailSender"/>, since each knows its own provider.
     /// See docs/auth/email-verification.md, "Checking that email arrives".
     /// </summary>
     public interface IEmailDiagnostics
     {
-        Task<EmailSendResult> SendTestAsync(string toEmail, CancellationToken ct = default);
+        /// <summary>Sends exactly as real mail goes out, but reports what happened.</summary>
+        Task<EmailSendResult> SendTestAsync(string toEmail, EmailContent message, CancellationToken ct = default);
 
         /// <summary>Null when the provider keeps no record of deliveries (the log sender).</summary>
         Task<EmailDelivery?> GetDeliveryAsync(string messageId, CancellationToken ct = default);
-    }
-
-    /// <summary>The test message itself — the same frame and sender as real mail, so it meets the
-    /// same spam filters.</summary>
-    public static class TestEmail
-    {
-        public const string Subject = "Oxygen Quiz — test email";
-
-        public static (string Html, string Text) Build(string siteUrl, DateTimeOffset sentAt) =>
-            EmailTemplates.Tiles(
-                recipientName: "there",
-                preheader: "Your email check worked: this message arrived.",
-                tiles: ["3", "2", "1", "GO"],
-                headline: "It works!",
-                intro: $"This is a test from Oxygen Quiz's email check, sent at {sentAt:yyyy-MM-dd HH:mm} UTC. "
-                    + "If you are reading it, email from the site reaches this inbox. Nothing else needs doing.",
-                buttonLabel: "Open Oxygen Quiz",
-                url: siteUrl,
-                footer: "An administrator sent this from the dashboard's System checks. You can ignore it.");
     }
 }

@@ -734,20 +734,8 @@ public class AuthenticationService(
         await _passwordResetTokenRepository.SaveChangesAsync(ct);
 
         var link = $"{FrontendBaseUrl()}/reset-password?token={Uri.EscapeDataString(raw)}";
-        var (html, text) = EmailTemplates.Tiles(
-            recipientName: user.Username,
-            preheader: "Your reset link is valid for one hour.",
-            tiles: ["●", "●", "●", "?"],
-            headline: "Forgot the answer?",
-            intro: "Someone asked to reset the password on your Oxygen Quiz account. " +
-                   "If that was you, choose a new one here.",
-            buttonLabel: "Choose a new password",
-            url: link,
-            footer: "This link expires in 1 hour and can only be used once. If it wasn't you, " +
-                    "ignore this email — your password has not changed.");
-
-        await _emailSender.SendAsync(
-            user.Email, "Reset your Oxygen Quiz password", html, text, ct);
+        var mail = Emails.ResetPassword(user.Username, link);
+        await _emailSender.SendAsync(user.Email, mail.Subject, mail.Html, mail.Text, ct);
 
         // Logged even though the endpoint is silent, so a burst against one account is visible
         // afterwards even though the requester was told nothing.
@@ -843,17 +831,8 @@ public class AuthenticationService(
         await _emailVerificationTokenRepository.SaveChangesAsync(ct);
 
         var link = $"{FrontendBaseUrl()}/confirm-email?token={Uri.EscapeDataString(raw)}";
-        var (html, text) = EmailTemplates.Question(
-            preheader: "One click to confirm your address.",
-            question: $"{user.Username}, is this your email?",
-            lead: "Answer correctly to finish setting up your account.",
-            yesLabel: "Yes, confirm my email",
-            url: link,
-            noText: "I never signed up. Then just ignore this email.",
-            footer: "You have 24 hours to answer. After that the link expires.");
-
-        await _emailSender.SendAsync(
-            user.Email, "Confirm your Oxygen Quiz email", html, text, ct);
+        var mail = Emails.ConfirmSignup(user.Username, link);
+        await _emailSender.SendAsync(user.Email, mail.Subject, mail.Html, mail.Text, ct);
     }
 
     // The confirmation link points at the frontend. Shared with the closure reminder, which sends

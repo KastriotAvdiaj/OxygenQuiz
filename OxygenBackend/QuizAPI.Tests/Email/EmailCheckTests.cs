@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using QuizAPI.Services.Email;
@@ -26,16 +25,14 @@ public class EmailCheckTests
         }
     }
 
+    private static readonly EmailContent Message = new("Oxygen Quiz — test email", "<p>Hi</p>", "Hi");
+
     private static HttpResponseMessage Json(HttpStatusCode status, string json) =>
         new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
     private static BrevoEmailSender Sender(HttpMessageHandler handler) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("https://api.brevo.com/") },
             Options.Create(new EmailOptions { FromAddress = "no-reply@oxygenquiz.com" }),
-            new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["App:FrontendBaseUrl"] = "https://oxygenquiz.com",
-            }).Build(),
             NullLogger<BrevoEmailSender>.Instance);
 
     [Fact]
@@ -43,14 +40,14 @@ public class EmailCheckTests
     {
         var brevo = new FakeBrevo(_ => Json(HttpStatusCode.Created, """{"messageId":"<20261212.1@smtp-relay.mailin.fr>"}"""));
 
-        var result = await Sender(brevo).SendTestAsync("kastriot@example.com");
+        var result = await Sender(brevo).SendTestAsync("kastriot@example.com", Message);
 
         Assert.Equal(new EmailSendResult("brevo", true, "<20261212.1@smtp-relay.mailin.fr>", null), result);
         var (request, body) = Assert.Single(brevo.Seen);
         Assert.Equal("/v3/smtp/email", request.RequestUri!.AbsolutePath);
         using var sent = System.Text.Json.JsonDocument.Parse(body);
         Assert.Equal("kastriot@example.com", sent.RootElement.GetProperty("to")[0].GetProperty("email").GetString());
-        Assert.Equal(TestEmail.Subject, sent.RootElement.GetProperty("subject").GetString());
+        Assert.Equal(Message.Subject, sent.RootElement.GetProperty("subject").GetString());
     }
 
     [Fact]
@@ -58,7 +55,7 @@ public class EmailCheckTests
     {
         var brevo = new FakeBrevo(_ => Json(HttpStatusCode.Unauthorized, """{"code":"unauthorized","message":"Key not found"}"""));
 
-        var result = await Sender(brevo).SendTestAsync("kastriot@example.com");
+        var result = await Sender(brevo).SendTestAsync("kastriot@example.com", Message);
 
         Assert.False(result.Accepted);
         Assert.Equal("Brevo refused it (401): Key not found", result.Error);
@@ -69,7 +66,7 @@ public class EmailCheckTests
     {
         var brevo = new FakeBrevo(_ => throw new HttpRequestException("Name or service not known"));
 
-        var result = await Sender(brevo).SendTestAsync("kastriot@example.com");
+        var result = await Sender(brevo).SendTestAsync("kastriot@example.com", Message);
 
         Assert.False(result.Accepted);
         Assert.Equal("Couldn't reach Brevo: Name or service not known", result.Error);
@@ -140,7 +137,7 @@ public class EmailCheckTests
     {
         var sender = new LoggingEmailSender(NullLogger<LoggingEmailSender>.Instance);
 
-        var result = await sender.SendTestAsync("kastriot@example.com");
+        var result = await sender.SendTestAsync("kastriot@example.com", Message);
 
         Assert.Equal("log", result.Provider);
         Assert.False(result.Accepted);

@@ -192,28 +192,12 @@ namespace QuizAPI.Services.AccountClosure
             {
                 var anonymiseAt = user.DeletionRequestedAt!.Value.AddDays(_options.GracePeriodDays);
                 var daysLeft = Math.Max(1, (int)Math.Ceiling((anonymiseAt - DateTime.UtcNow).TotalDays));
-                var inDays = daysLeft == 1 ? "1 day" : $"{daysLeft} days";
 
                 try
                 {
-                    // The button is the login page, because logging in IS the recovery — there is no
-                    // token to mint and nothing to click that a stolen mail could abuse. Worth
-                    // noticing: this is the one email we send whose link needs no secret at all.
-                    var (html, text) = EmailTemplates.Action(
-                        recipientName: user.Username,
-                        preheader: $"{inDays} left to keep your account.",
-                        headline: $"Your account closes in {inDays}",
-                        intro: $"You asked us to close your Oxygen Quiz account. In {inDays} " +
-                               "we permanently delete the personal data on it — your quizzes and play " +
-                               "history stay, but the account itself can no longer be recovered. " +
-                               "If you've changed your mind, just log in and it's cancelled.",
-                        buttonLabel: "Log in and keep my account",
-                        url: $"{AppLinks.FrontendBaseUrl(_configuration)}/login",
-                        footer: "If you still want the account closed, do nothing — this is the only " +
-                                "reminder we'll send.");
-
-                    await _email.SendAsync(
-                        user.Email, "Your Oxygen Quiz account is about to be deleted", html, text, ct);
+                    var mail = Emails.AccountClosing(
+                        user.Username, daysLeft, AppLinks.FrontendBaseUrl(_configuration));
+                    await _email.SendAsync(user.Email, mail.Subject, mail.Html, mail.Text, ct);
                 }
                 catch (Exception ex)
                 {

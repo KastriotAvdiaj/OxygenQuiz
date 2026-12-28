@@ -100,19 +100,8 @@ namespace QuizAPI.Services.AccountIdentity
             await emailChangeTokenRepository.SaveChangesAsync(ct);
 
             var link = $"{AppLinks.FrontendBaseUrl(configuration)}/confirm-email-change?token={Uri.EscapeDataString(raw)}";
-            var (html, text) = EmailTemplates.Tiles(
-                recipientName: user.Username,
-                preheader: "Confirm your new address. The link is valid for one hour.",
-                tiles: ["A", "→", "B", "✓"],
-                headline: "Same you, new address",
-                intro: "You asked to move your Oxygen Quiz account to this email address. " +
-                       "Confirm it and this is where we'll write to you from now on.",
-                buttonLabel: "Confirm new email",
-                url: link,
-                footer: "This link expires in 1 hour and can only be used once. If you didn't " +
-                        "ask for this, ignore this email — nothing changes unless it is clicked.");
-
-            await emailSender.SendAsync(address, "Confirm your new Oxygen Quiz email", html, text, ct);
+            var mail = Emails.ConfirmNewAddress(user.Username, link);
+            await emailSender.SendAsync(address, mail.Subject, mail.Html, mail.Text, ct);
 
             await auditService.LogAsync(
                 AuditActions.EmailChangeRequested, entity: "User", entityId: user.Id.ToString(),
@@ -184,19 +173,9 @@ namespace QuizAPI.Services.AccountIdentity
                     "That email address was registered by another account in the meantime.");
             }
 
-            var (html, text) = EmailTemplates.Action(
-                recipientName: user.Username,
-                preheader: "The email on your account was just changed.",
-                headline: "Your email address was changed",
-                intro: $"The email address on your Oxygen Quiz account was changed to " +
-                       $"{MaskEmail(user.Email)}. If you did this, there is nothing to do. If you " +
-                       "didn't, someone has your password — sign in and change it, or contact us.",
-                buttonLabel: "Review your account",
-                url: $"{AppLinks.FrontendBaseUrl(configuration)}/settings/account",
-                footer: "You're receiving this at your previous address so that you hear about " +
-                        "the change even if it wasn't you.");
-
-            await emailSender.SendAsync(oldEmail, "Your Oxygen Quiz email was changed", html, text, ct);
+            var mail = Emails.AddressChanged(
+                user.Username, MaskEmail(user.Email), AppLinks.FrontendBaseUrl(configuration));
+            await emailSender.SendAsync(oldEmail, mail.Subject, mail.Html, mail.Text, ct);
 
             await auditService.LogAsync(
                 AuditActions.EmailChanged, entity: "User", entityId: user.Id.ToString(),

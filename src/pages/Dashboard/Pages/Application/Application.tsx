@@ -7,13 +7,14 @@ import {
   DELIVERY_WATCH_MS,
   isDeliveryUnsettled,
   useEmailDelivery,
+  useEmailSamples,
   useSendTestEmail,
 } from "./api/email-check";
 import { EmailCheckCard } from "./components/email-check-card";
 
 const describeSendError = (error: unknown) => {
   const status = (error as AxiosError | undefined)?.response?.status;
-  if (status === 429) return "That's five test emails in ten minutes — the limit. Try again shortly.";
+  if (status === 429) return "That's ten test emails in ten minutes — the limit. Try again shortly.";
   if (status === 403) return "Only administrators can send a test email.";
   if (status === 400) return "That doesn't look like an email address.";
   return "The request didn't reach the server. Try again.";
@@ -27,6 +28,10 @@ const describeSendError = (error: unknown) => {
 export const Application = () => {
   const { data: user } = useUser();
   const [to, setTo] = useState(user?.email ?? "");
+  const samples = useEmailSamples();
+  // The API lists the plain test message first.
+  const [picked, setPicked] = useState<string | null>(null);
+  const sample = samples.data?.find((s) => s.id === picked) ?? samples.data?.[0] ?? null;
   const send = useSendTestEmail();
   const [watchUntil, setWatchUntil] = useState(0);
   const [watchOver, setWatchOver] = useState(true);
@@ -43,13 +48,21 @@ export const Application = () => {
   }, [watchUntil]);
 
   const handleSend = () => {
-    send.mutate(to.trim(), {
+    send.mutate({ to: to.trim(), sample: sample?.id }, {
       onSuccess: () => {
         setWatchUntil(Date.now() + DELIVERY_WATCH_MS);
         setWatchOver(false);
       },
     });
   };
+
+  // What was sent, not what is picked now: the answer below the button is about that message.
+  const sent = send.variables
+    ? {
+        to: send.variables.to,
+        name: samples.data?.find((s) => s.id === send.variables?.sample)?.name ?? "Test message",
+      }
+    : null;
 
   const deliveryError = delivery.error
     ? ((delivery.error as AxiosError<{ message?: string }>).response?.data?.message ??
@@ -60,6 +73,12 @@ export const Application = () => {
     <div className="container mx-auto px-4 py-8 md:px-0">
       <h1 className="mb-6 text-3xl font-bold">System checks</h1>
       <EmailCheckCard
+        samples={samples.data ?? []}
+        samplesLoading={samples.isPending}
+        onRetrySamples={samples.isError ? () => void samples.refetch() : undefined}
+        sample={sample}
+        onSampleChange={setPicked}
+        sent={sent}
         to={to}
         onToChange={setTo}
         onSend={handleSend}

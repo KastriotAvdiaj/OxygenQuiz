@@ -18,16 +18,13 @@ namespace QuizAPI.Services.Email
     {
         private readonly HttpClient _http;
         private readonly EmailOptions _options;
-        private readonly IConfiguration _configuration;
         private readonly ILogger<BrevoEmailSender> _logger;
 
         public BrevoEmailSender(
-            HttpClient http, IOptions<EmailOptions> options, IConfiguration configuration,
-            ILogger<BrevoEmailSender> logger)
+            HttpClient http, IOptions<EmailOptions> options, ILogger<BrevoEmailSender> logger)
         {
             _http = http;
             _options = options.Value;
-            _configuration = configuration;
             _logger = logger;
         }
 
@@ -120,11 +117,8 @@ namespace QuizAPI.Services.Email
 
         private const string Provider = "brevo";
 
-        public Task<EmailSendResult> SendTestAsync(string toEmail, CancellationToken ct = default)
-        {
-            var (html, text) = TestEmail.Build(AppLinks.FrontendBaseUrl(_configuration), DateTimeOffset.UtcNow);
-            return TrySendAsync(toEmail, TestEmail.Subject, html, text, ct);
-        }
+        public Task<EmailSendResult> SendTestAsync(string toEmail, EmailContent message, CancellationToken ct = default) =>
+            TrySendAsync(toEmail, message.Subject, message.Html, message.Text, ct);
 
         /// <summary>
         /// Brevo's events for one message (<c>GET /v3/smtp/statistics/events?messageId=</c>), oldest

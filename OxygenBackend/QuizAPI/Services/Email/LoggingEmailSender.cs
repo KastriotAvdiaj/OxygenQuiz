@@ -27,10 +27,9 @@ namespace QuizAPI.Services.Email
         /// Says, rather than pretends: nothing leaves this server. On production that is the finding
         /// — <c>Email__Brevo__ApiKey</c> is blank, and every verification email has only been logged.
         /// </summary>
-        public async Task<EmailSendResult> SendTestAsync(string toEmail, CancellationToken ct = default)
+        public async Task<EmailSendResult> SendTestAsync(string toEmail, EmailContent message, CancellationToken ct = default)
         {
-            var (html, text) = TestEmail.Build("http://localhost", DateTimeOffset.UtcNow);
-            await SendAsync(toEmail, TestEmail.Subject, html, text, ct);
+            await SendAsync(toEmail, message.Subject, message.Html, message.Text, ct);
             return new EmailSendResult(
                 "log", false, null,
                 "No email provider is configured (Email:Brevo:ApiKey is blank), so email is only written to the API log. Nothing was sent.");

@@ -86,10 +86,10 @@ namespace QuizAPI.Middleware
 
         /// <summary>
         /// The admin's test email (System checks → Email): a real message to any address, so few —
-        /// enough to check twice after a fix, not enough to make the site a mailer.
+        /// enough to send each of our emails once, not enough to make the site a mailer.
         /// </summary>
         public const string EmailCheckPolicy = "email-check";
-        internal const int EmailChecksPerTenMinutes = 5;
+        internal const int EmailChecksPerTenMinutes = 10;
 
         /// <summary>
         /// Config key that turns every limit here off (<c>false</c>). Missing means on, so a

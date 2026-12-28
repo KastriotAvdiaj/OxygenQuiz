@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { AlertTriangle, CheckCircle2, Mail, Send, XCircle } from "lucide-react";
 
-import { Card, Spinner } from "@/components/ui";
+import { Card, Skeleton, Spinner } from "@/components/ui";
 import { Input } from "@/components/ui/form/input";
 import { Label } from "@/components/ui/form/label";
 import { LiftedButton } from "@/common/LiftedButton";
@@ -9,10 +9,23 @@ import { LiftedButton } from "@/common/LiftedButton";
 import {
   isDeliveryUnsettled,
   type EmailDelivery,
+  type EmailSample,
   type EmailSendResult,
 } from "../api/email-check";
+import { EmailPicker } from "./email-picker";
+import { EmailPreview } from "./email-preview";
 
 export interface EmailCheckCardProps {
+  /** Every email the app sends. Empty while loading, or when the list couldn't be loaded. */
+  samples: EmailSample[];
+  samplesLoading?: boolean;
+  /** Given when the list failed; Send then still sends the plain test message. */
+  onRetrySamples?: () => void;
+  /** The one previewed and sent. */
+  sample: EmailSample | null;
+  onSampleChange: (id: string) => void;
+  /** Which message the answer under the button is about — the pick may have moved on since. */
+  sent?: { to: string; name: string } | null;
   to: string;
   onToChange: (to: string) => void;
   onSend: () => void;
@@ -109,11 +122,17 @@ const Panel = ({ tone, children }: { tone: keyof typeof TONE_CLASS; children: Re
 );
 
 /**
- * System checks → Email: sends a real message through the configured provider and follows it to
- * the recipient's mail server. Real email swallows its failures by design, so a wrong key, an
+ * System checks → Email: pick any email the app sends, see it, send it through the configured
+ * provider and follow it to the recipient's mail server. Real email swallows its failures by design, so a wrong key, an
  * unverified sender or a blank provider looked like silence; this says which.
  */
 export const EmailCheckCard = ({
+  samples,
+  samplesLoading = false,
+  onRetrySamples,
+  sample,
+  onSampleChange,
+  sent = null,
   to,
   onToChange,
   onSend,
@@ -135,7 +154,7 @@ export const EmailCheckCard = ({
     setProblem(null);
     onSend();
   };
-  const outcome = delivery ? verdict(delivery, to, watching) : null;
+  const outcome = delivery ? verdict(delivery, sent?.to ?? to, watching) : null;
 
   return (
     <Card className="bg-card border p-6 dark:border-foreground/30">
@@ -144,84 +163,122 @@ export const EmailCheckCard = ({
         <h2 className="text-lg font-semibold">Email</h2>
       </div>
 
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <Label htmlFor="email-check-to" className="mb-1.5 block text-sm">
-            Send a test email to
-          </Label>
-          <Input
-            id="email-check-to"
-            variant="minimal"
-            type="email"
-            required
-            value={to}
-            onChange={(e) => {
-              onToChange(e.target.value);
-              setProblem(null);
-            }}
-            aria-invalid={problem !== null}
-            aria-describedby={problem ? "email-check-problem" : undefined}
-            placeholder="you@example.com"
-            autoComplete="email"
-          />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          {samplesLoading ? (
+            <div className="mb-6 mt-7 grid grid-cols-2 gap-2" role="status" aria-label="Loading the emails">
+              {Array.from({ length: 8 }, (_, i) => (
+                <Skeleton key={i} className="h-[38px] rounded-lg" />
+              ))}
+            </div>
+          ) : sample ? (
+            <div className="mb-6">
+              <EmailPicker samples={samples} value={sample.id} onChange={onSampleChange} />
+              <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">
+                {sample.when}
+              </p>
+            </div>
+          ) : (
+            onRetrySamples && (
+              <p className="mb-5 text-sm text-muted-foreground" role="alert">
+                The list of emails couldn't be loaded. You can still send the plain test message, or{" "}
+                <button type="button" onClick={onRetrySamples} className="underline hover:text-primary">
+                  try again
+                </button>
+                .
+              </p>
+            )
+          )}
+
+          <form onSubmit={submit} noValidate className="space-y-3">
+            <div>
+              <Label htmlFor="email-check-to" className="mb-1.5 block text-sm">
+                Send a test email to
+              </Label>
+              <Input
+                id="email-check-to"
+                variant="minimal"
+                type="email"
+                required
+                value={to}
+                onChange={(e) => {
+                  onToChange(e.target.value);
+                  setProblem(null);
+                }}
+                aria-invalid={problem !== null}
+                aria-describedby={problem ? "email-check-problem" : undefined}
+                placeholder="you@example.com"
+                autoComplete="email"
+              />
+          {problem && (
+            <p id="email-check-problem" role="alert" className="mt-1.5 text-sm text-destructive">
+              {problem}
+            </p>
+          )}
+            </div>
+            {/* Not disabled while a message is followed: checking several in a row is the point, and
+                the newest takes over the answer below. */}
+            <LiftedButton
+              type="submit"
+              size="sm"
+              disabled={sending}
+              className="flex items-center gap-2"
+            >
+              {sending ? <Spinner size="sm" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />}
+              Send test email
+            </LiftedButton>
+          </form>
+
+          <div className="mt-4 space-y-2 empty:hidden">
+            {sent && (result || sendError) && (
+              <p className="break-words text-xs text-muted-foreground">
+                {sent.name} → {sent.to}
+              </p>
+            )}
+            {sendError && <Panel tone="bad">{sendError}</Panel>}
+
+            {result && result.provider === "log" && <Panel tone="warn">{result.error}</Panel>}
+
+            {result && result.provider !== "log" && !result.accepted && (
+              <Panel tone="bad">{result.error ?? "The provider refused the message."}</Panel>
+            )}
+
+            {result?.accepted && !delivery && !deliveryError && (
+              <Panel tone="wait">Brevo accepted it. Waiting for the recipient's mail server…</Panel>
+            )}
+
+            {outcome && <Panel tone={outcome.tone}>{outcome.text}</Panel>}
+
+            {deliveryError && (
+              <Panel tone="warn">
+                Brevo accepted the message, but its delivery couldn't be looked up: {deliveryError}
+              </Panel>
+            )}
+
+            {delivery && delivery.events.length > 0 && (
+              <ol className="space-y-1 pt-1 text-xs text-muted-foreground" aria-label="What happened to the message">
+                {delivery.events.map((e, i) => (
+                  <li key={`${e.event}-${i}`} className="flex gap-2">
+                    <span className="w-16 shrink-0 tabular-nums">{timeOf(e.at)}</span>
+                    <span>
+                      {EVENT_LABELS[e.event] ?? e.event}
+                      {e.reason && ` — ${e.reason}`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            {delivery && isDeliveryUnsettled(delivery.status) && watching && (
+              <p className="text-xs text-muted-foreground">Checking every few seconds for up to three minutes.</p>
+            )}
+          </div>
         </div>
-        {/* Sized to the field beside it: a page-size button towered over a minimal input. */}
-        <LiftedButton
-          type="submit"
-          size="sm"
-          disabled={sending || watching}
-          className="flex items-center gap-2"
-          outerClassName="sm:mb-1"
-        >
-          {sending ? <Spinner size="sm" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />}
-          Send test email
-        </LiftedButton>
-      </form>
-      {/* Under the row, not inside the field: inside, it would push the field up and leave the
-          button aligned to the message. */}
-      {problem && (
-        <p id="email-check-problem" role="alert" className="mt-1.5 text-sm text-destructive">
-          {problem}
-        </p>
-      )}
 
-      <div className="mt-4 space-y-2 empty:hidden">
-        {sendError && <Panel tone="bad">{sendError}</Panel>}
-
-        {result && result.provider === "log" && <Panel tone="warn">{result.error}</Panel>}
-
-        {result && result.provider !== "log" && !result.accepted && (
-          <Panel tone="bad">{result.error ?? "The provider refused the message."}</Panel>
-        )}
-
-        {result?.accepted && !delivery && !deliveryError && (
-          <Panel tone="wait">Brevo accepted it. Waiting for the recipient's mail server…</Panel>
-        )}
-
-        {outcome && <Panel tone={outcome.tone}>{outcome.text}</Panel>}
-
-        {deliveryError && (
-          <Panel tone="warn">
-            Brevo accepted the message, but its delivery couldn't be looked up: {deliveryError}
-          </Panel>
-        )}
-
-        {delivery && delivery.events.length > 0 && (
-          <ol className="space-y-1 pt-1 text-xs text-muted-foreground" aria-label="What happened to the message">
-            {delivery.events.map((e, i) => (
-              <li key={`${e.event}-${i}`} className="flex gap-2">
-                <span className="w-16 shrink-0 tabular-nums">{timeOf(e.at)}</span>
-                <span>
-                  {EVENT_LABELS[e.event] ?? e.event}
-                  {e.reason && ` — ${e.reason}`}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {delivery && isDeliveryUnsettled(delivery.status) && watching && (
-          <p className="text-xs text-muted-foreground">Checking every few seconds for up to three minutes.</p>
+        {samplesLoading ? (
+          <Skeleton className="h-[640px] rounded-xl" />
+        ) : (
+          sample && <EmailPreview sample={sample} />
         )}
       </div>
     </Card>

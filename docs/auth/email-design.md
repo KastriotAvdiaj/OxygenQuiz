@@ -1,6 +1,7 @@
 # How our emails look
 
-> **Status: implemented 2026-12-28.** `Services/Email/EmailTemplates.cs`. How they are sent and how to
+> **Status: implemented 2026-12-28.** The looks are in
+> `Services/Email/EmailTemplates.cs`, the words of each email in `Services/Email/Emails.cs`. How they are sent and how to
 > check they arrive: [`email-verification.md`](email-verification.md).
 
 One frame — pale page, white card, lifted blue button — in three moods. Which one an email gets
@@ -29,4 +30,5 @@ depends on what it tells the reader:
 - **The plain-text part says the same**, the link unencoded.
 - Older Outlook on Windows squares the corners. Nothing depends on them.
 
-To see one for real: **System checks → Email** sends the test message.
+To see them: **System checks → Email** previews every one and sends it. A new email is a method in
+`Emails` and a sample in `EmailSamples`.
