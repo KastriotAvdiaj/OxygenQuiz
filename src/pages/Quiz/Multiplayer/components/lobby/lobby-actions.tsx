@@ -17,14 +17,22 @@ interface LobbyActionsProps {
 }
 
 const FACE = "flex w-full items-center justify-center gap-2 font-semibold";
-const MUTED = "bg-muted text-foreground";
+/**
+ * The Ready toggle's two faces. Waiting for you: the primary, softened — mixed into the page's
+ * background rather than made see-through, or the button's edge would show through its face. Ready:
+ * the green of the ready ring on the avatars, a shade that white text can be read on.
+ */
+const READY_UP =
+  "bg-[color-mix(in_srgb,hsl(var(--primary))_20%,hsl(var(--background)))] text-[color-mix(in_srgb,hsl(var(--primary)),black_30%)] dark:bg-[color-mix(in_srgb,hsl(var(--primary))_38%,hsl(var(--background)))] dark:text-foreground";
+const READY_UP_EDGE = "color-mix(in srgb, hsl(var(--primary)) 55%, hsl(var(--background)))";
+const READY = "bg-emerald-700 text-white";
 
 /**
  * The lobby's action row. Everyone gets a Ready toggle; the host gets Start beside it, the same
  * size.
  *
- * **One blue button at a time, and it is the next step** (CLAUDE.md, Styling): *Ready up* until you
- * are ready, then *Start* once everyone is. A blocked Start is muted, with the reason above it —
+ * **Full blue is Start's alone**, once everyone is ready. *Ready up* is a soft blue and turns green
+ * when you are (asked for 2026-12-29). A blocked Start is muted, with the reason above it —
  * `LiftedButton` keeps its full look when disabled, so a blue one would ask to be pressed.
  *
  * Before a quiz is picked the host gets nothing here: the quiz panel's own prompt says what to do
@@ -44,12 +52,16 @@ export const LobbyActions = ({
     <LiftedButton
       type="button"
       onClick={onToggleReady}
-      liftColor={isReady ? "muted" : undefined}
+      liftColor={isReady ? "emerald-800" : READY_UP_EDGE}
       outerClassName="w-full"
-      className={cn(FACE, isReady && MUTED)}
+      className={cn(
+        FACE,
+        "transition-[transform,background-color,color]",
+        isReady ? READY : READY_UP
+      )}
     >
       {isReady ? (
-        <CheckCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+        <CheckCheck className="h-4 w-4" aria-hidden="true" />
       ) : (
         <Check className="h-4 w-4" aria-hidden="true" />
       )}

@@ -205,7 +205,7 @@ interesting part, so we fake it with Moq (pattern C below).
 | `src/pages/Quiz/Sessions/components/quiz-taking-process/__tests__/what-happens-next-flow.test.tsx` | The quiz waits for a reveal: without instant feedback it moves on when the video ends and not before; with it, Next and the countdown appear only then. |
 | `src/pages/Quiz/Sessions/components/quiz-results/__tests__/quiz-overview.test.tsx` | The results entrance: the score counts up from 0 on arrival (screen readers get the final value), sits at rest once seen and under reduced motion; the timed-out pill, so the score adds up. Each was checked by breaking it. |
 | `src/pages/Quiz/Sessions/components/quiz-results/__tests__/question-review.test.tsx` | The review steps through the questions and stops at both ends; question types and outcomes are named in words. |
-| `src/pages/Quiz/Multiplayer/components/lobby/__tests__/lobby-actions.test.tsx` | One blue button at a time: *Ready up*, then *Start*; why Start is blocked; what a guest gets; nothing before a pick. |
+| `src/pages/Quiz/Multiplayer/components/lobby/__tests__/lobby-actions.test.tsx` | *Ready up* turns green when you are ready, *Start* blue once everyone is; why Start is blocked; what a guest gets; nothing before a pick. |
 | `src/lib/__tests__/authHelpers.test.ts` | `encode`/`decode`, `hash`, `sanitizeUser`, `requireAdmin`. |
 | `src/lib/__tests__/token-store.test.ts` | In-memory access-token get/set/clear. |
 | `src/lib/__tests__/date-format.test.ts` | Date formatting + graceful fallbacks. |

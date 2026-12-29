@@ -18,21 +18,22 @@ const show = (props: Partial<React.ComponentProps<typeof LobbyActions>>) =>
       {...props}
     />,
   );
-/** The blue one is the next step; the other wears the muted face. */
+/** A Start that can't be pressed wears the muted face. */
+const isGreen = (name: string) => screen.getByRole("button", { name }).querySelector(".bg-emerald-700") !== null;
 const isMuted = (name: string) => screen.getByRole("button", { name }).querySelector(".bg-muted") !== null;
 
 describe("lobby actions", () => {
   it("asks the host to ready up first, and says why Start can't be pressed", () => {
     show({});
-    expect(isMuted("Ready up")).toBe(false);
+    expect(isGreen("Ready up")).toBe(false);
     expect(isMuted("Start")).toBe(true);
     expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
     expect(screen.getByText("Waiting for more players…")).toBeInTheDocument();
   });
 
-  it("hands the blue over to Start once everyone is ready", () => {
+  it("turns Ready green, and Start blue once everyone is ready", () => {
     show({ isReady: true, canStartQuiz: true });
-    expect(isMuted("Ready")).toBe(true);
+    expect(isGreen("Ready")).toBe(true);
     expect(isMuted("Start")).toBe(false);
     expect(screen.getByRole("button", { name: "Start" })).toBeEnabled();
   });

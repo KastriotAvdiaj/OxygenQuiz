@@ -288,8 +288,8 @@ to the caller.
   `Associations`) from the quiz itself, overwriting whatever the client sent — the lobby's rules
   follow from it, so it can't be the client's to choose. It reaches late joiners with the rest of the
   pick through the `QuizSelected` replay, so no new lobby state was needed.
-- **One blue button at a time, and it is the next step** (`lobby-actions.tsx`): *Ready up* until you
-  are ready, then *Start* once everyone is. A blocked Start is muted, with the reason above it.
+- **Full blue is Start's alone** (`lobby-actions.tsx`), once everyone is ready. *Ready up* is a soft
+  blue and turns green, like the ring on the avatar, when you are. A blocked Start is muted, with the reason above it.
 - **An Associations quiz is a Duel, for exactly 2 players** ([`associations.md`](./associations.md)
   §10). While the format is in preview only an admin may pick one; anyone else gets the same "You
   can't host this quiz." as for a quiz they may not host at all.
