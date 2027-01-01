@@ -264,7 +264,7 @@ curl.exe -s https://api.oxygenquiz.com/api/Authentication/auth-config          #
 curl.exe -k -i -m 10 https://62.83.174.44/ -H "Host: api.oxygenquiz.com"       # must time out
 ```
 
-### 12. First start ✅, test and reopen — next
+### 12. First start ✅, test and reopen ✅ (reopened 2027-01-01)
 
 ```bash
 cd ~/OxygenQuiz
