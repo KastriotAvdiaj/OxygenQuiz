@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using QuizAPI.DTOs.Messages;
 using QuizAPI.DTOs.Moderation;
 using QuizAPI.Middleware;
 using QuizAPI.Models.Moderation;
 using QuizAPI.Exceptions;
 using QuizAPI.Services.CurrentUserService;
+using QuizAPI.Services.Messages;
 using QuizAPI.Services.Moderation;
 using QuizAPI.Services.Permissions;
 
@@ -83,7 +85,7 @@ namespace QuizAPI.Controllers.Moderation
     [Route("api/moderation")]
     [Authorize]
     public sealed class ModerationController(
-        IModerationService moderation, ICopyrightNoticeService copyright, IPermissionService permissions, ICurrentUserService current) : ControllerBase
+        IModerationService moderation, ICopyrightNoticeService copyright, IMessageReportService messages, IPermissionService permissions, ICurrentUserService current) : ControllerBase
     {
         private async Task<Guid> RequireAsync(string permission)
         {
@@ -107,10 +109,11 @@ namespace QuizAPI.Controllers.Moderation
         [HttpGet("reports/counts")]
         public async Task<ActionResult<Dictionary<string, int>>> Counts(CancellationToken ct)
         {
-            await RequireAsync(ModerationPermissions.Manage);
+            var me = await RequireAsync(ModerationPermissions.Manage);
             var counts = await moderation.LaneCountsAsync(ct);
             // The copyright notices' tab sits beside the lanes on the same page.
             counts["Copyright"] = await copyright.CountOpenAsync(ct);
+            counts["Messages"] = await messages.CountOpenAsync(me, ct);
             return Ok(counts);
         }
 
@@ -129,6 +132,24 @@ namespace QuizAPI.Controllers.Moderation
         public async Task<IActionResult> ResolveCopyrightNotice(Guid id, [FromBody] ResolveCopyrightNoticeCM cm, CancellationToken ct)
         {
             await copyright.ResolveAsync(await RequireAsync(ModerationPermissions.Manage), id, cm, ct);
+            return NoContent();
+        }
+
+        /// <summary>Reported private messages: <c>open</c> (oldest first, with the copied lines) or <c>resolved</c>.</summary>
+        [HttpGet("message-reports")]
+        public async Task<ActionResult<List<MessageReportDTO>>> MessageReports([FromQuery] string status = "open", CancellationToken ct = default)
+        {
+            var me = await RequireAsync(ModerationPermissions.Manage);
+            if (!Enum.TryParse<ReportStatus>(status, true, out var parsed) || !Enum.IsDefined(parsed))
+                throw new AppValidationException("Unknown status.");
+            return Ok(await messages.ListAsync(me, parsed, ct));
+        }
+
+        /// <summary>Uphold (the sender is warned) or reject. Both tell the reporter and delete the copy.</summary>
+        [HttpPost("message-reports/{id:guid}/resolve")]
+        public async Task<IActionResult> ResolveMessageReport(Guid id, [FromBody] ResolveMessageReportDTO dto, CancellationToken ct)
+        {
+            await messages.ResolveAsync(await RequireAsync(ModerationPermissions.Manage), id, dto, ct);
             return NoContent();
         }
 

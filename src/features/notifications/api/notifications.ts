@@ -24,6 +24,9 @@ export type AppNotification = {
   createdAt: string;
 };
 
+/** `FriendService.InviteNotificationType` on the server. */
+export const LOBBY_INVITE_NOTIFICATION = "lobby-invite";
+
 /**
  * A notification's link, if it is safe to navigate to: a path inside this app and nothing else.
  * The API only stores such paths (NotificationService.SafeLink) — this mirrors that rule rather

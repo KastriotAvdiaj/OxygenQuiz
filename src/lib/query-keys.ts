@@ -71,6 +71,21 @@ export const aiJobKeys = {
   recent: () => [...aiJobKeys.all, "recent"] as const,
 };
 
+/** Friends, requests and blocks (docs/auth/friends.md) — ["friends", …]. */
+export const friendKeys = {
+  all: ["friends"] as const,
+  overview: () => [...friendKeys.all, "overview"] as const,
+  // Not under `all`: asking someone refreshes that, and a search is limited to 60 an hour.
+  search: (name: string) => ["friendSearch", name] as const,
+};
+
+/** Messages between friends (docs/auth/messages.md) — ["messages", …]. */
+export const messageKeys = {
+  all: ["messages"] as const,
+  overview: () => [...messageKeys.all, "overview"] as const,
+  with: (userId: string) => [...messageKeys.all, "with", userId] as const,
+};
+
 /** Free video libraries for Video questions (docs/media/free-video-sources.md) — ["freeVideos", …]. */
 export const freeVideoKeys = {
   all: ["freeVideos"] as const,

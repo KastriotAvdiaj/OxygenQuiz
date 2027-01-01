@@ -758,6 +758,13 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
             return quiz.UserId == hostUserId || (quiz.Status == QuizStatus.Public && quiz.ModerationHeldAt == null);
         }
 
+        public async Task<bool> CanSuggestQuizAsync(int quizId, Guid userId)
+        {
+            var quiz = await _quizzes.GetByIdUnfilteredAsync(quizId);
+            return quiz is { ModerationHeldAt: null }
+                && (quiz.UserId == userId || quiz.Status == QuizStatus.Public);
+        }
+
         public Task<QuizSummaryDTO?> GetSummaryAsync(int quizId) => _quizzes.GetSummaryAsync(quizId);
 
         public Task<bool> IsSoloOnlyAsync(int quizId) => _quizzes.HasWhatHappensNextAsync(quizId);

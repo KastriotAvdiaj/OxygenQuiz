@@ -46,7 +46,7 @@ public class ClosureReminderTests
             }),
             NullLogger<AccountClosureService>.Instance,
             _email.Object,
-            new ConfigurationBuilder().Build());
+            new ConfigurationBuilder().Build(), new InMemoryMessageRepository());
 
     /// <param name="closedDaysAgo">
     /// Written straight onto the row rather than by calling RequestClosureAsync and waiting 27 days.

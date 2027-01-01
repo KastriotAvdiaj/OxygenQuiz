@@ -129,6 +129,8 @@ export function describeMove(view: AssociationGameView, move: AssociationMoveVie
       return "Ran out of time for the turn";
     case "Undo":
       return "Took back the last move";
+    case "Reveal":
+      return "A column was revealed";
   }
 }
 

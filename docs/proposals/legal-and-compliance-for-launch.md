@@ -1,7 +1,7 @@
 # Proposal: what has to exist around a paid, public launch
 
 **Status: open, partly built.** Written 2026-10-07. Built since: player reports and moderation
-(2026-11, [`../media/moderation.md`](../media/moderation.md)); `/terms` (version 1, unreviewed), the
+(2026-11, [`../media/moderation.md`](../media/moderation.md)); `/terms` (version 2, unreviewed), the
 copyright policy and takedown form at `/copyright`, and a consent line at sign-up, not yet recorded
 (2026-12-12, [`../media/copyright.md`](../media/copyright.md), ADR 0053). Companion to
 [`paid-plans-and-payments.md`](./paid-plans-and-payments.md). Paddle will not approve checkout
@@ -24,13 +24,13 @@ final Terms and Privacy Policy. They are short documents, so a review is cheap.
 
 | Area | Found in the code | Status |
 |---|---|---|
-| Terms of Service | `/terms`, version 1 (2026-12-12): user content, the uploader's promises and indemnity, removals, AI drafts, Teachers' pupil names. No minimum age, governing law or paid plans yet; not reviewed | **Partly** |
+| Terms of Service | `/terms`, version 2 (2026-12-29): user content, messages between friends (16 and over), the uploader's promises and indemnity, removals, AI drafts, Teachers' pupil names. No minimum age for an account, governing law or paid plans yet; not reviewed | **Partly** |
 | Privacy Policy | None | **Missing** |
 | Refund policy, pricing page | None | **Missing** (Paddle requires both) |
 | Who runs the site, contact | None | **Missing** |
 | Site footer | None outside the dashboard quiz page; public pages have nowhere to put legal links | **Missing** |
 | Consent at signup | A line on sign-up's first screen (`MethodChoice.tsx`, before both paths) links the Terms and the copyright policy; `User` has no field recording it | **Partly** |
-| Minimum age | Not asked, not stated | **Missing** |
+| Minimum age | A birth year is asked before a first message to a friend, 16 and over ([ADR 0058](../adr/0058-private-messages-live-in-mongodb-and-expire.md)). For accounts: not asked, not stated | **Partly** |
 | Reporting a public quiz | Built: players report a question or quiz ([`moderation.md`](../media/moderation.md)); rights holders send a notice without an account ([`copyright.md`](../media/copyright.md)) | **Fine** |
 | Personal-data export | None for a user's own data (`IDataExportService` exists for admin and reports) | **Missing** — email requests are acceptable at first |
 | Account deletion | Built: 30-day grace, then anonymisation ([`account-closure.md`](../auth/account-closure.md)) | **Fine** |
@@ -109,7 +109,9 @@ Pupils will meet the product through teachers, so state an age and ask for it:
   permission**. 16 is the strictest GDPR default, so it works across the EU.
 - **Signup:** one required checkbox, "I'm 16 or older, or I have a parent's or teacher's
   permission." Don't collect a date of birth; it's data you then have to protect, for little
-  benefit.
+  benefit. (Messages between friends do ask for a birth *year*, only from people who use them.)
+- **Terms, for messages (written, version 2):** 16 and over; deleted after 90 days; moderators read a reported message and up to 10
+  before it ([`../auth/messages.md`](../auth/messages.md)).
 - **Host mode is already the right shape for children.** Pupils play without accounts, and the
   Displays need no login ([ADR 0024](../adr/0024-a-display-needs-no-login.md)). Say so in the
   privacy policy, because it's a selling point to schools.
@@ -155,6 +157,8 @@ profile, quizzes, questions, session history and Classes, built with the existin
 | Uploaded images, audio and video | The service | Cloudflare R2 (storage), Cloudflare (delivery) | EU bucket location; delivered globally |
 | Play history, answers, scores | Stats, history, analytics for quiz owners | netcup | EU (Germany) |
 | **Text sent to the AI** (topic or pasted source material) | Generating questions | The AI vendor (Groq today; check its data retention) | US |
+| **Messages between friends**, 90 days; copies of reported ones until decided | Private messages, moderation | netcup | EU (Germany) |
+| Birth year, only of people who use messages | Messages are 16 and over | netcup | EU (Germany) |
 | Pupils' first names in Classes | Host mode, for the Teacher | netcup | EU (Germany) |
 | IP address, request logs | Security, rate limiting | Cloudflare | Global |
 | Payment, billing address, VAT details | Buying a plan | **Paddle**, as the seller — OxygenQuiz never sees card numbers | UK/EU/US |

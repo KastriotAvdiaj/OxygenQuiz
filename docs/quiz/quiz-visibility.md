@@ -122,6 +122,9 @@ which only decides what to offer). See [associations.md](associations.md) §0, "
 - The lobby's quiz picker has a **Public / My quizzes** switch (`quiz-selection-dialog.tsx`). *My
   quizzes* searches `scope: "mine"`, so it lists the host's Unlisted and Draft quizzes, each marked
   with its status — this is how a host runs an Unlisted quiz for friends.
+- **Or one a player in the lobby suggested** — Public, or that player's own at any status. Suggesting
+  is the owner's consent, for that lobby and while they are in it; the status doesn't change
+  (`CanSuggestQuizAsync`, [`multiplayer.md`](multiplayer.md) §4.6).
 - Participants who join the lobby inherit play access for that match; lobby membership is the grant,
   so no per-player token is needed. The match loads questions with `ignoreFilters: true` because it
   runs in a background scope with no current user.
@@ -201,7 +204,7 @@ entry-point table in [`moderation.md`](../media/moderation.md) §3.
 | Owner | ✅ | ✅ | ✅ |
 | Other signed-in user with the share token | ❌ | ✅ | ✅ |
 | Other signed-in user without the token | ❌ | ❌ | ✅ |
-| Lobby participant (host owns the quiz) | ✅ (via lobby) | ✅ (via lobby) | ✅ |
+| Lobby participant (the host owns the quiz, or its owner suggested it) | ✅ (via lobby) | ✅ (via lobby) | ✅ |
 | Anonymous guest | ❌ | ❌ | ✅ |
 | Admin / SuperAdmin | ❌ | ❌ (✅ with the token) | ✅ |
 

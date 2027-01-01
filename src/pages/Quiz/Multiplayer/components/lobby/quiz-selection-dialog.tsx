@@ -9,7 +9,7 @@ import { useQuestionCategoryData } from "@/pages/Dashboard/Pages/Question/Entiti
 import { useQuestionDifficultyData } from "@/pages/Dashboard/Pages/Question/Entities/Difficulty/api/get-question-difficulties";
 import { useQuestionLanguageData } from "@/pages/Dashboard/Pages/Question/Entities/Language/api/get-question-language";
 import { useQuizFilterState } from "@/pages/Quiz/components/quiz-filters";
-import { QuizSelectionDialogView, type LobbyQuizScope } from "./quiz-selection-dialog-view";
+import { QuizSelectionDialogView, type LobbyQuizScope, type QuizPickerPurpose } from "./quiz-selection-dialog-view";
 import { useCanSelectUnspecifiedLookup } from "@/pages/Dashboard/Pages/Question/Entities/lookup-visibility";
 
 // Matches the /choose-quiz page size, so an identical filter/sort/page state reuses its
@@ -21,6 +21,7 @@ interface QuizSelectionDialogProps {
   onClose: () => void;
   onSelectQuiz: (quiz: SelectedQuiz) => void;
   selectedQuiz: SelectedQuiz | null;
+  purpose: QuizPickerPurpose;
 }
 
 export const QuizSelectionDialog = ({
@@ -28,11 +29,13 @@ export const QuizSelectionDialog = ({
   onClose,
   onSelectQuiz,
   selectedQuiz,
+  purpose,
 }: QuizSelectionDialogProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
   /**
-   * Which quizzes the host is picking from. "mine" is how a host runs their own Unlisted (or
+   * Which quizzes to choose from. A player who isn't the host suggests from the same two lists
+   * (`IQuizService.CanSuggestQuizAsync`, multiplayer.md §4.6). "mine" is how a host runs their own Unlisted (or
    * Draft) quiz for friends: the catalogue never lists those, but the hub lets an owner host any
    * quiz of theirs — the API counterpart is `IQuizService.CanHostQuizAsync`, called from
    * `QuizHub.SelectQuiz`. Lobby membership is then the participants' access grant
@@ -113,6 +116,7 @@ export const QuizSelectionDialog = ({
       isOpen={isOpen}
       onClose={onClose}
       selectedQuiz={selectedQuiz}
+      purpose={purpose}
       scope={scope}
       onScopeChange={handleScopeChange}
       searchQuery={searchQuery}

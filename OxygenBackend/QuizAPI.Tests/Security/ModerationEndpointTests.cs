@@ -3,8 +3,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using QuizAPI.Controllers.Moderation;
+using QuizAPI.DTOs.Messages;
 using QuizAPI.DTOs.Moderation;
 using QuizAPI.Exceptions;
+using QuizAPI.Services.Messages;
 using QuizAPI.Services.Moderation;
 using QuizAPI.Services.Permissions;
 using QuizAPI.Tests.TestSupport;
@@ -37,7 +39,7 @@ public class ModerationEndpointTests
         var permissions = new Mock<IPermissionService>();
         permissions.Setup(p => p.HasPermissionAsync(It.IsAny<Guid>(), It.IsAny<string>())).ReturnsAsync(false);
         var copyright = new Mock<ICopyrightNoticeService>(MockBehavior.Strict);
-        var c = new ModerationController(service.Object, copyright.Object, permissions.Object, new TestCurrentUserService { IsAdmin = false });
+        var c = new ModerationController(service.Object, copyright.Object, new Mock<IMessageReportService>(MockBehavior.Strict).Object, permissions.Object, new TestCurrentUserService { IsAdmin = false });
 
         var calls = new Func<Task>[]
         {
@@ -52,6 +54,8 @@ public class ModerationEndpointTests
             () => c.Pick(1, default),
             () => c.Unpick(1, default),
             () => c.CopyrightNotices("open"),
+            () => c.MessageReports("open"),
+            () => c.ResolveMessageReport(Guid.NewGuid(), new ResolveMessageReportDTO { Outcome = "Rejected" }, default),
             () => c.ResolveCopyrightNotice(Guid.NewGuid(), new ResolveCopyrightNoticeCM { Outcome = "Rejected", Note = "x" }, default),
         };
         foreach (var call in calls) await Assert.ThrowsAsync<ForbiddenException>(call);

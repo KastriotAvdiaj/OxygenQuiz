@@ -9,10 +9,7 @@ public class InMemoryQuizSessionManager : IQuizSessionManager
         private readonly ConcurrentDictionary<string, MultiplayerSession> _sessions = new();
 
         // Lobby chat is intentionally ephemeral: messages live only in the in-memory
-        // RecentMessages buffer below and are never persisted. The write-only MongoDB
-        // archiver (ILobbyChatArchiver) has been removed; to restore archival when the
-        // persistent chat system lands, re-inject it here and call it in
-        // AddChatMessageAsync. See docs/data/mongodb.md.
+        // RecentMessages buffer below and are never persisted.
 
         // Copy shared with CheckSessionAsync so the pre-flight check and the real join can never
         // disagree about what they'd tell the player.
@@ -351,16 +348,57 @@ public class InMemoryQuizSessionManager : IQuizSessionManager
             };
 
             lock (session)
-            {
-                session.RecentMessages.Add(message);
-                if (session.RecentMessages.Count > MaxRecentMessages)
-                    session.RecentMessages.RemoveRange(0, session.RecentMessages.Count - MaxRecentMessages);
-            }
+                AppendMessage(session, message);
 
             // No persistence: lobby chat is ephemeral and lives only in the in-memory buffer
             // above. (Previously fire-and-forget archived to MongoDB — see docs/data/mongodb.md.)
 
             return Task.FromResult(message);
+        }
+
+        /// <summary>Call under <c>lock (session)</c>.</summary>
+        private static void AppendMessage(MultiplayerSession session, LobbyChatMessage message)
+        {
+            session.RecentMessages.Add(message);
+            if (session.RecentMessages.Count > MaxRecentMessages)
+                session.RecentMessages.RemoveRange(0, session.RecentMessages.Count - MaxRecentMessages);
+        }
+
+        public Task<LobbyChatMessage> AddQuizSuggestionAsync(string sessionId, string username, int quizId, SelectedQuizView quiz)
+        {
+            if (!TryGetLiveSession(sessionId, out var session))
+                throw new InvalidOperationException($"Session {sessionId} not found.");
+
+            var message = new LobbyChatMessage
+            {
+                Username = username,
+                // What a client that doesn't draw the card yet shows.
+                Text = $"Suggested a quiz: {quiz.Title}",
+                SentUtc = DateTime.UtcNow,
+                SuggestedQuiz = quiz,
+            };
+
+            lock (session)
+            {
+                session.QuizSuggestions.Add((quizId, session.PlayerUserIds[username]));
+                AppendMessage(session, message);
+            }
+
+            return Task.FromResult(message);
+        }
+
+        public Task<IReadOnlyList<Guid>> GetPresentSuggestersAsync(string sessionId, int quizId)
+        {
+            if (!TryGetLiveSession(sessionId, out var session))
+                return Task.FromResult<IReadOnlyList<Guid>>(Array.Empty<Guid>());
+
+            lock (session)
+            {
+                return Task.FromResult<IReadOnlyList<Guid>>(session.Participants
+                    .Select(p => p.UserId)
+                    .Where(userId => session.QuizSuggestions.Contains((quizId, userId)))
+                    .ToList());
+            }
         }
 
         public Task<IReadOnlyList<LobbyChatMessage>> GetMessagesSinceJoinAsync(string sessionId, string username)

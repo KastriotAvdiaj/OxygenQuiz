@@ -58,8 +58,12 @@ public class HostedGameServiceTests
             return ctx.AssociationGames.AsNoTracking().Include(g => g.Moves).Include(g => g.Teams).Single(g => g.Id == id);
         }
 
-        public Task<HostedGameViewDTO> Start(int teams = 2, int? gameSeconds = null, int? turnSeconds = null, Guid? host = null) =>
-            Call(s => s.StartAsync(host ?? Teacher, Request(QuizId, teams, gameSeconds, turnSeconds)));
+        /// <summary>A game in play: a timed one is created waiting, so it is started here too.</summary>
+        public async Task<HostedGameViewDTO> Start(int teams = 2, int? gameSeconds = null, int? turnSeconds = null, Guid? host = null)
+        {
+            var view = await Call(s => s.StartAsync(host ?? Teacher, Request(QuizId, teams, gameSeconds, turnSeconds)));
+            return view.WaitingToStart ? await Call(s => s.ResumeAsync(view.Id, host ?? Teacher)) : view;
+        }
     }
 
     private static StartHostedGameRequest Request(int quizId, int teams, int? gameSeconds = null, int? turnSeconds = null) => new()
@@ -92,7 +96,6 @@ public class HostedGameServiceTests
         Assert.Equal(game.FirstSeat, view.CurrentSeat);
         Assert.True(view.CanOpen);
         Assert.False(view.CanGuess);
-        Assert.Null(view.AnswerKey);   // no Display connected
 
         await using var ctx = world.Play.Context();
         Assert.Empty(ctx.QuizSessions);   // not the Teacher playing: nothing reaches stats or history
@@ -245,6 +248,77 @@ public class HostedGameServiceTests
         Assert.True(right.IsCorrect);
     }
 
+    // ── Reveal (ADR 0057) ──────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Reveal_ShowsTheColumnToEveryone_ScoresNobody_AndKeepsTheTurn()
+    {
+        var world = new HostWorld();
+        var view = await world.Start(gameSeconds: 600, turnSeconds: 30);
+        var seat = view.CurrentSeat;
+        world.Clock.Advance(20);
+
+        view = (await world.Call(s => s.RevealAsync(view.Id, Teacher, "b"))).Game;
+
+        var column = view.Columns[1];
+        Assert.True(column.Solved);
+        Assert.Equal("Solution B", column.Solution);
+        Assert.Null(column.SolvedBySeat);
+        Assert.All(column.Tiles, t => Assert.True(t.IsOpen));
+        Assert.Equal("Solution B", world.Notifier.Sent.Last().Columns[1].Solution);   // the class sees it
+        Assert.All(view.Teams, t => Assert.Equal(0, t.Score));
+        Assert.Equal(seat, view.CurrentSeat);
+        Assert.True(view.CanOpen);
+        Assert.Equal(world.Clock.Now.UtcDateTime.AddSeconds(30), view.TurnDeadlineUtc);   // time to read it
+
+        await Assert.ThrowsAsync<AppValidationException>(() => world.Call(s => s.RevealAsync(view.Id, Teacher, "B")));
+        await Assert.ThrowsAsync<AppValidationException>(() => world.Call(s => s.RevealAsync(view.Id, Teacher, "Final")));
+
+        view = await world.Call(s => s.UndoAsync(view.Id, Teacher));   // a slip can be taken back
+        Assert.False(view.Columns[1].Solved);
+        Assert.Null(view.Columns[1].Solution);
+    }
+
+    [Fact]
+    public async Task TheFinal_CollectsNothingForARevealedColumn()
+    {
+        async Task<int> FinalAfter(params string[] revealed)
+        {
+            var world = new HostWorld();
+            var view = await world.Start();
+            await world.Call(s => s.OpenAsync(view.Id, Teacher, world.Tiles[0][0]));
+            foreach (var column in revealed) await world.Call(s => s.RevealAsync(view.Id, Teacher, column));
+            return (await world.Call(s => s.GuessAsync(view.Id, Teacher, "Final", "the final"))).Points;
+        }
+
+        Assert.Equal(65, await FinalAfter());
+        Assert.Equal(65 - (9 + 5), await FinalAfter("D"));        // a closed column's value and its bonus
+        Assert.Equal(10, await FinalAfter("A", "B", "C", "D"));   // only the final itself is left
+    }
+
+    [Fact]
+    public async Task RevealingTheLastClosedColumn_LetsTheTeamThatHadToOpen_GuessTheFinal()
+    {
+        var world = new HostWorld();
+        var view = await world.Start();
+        var seat = view.CurrentSeat;
+        foreach (var column in new[] { "A", "B", "C", "D" })
+            view = (await world.Call(s => s.RevealAsync(view.Id, Teacher, column))).Game;
+
+        Assert.Equal(seat, view.CurrentSeat);
+        Assert.False(view.CanOpen);
+        Assert.True(view.CanGuess);
+        Assert.True(view.InEndgame);
+
+        // Two turns each, like any endgame, and a fresh read replays to the same place.
+        for (var turn = 0; turn < 4; turn++)
+        {
+            Assert.False((await world.Call(s => s.GetAsync(view.Id, Teacher))).IsOver);
+            view = (await world.Call(s => s.PassAsync(view.Id, Teacher))).Game;
+        }
+        Assert.Equal("EndgameOver", view.EndReason);
+    }
+
     // ── Clocks (C6) ────────────────────────────────────────────────────────
 
     [Fact]
@@ -327,6 +401,34 @@ public class HostedGameServiceTests
     }
 
     [Fact]
+    public async Task ATimedGame_WaitsWithFullClocks_UntilTheTeacherStartsIt()
+    {
+        var world = new HostWorld();
+        var view = await world.Call(s => s.StartAsync(Teacher, Request(world.QuizId, 2, 600, 30)));
+        Assert.True(view.WaitingToStart);
+
+        world.Clock.Advance(400);   // finding the projector cable
+        await world.Call(async s => { await s.PauseIfRunningAsync(view.Id); return 0; });   // the Controller was closed meanwhile
+        view = await world.Call(s => s.GetAsync(view.Id, Teacher));
+        Assert.True(view.WaitingToStart);
+        Assert.Equal(600, view.GameSecondsLeft);
+        Assert.Equal(30, view.TurnSecondsLeft);
+        Assert.False(view.CanOpen);
+        Assert.True((await world.Call(s => s.ListAsync(Teacher))).Single().WaitingToStart);
+
+        view = await world.Call(s => s.ResumeAsync(view.Id, Teacher));
+        Assert.False(view.WaitingToStart);
+        Assert.True(view.CanOpen);
+        Assert.Equal(world.Clock.Now.UtcDateTime.AddSeconds(600), view.GameDeadlineUtc);
+        Assert.Equal(world.Clock.Now.UtcDateTime.AddSeconds(30), view.TurnDeadlineUtc);
+
+        world.Clock.Advance(5);
+        view = await world.Call(s => s.PauseAsync(view.Id, Teacher));
+        Assert.True(view.IsPaused);
+        Assert.False(view.WaitingToStart);   // an ordinary pause
+    }
+
+    [Fact]
     public async Task WithNoTimeLimit_NothingRunsOut()
     {
         var world = new HostWorld();
@@ -336,6 +438,7 @@ public class HostedGameServiceTests
         view = await world.Call(s => s.GetAsync(view.Id, Teacher));
 
         Assert.False(view.Timed);
+        Assert.False(view.IsPaused);   // no clock to protect, so it never waits
         Assert.Null(view.TurnDeadlineUtc);
         Assert.Empty(world.Game(view.Id).Moves);
     }
@@ -370,6 +473,7 @@ public class HostedGameServiceTests
         Assert.Equal(new[] { "Red", "Blue", "Owls" }, again.Teams.Select(t => t.Name));
         Assert.Equal((first.FirstSeat + 1) % 3, again.FirstSeat);
         Assert.Equal(600, again.GameSeconds);
+        Assert.True(again.WaitingToStart);   // a new game, so a new Screen code to put up
     }
 
     [Fact]
@@ -446,17 +550,18 @@ public class HostedGameServiceTests
     }
 
     [Fact]
-    public async Task TheAnswerKey_IsOnTheController_OnlyWhileADisplayIsConnected()
+    public async Task TheAnswerKey_IsOnTheController_WithOrWithoutADisplay()
     {
         var world = new HostWorld();
         var view = await world.Start();
-        Assert.Null((await world.Call(s => s.GetAsync(view.Id, Teacher))).AnswerKey);
+        var alone = await world.Call(s => s.GetAsync(view.Id, Teacher));
+        Assert.Equal(new[] { "A", "B", "C", "D", "Final" }, alone.AnswerKey!.Select(a => a.Target));
+        Assert.Equal(0, alone.DisplaysConnected);
 
         world.Screens.TryAddDisplay(view.Id, "projector");
         var withScreen = await world.Call(s => s.GetAsync(view.Id, Teacher));
 
-        Assert.Equal(new[] { "A", "B", "C", "D", "Final" }, withScreen.AnswerKey!.Select(a => a.Target));
-        Assert.Equal("Solution C", withScreen.AnswerKey[2].Solution);
+        Assert.Equal("Solution C", withScreen.AnswerKey![2].Solution);
         Assert.Equal(1, withScreen.DisplaysConnected);
     }
 

@@ -8,11 +8,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-// MongoDB is intentionally not wired into DI. It backed write-only lobby-chat
-// archival, which has been disabled so multiplayer chat is fully ephemeral. The
-// driver package and source files are kept for the future chat system.
-// To re-enable, see docs/data/mongodb.md.
-// using MongoDB.Driver;
 using QuizAPI.Controllers.Questions.Services;
 using QuizAPI.Controllers.Questions.Services.AnswerOptions;
 using QuizAPI.Controllers.Questions.TestQuestions.Services;
@@ -43,15 +38,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(configuration.GetConnectionString("PostgresConnection")));
 
 // --- MongoDB ---
-// Intentionally not registered. MongoDB backed write-only lobby-chat archival, which is
-// disabled in this deployment (see NoOpLobbyChatArchiver below). Re-enable this block and the
-// `using MongoDB.Driver;` import above, and swap the archiver registration back to
-// LobbyChatArchiver, if chat retention is ever needed. See docs/data/mongodb.md.
-// builder.Services.AddSingleton<IMongoClient>(_ =>
-// {
-//     var connectionString = configuration.GetConnectionString("MongoDBConnection");
-//     return new MongoClient(connectionString);
-// });
+// Messages between friends, and nothing else (docs/data/mongodb.md). It connects on first use, so
+// the app starts and plays without it.
+builder.Services.AddSingleton<IMessageRepository, MessageRepository>();
 
 var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
 
@@ -132,6 +121,12 @@ builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<ITeacherAccessRequestRepository, TeacherAccessRequestRepository>();
 builder.Services.AddScoped<IMatchRepository, MatchRepository>();
+builder.Services.AddScoped<IFriendRepository, FriendRepository>();
+builder.Services.AddSingleton<QuizAPI.Services.Friends.OnlineUsers>();
+builder.Services.AddScoped<QuizAPI.Services.Friends.IFriendService, QuizAPI.Services.Friends.FriendService>();
+builder.Services.AddScoped<IMessageReportRepository, MessageReportRepository>();
+builder.Services.AddScoped<QuizAPI.Services.Messages.IMessageService, QuizAPI.Services.Messages.MessageService>();
+builder.Services.AddScoped<QuizAPI.Services.Messages.IMessageReportService, QuizAPI.Services.Messages.MessageReportService>();
 builder.Services.AddScoped<IClassRepository, ClassRepository>();
 builder.Services.AddScoped<QuizAPI.Services.Classroom.IClassService, QuizAPI.Services.Classroom.ClassService>();
 builder.Services.AddScoped<IHostedGameRepository, HostedGameRepository>();
@@ -250,10 +245,6 @@ builder.Services.AddScoped<
     QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.SubmitAnswerService.ISubmitAnswerService,
     QuizAPI.Controllers.Quizzes.Services.QuizSessionServices.SubmitAnswerService.SubmitAnswerService>();
 builder.Services.AddScoped<IUserAnswerService, UserAnswerService>();
-// Lobby chat is ephemeral in this deployment: use the no-op archiver so the session manager has
-// its dependency without requiring MongoDB. Swap back to LobbyChatArchiver (and re-enable the
-// IMongoClient registration above) to persist chat retention.
-builder.Services.AddSingleton<ILobbyChatArchiver, NoOpLobbyChatArchiver>();
 builder.Services.AddSingleton<IQuizSessionManager, InMemoryQuizSessionManager>();
 // Drives the live multiplayer match loop (singleton: it owns running matches). See docs/plans/multiplayer-phase1.md.
 builder.Services.AddSingleton<IMatchOrchestrator, MatchOrchestrator>();

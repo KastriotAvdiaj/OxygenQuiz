@@ -16,6 +16,13 @@ export const REPORT_REASONS = [
   { value: "Other", label: "Other", detailsRequired: true },
 ] as const;
 
+/** The reasons that can apply to a private message: MessageReport.Reasons on the server. */
+export const MESSAGE_REPORT_REASONS = [
+  { value: "Offensive", label: "Threatening, sexual or hateful", detailsRequired: false },
+  { value: "Spam", label: "Spam", detailsRequired: false },
+  { value: "Other", label: "Other", detailsRequired: true },
+] as const satisfies readonly { value: ReportReason; label: string; detailsRequired: boolean }[];
+
 export type ReportReason = (typeof REPORT_REASONS)[number]["value"];
 
 export const reasonLabel = (reason: string) =>
@@ -26,6 +33,8 @@ export const submitReportSchema = z
   .object({
     questionId: z.number().int().positive().optional(),
     quizId: z.number().int().positive().optional(),
+    /** A message a friend sent; goes to MessageReportService instead. */
+    messageId: z.string().optional(),
     reason: z.enum(REPORT_REASONS.map((r) => r.value) as [ReportReason, ...ReportReason[]], {
       errorMap: () => ({ message: "Choose a reason." }),
     }),
@@ -57,7 +66,7 @@ export const useSubmitReport = () =>
   useMutation({
     mutationFn: (input: SubmitReportInput) =>
       // The dialog shows the API's reason inline (already reported, own content…).
-      api.post("/reports", input, { skipErrorToast: true }).then((r) => r.data),
+      api.post(input.messageId ? "/messages/reports" : "/reports", input, { skipErrorToast: true }).then((r) => r.data),
   });
 
 // ── The queue ──────────────────────────────────────────────────────────────────────────

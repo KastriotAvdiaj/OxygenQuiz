@@ -93,7 +93,7 @@ public class AccountClosureExternalLoginTests
             Options.Create(new AccountClosureOptions { GracePeriodDays = GraceDays }),
             NullLogger<AccountClosureService>.Instance,
             new Mock<IEmailSender>().Object,
-            new ConfigurationBuilder().Build());
+            new ConfigurationBuilder().Build(), new InMemoryMessageRepository());
 
         var tokens = new Mock<ITokenService>();
         tokens.Setup(t => t.GenerateRefreshToken())

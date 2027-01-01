@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using QuizAPI.Data;
 using QuizAPI.Exceptions;
 using QuizAPI.Models;
+using QuizAPI.Repositories.Interfaces;
 using QuizAPI.Services.Audit;
 using QuizAPI.Services.Email;
 
@@ -26,6 +27,7 @@ namespace QuizAPI.Services.AccountClosure
         private readonly ILogger<AccountClosureService> _logger;
         private readonly IEmailSender _email;
         private readonly IConfiguration _configuration;
+        private readonly IMessageRepository _messages;
 
         public AccountClosureService(
             ApplicationDbContext db,
@@ -33,7 +35,8 @@ namespace QuizAPI.Services.AccountClosure
             IOptions<AccountClosureOptions> options,
             ILogger<AccountClosureService> logger,
             IEmailSender email,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IMessageRepository messages)
         {
             _db = db;
             _audit = audit;
@@ -41,6 +44,7 @@ namespace QuizAPI.Services.AccountClosure
             _logger = logger;
             _email = email;
             _configuration = configuration;
+            _messages = messages;
         }
 
         public async Task<DateTime> RequestClosureAsync(Guid userId, CancellationToken ct = default)
@@ -138,13 +142,28 @@ namespace QuizAPI.Services.AccountClosure
                 .Take(_options.SweepBatchSize)
                 .ToListAsync(ct);
 
+            var done = 0;
             foreach (var user in due)
+            {
+                // The other database first, outside the transaction below. If it is down the account
+                // waits for the next hourly run: once anonymised, nothing would come back for these.
+                try
+                {
+                    await _messages.DeleteAllOfAsync(user.Id, ct);
+                }
+                catch (ServiceUnavailableException)
+                {
+                    _logger.LogWarning("Closed account {UserId} waits: its messages can't be deleted right now.", user.Id);
+                    continue;
+                }
                 await AnonymiseAsync(user, ct);
+                done++;
+            }
 
-            if (due.Count > 0)
-                _logger.LogInformation("Anonymised {Count} closed account(s).", due.Count);
+            if (done > 0)
+                _logger.LogInformation("Anonymised {Count} closed account(s).", done);
 
-            return due.Count;
+            return done;
         }
 
         /// <summary>
@@ -245,6 +264,7 @@ namespace QuizAPI.Services.AccountClosure
             user.ImmutableName = $"deleted_user_{short_}";
             user.PasswordHash = null;
             user.ProfileImageUrl = string.Empty;
+            user.BirthYear = null;
             user.EmailConfirmed = false;
             user.AnonymisedAt = DateTime.UtcNow;
             user.ConcurrencyStamp = Guid.NewGuid();
@@ -263,6 +283,11 @@ namespace QuizAPI.Services.AccountClosure
                 await _db.EmailVerificationTokens.Where(t => t.UserId == user.Id).ToListAsync(ct));
             _db.UserSettings.RemoveRange(
                 await _db.UserSettings.Where(s => s.UserId == user.Id).ToListAsync(ct));
+            // Who they knew, and who they kept away: about this person, and worth nothing without them.
+            _db.Friendships.RemoveRange(
+                await _db.Friendships.Where(f => f.UserAId == user.Id || f.UserBId == user.Id).ToListAsync(ct));
+            _db.UserBlocks.RemoveRange(
+                await _db.UserBlocks.Where(b => b.BlockerId == user.Id || b.BlockedId == user.Id).ToListAsync(ct));
             // A Teacher's Classes are lists of their students' first names — other people's
             // personal data, kept only for this account (docs/quiz/classroom.md, "Classes").
             _db.Classes.RemoveRange(

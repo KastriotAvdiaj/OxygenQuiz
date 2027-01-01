@@ -51,7 +51,10 @@ joins. The rules are the **Duel's** (`associations.md` §3.3) with one Seat per 
 2. Correct → scored to that Team; it may Guess again (not open). Wrong, or **Pass** → next Team.
 3. Endgame: from the first turn that begins with no closed Tile, each Team gets
    `EndgameTurnsPerSeat` (2) guess-only turns. Scoring is the Duel's.
-4. Turn order `(seat + 1) % teams`; the first Team is random; **Play again** keeps the Teams and
+4. **Reveal** ([ADR 0057](../adr/0057-a-revealed-column-is-a-move-nobody-scores.md)): the Teacher may show
+   the class a Column nobody can get. Nobody scores it, the Final no longer collects it, and the turn
+   stays with the Team in play. The Final itself isn't revealed; End game does that.
+5. Turn order `(seat + 1) % teams`; the first Team is random; **Play again** keeps the Teams and
    the next Team starts.
 
 ### 2.1 The game record
@@ -65,13 +68,18 @@ Teacher playing (C12). Saved **move by move** and replayed on every read (ADR 00
 
 - **No time limit** — no clocks. Ends by the Final, the endgame, or End game.
 - **Timed** — `GameSeconds` 300–3600 and `TurnSeconds` 30/60/90/120, both required.
+  - **It waits for the Teacher.** A timed game is created paused at its first instant
+    (`PausedAt == StartedAt`, the view's `waitingToStart`) with both clocks full, so there is time to
+    put the board on another screen. **Start game** on the Controller is the first Resume. *Play
+    again* waits too: a new game has a new Screen code. A game with no time limit has no clock to
+    protect and is in play at once.
   - A turn that runs out is recorded as `TurnExpired` and passes — the server's decision, not the
     engine's: in Host mode the engine enforces no clock (`ApplyDuel`'s `clocked` is Duel-only),
     because Host mode's clocks **pause**.
   - The game clock running out starts the **last round** (`LastRound`): play continues until the
     turn would come back to the Team that started, then ends `TimeUp`. Every Team gets as many
     turns (C6).
-  - A correct Guess or a new turn restarts the turn clock.
+  - A correct Guess, a Reveal or a new turn restarts the turn clock.
 - **The clocks live on the game row** (`GameDeadlineUtc`, `TurnDeadlineUtc`) while running.
   **Pause** stores `PausedAt` and freezes them; **Resume** pushes both back by the pause's length.
   Moves are refused while paused.
@@ -85,7 +93,7 @@ Teacher playing (C12). Saved **move by move** and replayed on every read (ADR 00
 
 ### 2.3 Undo
 
-The Teacher may take back **the latest move** — an Open, a Guess or a Pass — with a confirm step
+The Teacher may take back **the latest move** — an Open, a Guess, a Pass or a Reveal — with a confirm step
 ([ADR 0025](../adr/0025-undo-is-a-move.md)). It appends `MoveKind.Undo` with `CancelsSeq`;
 `AssociationEngine.Replay` skips both. An Undo can't itself be undone, nothing can be undone once the
 game is over or while paused, and the clock doesn't give time back. The view's `undoLabel` says what
@@ -111,8 +119,11 @@ screens ([ADR 0024](../adr/0024-a-display-needs-no-login.md)):
   per connection. The Controller calls `JoinAsController(gameId)` with its JWT. Every change sends
   the **Display view** (`HostedGameUpdated`) to the group; the Controller gets its own view from the
   REST answer.
-- **The Answer key** (`answerKey`, every solution) is in the Controller's view **only while a Display
-  is connected** (C8), so the Controller isn't the projected screen. Never in a Display view.
+- **The Answer key** (`answerKey`, every solution) is always in the Controller's view and never in a
+  Display's. It is always on the Controller's page (since 2026-12-29; before, only while a Display was
+  connected, C8), so the Teacher can judge an answer that is close and then type the right one for
+  that Team's points. **Each solution stays shut until tapped**, because without a Display the
+  Controller may be the screen the class is watching, which the app can't tell; the hint beside it says so.
 - **Secrecy:** both views are built by `AssociationViews.BuildHosted`; the Display one carries no
   code, no key, no undo label, and the same hiding as a player's view.
   `HostedGameServiceTests.TheDisplayView_CarriesNothingHidden_EvenWithADisplayConnected` searches
@@ -153,29 +164,37 @@ user dashboard, so their cards and list rows are `bg-card` with a border, not pl
   ModeCard-shaped card (`border-2`, `rounded-xl`, a solid 4px edge) filled with its colour at
   ~75% — `TEAM_THEME[colour].fill` / `.onFill` in `hosted-model.ts` — with the name in a solid
   `bg-background` field and the students as `bg-background` chips, so both read on any of the
-  four colours (yellow takes dark text, the rest white). Start opens the Controller.
+  four colours (yellow takes dark text, the rest white). Start opens the Controller; for a timed game it reads **Open the board**, since the game itself starts there (§2.2).
 - **Controller** — `/host/:gameId` (`ControllerPage`, header hidden): a top bar pinned above the
-  play area — *Hosted games* on the far left, *Show on a screen* / *Pause* / *End game* centred —
+  play area — *Hosted games* on the far left, *Show on a screen* / *Pause* / *End game* centred
+  (lifted buttons, muted; *Start game* and *Resume*, in Pause's place, are the blue one) —
   then **Undo** and **Pass** on the board's top-right corner; Teams strip (the Setup
-  screen's filled Team cards, one column per Team so 2–4 always span the width evenly; the Team in play at full strength and lifted, the rest at half —
+  screen's filled Team cards, slim and centred, one column per Team, two Teams as wide as the turn banner below; the Team in play at full strength and lifted, the rest at half —
   the Displays use the same strip), centred in the window; on `2xl` and ≥1920px screens the
   play area (Teams, prompt, board) scales up with `zoom` while the header and buttons keep their
-  normal size and the column widens to match, the turn clock as the board ring (red in the last 10 s) with the game
-  time under it ("Last round" once it's up), one prompt line, the shared `AssociationBoard` on a `bg-muted` card (`BoardCard` in
+  normal size and the column widens to match, the turn clock as the board ring (frozen, still up, while paused) (red in the last 10 s) with the game
+  time under it ("Last round" once it's up), the **turn banner** (`TurnBanner`: centred, in
+  the Team's colour, whose turn and what they may do; on a new turn it flies in from that Team's card with
+  one spreading ring, on the Displays too), the shared `AssociationBoard` on a `bg-muted` card (`BoardCard` in
   `hosted-parts.tsx`; the board's `MUTED_SURFACE` wrapper gives its dashed and grey slots a
   `bg-background` fill there, since `border-border` matches `muted`) (live
-  only for what the turn allows), the last Guess in words, **Pass**, **Undo** (confirm, naming the
+  only for what the turn allows), the last Guess in words
+  (`LastGuess`: green with its points, or red and *Wrong*; the mark and word are there because red and
+  green are Team colours too), **Pass**, **Undo** (confirm, naming the
   move), **Pause/Resume**, **End game** (confirm), **Show on a screen** (the code, the connected
-  count, disconnect all), and the **Answer key** (tap per solution) while a Display is connected.
+  count, disconnect all), and the **Answer key** (a pill per
+  solution, opened by a tap; a solved Column's is open and quiet), and a small **Reveal** link under the
+  bottom right of each unsolved Column's input (confirm, until *Don't ask again in this game* is ticked). A revealed solution is grey and says *Revealed*, never green.
   When its turn clock reaches zero it re-reads the game, which is what records the expiry. Over:
   the ranking (ties as ties), the revealed board with each slot's Team, **Play again, same teams**,
   **Host another board**.
 - **Display** — `/screen` (`DisplayPage`, no sign-in, header hidden): a code box, then the same
   board large with the Teams and scores, whose turn, the clocks, the last Guess, and at the end the
   ranking. Joins over `useDisplayHub`; if the host disconnects the screens it returns to the code
-  box; on reconnect it rejoins with the same code.
+  box; on reconnect it rejoins with the same code. A *Home* link is the way out, beside the code box and once
+  the game is over, not during one: a stray touch on a smartboard would take the board away.
 - **Hosted games** — `/my-dashboard/hosted-games` (`HostedGamesPage`): newest first, each with its
-  Teams and scores and Running / Paused / the winner; a row opens the Controller.
+  Teams and scores and Ready to start / Running / Paused / the winner; a row opens the Controller.
 
 ## 5. API
 
@@ -188,6 +207,7 @@ is clamped to its host (another Teacher's game is 404).
 | `POST` | start: `quizId`, `shareToken?`, `teams[]` (`name`, `colour?`, `students[]`), `gameSeconds?`, `turnSeconds?` |
 | `GET` / `GET {id}` | the Teacher's hosted games / one game (settled first) |
 | `POST {id}/open \| guess \| pass` | moves (`{ tileId }`, `{ target, text }`) |
+| `POST {id}/reveal` | show a Column to everyone, unscored (`{ column }`, A–D) |
 | `POST {id}/undo \| pause \| resume \| end` | |
 | `POST {id}/again` | same Teams, same or another Board (`quizId?`) |
 | `POST {id}/screen-code`, `DELETE {id}/screens` | issue the code / disconnect all and replace it |

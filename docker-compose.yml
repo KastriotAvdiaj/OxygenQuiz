@@ -9,6 +9,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      - ConnectionStrings__MongoDBConnection=mongodb://mongo:27017
       - ConnectionStrings__PostgresConnection=Host=postgres;Database=OxygenQuiz;Username=postgres;Password=123
       - ASPNETCORE_ENVIRONMENT=Development
       # Dev-only secrets so the container boots (user-secrets aren't available inside the
@@ -51,7 +52,11 @@ services:
       timeout: 5s
       retries: 5
 
-  # MongoDB removed: multiplayer chat is ephemeral and nothing is persisted to Mongo.
-  # See docs/data/mongodb.md to restore it for the future persistent chat system.
+  # Messages between friends only (docs/data/mongodb.md). The backend doesn't wait for it.
+  mongo:
+    image: mongo:8
+    volumes:
+      - messages-data:/data/db
 volumes:
   postgres-data:
+  messages-data:

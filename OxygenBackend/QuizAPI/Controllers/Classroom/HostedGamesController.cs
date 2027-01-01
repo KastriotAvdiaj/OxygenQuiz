@@ -58,6 +58,10 @@ namespace QuizAPI.Controllers.Classroom
         [HttpPost("{id:guid}/pass")]
         public async Task<ActionResult<HostedMoveResultDTO>> Pass(Guid id) => Ok(await _games.PassAsync(id, HostId));
 
+        [HttpPost("{id:guid}/reveal")]
+        public async Task<ActionResult<HostedMoveResultDTO>> Reveal(Guid id, [FromBody] HostedRevealRequest request) =>
+            Ok(await _games.RevealAsync(id, HostId, request.Column));
+
         [HttpPost("{id:guid}/undo")]
         public async Task<ActionResult<HostedGameViewDTO>> Undo(Guid id) => Ok(await _games.UndoAsync(id, HostId));
 

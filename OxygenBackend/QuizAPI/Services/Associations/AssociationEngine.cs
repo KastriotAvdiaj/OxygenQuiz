@@ -239,6 +239,9 @@ namespace QuizAPI.Services.Associations
                     return PassTurn(Next(state), rules, move.At, Committed(state, move));
                 }
 
+                case MoveKind.Reveal when state.Style == PlayStyle.Hosted:
+                    return Reveal(state, board, rules, move);
+
                 default:
                     return MoveOutcome.Reject(state, MoveRejection.NotInThisStyle);
             }
@@ -335,6 +338,36 @@ namespace QuizAPI.Services.Associations
                 SolvedColumns = ImmutableArray.Create(letter),
                 OpenedTiles = newlyOpen,
             };
+        }
+
+        /// <summary>
+        /// The Teacher shows a Column (ADR 0057): solved by nobody, for nothing, so the Final no
+        /// longer collects it. The turn and what it may do stay as they were — except that a Team
+        /// that still had to open a Tile can't if this opened the last one. Then its turn becomes the
+        /// first of the endgame, as if it had begun with no closed Tile.
+        /// </summary>
+        private static MoveOutcome Reveal(AssociationState state, BoardKey board, AssociationRules rules, AssociationMove move)
+        {
+            if (move.Target is not GuessTarget target || target == GuessTarget.Final) return MoveOutcome.Reject(state, MoveRejection.Malformed);
+            var letter = (ColumnLetter)(int)target;
+            if (state.IsColumnSolved(letter)) return MoveOutcome.Reject(state, MoveRejection.TargetAlreadySolved);
+
+            var key = board.Column(letter);
+            var revealed = new MoveOutcome
+            {
+                State = Next(state) with
+                {
+                    SolvedColumns = state.SolvedColumns.Add(letter, new ColumnSolve(null, 0, ViaFinal: false)),
+                    OpenTiles = state.OpenTiles.Union(key.TileIds),
+                },
+                OpenedTiles = key.TileIds.Where(id => !state.OpenTiles.Contains(id)).ToImmutableArray(),
+                SolvedColumns = ImmutableArray.Create(letter),
+            };
+            if (state.Phase != TurnPhase.MustOpen || revealed.State.OpenTiles.Count < TileCount) return revealed;
+
+            // Handing the turn over from the Seat before gives it back to this one, endgame counted.
+            var before = (state.CurrentSeat + state.SeatCount - 1) % state.SeatCount;
+            return PassTurn(revealed.State with { CurrentSeat = before }, rules, move.At, revealed) with { TurnPassed = false };
         }
 
         /// <summary>

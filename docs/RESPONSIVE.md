@@ -441,7 +441,7 @@ with `env(safe-area-inset-*)`. If you ever add a fixed bottom bar, pad it with
   than any correct way of switching it — reach for `matchMedia` only once
   you've established the two shells really must differ.
   **And when they must differ, hoist the live state instead of branching.**
-  The lobby now *does* need two shells (desktop chat panel vs. a mobile drawer),
+  The lobby now *does* need two shells (desktop chat panel vs. a docked window),
   and the answer wasn't to bring `useIsCompactLayout` back: `useLobbyChat` moved
   up into `MultiplayerLobbyPage`, so the only thing rendered twice is a
   stateless view. Moving the subscription up beats detecting the breakpoint —
@@ -628,7 +628,7 @@ and reported as three separate complaints.
 | --- | --- | --- |
 | `lobby-chat-view.tsx` | Composer input `text-sm` → `text-base lg:text-sm` | A bare inline `<input>`, so the July 31 sweep over the shared field components never touched it. At 14px iOS zoomed on focus, and the zoom — not a flex bug — is what pushed the send button off the right edge. `lg:` rather than the usual `sm:` because this composer's mobile shell is the drawer, which is `lg:hidden` |
 | `lobby-chat-view.tsx` | Added `enterKeyHint="send"`; send button `h-8 w-8` → `h-9 w-9 lg:h-8 lg:w-8` | The keyboard's return key read "return" on a single-line field, so the only discoverable way to send was a 32px icon — below the ≥36px touch-target rule |
-| `mobile-chat-drawer.tsx` | `onOpenAutoFocus` prevented, focus moved to the drawer content | Radix focused the chat input on open, so opening chat raised the keyboard over a 70dvh drawer. Opening chat is "see what was said", not "type" |
+| `mobile-chat-drawer.tsx` (now `lobby-chat-window.tsx`) | `onOpenAutoFocus` prevented, focus moved to the drawer content | Radix focused the chat input on open, so opening chat raised the keyboard over a 70dvh drawer. Opening chat is "see what was said", not "type" |
 
 ## What changed in the Aug 5 2026 pass
 

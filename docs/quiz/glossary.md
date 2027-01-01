@@ -262,9 +262,14 @@ The short code a Controller hands out so a Display can connect to its game.
 _Avoid_: join code, invite code (an invite code grants an account a role), PIN
 
 **Answer key**:
-The board's solutions, shown on the Controller one tap at a time — and only while a Display is
-connected, so the Controller isn't the projected screen.
+The board's solutions, shown on the Controller one tap at a time, because without a
+Display the Controller may be the screen the class sees. Never on a Display.
 _Avoid_: cheat sheet, solutions view
+
+**Reveal**:
+The Teacher showing the class a Column's solution that no Team could get. Nobody scores it. Not the
+end-of-game reveal, which is the finished board turning over what was never seen.
+_Avoid_: give away, hint, skip
 
 **Undo**:
 The Teacher taking back the most recent move of a hosted game. It is itself recorded, so a review

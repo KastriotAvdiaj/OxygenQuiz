@@ -23,7 +23,7 @@ Reports from players, and the queue this lives beside, are [`moderation.md`](mod
 | Route | What it is | File |
 |---|---|---|
 | `/copyright` | The policy (what you can upload, how notices work, repeated notices) and the notice form, at `#notice` | `src/pages/Legal/CopyrightPage.tsx`, `src/features/copyright/components/copyright-notice-form.tsx` |
-| `/terms` | Terms of use, **version 1**: your content and your promises about it, the indemnity, removals, AI drafts, the service | `src/pages/Legal/TermsPage.tsx` |
+| `/terms` | Terms of use, **version 2**: your content and your promises about it, the indemnity, messages between friends, removals, AI drafts, the service | `src/pages/Legal/TermsPage.tsx` |
 
 Both are public, in the site's layout, with a shared frame (`legal-page.tsx`: the title, the version
 and the date, a readable column).

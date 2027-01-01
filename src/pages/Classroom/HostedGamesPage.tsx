@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Pause, Plus, Trophy } from "lucide-react";
+import { Pause, Play, Plus, Trophy } from "lucide-react";
 import { Card, BlobLoader } from "@/components/ui";
 import { Badge } from "@/components/ui/badge";
 import { LiftedButton } from "@/common/LiftedButton";
@@ -57,6 +57,10 @@ export const HostedGamesPage = () => {
                   ))}
                   {game.isOver ? (
                     <Badge variant="outline">{winnerLine(game.teams) || "Finished"}</Badge>
+                  ) : game.waitingToStart ? (
+                    <Badge variant="secondary">
+                      <Play className="mr-1 h-3 w-3" /> Ready to start
+                    </Badge>
                   ) : game.isPaused ? (
                     <Badge variant="secondary">
                       <Pause className="mr-1 h-3 w-3" /> Paused — resume

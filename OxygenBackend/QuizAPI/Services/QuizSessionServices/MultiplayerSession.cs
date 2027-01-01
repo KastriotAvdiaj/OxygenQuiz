@@ -130,6 +130,13 @@ namespace QuizAPI.Services.QuizSessionServices
 
         /// <summary>Ephemeral lobby chat — a capped buffer of recent messages (in-memory only).</summary>
         public List<LobbyChatMessage> RecentMessages { get; set; } = new();
+
+        /// <summary>
+        /// Which account suggested which quiz here. Kept apart from <see cref="RecentMessages"/>
+        /// because it is what lets the host pick a suggester's own Draft or Unlisted quiz, and must
+        /// not lapse when the chat buffer drops the line. Gone with the lobby.
+        /// </summary>
+        public HashSet<(int QuizId, Guid UserId)> QuizSuggestions { get; } = new();
     }
 
     public class Participant

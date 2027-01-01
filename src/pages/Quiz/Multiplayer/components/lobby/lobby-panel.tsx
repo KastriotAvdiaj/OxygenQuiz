@@ -39,8 +39,8 @@ export const LobbyPanel = ({
         any header tint, in both themes, without needing to track --primary. The top/left/right
         runs sit directly inside the section's own border — at 10% alpha they just deepen that
         edge slightly rather than reading as a second line. */}
-    <header className="relative flex items-center justify-center border border-black/10 bg-primary/10 px-9 py-1.5 dark:border-white/10 lg:py-2">
-      <h2 className="truncate font-header text-[11px] font-bold uppercase tracking-[0.15em] text-muted-foreground lg:text-sm">
+    <header className="relative flex items-center justify-center border border-black/10 bg-primary/10 px-9 py-2 dark:border-white/10">
+      <h2 className="truncate font-header text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">
         {title}
       </h2>
       {headerAction && (
@@ -55,7 +55,7 @@ export const LobbyPanel = ({
         panel off the page at all. */}
     <div
       className={cn(
-        "flex-1 bg-background p-2.5 dark:bg-muted/40 lg:p-4",
+        "flex-1 bg-background p-4 dark:bg-muted/40 sm:p-5 lg:p-4",
         bodyClassName,
       )}
     >

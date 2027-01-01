@@ -8,6 +8,7 @@ import type {
   AssociationBoardView,
   AssociationColumnView,
   AssociationTileView,
+  ColumnLetter,
   GuessTarget,
 } from "@/types/association-types";
 
@@ -58,11 +59,16 @@ export type AssociationBoardProps = {
   solverName?: (seat: number) => string | undefined;
   /**
    * What to tell someone who clicks a closed Tile they can't open right now — "Guess a column or
-   * the final — or pass.", "It's not your turn." Given, a blocked click shakes that Tile and shows
+   * the final, or pass.", "It's not your turn." Given, a blocked click shakes that Tile and shows
    * this over the board for a moment, instead of the click doing nothing. Each page words it from
    * its own rules (solo has no Pass; the Duel has turns). Omit it and a blocked Tile stays inert.
    */
   openBlockedHint?: string;
+  /**
+   * Host mode's Controller: a Reveal link under every unsolved Column (ADR 0057). Stays given, but
+   * `disabled`, while a reveal isn't possible (a pause), so the links don't come and go.
+   */
+  revealColumn?: { onReveal: (letter: ColumnLetter) => void; disabled: boolean };
 };
 
 /** How long the blocked-open hint stays up. */
@@ -113,6 +119,7 @@ export const AssociationBoard = ({
   reveal = false,
   solverName,
   openBlockedHint,
+  revealColumn,
 }: AssociationBoardProps) => {
   const playable = !view.isOver && !!onOpenTile && !busy;
   // A blocked click only counts when the board is otherwise live: not over, nothing in flight.
@@ -160,6 +167,7 @@ export const AssociationBoard = ({
             openedLabel={openedLabel}
             revealAt={timing?.columns[column.letter]}
             by={by(column.solvedBySeat)}
+            revealColumn={revealColumn}
           />
         ))}
       </div>
@@ -211,6 +219,7 @@ const BoardColumn = ({
   openedLabel,
   revealAt,
   by,
+  revealColumn,
 }: {
   column: AssociationColumnView;
   over: boolean;
@@ -221,6 +230,7 @@ const BoardColumn = ({
   openedLabel: (tile: AssociationTileView) => string;
   revealAt?: { tiles: Record<number, number>; solution: number };
   by?: string;
+  revealColumn?: AssociationBoardProps["revealColumn"];
 }) => (
   <section aria-label={`Column ${column.letter}`} className="flex flex-col gap-1.5 sm:gap-2">
     {column.tiles.map((tile) => (
@@ -229,6 +239,7 @@ const BoardColumn = ({
         letter={column.letter}
         tile={tile}
         over={over}
+        columnSolved={column.solved}
         openedLabel={openedLabel(tile)}
         revealDelay={revealAt?.tiles[tile.id]}
         onOpen={onOpenTile && !tile.isOpen ? () => onOpenTile(tile.id) : undefined}
@@ -243,11 +254,35 @@ const BoardColumn = ({
       solution={column.solution}
       points={column.points}
       viaFinal={column.viaFinal}
+      revealed={column.solved && column.solvedBySeat === null}
       over={over}
       onGuess={onGuess}
       by={by}
       revealDelay={revealAt?.solution}
     />
+    {revealColumn && (
+      // The row keeps its height once the link is gone, so a solve doesn't move the Final.
+      <div className="flex min-h-9 justify-end">
+        <AnimatePresence initial={false}>
+          {!column.solved && (
+            <motion.button
+              type="button"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              onClick={() => revealColumn.onReveal(column.letter)}
+              disabled={revealColumn.disabled}
+              aria-label={`Reveal column ${column.letter}`}
+              // Small text tucked under the input's corner, in a button still 36px tall to tap.
+              className="flex min-h-9 items-start rounded-md px-1 pt-0.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:no-underline disabled:hover:text-muted-foreground"
+            >
+              Reveal
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
+    )}
   </section>
 );
 
@@ -263,6 +298,7 @@ const BoardTile = ({
   letter,
   tile,
   over,
+  columnSolved,
   openedLabel,
   onOpen,
   onBlocked,
@@ -272,6 +308,7 @@ const BoardTile = ({
   letter: string;
   tile: AssociationTileView;
   over: boolean;
+  columnSolved: boolean;
   /** What the eye on an opened Tile says on hover. */
   openedLabel: string;
   onOpen?: () => void;
@@ -332,8 +369,13 @@ const BoardTile = ({
             "board-tile-back flex min-h-12 items-center justify-center rounded-md px-2 py-2 text-center text-sm break-words sm:min-h-14",
             // Uppercase, as the show writes them; an opened Tile keeps a faint shade of the
             // primary it was, so the board still reads as one grid of Tiles.
-            "uppercase tracking-wide",
-            opened
+            "uppercase tracking-wide transition-colors duration-300",
+            opened && columnSolved && !over
+              ? // Its Column is solved, so it's done with: as quiet as the Tiles the solve turned over,
+                // and the green solution under it is what's left to see. The solid border still says
+                // it was opened. The finished board brings the shade back, to show what was seen.
+                "border border-border bg-background text-muted-foreground"
+              : opened
               ? "gap-1.5 border border-primary/40 bg-primary/20 font-semibold"
               : over
                 ? // Never opened, on the finished board: still the closed Tile it was all game —
@@ -434,6 +476,7 @@ const SolutionSlot = ({
   solution,
   points,
   viaFinal = false,
+  revealed = false,
   over,
   onGuess,
   emphasis = false,
@@ -447,6 +490,8 @@ const SolutionSlot = ({
   solution: string | null;
   points: number | null;
   viaFinal?: boolean;
+  /** Shown by the Teacher, solved by nobody: grey, not the green of a right answer. */
+  revealed?: boolean;
   over: boolean;
   onGuess?: AssociationBoardProps["onGuess"];
   emphasis?: boolean;
@@ -461,14 +506,17 @@ const SolutionSlot = ({
       <div
         style={flip.style}
         className={cn(
-          "flex min-h-12 w-full items-center justify-between gap-2 rounded-md border-2 border-quiz-success bg-quiz-success/15 px-3 py-2 text-sm font-semibold sm:min-h-14 sm:text-base",
+          "flex min-h-12 w-full items-center justify-between gap-2 rounded-md border-2 px-3 py-2 text-sm font-semibold sm:min-h-14 sm:text-base",
+          revealed
+            ? "border-foreground/30 bg-foreground/5 animate-in fade-in-0 zoom-in-95 duration-300 motion-reduce:animate-none"
+            : "border-quiz-success bg-quiz-success/15",
           emphasis && celebrate && "sm:min-h-16 sm:text-lg",
           flip.className
         )}
       >
         <span className="min-w-0 break-words">{solution}</span>
-        <span className="shrink-0 text-xs font-medium tabular-nums text-quiz-success">
-          {viaFinal ? "via final" : `+${points ?? 0}`}
+        <span className={cn("shrink-0 text-xs font-medium tabular-nums", revealed ? "text-muted-foreground" : "text-quiz-success")}>
+          {revealed ? "Revealed" : viaFinal ? "via final" : `+${points ?? 0}`}
           {by && <span className="text-muted-foreground"> · {by}</span>}
         </span>
       </div>

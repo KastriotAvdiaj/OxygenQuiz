@@ -121,15 +121,7 @@ export const DrawerLinks = ({
       <span className={labelClasses(false)}>My Profile</span>
     </button>
 
-    {/* Friends has no destination yet, so it renders as a button and never highlights. */}
-    <button
-      type="button"
-      onClick={close}
-      className={rowClasses(false)}
-    >
-      <Users size={18} strokeWidth={1.75} className={iconClasses(false)} />
-      <span className={labelClasses(false)}>Friends</span>
-    </button>
+    <DrawerNavLink to="/my-dashboard/friends" icon={Users} label="Friends" close={close} />
 
     <button
       type="button"

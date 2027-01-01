@@ -5,6 +5,8 @@ import { HeaderComponent } from "@/common/HeaderComponent";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Home, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FriendsButton } from "@/features/friends/components/friends-button";
+import { useUser } from "@/lib/Auth";
 
 /**
  * The dashboard's top bar. It has to survive 390px, where it previously did not: a `text-5xl`
@@ -29,6 +31,7 @@ import { Button } from "@/components/ui/button";
 export const DashboardHeader = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { data: user } = useUser();
   const goBack = () => {
     if (location.pathname.includes("redirect")) {
       navigate(-2);
@@ -79,6 +82,7 @@ export const DashboardHeader = () => {
         <span className="hidden sm:block">
           <Divider orientation="vertical" thickness="1px" length="24px" />
         </span>
+        {user && <FriendsButton />}
         <ModeToggle className="rounded-[2rem] px-2" />
         <span className="hidden sm:block">
           <Divider orientation="vertical" thickness="1px" length="24px" />

@@ -678,7 +678,9 @@ doesn't drift down the page with a short board.
   <name>" in a Duel. A Tile nobody opened is drawn two ways. **On a finished board it keeps the
   closed Tile's look** — solid primary, lifted — with its word on it: it stayed closed all game,
   so it still looks closed. Mid-game, a Tile turned over by a Column solve is a dashed, muted
-  card instead, so the Tiles still to open remain the only solid ones. (The finished board used
+  card instead, so the Tiles still to open remain the only solid ones. **The solved Column's opened Tiles go
+  quiet with it** (2026-12-29): same muted card, solid border instead of dashed, so only the green solution
+  stands out; their shade comes back on the finished board. (The finished board used
   the dashed card too, for a few hours; it read as disabled.) The score depends on
   exactly how many Tiles were open, so a finished board that draws all sixteen alike can't explain
   itself: 44 instead of 45 had no visible cause. That is what it did. The styling keyed on

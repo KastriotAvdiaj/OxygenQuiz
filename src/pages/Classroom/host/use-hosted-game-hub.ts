@@ -31,7 +31,7 @@ export function useControllerHub(gameId: string): number {
     const connection = build(true);
     connection.on("DisplaysChanged", (count: number) => {
       setDisplays(count);
-      // The Answer key appears and disappears with the Displays (C8): ask for the view again.
+      // The screens count, and with it how the Answer key is shown, is in the view: ask for it again.
       queryClient.invalidateQueries({ queryKey: classroomKeys.hostedGame(gameId) });
     });
     connection.on("HostedGameUpdated", () => {

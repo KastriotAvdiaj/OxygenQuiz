@@ -5,8 +5,9 @@ namespace QuizAPI.Hubs.Clients;
 
 public interface IQuizClient
 {
-    // UserJoined: username, isFirstUser (Host), profileImageUrl (null when the account has no avatar)
-    Task UserJoined(string username, bool isFirstUser, string? profileImageUrl);
+    // UserJoined: username, isFirstUser (Host), profileImageUrl (null when the account has no avatar),
+    // userId (what Add friend asks for)
+    Task UserJoined(string username, bool isFirstUser, string? profileImageUrl, Guid userId);
     Task UserLeft(string username);
     Task AnswerSubmitted(string username);
     // Provide full participant info
@@ -44,5 +45,7 @@ public interface IQuizClient
 
     // ── Lobby chat (ephemeral) ──
     Task ChatMessageReceived(LobbyChatMessage message);
+    /// <summary>Someone else is writing a message. No "stopped": the client lets it lapse.</summary>
+    Task PlayerTyping(string username);
     Task ChatHistory(IReadOnlyList<LobbyChatMessage> messages);
 }

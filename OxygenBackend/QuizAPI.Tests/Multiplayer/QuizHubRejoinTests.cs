@@ -33,7 +33,8 @@ public class QuizHubRejoinTests
 
         await h.As("ben", "ben-1").JoinSession(Room);
 
-        h.Group.Verify(c => c.UserJoined("ben", false, It.IsAny<string?>()), Times.Once);
+        var ben = h.Account("ben");
+        h.Group.Verify(c => c.UserJoined("ben", false, It.IsAny<string?>(), ben), Times.Once);
     }
 
     [Fact]
@@ -58,7 +59,7 @@ public class QuizHubRejoinTests
 
         // Everyone already has Ben in their roster: a second UserJoined would toast
         // "ben joined the lobby" at the others for a network blip.
-        h.Group.Verify(c => c.UserJoined(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string?>()), Times.Never);
+        h.Group.Verify(c => c.UserJoined(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string?>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [Fact]

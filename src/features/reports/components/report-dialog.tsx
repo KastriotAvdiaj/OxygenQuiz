@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/form";
 import { useUser } from "@/lib/Auth";
 import { apiErrorMessage } from "@/lib/Api-client";
 import { cn } from "@/utils/cn";
-import { REPORT_REASONS, submitReportSchema, useSubmitReport, type ReportReason } from "../api/reports";
+import { MESSAGE_REPORT_REASONS, REPORT_REASONS, submitReportSchema, useSubmitReport, type ReportReason } from "../api/reports";
 
 interface ReportDialogProps {
   open: boolean;
@@ -18,14 +18,16 @@ interface ReportDialogProps {
   /** A question (with the quiz it was seen in, when known) or a whole quiz. */
   questionId?: number;
   quizId?: number;
+  /** Or a message a friend sent (docs/auth/messages.md). */
+  messageId?: string;
 }
 
 /**
- * Report a question or a quiz (docs/media/moderation.md). One dialog for every reason — a wrong
+ * Report a question, a quiz or a message (docs/media/moderation.md). One dialog for every reason — a wrong
  * answer is the common case and asks for the correct one, which goes to the author; harmful reasons
  * go to moderators. Guests are asked to sign in: a report needs someone to hold to it.
  */
-export function ReportDialog({ open, onOpenChange, questionId, quizId }: ReportDialogProps) {
+export function ReportDialog({ open, onOpenChange, questionId, quizId, messageId }: ReportDialogProps) {
   const user = useUser();
   const location = useLocation();
   const navigate = useNavigate();
@@ -35,8 +37,9 @@ export function ReportDialog({ open, onOpenChange, questionId, quizId }: ReportD
   const [details, setDetails] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const target = questionId ? "question" : "quiz";
-  const chosen = REPORT_REASONS.find((r) => r.value === reason);
+  const target = messageId ? "message" : questionId ? "question" : "quiz";
+  const reasons = messageId ? MESSAGE_REPORT_REASONS : REPORT_REASONS;
+  const chosen = reasons.find((r) => r.value === reason);
 
   const close = () => {
     onOpenChange(false);
@@ -49,6 +52,7 @@ export function ReportDialog({ open, onOpenChange, questionId, quizId }: ReportD
     const parsed = submitReportSchema.safeParse({
       questionId,
       quizId,
+      messageId,
       reason: reason || undefined,
       details: details.trim() || undefined,
     });
@@ -99,6 +103,13 @@ export function ReportDialog({ open, onOpenChange, questionId, quizId }: ReportD
           </>
         ) : (
           <>
+            {/* Said first: it is the one time anyone else reads a private message (MessageReportService.MessagesBefore). */}
+            {messageId && (
+              <p className="text-sm text-muted-foreground">
+                Moderators will see this message and up to 10 before it, yours included. They see nothing else you two
+                have written.
+              </p>
+            )}
             <RadioGroup
               value={reason}
               onValueChange={(v) => {
@@ -108,7 +119,7 @@ export function ReportDialog({ open, onOpenChange, questionId, quizId }: ReportD
               className="gap-1.5"
               aria-label="Reason"
             >
-              {REPORT_REASONS.map((r) => (
+              {reasons.map((r) => (
                 <Label
                   key={r.value}
                   htmlFor={`report-reason-${r.value}`}

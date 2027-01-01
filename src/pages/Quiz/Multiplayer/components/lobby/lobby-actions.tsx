@@ -16,6 +16,7 @@ interface LobbyActionsProps {
   onStartQuiz: () => void;
 }
 
+/** Every face has a border, seen or not, so the two buttons stay the same height side by side. */
 const FACE = "flex w-full items-center justify-center gap-2 font-semibold";
 /**
  * The Ready toggle's two faces. Waiting for you: the primary, softened — mixed into the page's
@@ -23,9 +24,9 @@ const FACE = "flex w-full items-center justify-center gap-2 font-semibold";
  * the green of the ready ring on the avatars, a shade that white text can be read on.
  */
 const READY_UP =
-  "bg-[color-mix(in_srgb,hsl(var(--primary))_20%,hsl(var(--background)))] text-[color-mix(in_srgb,hsl(var(--primary)),black_30%)] dark:bg-[color-mix(in_srgb,hsl(var(--primary))_38%,hsl(var(--background)))] dark:text-foreground";
+  "border border-primary/60 bg-[color-mix(in_srgb,hsl(var(--primary))_20%,hsl(var(--background)))] text-[color-mix(in_srgb,hsl(var(--primary)),black_30%)] dark:bg-[color-mix(in_srgb,hsl(var(--primary))_38%,hsl(var(--background)))] dark:text-foreground";
 const READY_UP_EDGE = "color-mix(in srgb, hsl(var(--primary)) 55%, hsl(var(--background)))";
-const READY = "bg-emerald-700 text-white";
+const READY = "border border-emerald-500/60 bg-emerald-700 text-white";
 
 /**
  * The lobby's action row. Everyone gets a Ready toggle; the host gets Start beside it, the same
@@ -97,7 +98,12 @@ export const LobbyActions = ({
           disabled={!canStartQuiz}
           liftColor={canStartQuiz ? undefined : "muted"}
           outerClassName="w-full"
-          className={cn(FACE, !canStartQuiz && "bg-muted text-muted-foreground")}
+          className={cn(
+            FACE,
+            canStartQuiz
+              ? "border border-transparent"
+              : "border border-foreground/20 bg-muted text-muted-foreground"
+          )}
         >
           <Play className="h-4 w-4" aria-hidden="true" />
           Start

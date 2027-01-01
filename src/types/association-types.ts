@@ -68,6 +68,7 @@ export type AssociationColumnView = {
   /** Once solved — or, for every Column, once the game is over. */
   solution: string | null;
   points: number | null;
+  /** Null on a solved Column when the Teacher revealed it: nobody's, for no points (ADR 0057). */
   solvedBySeat: number | null;
   /** Collected by a correct Final rather than guessed on its own. */
   viaFinal: boolean;
@@ -83,7 +84,7 @@ export type AssociationFinalView = {
 export type AssociationMoveView = {
   seq: number;
   seat: number;
-  kind: "OpenTile" | "Guess" | "Pass" | "TurnExpired" | "GiveUp" | "Undo";
+  kind: "OpenTile" | "Guess" | "Pass" | "TurnExpired" | "GiveUp" | "Undo" | "Reveal";
   tileId: number | null;
   target: GuessTarget | null;
   guessText: string | null;

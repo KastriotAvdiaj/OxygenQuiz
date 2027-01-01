@@ -1518,9 +1518,6 @@ fixed in that change; these were not.
   now reads the name from the database), but it is stale after a rename until the access token
   refreshes. Drop it, or leave it as display-only and never key anything on it.
   → `Services/AuthenticationService/TokenService.cs`
-- **P3 — The chat system caches `DisplayName` for its cache lifetime**, so a rename shows there late.
-  It keys by `ImmutableName`, so nothing breaks. Chat is currently disabled (MongoDB off).
-  → `Chat-System/Services/UserSyncService.cs`
 - **P3 — Display names have no character rules** beyond 3–50 characters — same as signup. Look-alike
   Unicode ("Аlice" with a Cyrillic А) passes the uniqueness check. Consider NFKC normalisation and a
   confusables check if impersonation ever becomes a real problem.
@@ -1605,6 +1602,26 @@ Deferred: a renderer (KaTeX) has to be added to every surface that shows questio
   docs/TYPOGRAPHY.md for the current font rules. **More pressing since 2026-11-07:** DynaPuff is
   now the default ([ADR 0041](../adr/0041-the-app-font-defaults-to-dynapuff.md)), so this is what
   every visitor sees, not only those who picked a display face.
+
+## Friends (2026-12-29)
+
+- **P1 — `MONGO_PASSWORD` must be in `.env.prod` before the next backend deploy.** Without it messages aren't
+  available and the `mongo` container restarts forever; the rest works. → [`../data/mongodb.md`](../data/mongodb.md)
+- **P2 — Nothing tells existing accounts that the terms changed.** Version 2 (messages) promises, like version 1,
+  that a change that matters is announced on the site first; there is no such announcement yet.
+  → `src/pages/Legal/TermsPage.tsx`, "Changes"
+- **P2 — An upheld message report only warns.** The next step is deleting the account; there is no way to take
+  messages away from someone and leave the rest. → [`../auth/messages.md`](../auth/messages.md)
+- **P3 — A mistyped birth year can't be corrected in the app.** Only in the database (`Users.BirthYear`).
+- **P3 — The lobby-invite E2E test failed once, unexplained (2026-12-29).** With MongoDB stopped, waiting on a
+  button for a minute; then 17 passes in the same state and 5 with it running. The API had refused nothing.
+  → `e2e/friends.spec.ts`
+- **P3 — No bell in the dashboard.** Its header has the friends icon but no bell, so what only the bell holds (someone
+  accepted, a report was decided) is seen after leaving. A lobby invite does show, as a toast. → `src/pages/Dashboard`, [`../auth/friends.md`](../auth/friends.md)
+- **P3 — A block covers friend requests only.** Someone you blocked can still join your lobby and chat in
+  it.
+- **P3 — No way to appear offline.** Friends always see that you have the app open.
+- **P3 — An invite outlives its lobby in the bell.** Opening it then says the code doesn't exist.
 
 ## Quick play (2026-11-12 — set aside 2026-11-23)
 
@@ -1723,7 +1740,7 @@ the reports page. A free licensed video source followed on 2026-12-15 (next sect
   formal route back, and the removal can't be undone (the bytes are deleted). _To fix:_ a reply route
   from the removal notification (their statement, sent to the claimant), and keeping a removed
   file's bytes for a short grace instead of deleting them at once.
-- **P2 — Terms v1 aren't reviewed and acceptance isn't recorded.** The sign-up line links them;
+- **P2 — The Terms aren't reviewed and acceptance isn't recorded.** The sign-up line links them;
   `User.TermsAcceptedAt` / `TermsVersion`, the minimum age, governing law and paid plans are still
   [`../proposals/legal-and-compliance-for-launch.md`](../proposals/legal-and-compliance-for-launch.md)
   §2.1–2.3. Have a lawyer read `/terms` and `/copyright` before paid plans.

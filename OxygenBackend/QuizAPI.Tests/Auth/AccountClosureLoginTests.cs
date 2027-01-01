@@ -62,7 +62,7 @@ public class AccountClosureLoginTests
             Options.Create(new AccountClosureOptions { GracePeriodDays = GraceDays }),
             NullLogger<AccountClosureService>.Instance,
             new Mock<IEmailSender>().Object,
-            new ConfigurationBuilder().Build());
+            new ConfigurationBuilder().Build(), new InMemoryMessageRepository());
 
         var sut = new AuthenticationService(
             new UserRepository(ctx),

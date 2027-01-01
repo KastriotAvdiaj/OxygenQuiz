@@ -19,6 +19,8 @@ namespace QuizAPI.Services.Classroom
         Task<HostedMoveResultDTO> OpenAsync(Guid id, Guid hostId, int tileId);
         Task<HostedMoveResultDTO> GuessAsync(Guid id, Guid hostId, string target, string text);
         Task<HostedMoveResultDTO> PassAsync(Guid id, Guid hostId);
+        /// <summary>Shows the class a Column's solution, for no points (ADR 0057).</summary>
+        Task<HostedMoveResultDTO> RevealAsync(Guid id, Guid hostId, string column);
         Task<HostedGameViewDTO> UndoAsync(Guid id, Guid hostId);
         Task<HostedGameViewDTO> PauseAsync(Guid id, Guid hostId);
         Task<HostedGameViewDTO> ResumeAsync(Guid id, Guid hostId);
@@ -137,6 +139,10 @@ namespace QuizAPI.Services.Classroom
                 TurnSeconds = turnSeconds,
                 GameDeadlineUtc = gameSeconds is int g ? now.AddSeconds(g) : null,
                 TurnDeadlineUtc = turnSeconds is int t ? now.AddSeconds(t) : null,
+                // A timed game waits, both clocks full, until the Teacher presses Start: hosting means
+                // getting a second screen up first. Paused at its first instant is what "not started"
+                // is (AssociationGame.WaitingToStart); Resume starts it.
+                PausedAt = gameSeconds is null ? null : now,
                 LastActivityAt = now,
             };
             foreach (var team in teams)
@@ -233,6 +239,7 @@ namespace QuizAPI.Services.Classroom
                     EndedAt = game.EndedAt,
                     IsOver = loaded.State.IsOver,
                     IsPaused = view.IsPaused,
+                    WaitingToStart = view.WaitingToStart,
                     EndReason = loaded.State.EndReason?.ToString(),
                     Teams = view.Teams,
                 };
@@ -257,6 +264,13 @@ namespace QuizAPI.Services.Classroom
 
         public Task<HostedMoveResultDTO> PassAsync(Guid id, Guid hostId) =>
             MoveAsync(id, hostId, (seat, at) => AssociationMove.Pass(seat, at));
+
+        public Task<HostedMoveResultDTO> RevealAsync(Guid id, Guid hostId, string column)
+        {
+            if (!AssociationMoveInput.TryParseTarget(column, out var parsed) || parsed == GuessTarget.Final)
+                throw new AppValidationException("Only column A, B, C or D can be revealed.");
+            return MoveAsync(id, hostId, (seat, at) => AssociationMove.Reveal(seat, parsed, at));
+        }
 
         private async Task<HostedMoveResultDTO> MoveAsync(Guid id, Guid hostId, Func<int, DateTime, AssociationMove> makeMove)
         {
@@ -573,8 +587,8 @@ namespace QuizAPI.Services.Classroom
             a is null ? b : b is null ? a : (a < b ? a : b);
 
         /// <summary>
-        /// Applies one move, appends it, and runs the clock rules that follow it: a new turn or a
-        /// correct Guess restarts the turn clock, and in the last round the game ends when the turn
+        /// Applies one move, appends it, and runs the clock rules that follow it: a new turn, a
+        /// correct Guess or a Reveal (the class has something new to read) restarts the turn clock, and in the last round the game ends when the turn
         /// comes back to the first Team.
         /// </summary>
         private MoveOutcome Apply(Loaded loaded, AssociationMove move, DateTime at)
@@ -613,7 +627,7 @@ namespace QuizAPI.Services.Classroom
                 return outcome;
             }
 
-            if (game.TurnSeconds is int turnSeconds && (outcome.TurnPassed || outcome.IsCorrect == true))
+            if (game.TurnSeconds is int turnSeconds && (outcome.TurnPassed || outcome.IsCorrect == true || move.Kind == MoveKind.Reveal))
                 game.TurnDeadlineUtc = at.AddSeconds(turnSeconds);
             return outcome;
         }
@@ -634,11 +648,11 @@ namespace QuizAPI.Services.Classroom
 
         private static int NextSeq(AssociationGame game) => game.Moves.Count == 0 ? 1 : game.Moves.Max(m => m.Seq) + 1;
 
-        /// <summary>The last move, if the Teacher may take it back: an Open, Guess or Pass not already undone.</summary>
+        /// <summary>The last move, if the Teacher may take it back: an Open, Guess, Pass or Reveal not already undone.</summary>
         private static AssociationGameMove? UndoableMove(AssociationGame game)
         {
             var last = game.Moves.OrderBy(m => m.Seq).LastOrDefault();
-            return last?.Kind is MoveKind.OpenTile or MoveKind.Guess or MoveKind.Pass ? last : null;
+            return last?.Kind is MoveKind.OpenTile or MoveKind.Guess or MoveKind.Pass or MoveKind.Reveal ? last : null;
         }
 
         private static string TeamName(Loaded loaded, int seat) =>
@@ -653,6 +667,7 @@ namespace QuizAPI.Services.Classroom
             {
                 MoveKind.OpenTile => $"{team} opened {TileName(loaded.Game.Board, last.TileId)}",
                 MoveKind.Guess => $"{team} guessed {(last.Target == GuessTarget.Final ? "the final" : last.Target.ToString())}: {last.GuessText}",
+                MoveKind.Reveal => $"Column {last.Target} was revealed",
                 _ => $"{team} passed",
             };
         }

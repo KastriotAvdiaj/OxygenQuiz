@@ -147,23 +147,67 @@ export class AdminApi {
     return credentials;
   }
 
+  private async tokenOf(player: Credentials): Promise<string> {
+    const { token } = await ok<{ token: string }>(
+      await this.http.post(`${API_URL}/Authentication/login`, {
+        data: { email: player.email, password: player.password },
+      }),
+      `Signing in as ${player.email}`,
+    );
+    return token;
+  }
+
+  /** Makes two players friends: each asks the other, and the second request is a yes. */
+  async befriend(one: Credentials, other: Credentials): Promise<void> {
+    for (const [from, to] of [[one, other], [other, one]]) {
+      const headers = { Authorization: `Bearer ${await this.tokenOf(from)}` };
+      const [found] = await ok<{ userId: string }[]>(
+        await this.http.get(`${API_URL}/friends/search`, { headers, params: { name: to.username } }),
+        `Finding ${to.username}`,
+      );
+      await ok(
+        await this.http.post(`${API_URL}/friends/requests`, { headers, data: { userId: found.userId } }),
+        `${from.username} asking ${to.username}`,
+      );
+    }
+  }
+
+  /** Two friends old enough for messages (docs/auth/messages.md). */
+  async befriendAdults(one: Credentials, other: Credentials): Promise<void> {
+    await this.befriend(one, other);
+    for (const player of [one, other]) {
+      // No body comes back, so not `ok`, which reads one.
+      const saved = await this.http.put(`${API_URL}/messages/birth-year`, {
+        headers: { Authorization: `Bearer ${await this.tokenOf(player)}` },
+        data: { birthYear: 1990 },
+      });
+      if (!saved.ok()) throw new Error(`${player.username}'s birth year failed: HTTP ${saved.status()}`);
+    }
+  }
+
   /**
    * A Public Classic quiz, created with its questions in one call through the atomic import
    * endpoint (POST /api/Quiz/ai-import — the same one the quiz builder's review step uses).
    * Public, so a signed-out guest can play it too. Sixty seconds a question: long enough that no
    * test races the clock, and the clock is not what these tests are about.
+   *
+   * `draftOf` makes it that player's own Draft instead.
    */
-  async createClassicQuiz(title: string, questions: readonly QuestionSpec[]): Promise<CreatedQuiz> {
+  async createClassicQuiz(title: string, questions: readonly QuestionSpec[], draftOf?: Credentials): Promise<CreatedQuiz> {
     const { categoryId, languageId, difficultyId } = await this.sampleLookups();
+    const headers = draftOf && {
+      Authorization: `Bearer ${await this.tokenOf(draftOf)}`,
+    };
     const created = await ok<{ id: number }>(
       await this.http.post(`${API_URL}/Quiz/ai-import`, {
+        headers,
         data: {
           title,
           description: "Created by the end-to-end suite.",
           categoryId,
           languageId,
           difficultyId,
-          status: "Public",
+          status: draftOf ? "Draft" : "Public",
           showFeedbackImmediately: true,
           shuffleQuestions: false,
           questions: questions.map((q, orderInQuiz) => ({

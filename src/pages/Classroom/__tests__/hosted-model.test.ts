@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HostedGameView, HostedTeam } from "../api/hosted-games";
-import { clockMs, hostedPrompt, rankTeams, shuffleIntoTeams, winnerLine } from "../host/hosted-model";
+import { clockMs, lastGuess, rankTeams, shuffleIntoTeams, turnLines, winnerLine } from "../host/hosted-model";
 
 const team = (seat: number, name: string, score: number): HostedTeam => ({
   seat, name, colour: "red", students: [], score, endgameTurnsLeft: null,
@@ -30,15 +30,32 @@ describe("shuffleIntoTeams", () => {
   });
 });
 
-describe("hostedPrompt", () => {
+describe("turnLines", () => {
   const view = (patch: Partial<HostedGameView>) =>
     ({ isOver: false, isPaused: false, canOpen: false, inEndgame: false, currentSeat: 1,
        teams: [team(0, "Red", 0), team(1, "Blue", 0)], ...patch }) as HostedGameView;
 
   it("names the team and what it may do", () => {
-    expect(hostedPrompt(view({ canOpen: true }))).toBe("Blue: open a tile.");
-    expect(hostedPrompt(view({}))).toBe("Blue: guess a column or the final — or pass.");
-    expect(hostedPrompt(view({ isPaused: true, canOpen: true }))).toBe("Paused");
+    expect(turnLines(view({ canOpen: true }))).toEqual({ title: "Blue's turn", action: "Open a tile" });
+    expect(turnLines(view({})).action).toBe("Guess a column or the final, or pass");
+    expect(turnLines(view({ isPaused: true })).action).toBe("Paused");
+    expect(turnLines(view({ isPaused: true, waitingToStart: true })).title).toBe("Blue goes first");
+  });
+});
+
+describe("lastGuess", () => {
+  const teams = [team(0, "Red", 0), team(1, "Blue", 0)];
+  const move = (patch: object) => ({ seat: 0, kind: "Guess", target: "A", cancelsSeq: null, points: 0, ...patch });
+
+  it("is the latest guess that wasn't undone, with its outcome", () => {
+    const moves = [
+      move({ seq: 1, guessText: "Rome", isCorrect: true, points: 8 }),
+      move({ seq: 2, guessText: "Okay", isCorrect: false }),
+    ];
+    const of = (list: object[]) => lastGuess({ teams, moves: list } as unknown as HostedGameView);
+    expect(of(moves)).toMatchObject({ text: "Red guessed “Okay” for column A", isCorrect: false });
+    expect(of([...moves, move({ seq: 3, kind: "Undo", cancelsSeq: 2 })])).toMatchObject({ seq: 1, isCorrect: true, points: 8 });
+    expect(of([])).toBeNull();
   });
 });
 

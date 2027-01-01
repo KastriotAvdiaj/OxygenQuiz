@@ -41,6 +41,11 @@ namespace QuizAPI.Services.Associations
         /// skips both it and the move it cancels, so the log stays append-only.
         /// </summary>
         Undo = 5,
+        /// <summary>
+        /// Host mode: the Teacher shows the class a Column nobody can get (ADR 0057). It is solved by
+        /// nobody and worth nothing, and the turn stays where it is.
+        /// </summary>
+        Reveal = 6,
     }
 
     /// <summary>Where a Duel turn is. A turn opens exactly one Tile, then may Guess.</summary>
@@ -129,12 +134,13 @@ namespace QuizAPI.Services.Associations
         public static AssociationMove Pass(int seat, DateTime at) => new(seat, MoveKind.Pass, at);
         public static AssociationMove TurnExpired(int seat, DateTime at) => new(seat, MoveKind.TurnExpired, at);
         public static AssociationMove GiveUp(int seat, DateTime at) => new(seat, MoveKind.GiveUp, at);
+        public static AssociationMove Reveal(int seat, GuessTarget column, DateTime at) => new(seat, MoveKind.Reveal, at, Target: column);
         /// <param name="cancels">The 1-based position in the log of the move this one cancels.</param>
         public static AssociationMove Undo(int seat, int cancels, DateTime at) => new(seat, MoveKind.Undo, at, Cancels: cancels);
     }
 
-    /// <summary>A solved Column: who got it, and what it was worth to them.</summary>
-    public sealed record ColumnSolve(int Seat, int Points, bool ViaFinal);
+    /// <summary>A solved Column: who got it, and what it was worth to them. No Seat when the Teacher revealed it.</summary>
+    public sealed record ColumnSolve(int? Seat, int Points, bool ViaFinal);
 
     /// <summary>
     /// The whole state of a game, rebuilt by replaying its moves. Immutable: <see cref="AssociationEngine.Apply"/>

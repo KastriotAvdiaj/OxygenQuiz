@@ -1,5 +1,5 @@
 import { EditPencil } from "@/components/icons/edit-pencil";
-import { Search } from "lucide-react";
+import { Lightbulb, Search } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
 import type { SelectedQuiz } from "../../hooks/use-lobby-connection";
 import { isDuelPick } from "../../utils/lobby-start";
@@ -14,7 +14,7 @@ import { cn } from "@/utils/cn";
 interface SelectedQuizDisplayProps {
   selectedQuiz: SelectedQuiz | null;
   isHost: boolean;
-  /** Host only — opens the browse dialog, from the empty state's button and "Change". */
+  /** Opens the picker: *Choose* and *Change* for the host, *Suggest* for everyone else. */
   onBrowse?: () => void;
 }
 
@@ -39,7 +39,7 @@ const PickedQuizCard = ({ quiz }: { quiz: SelectedQuiz }) => {
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm dark:border-foreground/15">
       {/* The cover gives way on a short laptop, and goes on the shortest: the title and the size are
           what the players need, and they should fit without scrolling. */}
-      <div className="h-32 overflow-hidden bg-muted dark:bg-foreground/[0.06] lg:h-[clamp(4.5rem,34dvh-11rem,12rem)] lg:[@media(max-height:719px)]:hidden">
+      <div className="h-40 overflow-hidden bg-muted dark:bg-foreground/[0.06] lg:h-[clamp(4.5rem,34dvh-11rem,12rem)] lg:[@media(max-height:719px)]:hidden">
         <QuizCoverArt
           category={quiz.category ?? ""}
           icon={quiz.categoryIcon}
@@ -88,7 +88,7 @@ const QuizFan = () => (
       <span
         key={category}
         className={cn(
-          "h-14 w-14 overflow-hidden rounded-xl border-2 border-background bg-muted shadow-md lg:h-20 lg:w-20",
+          "h-20 w-20 overflow-hidden rounded-xl border-2 border-background bg-muted shadow-md",
           "transition-transform duration-300 ease-out motion-reduce:transition-none dark:border-foreground/20",
           className
         )}
@@ -107,24 +107,42 @@ export const SelectedQuizDisplay = ({
   // Nothing picked: the lobby's next step, so it fills the panel. The host's button is the one way
   // in — LobbyActions stays out of it until there is a quiz.
   if (!selectedQuiz) {
-    const canChoose = isHost && onBrowse;
     return (
-      <div className="group flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center animate-in fade-in-0 duration-200">
-        <QuizFan />
-        <p className="text-sm font-semibold text-foreground lg:text-base">
-          {canChoose ? "What are we playing?" : "The host is choosing a quiz…"}
-        </p>
-        {canChoose && (
-          <LiftedButton
-            type="button"
-            onClick={onBrowse}
-            outerClassName="w-full max-w-[16rem]"
-            className="flex w-full items-center justify-center gap-2"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-            Choose a quiz
-          </LiftedButton>
-        )}
+      <div className="flex flex-1 flex-col items-center justify-center py-4 text-center animate-in fade-in-0 duration-200">
+        {/* The covers and the line press the button too: it dips with them (`group`), so they have to
+            do what it does. The click is handled here once — the button's own bubbles up, keyboard
+            included — and the button stays the control that is named and focused. */}
+        <div
+          onClick={onBrowse}
+          className={cn(
+            "group flex w-full max-w-[16rem] flex-col items-center gap-5 lg:gap-4",
+            onBrowse && "cursor-pointer"
+          )}
+        >
+          <QuizFan />
+          <p className="text-base font-semibold text-foreground">
+            {isHost ? "What are we playing?" : "The host is choosing a quiz…"}
+          </p>
+          {onBrowse && (
+            // Muted for a guest: suggesting is on offer, not the step the lobby is waiting for.
+            <LiftedButton
+              type="button"
+              liftColor={isHost ? undefined : "muted"}
+              outerClassName="w-full"
+              className={cn(
+                "flex w-full items-center justify-center gap-2",
+                !isHost && "bg-muted text-foreground"
+              )}
+            >
+              {isHost ? (
+                <Search className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Lightbulb className="h-4 w-4" aria-hidden="true" />
+              )}
+              {isHost ? "Choose a quiz" : "Suggest a quiz"}
+            </LiftedButton>
+          )}
+        </div>
       </div>
     );
   }
@@ -134,7 +152,7 @@ export const SelectedQuizDisplay = ({
     <div key={selectedQuiz.id} className="min-w-0 animate-in fade-in-0 duration-300">
       <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Selected quiz</p>
-        {isHost && onBrowse && (
+        {onBrowse && (
           <LiftedButton
             type="button"
             size="sm"
@@ -142,8 +160,12 @@ export const SelectedQuizDisplay = ({
             onClick={onBrowse}
             className="flex items-center gap-2 bg-muted text-foreground"
           >
-            <EditPencil className="h-3.5 w-3.5" aria-hidden="true" />
-            Change
+            {isHost ? (
+              <EditPencil className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            {isHost ? "Change" : "Suggest"}
           </LiftedButton>
         )}
       </div>

@@ -91,6 +91,22 @@ namespace QuizAPI.Middleware
         public const string EmailCheckPolicy = "email-check";
         internal const int EmailChecksPerTenMinutes = 10;
 
+        /// <summary>Friend requests: each one notifies a person.</summary>
+        public const string FriendRequestPolicy = "friend-request";
+        internal const int FriendRequestsPerHour = 30;
+
+        /// <summary>Finding people by name: room for a few spellings, too few to list every account.</summary>
+        public const string FriendSearchPolicy = "friend-search";
+        internal const int FriendSearchesPerHour = 60;
+
+        /// <summary>Lobby invites: an evening of full lobbies fits, pestering one friend doesn't.</summary>
+        public const string LobbyInvitePolicy = "lobby-invite";
+        internal const int LobbyInvitesPerHour = 60;
+
+        /// <summary>Messages to friends: faster than anyone types, slower than a script floods.</summary>
+        public const string MessagePolicy = "message";
+        internal const int MessagesPerMinute = 30;
+
         /// <summary>
         /// Config key that turns every limit here off (<c>false</c>). Missing means on, so a
         /// production box can never lose its limits to a forgotten setting;
@@ -114,7 +130,7 @@ namespace QuizAPI.Middleware
                     // for them by name, and an unknown policy name throws) but never limits.
                     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(
                         _ => RateLimitPartition.GetNoLimiter("disabled"));
-                    foreach (var policy in new[] { AuthPolicy, GuestPolicy, AiPolicy, ScreenshotPolicy, MediaUploadPolicy, MediaSearchPolicy, EmailCheckPolicy, CopyrightNoticePolicy })
+                    foreach (var policy in new[] { AuthPolicy, GuestPolicy, AiPolicy, ScreenshotPolicy, MediaUploadPolicy, MediaSearchPolicy, EmailCheckPolicy, CopyrightNoticePolicy, FriendRequestPolicy, FriendSearchPolicy, LobbyInvitePolicy, MessagePolicy })
                         options.AddPolicy(policy, _ => RateLimitPartition.GetNoLimiter("disabled"));
                     return;
                 }
@@ -227,6 +243,46 @@ namespace QuizAPI.Middleware
                         {
                             PermitLimit = EmailChecksPerTenMinutes,
                             Window = TimeSpan.FromMinutes(10),
+                            QueueLimit = 0,
+                        }));
+
+                options.AddPolicy(FriendRequestPolicy, httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: UserOrIp(httpContext),
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = FriendRequestsPerHour,
+                            Window = TimeSpan.FromHours(1),
+                            QueueLimit = 0,
+                        }));
+
+                options.AddPolicy(FriendSearchPolicy, httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: UserOrIp(httpContext),
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = FriendSearchesPerHour,
+                            Window = TimeSpan.FromHours(1),
+                            QueueLimit = 0,
+                        }));
+
+                options.AddPolicy(LobbyInvitePolicy, httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: UserOrIp(httpContext),
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = LobbyInvitesPerHour,
+                            Window = TimeSpan.FromHours(1),
+                            QueueLimit = 0,
+                        }));
+
+                options.AddPolicy(MessagePolicy, httpContext =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        partitionKey: UserOrIp(httpContext),
+                        factory: _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = MessagesPerMinute,
+                            Window = TimeSpan.FromMinutes(1),
                             QueueLimit = 0,
                         }));
 

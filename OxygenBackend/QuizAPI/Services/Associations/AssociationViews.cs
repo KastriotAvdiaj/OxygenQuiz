@@ -129,8 +129,8 @@ namespace QuizAPI.Services.Associations
 
         /// <summary>
         /// A hosted game (docs/quiz/classroom.md). <paramref name="forController"/> adds what only
-        /// the Teacher's own device may carry — the Screen code, the Undo label, and the Answer key
-        /// while a Display is connected. A Display's view is built with it false and is exactly as
+        /// the Teacher's own device may carry — the Screen code, the Undo label, and the Answer
+        /// key. A Display's view is built with it false and is exactly as
         /// secret as a player's (ADR 0024, pinned by HostedViewSecrecyTests).
         /// </summary>
         public static HostedGameViewDTO BuildHosted(
@@ -181,6 +181,7 @@ namespace QuizAPI.Services.Associations
                 GameDeadlineUtc = over || paused ? null : game.GameDeadlineUtc,
                 TurnDeadlineUtc = over || paused ? null : game.TurnDeadlineUtc,
                 IsPaused = paused,
+                WaitingToStart = paused && game.WaitingToStart,
                 GameSecondsLeft = paused && !game.LastRound ? Left(game.GameDeadlineUtc) : null,
                 TurnSecondsLeft = paused ? Left(game.TurnDeadlineUtc) : null,
                 LastRound = !over && game.LastRound,
@@ -195,14 +196,12 @@ namespace QuizAPI.Services.Associations
                 view.UndoLabel = undoLabel;
                 view.ScreenCode = over ? null : game.ScreenCode;
                 view.DisplaysConnected = displaysConnected;
-                // Only with a Display connected: then the Controller isn't the projected screen (C8).
-                if (displaysConnected > 0)
-                {
-                    view.AnswerKey = board.Columns.OrderBy(c => c.Position)
-                        .Select(c => new AnswerKeyEntryDTO { Target = Letters[c.Position], Solution = c.Solution })
-                        .Append(new AnswerKeyEntryDTO { Target = "Final", Solution = board.FinalSolution })
-                        .ToList();
-                }
+                // Always sent; the Controller keeps it shut, behind a warning, while no Display is
+                // connected, because then it may itself be the screen the class sees.
+                view.AnswerKey = board.Columns.OrderBy(c => c.Position)
+                    .Select(c => new AnswerKeyEntryDTO { Target = Letters[c.Position], Solution = c.Solution })
+                    .Append(new AnswerKeyEntryDTO { Target = "Final", Solution = board.FinalSolution })
+                    .ToList();
             }
             return view;
         }

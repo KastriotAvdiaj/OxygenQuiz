@@ -180,6 +180,7 @@ Every `${…}` name in `docker-compose.prod.yml` (checked 2026-12-06). How a nam
 | Name | Needed? | What it is |
 |---|---|---|
 | `POSTGRES_PASSWORD` | **yes** | Database password. Generated; nobody types it. |
+| `MONGO_PASSWORD` | for messages | The message store's. Generated, before its first start. |
 | `JWT_KEY` | **yes** | Signs login tokens. Generated; a new one only signs everyone out. |
 | `ADMIN_PASSWORD` | **yes** | The SuperAdmin's password, used once at the first seed |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL` | should be | The SuperAdmin's name and login email, used once (fallbacks `admin` / `admin@example.com`) |
@@ -191,7 +192,7 @@ Every `${…}` name in `docker-compose.prod.yml` (checked 2026-12-06). How a nam
 | `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `WIKIMEDIA_ACCESS_TOKEN` | no | Extra sources: Pexels for images and free videos, Pixabay for free videos, a Wikimedia token if Commons throttles the server |
 
 ```bash
-openssl rand -hex 32       # once each for POSTGRES_PASSWORD and JWT_KEY (hex: safe in a connection string)
+openssl rand -hex 32       # once each for POSTGRES_PASSWORD, MONGO_PASSWORD and JWT_KEY (hex: safe in a connection string)
 nano ~/OxygenQuiz/.env.prod
 chmod 600 ~/OxygenQuiz/.env.prod
 ln -s .env.prod ~/OxygenQuiz/.env      # compose reads .env by itself — see production-topology.md

@@ -287,12 +287,11 @@ topology:
   a crash on boot in prod. We moved to scheduling through the DI-registered `IRecurringJobManager`, which
   works in every environment.
 
-- **MongoDB removed from the deployment.** MongoDB previously backed *write-only* lobby-chat archival —
+- **MongoDB removed from the deployment** (back since 2026-12-29, for messages between friends only). MongoDB previously backed *write-only* lobby-chat archival —
   an audit sink nothing ever reads back. Since lobby chat is ephemeral by design (SignalR in-memory) and
   notifications live in Postgres, we disabled Mongo entirely: the `IMongoClient` registration is
   commented out and the chat archiver is swapped to a `NoOpLobbyChatArchiver`. That removes an entire
-  database dependency from production. The Mongo-backed class and driver package are kept in the code so
-  the feature can be revived later (see [`mongodb.md`](../data/mongodb.md)). *(This is also what a build fix on
+  database dependency from production. What is stored there now: [`mongodb.md`](../data/mongodb.md). *(This is also what a build fix on
   2026-07-04 finally completed — an earlier partial edit had removed the `using` but left the
   registration, breaking CI.)*
 
@@ -323,6 +322,7 @@ Nothing sensitive is in source control. Production secrets live in **`~/OxygenQu
 server (`chmod 600`, not in Git) and are also saved in a password manager. That file holds:
 
 - `POSTGRES_PASSWORD` — the database password.
+- `MONGO_PASSWORD` — the message store's ([`mongodb.md`](../data/mongodb.md)).
 - `JWT_KEY` — the signing key for auth tokens.
 - `ADMIN_PASSWORD` — the seeded admin account's password (to be changed after first login).
 
@@ -436,4 +436,4 @@ Production started over empty on the new server. The backup is still open
 - [`deployment-progress.md`](deployment-progress.md) — dated running log of what's been done.
 - [`deployment-runbook.md`](deployment-runbook.md) — copy-paste operational commands (connect, deploy, Nginx setup).
 - [`rate-limiting.md`](../development/rate-limiting.md) — the app-level limiter and the `CF-Connecting-IP` trust model.
-- [`mongodb.md`](../data/mongodb.md) — how to re-enable MongoDB if the persistent chat system returns.
+- [`mongodb.md`](../data/mongodb.md) — the message store.

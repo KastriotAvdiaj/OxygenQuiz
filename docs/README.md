@@ -7,8 +7,11 @@ The project has three parts:
 
 - **Frontend** — React 18 + Vite 5 (TypeScript) at the repo root (`src/`).
 - **Backend API** — ASP.NET Core (.NET 8) in `OxygenBackend/QuizAPI`.
-- **Database** — PostgreSQL (primary). *(MongoDB is currently disabled — multiplayer chat is
-  ephemeral; see [`mongodb.md`](data/mongodb.md).)*
+- **Database** — PostgreSQL, and MongoDB for messages between friends only
+  ([`mongodb.md`](data/mongodb.md)).
+
+> **Looking for how a feature works?** [`FEATURES.md`](FEATURES.md) lists every feature with the doc that
+> explains it. Why something is the way it is: [`adr/`](adr/).
 
 > **Looking for production, not local setup?** This file covers running OxygenQuiz on your own
 > machine. For how it is deployed, start at
@@ -31,7 +34,7 @@ The project has three parts:
 | **Node.js** | **20 LTS** (18+ works) | Building/running the frontend | Vite 5 requires Node 18+; the Docker image uses Node 20 |
 | **npm** | bundled with Node | Frontend dependencies | `package-lock.json` is committed — use `npm ci` for a clean install |
 | **PostgreSQL** | **15** | Primary database | Schema **migrates and seeds automatically** on first API start |
-| **MongoDB** | — | *Not needed* | **Disabled** — chat is ephemeral. Only required if you re-enable the persistent chat system ([`mongodb.md`](data/mongodb.md)) |
+| **MongoDB** | 8 | Messages between friends | Optional: without it everything else works. In `docker-compose.dev.yml` ([`mongodb.md`](data/mongodb.md)) |
 | **ffmpeg** (with ffprobe) | recent | Video questions: uploading, importing and cutting videos | `winget install Gyan.FFmpeg` / `brew install ffmpeg` / `apt install ffmpeg`, then **restart the terminal or IDE** so the API sees it on PATH. Without it the rest of the app runs; a video import says *ffmpeg isn't installed*. Or point `Media:Video:FfmpegPath` / `FfprobePath` at the files. The Docker image includes it |
 | **Docker + Docker Compose** | recent | *Optional* | One-command setup of databases + both apps |
 | **An IDE** | — | Development | Visual Studio 2022 recommended for the backend; VS Code / Rider also fine |
@@ -80,19 +83,19 @@ dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)"
 dotnet user-secrets set "Seed:AdminPassword" "<admin-pw>"
 ```
 
-> MongoDB is disabled, so no `MongoDBConnection` is needed. See [`mongodb.md`](data/mongodb.md) if you
-> re-enable the persistent chat system.
+> `MongoDBConnection` is already set for development. Without MongoDB running, only messages between friends
+> are unavailable ([`mongodb.md`](data/mongodb.md)).
 
 Note the default Postgres port here is **5433**, not the standard 5432. The full list of required
 keys is in `OxygenBackend/QuizAPI/appsettings.example.json`; how the config files, user-secrets
 and environment variables layer is in [`deployment/configuration.md`](deployment/configuration.md). The `OxygenQuiz` database is created/migrated automatically the first time the API runs.
 
-**Run the database in Docker (recommended):** a `docker-compose.dev.yml` at the repo root brings
-up PostgreSQL with a host port that already matches `appsettings.json` (Postgres 5433) — no app
-images, just the database:
+**Run the databases in Docker (recommended):** a `docker-compose.dev.yml` at the repo root brings
+up PostgreSQL (port 5433) and MongoDB (27017, for messages between friends) on the ports the
+development settings expect — no app images, just the databases:
 
 ```bash
-docker compose -f docker-compose.dev.yml up -d     # start Postgres
+docker compose -f docker-compose.dev.yml up -d     # start both
 docker compose -f docker-compose.dev.yml down      # stop
 docker compose -f docker-compose.dev.yml down -v   # stop + delete data
 ```

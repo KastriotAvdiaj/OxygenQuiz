@@ -56,9 +56,14 @@ introduces a new flow. Two risky changes wearing one commit.
 | Password hash → null | Authored quizzes and questions, attributed to the scrubbed row |
 | Avatar URL, `EmailConfirmed` | Audit entries, **including the user id** |
 | Refresh tokens, external logins, password-reset and email-verification tokens, user settings | |
+| Friendships and blocks, in both directions ([`friends.md`](./friends.md)) | |
+| Conversations with friends, whole ([`messages.md`](./messages.md)), and the birth year | |
 
 All of it lands in **one `SaveChanges`**, so an account is never left half-anonymised — identity
 gone but a live refresh token still outstanding.
+
+**Except the messages, which are in MongoDB and go first.** If it doesn't answer, that account is skipped
+and waits for the next hourly run; anonymised first, nothing would ever come back for them.
 
 Audit keeps the id on purpose: it is the record *of* the deletion, and an unattributable one would
 make the single action most worth being able to prove the one action least provable. It records the

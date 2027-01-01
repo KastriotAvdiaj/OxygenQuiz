@@ -147,7 +147,7 @@ public class QuizHub : Hub<IQuizClient>
         //    participant record goes), so announcing them again would toast "X joined the lobby"
         //    at the room for a network blip.
         if (!isRejoin)
-            await Clients.Group(sessionId).UserJoined(username, participant.IsHost, participant.ProfileImageUrl);
+            await Clients.Group(sessionId).UserJoined(username, participant.IsHost, participant.ProfileImageUrl, userId);
 
         // 5. Send CURRENT participants to the NEW user
         var currentParticipants = await _sessionManager.GetParticipantsAsync(sessionId);
@@ -186,16 +186,7 @@ public class QuizHub : Hub<IQuizClient>
     // The sender is taken from the connection context, never trusted from the client.
     public async Task SendLobbyMessage(string sessionId, string text)
     {
-        var username = Context.Items["Username"] as string;
-        if (string.IsNullOrEmpty(username))
-            throw new HubException("You are not in this lobby.");
-
-        var session = await _sessionManager.GetSessionAsync(sessionId);
-        if (session is null)
-            throw new HubException("Lobby not found.");
-
-        if (session.QuizState != QuizState.Lobby && session.QuizState != QuizState.Starting)
-            throw new HubException("Chat is only available in the lobby.");
+        var username = await RequireLobbyChatAsync(sessionId);
 
         text = (text ?? string.Empty).Trim();
         if (text.Length == 0)
@@ -205,6 +196,33 @@ public class QuizHub : Hub<IQuizClient>
 
         var message = await _sessionManager.AddChatMessageAsync(sessionId, username, text);
         await Clients.Group(sessionId).ChatMessageReceived(message);
+    }
+
+    /// <summary>
+    /// The caller is writing a message. Sent every couple of seconds while they type
+    /// (docs/quiz/multiplayer.md §4.5), to everyone else in the lobby.
+    /// </summary>
+    public async Task Typing(string sessionId)
+    {
+        var username = await RequireLobbyChatAsync(sessionId);
+        await Clients.OthersInGroup(sessionId).PlayerTyping(username);
+    }
+
+    /// <summary>The caller's name in this lobby, once chat (and so a suggestion) is open to them.</summary>
+    private async Task<string> RequireLobbyChatAsync(string sessionId)
+    {
+        // The room this connection joined, not just any room: a suggestion is read back as consent
+        // to play a private quiz there.
+        if (Context.Items["Username"] is not string username || Context.Items["SessionId"] as string != sessionId)
+            throw new HubException("You are not in this lobby.");
+
+        var session = await _sessionManager.GetSessionAsync(sessionId)
+            ?? throw new HubException("Lobby not found.");
+
+        if (session.QuizState != QuizState.Lobby && session.QuizState != QuizState.Starting)
+            throw new HubException("Chat is only available in the lobby.");
+
+        return username;
     }
 
     public async Task LeaveSession(string sessionId)
@@ -448,49 +466,25 @@ public class QuizHub : Hub<IQuizClient>
         }
 
         // Validate the selection server-side — never trust the client-supplied quiz id. The host may
-        // only host a Public quiz or one they own (see docs/quiz/quiz-visibility.md). This closes the gap
-        // where a crafted call could host any quiz regardless of the "public only" picker UI.
+        // only host a Public quiz, one they own, or one a player still in this lobby suggested (see
+        // docs/quiz/quiz-visibility.md). This closes the gap where a crafted call could host any quiz
+        // regardless of the "public only" picker UI.
         if (quiz is null || !int.TryParse(quiz.Id, out var parsedQuizId))
             throw new HubException("Invalid quiz.");
 
         var hostUserId = GetUserId();
-        using (var scope = _scopes.CreateScope())
+        quiz = await ReadLobbyQuizAsync(parsedQuizId, "You can't host this quiz.", async quizzes =>
         {
-            var quizService = scope.ServiceProvider.GetRequiredService<IQuizService>();
-            if (!await quizService.CanHostQuizAsync(parsedQuizId, hostUserId))
-                throw new HubException("You can't host this quiz.");
+            if (await quizzes.CanHostQuizAsync(parsedQuizId, hostUserId))
+                return true;
 
-            // A board is played as a Duel (StartMatch dispatches on this). While the format is in
-            // preview only an admin may host one — refused with the same sentence as a quiz they
-            // can't host at all, so a player learns nothing about what the id is
-            // (docs/quiz/associations.md §0).
-            var format = await quizService.GetFormatAsync(parsedQuizId) ?? QuizAPI.Models.Quiz.QuizFormat.Classic;
-            if (!QuizAPI.Common.QuizFormatAccess.IsAvailableTo(format, CanSeePreviewFormats()))
-                throw new HubException("You can't host this quiz.");
-
-            // Solo-only for now (ADR 0048); the start modal greys the button out first. Said
-            // plainly — unlike the refusals above, the host may already see the quiz's questions.
-            if (await quizService.IsSoloOnlyAsync(parsedQuizId))
-                throw new HubException(QuizAPI.Models.WhatHappensNextRules.SoloOnlyMessage);
-
-            // Everything shown is read from the quiz, whatever the payload said. The format decides the
-            // lobby's rules (a board needs exactly 2 players), and the image is a URL every player's
-            // browser loads — neither may be the client's to choose.
-            var card = await quizService.GetSummaryAsync(parsedQuizId)
-                ?? throw new HubException("You can't host this quiz.");
-            quiz = new SelectedQuizView
-            {
-                Id = quiz.Id,
-                Title = card.Title,
-                Category = card.Category,
-                CategoryIcon = card.CategoryIcon,
-                Difficulty = card.Difficulty,
-                QuestionCount = card.QuestionCount,
-                TimeLimitInSeconds = card.TimeLimitInSeconds,
-                ImageUrl = card.ImageUrl,
-                Format = format.ToString(),
-            };
-        }
+            // Asked again for the suggester, not remembered: they may have deleted the quiz, or a
+            // moderator held it, since.
+            foreach (var suggester in await _sessionManager.GetPresentSuggestersAsync(sessionId, parsedQuizId))
+                if (await quizzes.CanSuggestQuizAsync(parsedQuizId, suggester))
+                    return true;
+            return false;
+        });
 
         // Set quiz. The whole payload is stored, not just the id, so JoinSession can replay it
         // to anyone who arrives after this point.
@@ -498,5 +492,65 @@ public class QuizHub : Hub<IQuizClient>
 
         // Broadcast to all participants.
         await Clients.Group(sessionId).QuizSelected(quiz);
+    }
+
+    /// <summary>
+    /// A player offers a quiz to the host, as a line in the chat the host can pick it from. Their own
+    /// Draft or Unlisted quiz counts: suggesting it is what lets this lobby play it, while they are
+    /// here. The quiz's status doesn't change (docs/quiz/multiplayer.md §4.6).
+    /// </summary>
+    public async Task SuggestQuiz(string sessionId, int quizId)
+    {
+        var username = await RequireLobbyChatAsync(sessionId);
+        var userId = GetUserId();
+
+        var quiz = await ReadLobbyQuizAsync(quizId, "You can't suggest this quiz.",
+            quizzes => quizzes.CanSuggestQuizAsync(quizId, userId));
+
+        var message = await _sessionManager.AddQuizSuggestionAsync(sessionId, username, quizId, quiz);
+        await Clients.Group(sessionId).ChatMessageReceived(message);
+    }
+
+    /// <summary>
+    /// The quiz as the lobby shows it, once the caller is allowed to put it there — for the host's
+    /// pick and a player's suggestion alike.
+    /// </summary>
+    private async Task<SelectedQuizView> ReadLobbyQuizAsync(
+        int quizId, string refusal, Func<IQuizService, Task<bool>> isAllowed)
+    {
+        using var scope = _scopes.CreateScope();
+        var quizService = scope.ServiceProvider.GetRequiredService<IQuizService>();
+        if (!await isAllowed(quizService))
+            throw new HubException(refusal);
+
+        // A board is played as a Duel (StartMatch dispatches on this). While the format is in
+        // preview only an admin may host one — refused with the same sentence as a quiz they
+        // can't host at all, so a player learns nothing about what the id is
+        // (docs/quiz/associations.md §0).
+        var format = await quizService.GetFormatAsync(quizId) ?? QuizAPI.Models.Quiz.QuizFormat.Classic;
+        if (!QuizAPI.Common.QuizFormatAccess.IsAvailableTo(format, CanSeePreviewFormats()))
+            throw new HubException(refusal);
+
+        // Solo-only for now (ADR 0048); the picker greys the quiz out first. Said plainly —
+        // unlike the refusals above, the caller may already see the quiz's questions.
+        if (await quizService.IsSoloOnlyAsync(quizId))
+            throw new HubException(QuizAPI.Models.WhatHappensNextRules.SoloOnlyMessage);
+
+        // Everything shown is read from the quiz, whatever the payload said. The format decides the
+        // lobby's rules (a board needs exactly 2 players), and the image is a URL every player's
+        // browser loads — neither may be the client's to choose.
+        var card = await quizService.GetSummaryAsync(quizId) ?? throw new HubException(refusal);
+        return new SelectedQuizView
+        {
+            Id = quizId.ToString(),
+            Title = card.Title,
+            Category = card.Category,
+            CategoryIcon = card.CategoryIcon,
+            Difficulty = card.Difficulty,
+            QuestionCount = card.QuestionCount,
+            TimeLimitInSeconds = card.TimeLimitInSeconds,
+            ImageUrl = card.ImageUrl,
+            Format = format.ToString(),
+        };
     }
 }

@@ -4,6 +4,7 @@ import { useMultiplayer } from "@/hooks/useMultiplayer";
 import { useUser } from "@/lib/Auth";
 import { useNotifications } from "@/common/Notifications";
 import type { SelectedQuiz } from "@/types/quiz-types";
+import { generateRoomCode } from "../utils/room-code";
 import { CreateLobbyDialogView } from "./create-lobby-dialog-view";
 
 interface CreateLobbyDialogProps {
@@ -16,10 +17,6 @@ interface CreateLobbyDialogProps {
 
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 10;
-
-// Generates a random room code — plain function is enough (no state), unlike the
-// stepper below which needs to re-render as the player adjusts it.
-const generateRoomCode = () => Math.random().toString(36).substring(2, 8).toUpperCase();
 
 export const CreateLobbyDialog = ({ open, onOpenChange, quiz, initialMaxPlayers = 4 }: CreateLobbyDialogProps) => {
   const navigate = useNavigate();

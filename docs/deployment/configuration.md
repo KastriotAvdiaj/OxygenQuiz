@@ -109,6 +109,7 @@ A quick map of the settings that matter, and which layer supplies them in prod:
 
 | Setting | Source in production | Notes |
 |---|---|---|
+| `MONGO_PASSWORD` | env var from `.env.prod` | Messages between friends; optional ([`mongodb.md`](../data/mongodb.md)). |
 | `POSTGRES_PASSWORD`, `JWT_KEY`, `ADMIN_PASSWORD` | env vars from `.env.prod` | The three real secrets. Never in Git. `ADMIN_USERNAME` and `ADMIN_EMAIL` sit beside them — not secret, but the email is personal and the repo is public. |
 | `Jwt:Issuer` / `Jwt:Audience` | env vars (`Jwt__Issuer`, …) | Base file's `localhost` values are overridden. |
 | `Cors:AllowedOrigins` | env vars (`Cors__AllowedOrigins__0`, …) | Overrides both `appsettings.json` and the `appsettings.Production.json` list (which now matches — see §6 B). |

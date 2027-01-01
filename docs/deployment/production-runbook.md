@@ -190,4 +190,4 @@ design B does not use (2026-10-26).
   are only logged, never delivered. Verification is a **soft gate** — testers can sign up and use
   everything without confirming, so this is fine for a closed test. Before a public launch, wire a
   real `IEmailSender` provider (see [`email-verification.md`](../auth/email-verification.md)).
-- **Mongo:** removed — nothing to provision (see `mongodb.md`).
+- **Mongo:** set `MONGO_PASSWORD` in `.env.prod` (see `mongodb.md`).

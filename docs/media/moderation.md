@@ -93,6 +93,7 @@ Like visibility, the hold is enforced at each entry point (ADR 0019):
 | Share link (`GetQuizByShareTokenAsync`) | 404 |
 | Starting a session (`QuizPlayAccess.IsPlayAuthorized`), guest sessions | owner only |
 | Hosting a lobby (`CanHostQuizAsync`) | owner only |
+| Suggesting it to a lobby (`CanSuggestQuizAsync`) | nobody |
 
 Pinned by `QuizAPI.Tests/Moderation/HoldAndPickedEntryPointTests.cs`, one test per row.
 
@@ -119,7 +120,8 @@ most-reported first, in four lanes:
 | **Resolved** | history |
 
 Beside the lanes, a **Copyright** tab holds rights holders' notices, its count in the same badges
-([`copyright.md`](copyright.md) §4). Each open lane's tab shows its count when it isn't empty. The page opens on the first open lane with
+([`copyright.md`](copyright.md) §4), and a **Messages** tab holds reported private messages
+([`../auth/messages.md`](../auth/messages.md), "Reporting"). Each open lane's tab shows its count when it isn't empty. The page opens on the first open lane with
 reports in it (Urgent when they're all empty), and an empty lane says whether the rest of the queue
 is empty too, or links to the lanes that aren't ("2 in With author").
 
@@ -218,7 +220,7 @@ both, which is what the lobby's quiz picker and older callers get.
 | GET | `/api/reports/needs-fixing?quizId=&questionIds=` | signed in — a quiz's owner, a question's author, or `moderation:manage` |
 | POST | `/api/reports/fixed` | the content's author, or `moderation:manage` |
 | POST | `/api/reports/fixed/undo` | whoever marked it fixed, within 10 minutes, or `moderation:manage` |
-| GET | `/api/moderation/reports?lane=` · `/api/moderation/reports/counts` (with `Copyright`, the open notices) | `moderation:manage` |
+| GET | `/api/moderation/reports?lane=` · `/api/moderation/reports/counts` (with `Copyright` and `Messages`) | `moderation:manage` |
 | POST | `/api/moderation/resolve` | `moderation:manage` |
 | POST | `/api/moderation/questions/{id}/hide-media` · `show-media` | `moderation:manage` |
 | POST | `/api/moderation/quizzes/{id}/hold` · `release` | `moderation:manage` |

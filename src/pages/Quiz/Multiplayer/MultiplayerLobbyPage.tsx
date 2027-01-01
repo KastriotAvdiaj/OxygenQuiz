@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useParams } from "react-router-dom";
 import { useLobbyConnection } from "./hooks/use-lobby-connection";
 import { useLobbyChat } from "./hooks/use-lobby-chat";
 import { useChatUnread } from "./hooks/use-chat-unread";
@@ -20,7 +21,16 @@ interface MultiplayerLobbyPageProps {
   mode?: "create" | "join";
 }
 
-export const MultiplayerLobbyPage = ({
+/**
+ * One mount per room. React Router keeps this component when a player in one lobby accepts an
+ * invite to another, and the join runs once per mount, so without the key they would stay put.
+ */
+export const MultiplayerLobbyPage = (props: MultiplayerLobbyPageProps) => {
+  const { sessionId } = useParams();
+  return <LobbyRoom key={sessionId} {...props} />;
+};
+
+const LobbyRoom = ({
   mode = "join",
 }: MultiplayerLobbyPageProps) => {
   const {
@@ -48,6 +58,7 @@ export const MultiplayerLobbyPage = ({
     handleToggleReady,
     handleStartQuiz,
     handleSelectQuiz,
+    handleSuggestQuiz,
   } = useLobbyConnection({ mode });
 
   const {
@@ -81,7 +92,7 @@ export const MultiplayerLobbyPage = ({
     />
   );
 
-  // Mobile chat drawer. Chat is an always-open panel on desktop, so this only drives the phone
+  // The chat window under `lg`. Chat is an always-open panel on desktop, so this only drives the phone
   // layout — but the unread count has to know about it either way.
   const {
     isOpen: isChatOpen,
@@ -90,13 +101,18 @@ export const MultiplayerLobbyPage = ({
   } = useDisclosure();
 
   // The chat subscription lives HERE, not in the chat component. LobbyPageView renders the
-  // composer twice (desktop panel + mobile drawer) and useLobbyChat registers handlers on the
+  // composer twice (desktop panel + window under `lg`) and useLobbyChat registers handlers on the
   // shared SignalR connection whose cleanup removes them globally — two subscribed copies would
   // mean unmounting either one silently killed the other. Hoisting it makes the duplicate render
   // harmless. See docs/RESPONSIVE.md.
-  const { messages: chatMessages, send: sendChatMessage } = useLobbyChat(sessionId);
+  const {
+    messages: chatMessages,
+    send: sendChatMessage,
+    typing,
+    notifyTyping,
+  } = useLobbyChat(sessionId);
 
-  // Visibility here means "the drawer is open" and nothing more. On desktop chat is always on
+  // Visibility here means "the window is open" and nothing more. On desktop chat is always on
   // screen so the count is meaningless — but the button carrying the badge is `lg:hidden`, so a
   // count nobody can see costs nothing. Deliberately no breakpoint check: the lobby used to carry
   // a `useIsCompactLayout` hook for exactly this kind of question and it was deleted in the
@@ -214,17 +230,24 @@ export const MultiplayerLobbyPage = ({
           <QuizSelectionDialog
             isOpen={isQuizSelectOpen}
             onClose={closeQuizSelect}
-            onSelectQuiz={handleSelectQuiz}
+            onSelectQuiz={isHost ? handleSelectQuiz : handleSuggestQuiz}
+            purpose={isHost ? "pick" : "suggest"}
             selectedQuiz={selectedQuiz}
           />
         }
-        chatSlot={
+        renderChat={(shell) => (
           <LobbyChat
+            shell={shell}
             messages={chatMessages}
             username={username}
+            participants={participants}
+            typing={typing}
+            onTyping={notifyTyping}
             onSend={sendChatMessage}
+            selectedQuizId={selectedQuiz?.id}
+            onPickQuiz={isHost ? handleSelectQuiz : undefined}
           />
-        }
+        )}
         chatUnreadCount={chatUnreadCount}
         isChatOpen={isChatOpen}
         onChatOpenChange={handleChatOpenChange}

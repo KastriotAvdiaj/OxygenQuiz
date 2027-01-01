@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The suite's stack (e2e/support/stack.ts) expects PostgreSQL where docker-compose.dev.yml puts
-    # it: localhost:5433, postgres/123. The API creates and migrates OxygenQuiz_E2E on startup.
+    # it: localhost:5433, postgres/123, and MongoDB on localhost:27017. The API creates and migrates OxygenQuiz_E2E on startup.
     services:
       postgres:
         image: postgres:15
@@ -101,6 +101,10 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      mongo:
+        image: mongo:8
+        ports:
+          - 27017:27017
     steps:
       - uses: actions/checkout@v4
 

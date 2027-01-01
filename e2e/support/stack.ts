@@ -65,6 +65,9 @@ export function apiServerEnv(): Record<string, string> {
     ASPNETCORE_ENVIRONMENT: "Development",
     ASPNETCORE_URLS: `https://localhost:${API_PORT}`,
     ConnectionStrings__PostgresConnection: DB_CONNECTION,
+    // Messages between friends (docs/auth/messages.md): docker-compose.dev.yml's server, a database of its own.
+    ConnectionStrings__MongoDBConnection: env.E2E_MONGO_CONNECTION ?? "mongodb://127.0.0.1:27017",
+    MongoDB__DatabaseName: "OxygenQuiz_E2E",
 
     // A throwaway key: every token it signs dies with the E2E database.
     Jwt__Key: env.E2E_JWT_KEY ?? "e2e-only-signing-key--not-a-secret--0123456789",

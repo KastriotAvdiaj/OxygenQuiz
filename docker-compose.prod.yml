@@ -15,6 +15,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ConnectionStrings__PostgresConnection=Host=postgres;Port=5432;Database=OxygenQuiz;Username=postgres;Password=${POSTGRES_PASSWORD}
+      #  Messages between friends (docs/data/mongodb.md). Without MONGO_PASSWORD in .env.prod, or with
+      #  MongoDB down, messages say they aren't available and everything else works.
+      - ConnectionStrings__MongoDBConnection=mongodb://oxygen:${MONGO_PASSWORD:-}@mongo:27017
       - Jwt__Key=${JWT_KEY}
       - Jwt__Issuer=https://api.oxygenquiz.com
       - Jwt__Audience=https://oxygenquiz.com
@@ -77,7 +80,18 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    # Its own default is half the machine's memory, and Postgres and the API share this one.
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: oxygen
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-}
+    volumes:
+      - messages-data:/data/db
 volumes:
   postgres-data:
+  messages-data:
   uploads:
   dpkeys:

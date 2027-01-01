@@ -14,6 +14,8 @@ import {
 import { QueryClient, useQueryClient } from "@tanstack/react-query";
 
 import { RedirectIfLoggedIn } from "../lib/Redirect";
+import { FriendsPanel } from "@/features/friends/components/friends-panel";
+import { NotificationHubListener } from "@/features/notifications/components/use-notification-hub";
 import { SettingsRedirect } from "@/pages/UserRelated/AccountOverlay/SettingsRedirect";
 import { RouteErrorElement } from "@/pages/UtilityPages/Error/Route-Error-Element";
 import "../global.css";
@@ -187,6 +189,8 @@ const createAppRouter = (queryClient: QueryClient) =>
       element: (
         <>
           <CanonicalLink />
+          <NotificationHubListener />
+          <FriendsPanel />
           <Outlet />
         </>
       ),
@@ -774,6 +778,13 @@ const createAppRouter = (queryClient: QueryClient) =>
             const { MyQuizHistory } =
               await import("../pages/UserDashboard/MyQuizHistory");
             return { Component: MyQuizHistory };
+          },
+        },
+        {
+          path: "friends",
+          lazy: async () => {
+            const { FriendsPage } = await import("../pages/UserDashboard/FriendsPage");
+            return { Component: FriendsPage };
           },
         },
         {

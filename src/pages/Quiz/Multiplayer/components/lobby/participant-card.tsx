@@ -6,6 +6,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Crown, Check } from "lucide-react";
+import { AddFriendChip } from "@/features/friends/components/add-friend-chip";
 import type { Participant } from "../../hooks/use-lobby-connection";
 
 interface ParticipantCardProps {
@@ -20,7 +21,7 @@ export const ParticipantCard = ({
   avatarColor,
 }: ParticipantCardProps) => {
   return (
-    <div className="flex w-[4.5rem] flex-col items-center gap-1 lg:w-[5.5rem]">
+    <div className="flex w-[4.75rem] flex-col items-center gap-1.5 lg:w-[5.5rem] lg:gap-1">
       <div className="relative">
         {/* Both states carry the same ring geometry so readying up changes only its colour, never
             the avatar's size or position (same rule as the Ready button in lobby-actions.tsx).
@@ -29,7 +30,7 @@ export const ParticipantCard = ({
             Alternatives if the grey reads too faint / too loud: ring-muted-foreground/25,
             ring-border, or ring-primary/40 for the blue version. */}
         <Avatar
-          className={`h-10 w-10 ring-2 ring-offset-2 ring-offset-background transition-colors lg:h-14 lg:w-14 ${
+          className={`h-14 w-14 ring-2 ring-offset-2 ring-offset-background transition-colors ${
             participant.isReady ? "ring-emerald-500" : "ring-muted-foreground/40"
           }`}
         >
@@ -63,17 +64,25 @@ export const ParticipantCard = ({
       </div>
 
       <div className="flex w-full flex-col items-center">
-        <p className="w-full truncate text-center text-[11px] font-semibold lg:text-sm">
+        <p className="w-full truncate text-center text-sm font-semibold">
           {participant.username}
         </p>
-        {isCurrentUser && (
-          <Badge
-            variant="secondary"
-            className="mt-0.5 h-4 px-1.5 text-[9px] font-bold"
-          >
-            YOU
-          </Badge>
-        )}
+        {/* One height whatever is in it — YOU, Add, or nothing for a friend — so avatars line up. */}
+        <div className="mt-0.5 flex h-6 items-center">
+          {isCurrentUser ? (
+            <Badge
+              variant="secondary"
+              className="h-4 px-1.5 text-[9px] font-bold"
+            >
+              YOU
+            </Badge>
+          ) : (
+            <AddFriendChip
+              userId={participant.userId}
+              username={participant.username}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

@@ -34,6 +34,12 @@ namespace QuizAPI.DTOs.Classroom
         public string Text { get; set; } = string.Empty;
     }
 
+    public class HostedRevealRequest
+    {
+        /// <summary>"A"–"D". The Final isn't revealed: ending the game does that.</summary>
+        public string Column { get; set; } = string.Empty;
+    }
+
     public class HostedOpenRequest
     {
         public int TileId { get; set; }
@@ -85,6 +91,8 @@ namespace QuizAPI.DTOs.Classroom
         public DateTime? GameDeadlineUtc { get; set; }
         public DateTime? TurnDeadlineUtc { get; set; }
         public bool IsPaused { get; set; }
+        /// <summary>A timed game the Teacher hasn't started yet. <see cref="IsPaused"/> is true too.</summary>
+        public bool WaitingToStart { get; set; }
         /// <summary>Seconds left on each clock while paused (deadlines don't mean anything then).</summary>
         public int? GameSecondsLeft { get; set; }
         public int? TurnSecondsLeft { get; set; }
@@ -101,7 +109,7 @@ namespace QuizAPI.DTOs.Classroom
         public string? UndoLabel { get; set; }
         public string? ScreenCode { get; set; }
         public int DisplaysConnected { get; set; }
-        /// <summary>Only while a Display is connected (C8), so the Controller isn't the projected screen.</summary>
+        /// <summary>Every solution. The Controller decides when to show it: see its AnswerKey.</summary>
         public List<AnswerKeyEntryDTO>? AnswerKey { get; set; }
     }
 
@@ -122,6 +130,7 @@ namespace QuizAPI.DTOs.Classroom
         public DateTime? EndedAt { get; set; }
         public bool IsOver { get; set; }
         public bool IsPaused { get; set; }
+        public bool WaitingToStart { get; set; }
         public string? EndReason { get; set; }
         public List<HostedTeamDTO> Teams { get; set; } = new();
     }

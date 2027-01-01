@@ -4,13 +4,14 @@ import { LegalPage } from "./legal-page";
 /**
  * `/terms` — the terms every account is opened under (linked from sign-up). Plain language on
  * purpose. The part that carries weight for the site is "Your content": the uploader answers for
- * what they upload, and the site acts on notices (ADR 0053). Version 1 covers what is true today;
- * the rest of docs/proposals/legal-and-compliance-for-launch.md §2.1 (minimum age, governing law,
+ * what they upload, and the site acts on notices (ADR 0053). "Messages between friends" states the rules
+ * of docs/auth/messages.md (ADR 0058): change one, change the other. It covers what is true today;
+ * the rest of docs/proposals/legal-and-compliance-for-launch.md §2.1 (minimum age for an account, governing law,
  * paid plans) and a lawyer's review are still to come — docs/deployment/known-issues.md,
  * "Copyright and takedowns".
  */
 export const TermsPage = () => (
-  <LegalPage title="Terms of use" updated="12 December 2026" version={1}>
+  <LegalPage title="Terms of use" updated="29 December 2026" version={2}>
     <section>
       <h2>Using Oxygen Quiz</h2>
       <p>
@@ -44,6 +45,34 @@ export const TermsPage = () => (
         of content you uploaded — for example, a copyright owner whose film you used — you agree to cover the costs that
         claim causes us, including reasonable legal fees.
       </p>
+    </section>
+
+    <section>
+      <h2>Messages between friends</h2>
+      <p>
+        You can write private messages to your friends <strong>if you're 16 or over</strong>. We ask for your birth year
+        once, before your first conversation, and you promise to answer truthfully. If you turn 16 this year, messages
+        open for you in January.
+      </p>
+      <p>
+        Don't use messages to threaten or harass anyone, to send sexual or hateful content, or to send spam. If you get
+        a message like that, report it.
+      </p>
+      <ul>
+        <li>
+          <strong>Who reads them.</strong> Our moderators don't read your conversations. If one of you reports a
+          message, they see a copy of that message and up to 10 before it, from both of you.
+        </li>
+        <li>
+          <strong>What a report can lead to.</strong> We may warn the person who sent the message or close their
+          account. We tell the person who reported it what we decided.
+        </li>
+        <li>
+          <strong>How long we keep them.</strong> Messages are deleted after 90 days, so don't rely on them to store
+          anything. If either of you closes your account, the conversation is deleted for both of you when that account
+          is erased. The copy in a report is kept until a moderator has decided, and then deleted.
+        </li>
+      </ul>
     </section>
 
     <section>

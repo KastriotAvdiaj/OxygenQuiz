@@ -33,12 +33,15 @@ interface MultiplayerContextType {
    * or filled up) — the server's own message. Cleared by the next successful join.
    */
   rejoinError: string | null;
+  /** The lobby this client is in now. Asked when something is pressed; it doesn't re-render anyone. */
+  currentLobby: () => string | null;
   joinSession: (sessionId: string) => Promise<void>;
   checkSession: (sessionId: string) => Promise<SessionAvailability>;
   leaveSession: (sessionId: string) => Promise<void>;
   submitAnswer: (sessionId: string, answer: string, clientElapsedMs?: number) => Promise<void>;
   createSession: (sessionId: string, lobbyName: string, maxPlayers: number) => Promise<void>;
   selectQuiz: (sessionId: string, quiz: SelectedQuiz) => Promise<void>;
+  suggestQuiz: (sessionId: string, quizId: string) => Promise<void>;
   startMatch: (sessionId: string) => Promise<void>;
   sendLobbyMessage: (sessionId: string, text: string) => Promise<void>;
 }
@@ -105,6 +108,8 @@ export const MultiplayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       setIsConnected(false);
     };
   }, [userId]);
+
+  const currentLobby = useCallback(() => membershipRef.current?.current() ?? null, []);
 
   const joinSession = useCallback(async (sessionId: string) => {
     if (connectionRef.current && connectionRef.current.state === signalR.HubConnectionState.Connected) {
@@ -192,6 +197,19 @@ export const MultiplayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   }, []);
 
+  const suggestQuiz = useCallback(async (sessionId: string, quizId: string) => {
+    if (connectionRef.current && connectionRef.current.state === signalR.HubConnectionState.Connected) {
+      try {
+        await connectionRef.current.invoke("SuggestQuiz", sessionId, Number(quizId));
+      } catch (err) {
+        console.error("Error suggesting quiz:", err);
+        throw new Error(hubErrorMessage(err, "Couldn't suggest that quiz."));
+      }
+    } else {
+      throw new Error("Not connected to server. Please refresh and try again.");
+    }
+  }, []);
+
   const startMatch = useCallback(async (sessionId: string) => {
     if (connectionRef.current && connectionRef.current.state === signalR.HubConnectionState.Connected) {
       try {
@@ -220,7 +238,7 @@ export const MultiplayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, []);
 
   return (
-    <MultiplayerContext.Provider value={{ connection, isConnected, rejoinError, joinSession, checkSession, leaveSession, submitAnswer, createSession, selectQuiz, startMatch, sendLobbyMessage }}>
+    <MultiplayerContext.Provider value={{ connection, isConnected, rejoinError, currentLobby, joinSession, checkSession, leaveSession, submitAnswer, createSession, selectQuiz, suggestQuiz, startMatch, sendLobbyMessage }}>
       {children}
     </MultiplayerContext.Provider>
   );

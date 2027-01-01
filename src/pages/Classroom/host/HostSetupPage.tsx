@@ -562,7 +562,8 @@ const Setup = ({ quizId, shareToken, onChangeBoard }: { quizId: number; shareTok
         )}
         <LiftedButton type="submit" isPending={start.isPending}>
           <span className="flex items-center gap-1.5">
-            Start
+            {/* A timed game has its own Start, on the board, once the screens are up. */}
+            {clocks.timed ? "Open the board" : "Start"}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
         </LiftedButton>

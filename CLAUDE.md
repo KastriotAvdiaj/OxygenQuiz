@@ -16,8 +16,8 @@ doc comment for reasoning that only makes sense beside the code.
 Not for renames, typos, or anything a reader gets from the diff. Plan docs (`*-plan.md`)
 are transient: fold what is still true into the feature doc and delete the plan.
 
-A change to what a user can do also updates its row in `docs/FEATURES.md`, the one list of
-every feature (the README and job applications are taken from it).
+**To find how a feature works, start at its row in `docs/FEATURES.md`**: it links the doc. A change
+to what a user can do also updates that row; it is the one list of every feature (the README and job applications are taken from it).
 
 **Nobody has to ask for the ADR.** When a piece of work clears the three tests above, the ADR
 is part of that work, written without prompting — the same way the code is. Waiting to be
@@ -76,7 +76,8 @@ Full version, including the two failure modes this project has actually hit:
   cleared as the user types) — a greyed-out button explains nothing. Disabled is for an action
   in flight (`isPending`), a state the user can't change from here (offline, nothing to export),
   and a destructive action behind a confirmation box. Sign-up's `onNextBlocked`, the email check
-  and the join-lobby dialog follow it (stated 2026-12-17).
+  and the join-lobby dialog follow it (stated 2026-12-17). A chat box is not a form: sending nothing
+  shows no error, it only puts the cursor back in the box (stated 2027-01-01).
 - **Client validation mirrors an API rule; it is never the rule itself.** The API is the
   gate, the client is fast feedback. When you add one, note its API counterpart in a comment
   so the pair stays findable — the classification and acceptable-answer comments do this.
@@ -213,6 +214,10 @@ Full version, including the two failure modes this project has actually hit:
   charges the quota. An outside image (Commons, Pexels) is imported by provider and id, never by URL
   (ADR 0035). Nothing
   deletes a stored file directly: `MediaSweeper` removes what nothing points at (ADR 0033).
+- **MongoDB holds messages between friends and nothing else, and only `MessageRepository` touches it.** It stores
+  account ids, never names or avatars, and the app must work with it down (`docs/auth/messages.md`).
+- **Before adding a toast, a bell notification or a hub event, read `docs/development/notifications.md`**: what has
+  its own row is counted from that row, not copied into the bell, and the live connection is mounted once.
 - **Validate lookups after the ownership lookup, not before,** for the same reason: failing
   on a bad category id before checking ownership leaks whether the question exists.
 

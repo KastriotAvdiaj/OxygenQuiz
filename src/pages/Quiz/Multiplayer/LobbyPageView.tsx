@@ -7,7 +7,8 @@ import { ParticipantGrid } from "./components/lobby/participant-grid";
 import { LobbyActions } from "./components/lobby/lobby-actions";
 import { SelectedQuizDisplay } from "./components/lobby/selected-quiz-display";
 import { LeaveLobbyDialog } from "./components/lobby/leave-lobby-dialog";
-import { MobileChatDrawer } from "./components/lobby/mobile-chat-drawer";
+import { LobbyChatWindow } from "./components/lobby/lobby-chat-window";
+import type { ChatShell } from "./components/lobby/lobby-chat";
 import type { Participant, SelectedQuiz } from "./hooks/use-lobby-connection";
 
 interface LeaveDialogState {
@@ -43,18 +44,18 @@ export interface LobbyPageViewProps {
   onOpenReview?: () => void;
   onToggleReady: () => void;
   onStartQuiz: () => void;
+  /** The picker: the host picks from it, everyone else suggests from it. */
   onOpenQuizSelect: () => void;
 
   /** The real page renders the hook-wired <QuizSelectionDialog>; stories render
    *  <QuizSelectionDialogView> with fixture data. Keeps this component free of live queries. */
   quizSelectionDialogSlot: ReactNode;
   /**
-   * The chat composer. Rendered **twice** — once in the desktop panel, once in the mobile
-   * drawer — which is only safe because the SignalR subscription was hoisted out of it and into
+   * The chat. Rendered **twice** — in the desktop panel, and in the window under `lg` — which is only safe because the SignalR subscription was hoisted out of it and into
    * MultiplayerLobbyPage. If a live subscription is ever pushed back down into this subtree, one
    * of the two copies has to go. See docs/RESPONSIVE.md and the note on <LobbyChat>.
    */
-  chatSlot: ReactNode;
+  renderChat: (shell: ChatShell) => ReactNode;
   /** Unread messages for the mobile chat button's badge. Always 0 on desktop — chat is on screen. */
   chatUnreadCount: number;
   isChatOpen: boolean;
@@ -76,10 +77,10 @@ export interface LobbyPageViewProps {
  * placed rather than auto-flowed so the DOM can order them for mobile without that order leaking
  * into the desktop grid.
  *
- * **Under `lg` the chat panel is dropped from the column entirely** and moves into a bottom
- * drawer behind a floating button. Stacked, chat was the tallest card and sat between the player
+ * **Under `lg` the chat panel is dropped from the column entirely** and moves into a
+ * Messenger-style window behind a floating button. Stacked, chat was the tallest card and sat between the player
  * and the ready/start actions; on a phone the roster and the actions are what you're watching,
- * and chat is what you dip into. See <MobileChatDrawer>.
+ * and chat is what you dip into. See <LobbyChatWindow>.
  */
 export const LobbyPageView = ({
   mode,
@@ -107,7 +108,7 @@ export const LobbyPageView = ({
   onStartQuiz,
   onOpenQuizSelect,
   quizSelectionDialogSlot,
-  chatSlot,
+  renderChat,
   chatUnreadCount,
   isChatOpen,
   onChatOpenChange,
@@ -197,17 +198,19 @@ export const LobbyPageView = ({
           always sits inside one screen on a laptop.
           `lg:h-full` only works here because the shell above sets a real height — see the note
           on shellClassName before changing either.
-          Below lg it's a plain stacked column that scrolls.
+          Below lg it's a plain stacked column that scrolls, no wider than a form: panels this
+          empty stretched across a tablet were all bar and no content. Its bottom padding keeps
+          the chat button off the last panel's buttons.
 
           The cap is for big monitors: without it the chat took every pixel left, some 900px of
           empty panel on a 27" screen, with the message box a long way from the players. Past 56rem
           the board stops growing and the shell's `justify-center` keeps it in the middle. */}
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 sm:gap-6 lg:h-full lg:max-h-[56rem] lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] xl:gap-8">
+      <div className="mx-auto grid w-full max-w-xl grid-cols-1 gap-6 pb-20 sm:gap-8 lg:h-full lg:max-w-6xl lg:pb-0 lg:max-h-[56rem] lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] xl:gap-8">
         {/* ── Top left: the roster ─────────────────────────────────────────── */}
         <LobbyPanel
           title="Players"
           className="lg:col-start-1 lg:row-start-1"
-          bodyClassName="min-h-[7rem] lg:min-h-[11rem]"
+          bodyClassName="min-h-[9rem] py-6 sm:py-6 lg:min-h-[11rem] lg:py-4"
         >
           <ParticipantGrid
             participants={participants}
@@ -220,7 +223,7 @@ export const LobbyPageView = ({
         <LobbyPanel title="Room" className="lg:col-start-2 lg:row-start-1">
           <RoomPanelBody
             sessionId={sessionId}
-            participantCount={participants.length}
+            participants={participants}
             maxPlayers={maxPlayers}
             copied={copied}
             onCopyInvite={onCopyInvite}
@@ -247,7 +250,7 @@ export const LobbyPageView = ({
               <SelectedQuizDisplay
                 selectedQuiz={selectedQuiz}
                 isHost={isHost}
-                onBrowse={isHost ? onOpenQuizSelect : undefined}
+                onBrowse={onOpenQuizSelect}
               />
             </div>
 
@@ -264,13 +267,13 @@ export const LobbyPageView = ({
               />
             </div>
 
-            {isHost && quizSelectionDialogSlot}
+            {quizSelectionDialogSlot}
           </div>
         </LobbyPanel>
 
         {/* ── Bottom left: chat ──────────────────────────────────────────────
             Desktop only. On phones the stacked column put the tallest panel between the player
-            and the ready/start actions, so chat moves into a drawer behind a floating button
+            and the ready/start actions, so chat moves into a window behind a floating button
             (below) and the column keeps only Players / Room / Quiz. */}
         {/* lg:flex, not lg:block — LobbyPanel's root is a flex column and overriding its display
             breaks the body's flex-1, which is what lets chat size to the row. */}
@@ -279,19 +282,19 @@ export const LobbyPageView = ({
           className="hidden lg:col-start-1 lg:row-start-2 lg:flex"
           bodyClassName="p-0 min-h-0"
         >
-          {chatSlot}
+          {renderChat("panel")}
         </LobbyPanel>
       </div>
 
-      <MobileChatDrawer
+      <LobbyChatWindow
         isOpen={isChatOpen}
         onOpenChange={onChatOpenChange}
         unreadCount={chatUnreadCount}
+        participants={participants}
+        username={username}
       >
-        {/* Same node as the desktop panel. Both containers give it a definite height to fill —
-            the board's 1fr row up there, the drawer's 70dvh here — so one copy fits both. */}
-        {chatSlot}
-      </MobileChatDrawer>
+        {renderChat("window")}
+      </LobbyChatWindow>
 
       {leaveDialogs}
     </div>

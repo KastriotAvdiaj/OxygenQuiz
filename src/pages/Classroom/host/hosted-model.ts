@@ -95,17 +95,21 @@ export function teamName(view: Pick<HostedGameView, "teams">, seat: number | nul
   return view.teams.find((t) => t.seat === seat)?.name ?? "";
 }
 
-/** What happens next, in one line, for both screens. */
-export function hostedPrompt(view: HostedGameView): string {
-  if (view.isOver) return "";
+/** The turn banner's two lines, for both screens: whose turn it is, and what they may do. */
+export function turnLines(view: HostedGameView): { title: string; action: string } {
   const team = teamName(view, view.currentSeat);
-  if (view.isPaused) return "Paused";
-  if (view.canOpen) return `${team}: open a tile.`;
+  if (view.waitingToStart) return { title: `${team} goes first`, action: "The game hasn't started yet" };
+  const title = `${team}'s turn`;
+  if (view.isPaused) return { title, action: "Paused" };
+  if (view.canOpen) return { title, action: "Open a tile" };
   if (view.inEndgame) {
     const left = view.teams.find((t) => t.seat === view.currentSeat)?.endgameTurnsLeft;
-    return `${team}: guess a column or the final${left != null ? ` — ${left} ${left === 1 ? "turn" : "turns"} left after this` : ""}.`;
+    return {
+      title,
+      action: `Guess a column or the final${left != null ? ` (${left} ${left === 1 ? "turn" : "turns"} left after this)` : ""}`,
+    };
   }
-  return `${team}: guess a column or the final — or pass.`;
+  return { title, action: "Guess a column or the final, or pass" };
 }
 
 /** Why the game ended, as the end screen says it. */
@@ -114,7 +118,7 @@ export function endLine(view: Pick<HostedGameView, "endReason">): string {
     case "FinalSolved":
       return "The final is solved";
     case "TimeUp":
-      return "Time's up — the round is over";
+      return "Time's up, the round is over";
     case "EndgameOver":
       return "Every team has had its last turns";
     case "EndedByHost":
@@ -140,11 +144,22 @@ export function clockMs(
   return Math.max(0, Date.parse(deadlineUtc) - (nowMs + offset));
 }
 
-/** The latest Guess, in words — what the room just heard said. */
-export function lastGuessLine(view: HostedGameView): string | null {
+/** The latest Guess still standing, in words, with what it came to. */
+export function lastGuess(view: Pick<HostedGameView, "teams" | "moves">) {
   const cancelled = new Set(view.moves.filter((m) => m.kind === "Undo").map((m) => m.cancelsSeq));
   const last = [...view.moves].reverse().find((m) => m.kind === "Guess" && !cancelled.has(m.seq));
   if (!last) return null;
   const target = last.target === "Final" ? "the final" : `column ${last.target}`;
-  return `${teamName(view, last.seat)} guessed “${last.guessText}” for ${target} — ${last.isCorrect ? `right, +${last.points}` : "wrong"}`;
+  return {
+    seq: last.seq,
+    text: `${teamName(view, last.seat)} guessed “${last.guessText}” for ${target}`,
+    isCorrect: last.isCorrect === true,
+    points: last.points,
+  };
 }
+
+/** Right and wrong, in the green and red every other answer in the app uses. */
+export const GUESS_THEME = {
+  right: "border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-300",
+  wrong: "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300",
+};

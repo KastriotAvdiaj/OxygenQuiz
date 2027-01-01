@@ -98,6 +98,12 @@ namespace QuizAPI.Models.Associations
         public DateTime? PausedAt { get; set; }
 
         /// <summary>
+        /// A timed hosted game nobody has started yet: it is created paused at its first instant, and
+        /// a later pause can't carry that time. Not a column — read-only properties aren't mapped.
+        /// </summary>
+        public bool WaitingToStart => PausedAt == StartedAt;
+
+        /// <summary>
         /// The game clock has run out and this is the last round: the game ends when the turn would
         /// come back to <see cref="FirstSeat"/>, so every Team has had the same number of turns.
         /// </summary>

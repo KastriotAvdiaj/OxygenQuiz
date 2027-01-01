@@ -6,6 +6,7 @@ import type {
   AssociationEndReason,
   AssociationFinalView,
   AssociationMoveView,
+  ColumnLetter,
   GuessTarget,
 } from "@/types/association-types";
 
@@ -56,6 +57,8 @@ export type HostedGameView = {
   gameDeadlineUtc: string | null;
   turnDeadlineUtc: string | null;
   isPaused: boolean;
+  /** A timed game not started yet; `isPaused` is true too, and `resume` starts it. */
+  waitingToStart: boolean;
   gameSecondsLeft: number | null;
   turnSecondsLeft: number | null;
   lastRound: boolean;
@@ -80,6 +83,7 @@ export type HostedGameSummary = {
   endedAt: string | null;
   isOver: boolean;
   isPaused: boolean;
+  waitingToStart: boolean;
   endReason: AssociationEndReason | null;
   teams: HostedTeam[];
 };
@@ -145,6 +149,11 @@ export const useHostedActions = (id: string) => {
     onSuccess: putMove,
   });
   const pass = useMutation({ mutationFn: () => postMove(`${base(id)}/pass`), onSuccess: putMove });
+  /** Shows a Column to the class, for no points (ADR 0057). */
+  const reveal = useMutation({
+    mutationFn: (column: ColumnLetter) => postMove(`${base(id)}/reveal`, { column }),
+    onSuccess: putMove,
+  });
   const undo = useMutation({ mutationFn: () => postAction(`${base(id)}/undo`), onSuccess: put });
   const pause = useMutation({ mutationFn: () => postAction(`${base(id)}/pause`), onSuccess: put });
   const resume = useMutation({ mutationFn: () => postAction(`${base(id)}/resume`), onSuccess: put });
@@ -163,5 +172,5 @@ export const useHostedActions = (id: string) => {
     },
   });
 
-  return { open, guess, pass, undo, pause, resume, end, screenCode, disconnectScreens, again };
+  return { open, guess, pass, reveal, undo, pause, resume, end, screenCode, disconnectScreens, again };
 };

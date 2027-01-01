@@ -67,6 +67,9 @@ namespace QuizAPI.Data
         /// <summary>Rights holders' takedown notices (docs/media/copyright.md).</summary>
         public DbSet<QuizAPI.Models.Moderation.CopyrightNotice> CopyrightNotices { get; set; }
 
+        /// <summary>Reported private messages (docs/auth/messages.md).</summary>
+        public DbSet<QuizAPI.Models.Moderation.MessageReport> MessageReports { get; set; }
+
         public DbSet<RefreshToken> RefreshTokens { get; set; }
 
         public DbSet<EmailVerificationToken> EmailVerificationTokens { get; set; }
@@ -83,6 +86,10 @@ namespace QuizAPI.Data
         public DbSet<AuditLog> AuditLogs { get; set; }
 
         public DbSet<Notification> Notifications { get; set; }
+
+        // Friends (docs/auth/friends.md)
+        public DbSet<Models.Friends.Friendship> Friendships { get; set; }
+        public DbSet<Models.Friends.UserBlock> UserBlocks { get; set; }
 
         public DbSet<UserSettings> UserSettings { get; set; }
 
@@ -396,6 +403,16 @@ namespace QuizAPI.Data
                 e.HasIndex(n => new { n.AuthorId, n.Outcome });
             });
 
+            modelBuilder.Entity<QuizAPI.Models.Moderation.MessageReport>(e =>
+            {
+                e.Property(r => r.Reason).HasConversion<int>();
+                e.Property(r => r.Status).HasConversion<int>();
+                e.Property(r => r.Outcome).HasConversion<int?>();
+                e.HasIndex(r => new { r.ReporterId, r.MessageId }).IsUnique().HasFilter("\"Status\" = 0");
+                e.HasIndex(r => new { r.Status, r.CreatedAt });
+                e.HasIndex(r => new { r.SenderId, r.Outcome });
+            });
+
             // Generic file records: index the polymorphic owner for fast lookups.
             modelBuilder.Entity<FileRecord>()
                 .HasIndex(f => new { f.Entity, f.EntityId });
@@ -460,6 +477,22 @@ namespace QuizAPI.Data
                 .OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<Notification>()
                 .HasIndex(n => new { n.UserId, n.IsRead });
+
+            // Friendships: the ordered pair is the key (Friendship.Key), so a pair exists once. The
+            // key serves "mine" from the A side; the index on B serves the other.
+            modelBuilder.Entity<Models.Friends.Friendship>(f =>
+            {
+                f.HasKey(x => new { x.UserAId, x.UserBId });
+                f.HasIndex(x => x.UserBId);
+                f.HasOne<User>().WithMany().HasForeignKey(x => x.UserAId).OnDelete(DeleteBehavior.Cascade);
+                f.HasOne<User>().WithMany().HasForeignKey(x => x.UserBId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<Models.Friends.UserBlock>(b =>
+            {
+                b.HasKey(x => new { x.BlockerId, x.BlockedId });
+                b.HasOne<User>().WithMany().HasForeignKey(x => x.BlockerId).OnDelete(DeleteBehavior.Cascade);
+                b.HasOne<User>().WithMany().HasForeignKey(x => x.BlockedId).OnDelete(DeleteBehavior.Cascade);
+            });
 
 
             // Configuration for Question-AnswerOptions relationship

@@ -7,6 +7,7 @@ import { LoadingWave } from "@/components/ui/loading-wave";
 import { Trophy, Crown, Check, X } from "lucide-react";
 import type { useMatch, ScoreboardEntry } from "../../hooks/use-match";
 import type { Participant } from "../../hooks/use-lobby-connection";
+import { AddFriendChip } from "@/features/friends/components/add-friend-chip";
 import { CountdownDial } from "@/pages/Quiz/components/countdown-dial";
 import { MultiplayerQuestionView } from "./multiplayer-question-view";
 import {
@@ -304,7 +305,12 @@ const ResultsPanel = ({
           </h2>
         </div>
 
-        <Scoreboard entries={match.scoreboard} username={username} showRank />
+        <Scoreboard
+          entries={match.scoreboard}
+          username={username}
+          showRank
+          participants={participants}
+        />
 
         {/* Review first: it is what the end of a match is for, and the lobby is one press away
             either way. The same dialog opens from the lobby's Room panel afterwards. */}
@@ -326,10 +332,13 @@ const Scoreboard = ({
   entries,
   username,
   showRank = false,
+  participants = [],
 }: {
   entries: ScoreboardEntry[];
   username: string;
   showRank?: boolean;
+  /** Given at the end of the match: who can be added as a friend from here. */
+  participants?: Participant[];
 }) => (
   <div className="flex flex-col gap-2">
     {entries.map((e, i) => {
@@ -340,23 +349,23 @@ const Scoreboard = ({
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: i * 0.06, duration: 0.25, ease: "easeOut" }}
-          className={`flex items-center justify-between rounded-lg border px-4 py-2.5 ${
+          className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 ${
             isMe
               ? "bg-primary/10 border-primary/40 border-l-4 border-l-primary shadow-sm"
               : "bg-muted/60 border-transparent"
           }`}
         >
-          <span className="flex items-center gap-3">
+          <span className="flex min-w-0 items-center gap-3">
             {showRank &&
               (i === 0 ? (
-                <Trophy className="h-4 w-4 text-yellow-500" />
+                <Trophy className="h-4 w-4 shrink-0 text-yellow-500" />
               ) : (
-                <span className="w-4 text-center text-muted-foreground tabular-nums">
+                <span className="w-4 shrink-0 text-center text-muted-foreground tabular-nums">
                   {i + 1}
                 </span>
               ))}
             <span
-              className={isMe ? "font-extrabold text-primary" : "font-semibold"}
+              className={`truncate ${isMe ? "font-extrabold text-primary" : "font-semibold"}`}
             >
               {e.username}
             </span>
@@ -368,8 +377,15 @@ const Scoreboard = ({
                 YOU
               </Badge>
             )}
+            {!isMe && (
+              <AddFriendChip
+                userId={participants.find((p) => p.username === e.username)?.userId}
+                username={e.username}
+                className="shrink-0"
+              />
+            )}
           </span>
-          <span className="flex items-center gap-3 text-sm">
+          <span className="flex shrink-0 items-center gap-3 text-sm">
             <span className="text-muted-foreground">{e.correct} correct</span>
             <span
               className={`w-14 text-right tabular-nums ${isMe ? "font-extrabold text-primary" : "font-bold"}`}

@@ -120,6 +120,13 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
         Task<bool> CanHostQuizAsync(int quizId, Guid hostUserId);
 
         /// <summary>
+        /// True when the user may suggest this quiz to a lobby, for its host to run: a Public quiz or
+        /// any quiz of their own, whatever its status. Not one under a moderation hold — unlike
+        /// hosting, this hands the quiz to someone else, and a held quiz is its owner's alone.
+        /// </summary>
+        Task<bool> CanSuggestQuizAsync(int quizId, Guid userId);
+
+        /// <summary>
         /// The quiz's <see cref="Models.Quiz.QuizFormat"/>, or null if it doesn't exist (or is
         /// soft-deleted). Performs no access check — callers authorize first. Used by entry points
         /// that must refuse a format they can't run (see <see cref="Common.QuizFormatGuard"/>).

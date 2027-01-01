@@ -159,6 +159,8 @@ export interface LiftedButtonProps
    * still gives the button its depth.
    */
   glow?: boolean;
+  /** A circle: for an icon alone, like a chat's Send. */
+  round?: boolean;
 }
 
 // 3D "pushable" button: shadow (blurred, drops on press), edge (darker
@@ -197,6 +199,7 @@ export const LiftedButton = React.forwardRef<
       variant = "default",
       size = "default",
       glow = true,
+      round = false,
       style,
       ...props
     },
@@ -204,7 +207,7 @@ export const LiftedButton = React.forwardRef<
   ) => {
     const isDisabled = disabled || isPending;
     const isIcon = variant === "icon";
-    const rounded = isIcon ? "rounded-xl" : "rounded-lg";
+    const rounded = round ? "rounded-full" : isIcon ? "rounded-xl" : "rounded-lg";
 
     // Lift distances (px): icon variant is subtler than default
     const front = isIcon

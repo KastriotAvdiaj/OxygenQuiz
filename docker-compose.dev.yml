@@ -1,5 +1,5 @@
-# Local development database only (no app images).
-# Brings up PostgreSQL with a host port that matches appsettings.json, so you can run the
+# Local development databases only (no app images).
+# Brings up PostgreSQL and MongoDB with host ports that match appsettings, so you can run the
 # API/frontend on your machine and point them at this container.
 #
 #   Start:   docker compose -f docker-compose.dev.yml up -d
@@ -8,8 +8,8 @@
 #
 # Postgres → localhost:5433, db OxygenQuiz, user/pass postgres/123  (matches PostgresConnection)
 #
-# MongoDB was removed — multiplayer chat is ephemeral. See docs/data/mongodb.md to bring it back
-# for the future persistent chat system.
+# MongoDB  → localhost:27017, no password  (messages between friends, docs/auth/messages.md; without
+#            it everything else works and messages say they aren't available)
 
 services:
   postgres:
@@ -31,5 +31,17 @@ services:
       timeout: 5s
       retries: 5
 
+  mongo:
+    image: mongo:8
+    container_name: oxygen-mongo
+    restart: unless-stopped
+    # No password, so only this machine may reach it.
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      # Not the old name, oxygen-mongo-data: a volume left from June 2026 holds MongoDB 6 files, which 8 cannot open.
+      - oxygen-messages-data:/data/db
+
 volumes:
   oxygen-postgres-data:
+  oxygen-messages-data:

@@ -49,6 +49,8 @@ Grading is *not* reimplemented here — `MatchOrchestrator.GradeRoundAsync` reso
 | `useLobbyChat` | `pages/Quiz/Multiplayer/hooks/use-lobby-chat.ts` | Chat history + send. |
 | `MultiplayerLobbyPage` | `pages/Quiz/Multiplayer/MultiplayerLobbyPage.tsx` | Thin data wrapper. Renders `<MultiplayerGame>` while `match.isActive`, otherwise `<LobbyPageView>`. |
 | `LobbyPageView` | `pages/Quiz/Multiplayer/LobbyPageView.tsx` | Presentational lobby, fully prop-driven (Storybook-previewable with no backend). |
+| `InviteFriends` | `pages/Quiz/Multiplayer/components/lobby/invite-friends.tsx` | The Room panel's *Invite friends*. Plain REST, not this hub ([`friends.md`](../auth/friends.md)). |
+| `QuizSuggestionCard` | `pages/Quiz/Multiplayer/components/lobby/quiz-suggestion-card.tsx` | A suggested quiz in the chat (§4.6). |
 | `MultiplayerGame` | `pages/Quiz/Multiplayer/components/game/MultiplayerGame.tsx` | The in-match screen: countdown, question, reveal, results. |
 | `useAssociationMatch` / `DuelGame` | `pages/Quiz/Associations/duel/` | The Associations Duel's listener set (`Duel*` events) and screen, rendered instead of the lobby while a Duel is on ([`associations.md`](./associations.md) §10.7). |
 
@@ -277,7 +279,8 @@ to the caller.
 
 - Anyone toggles ready (`ToggleReady`), including the host.
 - Only the host can `SelectQuiz`. The id is validated server-side via
-  `IQuizService.CanHostQuizAsync` (Public, or owned by the host), and **everything the lobby shows
+  `IQuizService.CanHostQuizAsync` (Public, or owned by the host) or a suggestion by a player who is
+  still here (§4.6), and **everything the lobby shows
   of it is read from the quiz** (`IQuizService.GetSummaryAsync`), whatever the payload said: the cover
   is a URL every player's browser loads, so a crafted pick mustn't choose it (2026-12-29).
 - **The picker has two lists** — *Public* and *My quizzes* (`quiz-selection-dialog.tsx`). The
@@ -347,8 +350,8 @@ report can never resurrect a late answer. See
 Ephemeral and in-memory only: a 50-message capped buffer per session
 (`InMemoryQuizSessionManager.MaxRecentMessages`). The client keeps the newest 200. Messages are
 trimmed and truncated to 500 chars server-side, the sender is taken from the connection context,
-and chat is rejected outside the `Lobby`/`Starting` phases. Nothing is persisted — the MongoDB
-archiver was removed (see [`mongodb.md`](../data/mongodb.md)).
+and chat is rejected outside the `Lobby`/`Starting` phases. Nothing is persisted; the MongoDB
+in the stack is for messages between friends ([`messages.md`](../auth/messages.md)).
 
 **You only see chat from the moment you arrived.** `Participant.FirstJoinedAt` is stamped on the
 first join, and `GetMessagesSinceJoinAsync` filters the `ChatHistory` catch-up to messages sent at
@@ -368,46 +371,52 @@ Elements registry entry). A row is `<Message from="user | assistant">` wrapping
 `<MessageContent>`: `from` puts an `is-user` / `is-assistant` marker class on the wrapper and the
 content styles hang off it (`group-[.is-user]:…`), so alignment and bubble live in the component
 rather than in a ternary at the call site. Here `user` means *this* account — your own messages sit
-right and unlabelled, everyone else's sit left under their name. System notices are not messages
-and stay a centred italic line.
+right and unlabelled, everyone else's sit left with their avatar and their name. System notices are
+not messages and stay a centred italic line.
+
+**Name and avatar, once per run of messages.** The avatar ties a line to the roster above; the name
+stays because most accounts have no picture and two initials can match. The avatar comes from the
+roster, so someone who has left shows an initial.
+
+**"Ben is typing…"** While the box has text, the client sends `Typing` at most every 2s; the others
+show the name until 3.5s pass without another, or until that player's message arrives
+(`use-lobby-chat.ts`, timings in `src/lib/typing.ts`, shared with messages between friends). There is no "stopped typing" event, so a dropped connection can't leave
+someone typing forever. The line has its own fixed row above the box: the messages don't move.
 
 The port keeps only `Message` and `MessageContent`. Upstream also ships branch navigation, an
 actions toolbar, attachments and a markdown `MessageResponse`, which would pull in `ai`,
 `streamdown` and `button-group` for a chat that sends plain 500-character strings.
 
-### Chat on phones
+### Chat below `lg`
 
-Under `lg` the chat panel is **dropped from the stacked column** and moves into a bottom drawer
-behind a floating button (`MobileChatDrawer`). Stacked, chat was the tallest card and sat between
-the player and the ready/start actions; while waiting you're watching the roster and the actions,
-and chat is the thing you dip into. The drawer caps at `70dvh` so a strip of lobby stays visible —
-you should still notice the host picking a quiz or the match starting.
+Under `lg` the chat panel is **dropped from the stacked column** and opens as a Messenger-style window
+docked to the bottom right, from a round button (`lobby-chat-window.tsx`, asked for 2027-01-01). It is
+25rem wide on a tablet and full width, 75dvh, on a phone.
 
-The message list sizes itself to its container in **both** shells (`flex-1 min-h-0`), so one
-`chatSlot` node serves the desktop panel and the drawer — the board's `1fr` row and the drawer's
-`70dvh` each give it a definite height to divide. It briefly had a `heightMode` prop for this;
-once the desktop board became viewport-height there was only one behaviour left and the prop went.
+- **It is not a modal.** The lobby behind it stays usable: a player readies up, or the host picks a
+  quiz, with the conversation open. `X` or Escape closes it.
+- **The header is who you are talking to:** the other player in a lobby of two, everyone else's names in
+  a bigger one.
+- **The look is its own view**, `LobbyChatMessenger`: solid blue bubbles for yours, the avatar beside the
+  last bubble of a run, the time above the first message and after 15 quiet minutes, one to three emoji
+  alone shown large. The desktop panel keeps `LobbyChatView`. Both take the same props from
+  `LobbyChat` (`shell="window" | "panel"`), which owns the draft and the sending.
+- **The round button beside the box** sends 👍 until something is written, then sends that.
+- **No calls, voice clips, photos, stickers or GIFs:** lobby chat carries text only, and a button that
+  does nothing is worse than none.
 
-**The drawer does not focus the composer on open.** Radix focuses the first focusable descendant of
-`DialogContent`, which here is the chat input — so opening chat raised the keyboard, and the
-keyboard covered most of a 70dvh drawer before you had read anything. `onOpenAutoFocus` is
-prevented and focus goes to the drawer content instead (`tabIndex={-1}`, so the focus trap, Escape
-and screen-reader announcement all still work). Opening chat is "what did I miss"; typing is one
-deliberate tap away.
-
-The composer input is `text-base lg:text-sm` and carries `enterKeyHint="send"`. Both are phone
-concerns: below 16px iOS zooms the page on focus and never zooms back out, which is what used to
-push the send button off the right edge, and the default "return" key label reads as "new line" on
-a single-line field. See [`RESPONSIVE.md`](../RESPONSIVE.md).
+**On a touch screen opening it does not focus the box**: that would raise the keyboard over the messages.
+Focus goes to the window; where there is a mouse it goes straight to the box. The input is `text-base`
+with `enterKeyHint="send"` — see [`RESPONSIVE.md`](../RESPONSIVE.md).
 
 The button carries an unread badge (`useChatUnread`), counting messages that arrived while the
-drawer was shut. **Own and system messages don't count** — a badge that fires on "Ana joined"
+window was shut. **Own and system messages don't count** — a badge that fires on "Ana joined"
 trains people to ignore it. Counting is by list length rather than message identity: chat messages
 have no ids, `sentUtc` can collide, and the list is capped at `MAX_MESSAGES`, so the only thing
 that stays correct once trimming starts is "how many have I seen" plus a tail diff.
 
 > **The subscription had to move for this to be safe.** `useLobbyChat` now lives in
-> `MultiplayerLobbyPage`, not in `LobbyChat`. The desktop panel and the mobile drawer are both
+> `MultiplayerLobbyPage`, not in `LobbyChat`. The desktop panel and the open window are both
 > mounted (CSS hides one), and the hook registers handlers on the *shared* connection whose
 > cleanup calls `connection.off("ChatHistory")` — which removes them globally. Two subscribed
 > copies would mean unmounting either one silently killed the other's messages. With the
@@ -416,6 +425,28 @@ that stays correct once trimming starts is "how many have I seen" plus a tail di
 > [`RESPONSIVE.md`](../RESPONSIVE.md).
 
 ---
+
+### 4.6 Suggesting a quiz
+
+Anyone but the host gets **Suggest a quiz** in the Quiz panel. It opens the host's picker with other
+words, and the choice goes into the chat as a card (`quiz-suggestion-card.tsx`). The host presses the
+card to pick it — an ordinary `SelectQuiz`.
+
+**A player may suggest a Public quiz or any quiz of their own, Draft and Unlisted included**
+(`IQuizService.CanSuggestQuizAsync`) — the same quizzes they could host. Suggesting is the owner's
+consent, so there is no need to make the quiz Unlisted first, and its status doesn't change:
+
+- It lets *this lobby* play the quiz. Nobody gets a link, sees it in a list, or can open it outside.
+  After a match the players review its questions and answers, as with any quiz played here (§7.6).
+- It holds while the suggester is in the lobby (`MultiplayerSession.QuizSuggestions`, matched against
+  the roster at pick time). A quiz already picked stays picked if they leave.
+- The quiz is checked again when the host presses, so one deleted or held since is refused.
+- **A quiz under a moderation hold can't be suggested**, though its owner may still host it
+  themselves: a suggestion hands it to someone else.
+- A Board in preview needs both the suggester and the host to have access to the format.
+
+Suggestions are chat lines, so they follow chat's rules: a late joiner doesn't see earlier ones, and
+they count for the phone's unread badge.
 
 ## 5. API reference
 
@@ -432,8 +463,10 @@ from the token, and — once the connection is in a lobby — the name it plays 
 | `JoinSession` | `sessionId` | any authenticated | Converts `SessionJoinException` to `HubException` so the client sees the real cause (`not-found` / `full` / `name-in-use`). Idempotent for an existing participant (matched by account id); adds to the SignalR group only **after** the participant add succeeds. |
 | `LeaveSession` | `sessionId` | participant | Broadcasts `UserLeft`, plus `HostChanged` if the host left. |
 | `ToggleReady` | `sessionId, isReady` | participant | Sets the **caller's** own flag only. |
-| `SelectQuiz` | `sessionId, quiz` | **host** | `quiz` is a `SelectedQuizView`; only `Id` is read: it is authorized (`CanHostQuizAsync`), and the server fills the rest from the quiz. A Board needs an admin host while in preview. |
+| `SelectQuiz` | `sessionId, quiz` | **host** | `quiz` is a `SelectedQuizView`; only `Id` is read: it is authorized (`CanHostQuizAsync`, or a present player's suggestion, §4.6), and the server fills the rest from the quiz. A Board needs an admin host while in preview. |
 | `SendLobbyMessage` | `sessionId, text` | participant | Lobby/Starting phases only. |
+| `Typing` | `sessionId` | participant | Lobby/Starting phases only. The caller is writing a message (§4.5). |
+| `SuggestQuiz` | `sessionId, quizId` | participant | Lobby/Starting phases only. Public, or the caller's own at any status (`CanSuggestQuizAsync`). Goes out as `ChatMessageReceived` with `suggestedQuiz` (§4.6). |
 | `StartMatch` | `sessionId` | **host** | Dispatches by the pick's format (§4.3). Rethrows the orchestrator's `InvalidOperationException` as a `HubException`, so the client shows the real reason. |
 | `SubmitAnswer` | `sessionId, answer, clientElapsedMs?` | participant | Returns silently (no throw) when not accepting answers. |
 | `OpenTile` | `sessionId, tileId` | seated Duel player | Duel only. A refusal — not your turn, already opened, time's up — is a `HubException` with the sentence to show. |
@@ -456,7 +489,7 @@ Defined in `IQuizClient`; SignalR serializes payloads camelCased.
 
 | Event | Payload | When |
 |---|---|---|
-| `UserJoined` | `username, isFirstUser, profileImageUrl` | Someone joined (group) |
+| `UserJoined` | `username, isFirstUser, profileImageUrl, userId` | Someone joined (group) |
 | `UserLeft` | `username` | Someone left or timed out (group) |
 | `CurrentParticipants` | `Participant[]` | To the caller on create/join |
 | `LobbySettingsChanged` | `lobbyName, maxPlayers` | To the caller on create/join |
@@ -469,7 +502,8 @@ Defined in `IQuizClient`; SignalR serializes payloads camelCased.
 | `QuestionEnded` | `QuestionResult` | Round closed: per-player outcome + standings |
 | `MatchEnded` | `MatchResult` | Final scoreboard + winner |
 | `MatchRecorded` | — | The match is in the database; refetch the lobby's matches (§7.6) |
-| `ChatMessageReceived` | `LobbyChatMessage` | New chat message |
+| `ChatMessageReceived` | `LobbyChatMessage` | New chat message, or a suggested quiz (`suggestedQuiz`, §4.6) |
+| `PlayerTyping` | `username` | Someone else is writing (everyone but them); lapses on the client (§4.5) |
 | `ChatHistory` | `LobbyChatMessage[]` | To a newly-joined client |
 | `DuelStarting` | `countdownSeconds` | A Duel begins (its own name — `useMatch` owns `MatchStarting`) |
 | `DuelStarted` | `DuelViewDTO` | The board is up |
@@ -501,10 +535,14 @@ bordered box, solid title bar, inset body.
   If you add a panel, or a fixed height inside one, check a short viewport (≈768px tall) before
   assuming it still fits. Below `lg` the column stacks and scrolls normally.
 - **Chat is desktop-only in the board.** Under `lg` that panel is dropped and chat moves to a
-  bottom drawer behind a floating button — see §4.5. The panel is `hidden lg:flex`, *not*
+  window behind a floating button — see §4.5. The panel is `hidden lg:flex`, *not*
   `lg:block`: `LobbyPanel`'s root is a flex column, and overriding its display breaks the body's
   `flex-1` so chat can no longer size to its row.
 
+- **Below `lg` the column is capped at `max-w-xl`** and centred. Uncapped, near-empty panels stretched
+  across a tablet. Sizes match the desktop board; the column's bottom padding clears the chat button.
+- **Before a pick, the covers and the line above *Choose / Suggest a quiz* open the picker too.** They make
+  the button dip, so they do what it does.
 - **Type zones:** `font-quiz` cascades from the page shell so labels, buttons, names and chat wear
   the user's display font. The match screen (`MultiplayerGame`) sets `font-quiz` on its own root
   for the same reason: until 2026-10-11 it set `font-header` there, so a match was the one place
@@ -514,9 +552,8 @@ bordered box, solid title bar, inset body.
 - **Surfaces:** panel bodies are `--background` in light mode with the page behind them `bg-muted`;
   dark mode inverts that. Anything sitting *on* a panel body therefore needs a light-mode tint of
   its own — a translucent `bg-background/60` is invisible there.
-- **Ready and Start** are equal-sized sibling buttons sized to their labels (shared `ACTION_SIZE`
-  in `lobby-actions.tsx`), both primary, with Ready outlined in *both* states so toggling changes
-  only its fill, never its shape.
+- **Ready and Start** are equal halves of one row (`lobby-actions.tsx`), each with a border in every
+  state so their heights match. Their colours: §4.3.
 - **Roster:** shadcn `Avatar` with a ready-state ring and a host crown badge; dashed empty slots up
   to the real `maxPlayers`.
 - **In-match:** the question screen reuses the singleplayer leaf components through
@@ -769,6 +806,11 @@ cancellation mid-question — because both run through the same `finally`.
 
 | Date | Change |
 |---|---|
+| 2027-01-01 | **Small screens reworked:** the column is capped and roomier, and chat is a Messenger-style window instead of a drawer (§4.5, §6). The covers above *Choose a quiz* open the picker. |
+| 2027-01-01 | ***Play* beside a friend** opens a lobby of 4 without the create dialog, or invites to the one you are in ([`friends.md`](../auth/friends.md)). |
+| 2026-12-29 | **Invite friends.** The Room panel lists online friends to invite; the invite links to `/multiplayer/lobby/{code}`, and `MultiplayerLobbyPage` is keyed by room so a player can move from one lobby to another ([`friends.md`](../auth/friends.md)). |
+| 2026-12-29 | **The chat shows who is typing, and avatars** (§4.5): `Typing` / `PlayerTyping`; name and avatar once per run of messages. |
+| 2026-12-29 | **Players can suggest a quiz** (§4.6): a card in the chat the host picks from, their own Drafts and Unlisted quizzes included. |
 | 2026-09-25 | **The disconnect grace removes people again** (§3.5): its background task no longer uses the disposed invocation scope. |
 | 2026-09-25 | **The Associations Duel plays in the lobby, and a reconnect rejoins.** The pick carries a server-filled `Format`; a Board needs exactly 2 players and dispatches `StartMatch` to `AssociationMatchOrchestrator` (Duel events `DuelStarting` / `DuelStarted` / `DuelUpdated` / `DuelEnded` / `DuelState`; moves `OpenTile` / `GuessAssociation` / `PassTurn`) — [`associations.md`](./associations.md) §10. Leaving mid-Duel forfeits ([ADR 0021](../adr/0021-a-duel-is-forfeited-when-the-lobby-drops-the-player.md)). The client re-invokes `JoinSession` after an automatic reconnect, and a rejoin no longer announces `UserJoined` (§3.6). First tests of a match loop and of the hub. |
 | 2026-09-16 | **A host who refreshes keeps their lobby.** The 5s disconnect grace is fine for a socket blip and too short for a cold page load — boot the SPA, authenticate, open the connection, re-join — so the host was removed before the browser was ready. A host alone in the lobby is the common case, and removing the last participant destroyed the session outright, so the client's auto-resume then asked to rejoin a room that no longer existed and the user was left on an empty page with a "could not rejoin" toast. An empty lobby now lingers 90s (`EmptySinceUtc` + `TryGetLiveSession` + a sweep on create) with its code, name, quiz pick and `HostUsername` intact, so the returning host comes back *as host*. Deliberately not fixed by widening the disconnect grace, which would leave a player who genuinely left sitting in everyone's roster, marked ready, for a minute and a half. The client also surfaces a failed resume through `joinError` — the view's own error state, carrying the server's message — instead of a toast over a blank lobby. |

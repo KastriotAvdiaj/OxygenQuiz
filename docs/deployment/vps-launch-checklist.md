@@ -19,6 +19,9 @@
 
 ## 0. The MongoDB decision (do this first — it changes your compose file)
 
+> **Out of date since 2026-12-29:** MongoDB is back, for messages between friends only, and the code named here is
+> gone. See [`mongodb.md`](../data/mongodb.md).
+
 **Verdict: you do NOT need MongoDB in production.** Verified against the code:
 
 - The *only* runtime use of Mongo is `LobbyChatArchiver` (`Services/QuizSessionServices/ILobbyChatArchiver.cs`).

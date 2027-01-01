@@ -82,6 +82,10 @@ namespace QuizAPI.Models
 
         public string? ProfileImageUrl { get; set; }
 
+        // Asked once, before someone's first private message, and never shown to anyone; null until
+        // then. It decides who may use messages (docs/auth/messages.md, "16 and over").
+        public int? BirthYear { get; set; }
+
         // 1:1 per-user preferences (music, sound, theme, etc.)
         public UserSettings? Settings { get; set; }
 

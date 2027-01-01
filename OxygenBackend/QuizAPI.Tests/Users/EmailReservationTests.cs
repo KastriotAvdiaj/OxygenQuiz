@@ -43,7 +43,7 @@ public class EmailReservationTests
             Options.Create(new AccountClosureOptions { GracePeriodDays = graceDays }),
             NullLogger<AccountClosureService>.Instance,
             new Mock<IEmailSender>().Object,
-            new ConfigurationBuilder().Build());
+            new ConfigurationBuilder().Build(), new InMemoryMessageRepository());
 
     private static User AddUser(ApplicationDbContext ctx)
     {

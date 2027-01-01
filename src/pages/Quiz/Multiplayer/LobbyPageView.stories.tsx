@@ -3,7 +3,9 @@ import { MemoryRouter } from "react-router-dom";
 import { fn } from "@storybook/test";
 import { LobbyPageView } from "./LobbyPageView";
 import { QuizSelectionDialogView } from "./components/lobby/quiz-selection-dialog-view";
-import { LobbyChatView } from "./components/lobby/lobby-chat-view";
+import { LobbyChatView, type LobbyChatViewProps } from "./components/lobby/lobby-chat-view";
+import { LobbyChatMessenger } from "./components/lobby/lobby-chat-messenger";
+import type { ChatShell } from "./components/lobby/lobby-chat";
 import type { Participant } from "./hooks/use-lobby-connection";
 import type { QuizSummaryDTO, SelectedQuiz } from "@/types/quiz-types";
 import type { LobbyChatMessage } from "./hooks/use-lobby-chat";
@@ -13,7 +15,7 @@ import type { LobbyChatMessage } from "./hooks/use-lobby-chat";
  * waiting room, without a backend. LobbyPageView is presentational (see its own docblock);
  * the real MultiplayerLobbyPage wires it to useLobbyConnection/useMatch/SignalR. The two
  * still-live pieces (quiz picker, chat) are swapped for their *View counterparts via the
- * quizSelectionDialogSlot/chatSlot props, same idea as MultiplayerGame.stories.tsx faking `match`.
+ * quizSelectionDialogSlot/renderChat props, same idea as MultiplayerGame.stories.tsx faking `match`.
  */
 
 const demoAvatar =
@@ -134,33 +136,40 @@ const openQuizSelectionDialog = (
   />
 );
 
-const emptyChat = (
-  <LobbyChatView
-    messages={[]}
-    username="You"
-    draft=""
-    sending={false}
-    onDraftChange={fn()}
-    onSubmit={fn()}
-  />
-);
+const chatStory = (props: LobbyChatViewProps) => (shell: ChatShell) =>
+  shell === "window" ? <LobbyChatMessenger {...props} onLike={fn()} /> : <LobbyChatView {...props} />;
+
+const emptyChat = chatStory({
+  messages: [],
+  username: "You",
+  draft: "",
+  sending: false,
+  onDraftChange: fn(),
+  onSubmit: fn(),
+});
+
+const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
 const conversation: LobbyChatMessage[] = [
-  { username: "System", text: "Ada joined the lobby", sentUtc: "", isSystem: true },
-  { username: "Ada", text: "hey, ready when you are", sentUtc: "", isSystem: false },
-  { username: "You", text: "give me a sec, picking a quiz", sentUtc: "", isSystem: false },
+  { username: "System", text: "Ada joined the lobby", sentUtc: minutesAgo(42), isSystem: true },
+  { username: "Ada", text: "hey, ready when you are", sentUtc: minutesAgo(41), isSystem: false },
+  { username: "You", text: "give me a sec, picking a quiz", sentUtc: minutesAgo(40), isSystem: false },
+  { username: "Ada", text: "Suggested a quiz: Chemistry Basics", sentUtc: minutesAgo(3), isSystem: false, suggestedQuiz: chemistryQuiz },
+  { username: "Linus", text: "Suggested a quiz: World Capitals", sentUtc: minutesAgo(2), isSystem: false, suggestedQuiz: { id: "2", title: "World Capitals", category: "Geography", difficulty: "Easy", questionCount: 20 } },
 ];
 
-const populatedChat = (
-  <LobbyChatView
-    messages={conversation}
-    username="You"
-    draft=""
-    sending={false}
-    onDraftChange={fn()}
-    onSubmit={fn()}
-  />
-);
+const populatedChat = chatStory({
+  messages: conversation,
+  username: "You",
+  participants: mixedReady,
+  typing: ["Linus"],
+  draft: "",
+  sending: false,
+  onDraftChange: fn(),
+  onSubmit: fn(),
+  selectedQuizId: "1",
+  onPickQuiz: fn(),
+});
 
 const noopLeaveDialog = { isOpen: false, onConfirm: fn(), onCancel: fn() };
 
@@ -198,7 +207,7 @@ const meta = {
     onStartQuiz: fn(),
     onOpenQuizSelect: fn(),
     quizSelectionDialogSlot: closedQuizSelectionDialog,
-    chatSlot: emptyChat,
+    renderChat: emptyChat,
     chatUnreadCount: 0,
     isChatOpen: false,
     onChatOpenChange: fn(),
@@ -315,7 +324,7 @@ export const WithChatConversation: Story = {
     participants: mixedReady,
     hasSelectedQuiz: true,
     selectedQuiz: chemistryQuiz,
-    chatSlot: populatedChat,
+    renderChat: populatedChat,
   },
 };
 
@@ -331,7 +340,7 @@ export const MobileChatUnread: Story = {
     participants: mixedReady,
     hasSelectedQuiz: true,
     selectedQuiz: chemistryQuiz,
-    chatSlot: populatedChat,
+    renderChat: populatedChat,
     chatUnreadCount: 3,
   },
 };

@@ -20,6 +20,8 @@ internal sealed class HubHarness
 {
     public readonly InMemoryQuizSessionManager Sessions = new();
     public readonly Mock<IQuizClient> Group = new();
+    /// <summary>The lobby without the caller.</summary>
+    public readonly Mock<IQuizClient> Others = new();
     public readonly Mock<IQuizClient> Caller = new();
     public readonly Mock<IGroupManager> Groups = new();
     public readonly Mock<IMatchOrchestrator> Classic = new();
@@ -62,6 +64,7 @@ internal sealed class HubHarness
 
         var clients = new Mock<IHubCallerClients<IQuizClient>>();
         clients.Setup(c => c.Group(It.IsAny<string>())).Returns(Group.Object);
+        clients.Setup(c => c.OthersInGroup(It.IsAny<string>())).Returns(Others.Object);
         clients.Setup(c => c.Caller).Returns(Caller.Object);
         hub.Clients = clients.Object;
         hub.Groups = Groups.Object;

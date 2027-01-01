@@ -33,10 +33,27 @@ import { QuizPickerFilters } from "./quiz-picker-filters";
 /** The two lists a host picks from: the public catalogue, or their own quizzes (any status). */
 export type LobbyQuizScope = "public" | "mine";
 
+/** The host picks what is played; anyone else suggests it to them, in the chat. */
+export type QuizPickerPurpose = "pick" | "suggest";
+
+const COPY = {
+  pick: {
+    title: "Select a Quiz",
+    public: "Everyone in the lobby plays the one you pick.",
+    mine: "Unlisted and Drafts too: everyone in the lobby can play the one you pick.",
+  },
+  suggest: {
+    title: "Suggest a Quiz",
+    public: "It goes in the chat, where the host can pick it.",
+    mine: "Unlisted and Drafts too: the host can play it with this lobby while you're here. It stays private everywhere else.",
+  },
+} as const;
+
 export interface QuizSelectionDialogViewProps {
   isOpen: boolean;
   onClose: () => void;
   selectedQuiz: SelectedQuiz | null;
+  purpose?: QuizPickerPurpose;
 
   scope: LobbyQuizScope;
   onScopeChange: (scope: LobbyQuizScope) => void;
@@ -75,6 +92,7 @@ export const QuizSelectionDialogView = ({
   isOpen,
   onClose,
   selectedQuiz,
+  purpose = "pick",
   scope,
   onScopeChange,
   searchQuery,
@@ -118,7 +136,7 @@ export const QuizSelectionDialogView = ({
             {/* pr-8: the dialog's ✕ has that corner. */}
             <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
               <DialogTitle className="text-xl sm:text-2xl font-bold font-quiz tracking-wider text-foreground">
-                Select a Quiz
+                {COPY[purpose].title}
               </DialogTitle>
               {/* Replaced a static "Public Only" badge. Your own Unlisted and Draft quizzes are
                   hostable (QuizHub.SelectQuiz allows an owner any status), and this is the
@@ -134,9 +152,7 @@ export const QuizSelectionDialogView = ({
               />
             </div>
             <DialogDescription className="text-left text-sm text-muted-foreground">
-              {scope === "mine"
-                ? "Unlisted and Drafts too: everyone in the lobby can play the one you pick."
-                : "Everyone in the lobby plays the one you pick."}
+              {COPY[purpose][scope]}
             </DialogDescription>
           </DialogHeader>
 

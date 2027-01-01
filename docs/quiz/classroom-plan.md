@@ -25,7 +25,7 @@ devices. The words are in [`glossary.md`](./glossary.md) ("Classroom"); the rule
 | C5 | **2–4 Teams on one shared Board, under the Duel's rules** (§3). A Team is a Seat ([ADR 0023](../adr/0023-a-hosted-team-is-a-seat.md)). |
 | C6 | **Clocks:** "No time limit" (no clocks at all — the Teacher paces the room), or a game time of 5–60 min **with** a required turn time of 30/60/90/120 s. A turn that runs out passes. When the game clock runs out, **the round is finished first** so every Team has had the same number of turns (§3.3). |
 | C7 | **One device is enough; a Display is optional.** The Teacher's device is the Controller. "Show on a screen" gives a Screen code; any browser at `/screen` shows the game read-only, **with no login** ([ADR 0024](../adr/0024-a-display-needs-no-login.md)). Up to 3 Displays. |
-| C8 | **Answer key** on the Controller, tap to reveal, **only while a Display is connected**. |
+| C8 | **Answer key** on the Controller, tap to reveal, ~~only while a Display is connected~~. Always there, tap to show (2026-12-29, `classroom.md` §3). |
 | C9 | **Undo** of the latest move, with a confirm, recorded as a move ([ADR 0025](../adr/0025-undo-is-a-move.md)). |
 | C10 | **Which Boards:** any the Teacher could play, plus their own in any status (Draft, Private). |
 | C11 | **Classes:** saved, named, up to 40 first names; optional when hosting; shuffle into Teams, drag to adjust; Teams named Red/Blue/Green/Yellow by default, renamable. |
@@ -164,7 +164,7 @@ is deleted rather than kept).
   (anonymous, rate-limited). Each accepted move broadcasts the new **Display view** to the group;
   the Controller gets its own view from the REST answer, as Solo does.
 - **Views:** `HostedControllerView` (board, Teams, scores, whose turn, phase, clocks, endgame,
-  connected Displays, and — only when a Display is connected — `answerKey`), and
+  connected Displays, and `answerKey`), and
   `HostedDisplayView` (the same minus moves-controls and never the key). Both built in
   `AssociationViews`; both covered by the secrecy test.
 
@@ -178,7 +178,7 @@ is deleted rather than kept).
 - **Controller** (built at `/host/:id`): the shared `AssociationBoard` with Open and the guess
   slots live only for the current Team's phase; Teams strip with scores and whose turn; both clocks;
   Pass, Undo (the last move named: "Undo: opened B2"), Pause, End game; "Show on a screen" (the code
-  and the connected-screens count); Answer key (only with a Display). Fits a phone.
+  and the connected-screens count); Answer key. Fits a phone.
 - **Display** (`/screen`): code entry, then the board large, the Teams and scores, whose turn, the
   clocks, the last Guess, the reveal and the final ranking. No controls.
 - **Classes** and **Hosted games** under the dashboard's Classroom section.
@@ -190,13 +190,12 @@ second board.
 
 ## 7. Not in Host mode
 
-Captains, students' devices, an answer key without a Display, undoing more than one move, per-Board
+Captains, students' devices, undoing more than one move, per-Board
 rule overrides, Classic quizzes.
 
 ## 8. Risks
 
-- **The Controller is projected with the key showing.** Mitigated by C8 (Display connected, tap per
-  solution). Not eliminable: a Teacher can mirror their phone.
+- **The Controller is projected with the key showing.** Mitigated by C8 (tap per solution). Not eliminable: a Teacher can mirror their phone.
 - **Clock correctness across pause/restart.** The clock state is persisted and the timer rebuilt;
   tests pass times in, as the Duel's do.
 - **Preview leakage** when `VisibleTo` gains a third role — covered by extending the access tests to

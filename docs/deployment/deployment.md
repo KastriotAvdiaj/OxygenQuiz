@@ -66,7 +66,7 @@ preference — it's baked into the current architecture:
 | **Frontend** | Cloudflare Pages | Vercel, AWS Amplify, S3+CloudFront | Static Vite build (`npm run build` → `dist/`). Free tier is plenty. |
 | **Backend** | Railway or Render (container) | Fly.io, Azure App Service, a Hetzner/DigitalOcean VPS | Must support WebSockets + persistent process. The VPS route can reuse your existing `docker-compose.yml`. |
 | **PostgreSQL** | Neon (or Supabase) | Render Postgres, AWS RDS, Azure Postgres Flexible | **Use managed** — you get automated backups / point-in-time restore. Don't self-host your primary data store unless you'll own backups. |
-| **MongoDB** | *Not needed* | — | **Disabled** — multiplayer chat is ephemeral, nothing is persisted. Only required if you re-enable the persistent chat system (see [`mongodb.md`](../data/mongodb.md)). |
+| **MongoDB** | The `mongo` container beside Postgres | — | Messages between friends only; optional. Needs `MONGO_PASSWORD` (see [`mongodb.md`](../data/mongodb.md)). |
 | **Uploads** | Cloudflare R2 (or S3) | Persistent volume on the host | See §1 — local disk is wiped on redeploy. |
 | **Edge / DNS / DDoS** | Cloudflare (free) | AWS CloudFront + WAF | The single most important piece for protecting a single-instance backend. |
 
@@ -229,7 +229,7 @@ the second category today.
 
 ## 8. Launch-day runbook (in order)
 
-1. **Provision data store:** create the managed Postgres; copy its connection string. (No MongoDB — chat is ephemeral; see [`mongodb.md`](../data/mongodb.md).)
+1. **Provision data store:** create the managed Postgres; copy its connection string. (MongoDB is optional, for messages between friends; see [`mongodb.md`](../data/mongodb.md).)
 2. **Provision uploads bucket:** S3/R2 bucket + credentials (or confirm a persistent volume).
 3. **Deploy the backend container** to Railway/Render/VPS with all secrets as env vars and
    `ASPNETCORE_ENVIRONMENT=Production`. On first boot it migrates + seeds (admin account, reference data).

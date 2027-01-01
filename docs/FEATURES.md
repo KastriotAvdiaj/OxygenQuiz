@@ -41,8 +41,13 @@ Teachers only, while it is tested. **Not shipped** = built in part, not reachabl
 |---|---|---|---|
 | Live lobbies | Live | A host opens a lobby, players join by 6-character room code or invite link, and the match runs in lockstep for everyone over SignalR. The server owns timing, correctness and scoring. | [multiplayer.md](quiz/multiplayer.md), [multiplayer-join.md](quiz/multiplayer-join.md) |
 | Resilient lobbies | Live | A lobby outlives a match (rematch), survives a host refresh, and re-joins players after a dropped connection. | [multiplayer.md](quiz/multiplayer.md) §3 |
-| Lobby chat | Live | In-memory chat for the life of the lobby; never stored. | [multiplayer.md](quiz/multiplayer.md), [mongodb.md](data/mongodb.md) |
+| Lobby chat | Live | In-memory chat for the life of the lobby, with avatars, emoji and who is typing; a Messenger-style window on small screens; never stored. | [multiplayer.md](quiz/multiplayer.md) |
+| Quiz suggestions | Live | Any player in a lobby can suggest a quiz, their own private ones included; it appears as a card in the chat and the host picks it with one press. | [multiplayer.md](quiz/multiplayer.md) §4.6 |
 | Host any of your own quizzes | Live | The picker switches between public quizzes and your own, so an Unlisted or Draft quiz can be played with friends. | [quiz-visibility.md](quiz/quiz-visibility.md) |
+| Friends | Live | Add someone from the lobby, a match's results or by username, with the closest names suggested after a typo; accept, decline, remove or block. The friends icon in every header shows requests, who is online and chats in a panel, without leaving the page. | [friends.md](auth/friends.md), [ADR 0056](adr/0056-friendships-live-in-postgres-one-row-per-pair.md) |
+| Play with friends | Live | See which friends are online and press *Play*: it invites them to your lobby, or opens one first; they get a *Join* toast wherever they are in the app, and the bell keeps the invite, asking before it joins. | [friends.md](auth/friends.md) |
+| Messages with friends | Live | Private one-to-one text with a friend from any page with a header, lobbies included, arriving live with who is typing, deleted after 90 days. 16 and over. Any message can be reported to the moderators. | [messages.md](auth/messages.md), [ADR 0058](adr/0058-private-messages-live-in-mongodb-and-expire.md) |
+| Notifications | Live | A bell in the site's header for what happened meanwhile (an AI quiz is ready, a report was answered, a friend accepted, an invite), arriving live; what can't wait also shows as a toast. Not in the dashboard's header yet. | [notifications.md](development/notifications.md) |
 
 ## Associations — the show's final
 
@@ -60,7 +65,7 @@ Teachers only, while it is tested. **Not shipped** = built in part, not reachabl
 |---|---|---|---|
 | Teacher role | Live (by request) | Users request it from their account panel; an admin approves. Teachers can host Associations for a class. | [teacher-role.md](auth/teacher-role.md) |
 | Classes | Live (Teachers) | Saved lists of students' first names (not accounts) to form Teams from. | [classroom.md](quiz/classroom.md) §1 |
-| Host mode | Live (Teachers) | A Teacher runs a Board for 2–4 Teams from a Controller (laptop or phone) while a Display shows it on the classroom screen; custom or unlimited time; undo. | [classroom.md](quiz/classroom.md), [ADR 0023](adr/0023-a-hosted-team-is-a-seat.md), [ADR 0025](adr/0025-undo-is-a-move.md) |
+| Host mode | Live (Teachers) | A Teacher runs a Board for 2–4 Teams from a Controller (laptop or phone) while a Display shows it on the classroom screen; custom or unlimited time, and a timed game starts when the Teacher says so; undo; an answer key for the Teacher; revealing a column nobody can get, for no points. | [classroom.md](quiz/classroom.md), [ADR 0023](adr/0023-a-hosted-team-is-a-seat.md), [ADR 0025](adr/0025-undo-is-a-move.md) |
 | Display needs no login | Live | The classroom screen connects with a short Screen code from the Controller, so the projector's browser never signs in. | [ADR 0024](adr/0024-a-display-needs-no-login.md) |
 | Hosted games | Live (Teachers) | A history of hosted games and their results. | [classroom.md](quiz/classroom.md) |
 

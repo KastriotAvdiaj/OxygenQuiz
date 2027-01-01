@@ -181,6 +181,12 @@ export const userDashboardNavButtons: DashboardNavItem[] = [
     island: true,
   },
   {
+    id: "friends",
+    label: "Friends",
+    icon: Users,
+    group: "Overview",
+  },
+  {
     id: "reports",
     label: "Reports",
     icon: Flag,

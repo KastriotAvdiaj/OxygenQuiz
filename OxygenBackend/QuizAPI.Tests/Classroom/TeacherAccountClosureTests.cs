@@ -45,7 +45,7 @@ public class TeacherAccountClosureTests
 
         var sut = new AccountClosureService(ctx, new Mock<IAuditService>().Object,
             Options.Create(new AccountClosureOptions { GracePeriodDays = 30 }), NullLogger<AccountClosureService>.Instance,
-            new Mock<IEmailSender>().Object, new ConfigurationBuilder().Build());
+            new Mock<IEmailSender>().Object, new ConfigurationBuilder().Build(), new InMemoryMessageRepository());
         Assert.Equal(1, await sut.AnonymisePendingAsync());
 
         Assert.Empty(ctx.Classes);

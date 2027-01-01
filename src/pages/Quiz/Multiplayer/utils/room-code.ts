@@ -1,6 +1,8 @@
 /** Room codes are six letters and digits, upper-case (the server's `RoomCode`). */
 export const ROOM_CODE_LENGTH = 6;
 
+export const generateRoomCode = () => Math.random().toString(36).substring(2, 8).toUpperCase();
+
 const clean = (text: string) =>
   text.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, ROOM_CODE_LENGTH);
 

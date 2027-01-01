@@ -7,6 +7,7 @@ import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { audio } from "@/lib/audio";
 import type { SelectedQuiz } from "@/types/quiz-types";
 import { startBlockedReason } from "../utils/lobby-start";
+import { generateRoomCode } from "../utils/room-code";
 
 // Re-exported so the lobby's components can keep importing their models from one place.
 export type { SelectedQuiz };
@@ -28,7 +29,7 @@ interface UseLobbyConnectionOptions {
 export const useLobbyConnection = ({ mode = "join" }: UseLobbyConnectionOptions) => {
   const [searchParams] = useSearchParams();
   const params = useParams<{ sessionId?: string }>();
-  const { connection, isConnected, rejoinError, joinSession, leaveSession, selectQuiz } = useMultiplayer();
+  const { connection, isConnected, rejoinError, joinSession, leaveSession, selectQuiz, suggestQuiz } = useMultiplayer();
   const { addNotification } = useNotifications();
   const { data: user } = useUser();
 
@@ -96,10 +97,6 @@ export const useLobbyConnection = ({ mode = "join" }: UseLobbyConnectionOptions)
   // One rule for the button and the sentence under it — including a Board's exactly-2 (lobby-start.ts).
   const canStartQuiz = isHost && startBlockedReason({ participants, selectedQuiz }) === null;
 
-  const generateRoomCode = () => {
-    return Math.random().toString(36).substring(2, 8).toUpperCase();
-  };
-
   // Generate room code for create mode
   useEffect(() => {
     if (mode === "create" && !sessionId) {
@@ -116,13 +113,15 @@ export const useLobbyConnection = ({ mode = "join" }: UseLobbyConnectionOptions)
       (
         joinedUsername: string,
         isFirstUser: boolean,
-        profileImageUrl: string | null
+        profileImageUrl: string | null,
+        joinedUserId: string
       ) => {
         setParticipants((prev) => {
           if (prev.some((p) => p.username === joinedUsername)) return prev;
           return [
             ...prev,
             {
+              userId: joinedUserId,
               username: joinedUsername,
               isReady: false,
               isHost: isFirstUser,
@@ -344,10 +343,31 @@ export const useLobbyConnection = ({ mode = "join" }: UseLobbyConnectionOptions)
         addNotification({
           type: "error",
           title: "Failed to select quiz",
+          // The hub's reason — a suggested quiz can stop being playable (its player left).
+          message: err instanceof Error ? err.message : undefined,
         });
       }
     },
     [sessionId, selectQuiz, addNotification]
+  );
+
+  const handleSuggestQuiz = useCallback(
+    async (quiz: SelectedQuiz) => {
+      try {
+        await suggestQuiz(sessionId, quiz.id);
+        addNotification({
+          type: "success",
+          title: `Suggested: ${quiz.title}`,
+        });
+      } catch (err) {
+        addNotification({
+          type: "error",
+          title: "Couldn't suggest that quiz",
+          message: err instanceof Error ? err.message : undefined,
+        });
+      }
+    },
+    [sessionId, suggestQuiz, addNotification]
   );
 
   // Kicks off the live multiplayer match. The server runs the question loop and pushes
@@ -405,5 +425,6 @@ export const useLobbyConnection = ({ mode = "join" }: UseLobbyConnectionOptions)
     handleToggleReady,
     handleStartQuiz,
     handleSelectQuiz,
+    handleSuggestQuiz,
   };
 };

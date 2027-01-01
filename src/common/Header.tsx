@@ -7,6 +7,7 @@ import { Divider } from "./Divider";
 import HoverEffect from "./HoverEffect";
 import { cn } from "@/utils/cn";
 import { useUser } from "@/lib/Auth";
+import { FriendsButton } from "@/features/friends/components/friends-button";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { getAppScrollContainer } from "@/lib/app-scroll";
 import { CreateQuizMethodDialog } from "@/pages/Dashboard/Pages/Quiz/components/create-quiz-method-dialog";
@@ -200,6 +201,7 @@ const Header = ({ BackgroundColor }: HeaderProps) => {
       </p>
 
       <div className="flex items-center justify-end gap-1.5 sm:gap-3">
+        {currentUser && <FriendsButton />}
         {currentUser && <NotificationBell />}
         {/* Sound is controlled from user settings — the header toggle was
             removed on purpose; don't re-add it. */}

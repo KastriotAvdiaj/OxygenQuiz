@@ -164,6 +164,27 @@ public class HoldAndPickedEntryPointTests
     }
 
     [Fact]
+    public async Task A_held_quiz_cant_be_suggested_to_a_lobby_even_by_its_owner()
+    {
+        var w = new World();
+        Assert.False(await w.With(OwnerCaller, s => s.CanSuggestQuizAsync(w.HeldId, Owner)));
+        Assert.True(await w.With(StrangerCaller, s => s.CanSuggestQuizAsync(w.PickedId, Stranger)));
+    }
+
+    [Fact]
+    public async Task A_draft_can_be_suggested_by_its_owner_only()
+    {
+        var w = new World();
+        await using (var ctx = w.Context())
+        {
+            (await ctx.Quizzes.FirstAsync(q => q.Id == w.PickedId)).Status = QuizStatus.Draft;
+            await ctx.SaveChangesAsync();
+        }
+        Assert.True(await w.With(OwnerCaller, s => s.CanSuggestQuizAsync(w.PickedId, Owner)));
+        Assert.False(await w.With(StrangerCaller, s => s.CanSuggestQuizAsync(w.PickedId, Stranger)));
+    }
+
+    [Fact]
     public void House_quizzes_are_picked_at_creation_community_ones_are_not()
     {
         var house = new Quiz();

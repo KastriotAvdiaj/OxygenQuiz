@@ -18,15 +18,17 @@ import {
 } from "@/features/reports/api/reports";
 import { ReportTargetSummary } from "@/features/reports/components/report-target-summary";
 import { CopyrightNotices } from "./CopyrightNotices";
+import { MessageReports } from "./MessageReports";
 
-/** The report lanes, and the copyright notices beside them (docs/media/copyright.md §3). */
-type Tab = ReportLane | "Copyright";
+/** The report lanes, and beside them copyright notices (docs/media/copyright.md §3) and reported messages (docs/auth/messages.md). */
+type Tab = ReportLane | "Copyright" | "Messages";
 
 const LANES: { value: Tab; label: string; empty: string }[] = [
   { value: "Urgent", label: "Urgent", empty: "Nothing urgent." },
   { value: "NeedsAttention", label: "Needs attention", empty: "Nothing waiting on you." },
   { value: "WithAuthor", label: "With author", empty: "No wrong-answer reports waiting on authors." },
   { value: "Copyright", label: "Copyright", empty: "No copyright notices waiting." },
+  { value: "Messages", label: "Messages", empty: "No reported messages waiting." },
   { value: "Resolved", label: "Resolved", empty: "Nothing resolved yet." },
 ];
 
@@ -55,12 +57,12 @@ export const ModerationReports = () => {
       </div>
       <Card className="bg-card p-4 sm:p-6 border dark:border-foreground/30">
         <Tabs value={lane} onValueChange={(v) => setLane(v as Tab)} className="w-full">
-          <TabsList className="mb-6 grid h-auto grid-cols-2 gap-1 sm:h-12 sm:grid-cols-5 sm:gap-3">
+          <TabsList className="mb-6 grid h-auto grid-cols-2 gap-1 sm:h-12 sm:grid-cols-6 sm:gap-2">
             {LANES.map((l) => (
               <TabsTrigger
                 key={l.value}
                 value={l.value}
-                className="group min-h-[2.75rem] whitespace-normal px-2 leading-tight sm:min-h-0 sm:whitespace-nowrap sm:px-4"
+                className="group min-h-[2.75rem] whitespace-normal px-2 leading-tight sm:min-h-0 lg:whitespace-nowrap"
               >
                 {/* Its own flex row: TabsTrigger wraps children in one inline span, so a gap on
                     the trigger never reached the space between the label and the count. */}
@@ -87,7 +89,8 @@ export const ModerationReports = () => {
           {LANES.map((l) => (
             <TabsContent key={l.value} value={l.value}>
               {lane === l.value && l.value === "Copyright" && <CopyrightNotices />}
-              {lane === l.value && l.value !== "Copyright" && (
+              {lane === l.value && l.value === "Messages" && <MessageReports />}
+              {lane === l.value && l.value !== "Copyright" && l.value !== "Messages" && (
                 <LaneList
                   lane={l.value as ReportLane}
                   empty={l.empty}

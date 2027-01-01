@@ -7,7 +7,7 @@ interface UseChatUnreadOptions {
   username: string;
   /**
    * Whether chat is currently visible. On desktop the panel is always on screen, so nothing is
-   * ever unread; on mobile this is the drawer's open state.
+   * ever unread; under `lg` this is the chat window's open state.
    */
   isVisible: boolean;
 }

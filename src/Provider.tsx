@@ -26,17 +26,21 @@ export const AppProvider = ({ children }: AppProviderProps) => {
   );
 
   return (
-    // The outermost boundary, ABOVE RouterProvider — so anything it catches blanks the
-    // whole app, header included. That is right for the very first paint and wrong for a
-    // navigation, which is why the layout has a boundary of its own (layouts/layout.tsx):
-    // by the time a route chunk loads, this one should already be resolved.
+    <>
+    {/* Outside the boundary: a toast whose action opens a page (an invite's *Join*) was hidden and
+        shown again by the page's load halfway through leaving, and stayed on screen. */}
+    <Notifications />
+    {/* The outermost boundary, ABOVE RouterProvider — so anything it catches blanks the
+        whole app, header included. That is right for the very first paint and wrong for a
+        navigation, which is why the layout has a boundary of its own (layouts/layout.tsx):
+        by the time a route chunk loads, this one should already be resolved. */}
     <React.Suspense fallback={<PageLoading fullScreen label="Starting OxygenQuiz" />}>
       <ErrorBoundary FallbackComponent={MainErrorFallback}>
         <HelmetProvider>
           <QueryClientProvider client={queryClient}>
-            <ReactQueryDevtools initialIsOpen={false} />
+            {/* Bottom left: the lobby's chat button and window are bottom right. */}
+            <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
             <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-              <Notifications />
               <AuthLoader
                 renderLoading={() => (
                   <PageLoading fullScreen label="Signing you in" />
@@ -54,5 +58,6 @@ export const AppProvider = ({ children }: AppProviderProps) => {
         </HelmetProvider>
       </ErrorBoundary>
     </React.Suspense>
+    </>
   );
 };
