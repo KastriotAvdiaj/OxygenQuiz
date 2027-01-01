@@ -38,7 +38,7 @@ Switched by `RateLimiting:Enabled` (default on; off in Development — see "In d
 | **`friend-search`** policy | 60 requests | 1 hour fixed, **per user** | `GET /api/friends/search` — room for a few spellings, too few to list every account ([`../auth/friends.md`](../auth/friends.md)) |
 | **`lobby-invite`** policy | 60 requests | 1 hour fixed, **per user** | `POST /api/friends/{userId}/lobby-invite` — each one interrupts a friend; an evening of full lobbies fits |
 | **`message`** policy | 30 requests | 1 minute fixed, **per user** | `POST /api/messages/{userId}` — faster than anyone types ([`../auth/messages.md`](../auth/messages.md)) |
-| **`media-upload`** policy | 30 requests | 1 hour fixed, **per user** | `POST /api/media`, `POST /api/media/stock/import` and `POST /api/media/video-stock/import` (an import stores a file too). The media quota counts saves, not uploads, so this is what stops a script uploading thousands of files nobody saves ([`../media/media-pipeline.md`](../media/media-pipeline.md) §5) |
+| **`media-upload`** policy | 30 requests; 120 for Admin and SuperAdmin | 1 hour fixed, **per user** | `POST /api/media`, `POST /api/media/stock/import` and `POST /api/media/video-stock/import` (an import stores a file too). The media quota counts saves, not uploads, so this is what stops a script uploading thousands of files nobody saves ([`../media/media-pipeline.md`](../media/media-pipeline.md) §5) |
 
 - The **global** limiter is deliberately generous — normal play (loading questions, submitting
   answers) must never trip it. It only catches a single source hammering the API.

@@ -120,7 +120,7 @@ Associations board's create/update.
   `GET /api/media/quota` reports the caller's standing.
 
 **What stops upload-without-saving abuse** is not the quota: it is the `media-upload` rate limit
-(30 uploads an hour per account, [`../development/rate-limiting.md`](../development/rate-limiting.md))
+(30 uploads an hour per account, 120 for Admins, [`../development/rate-limiting.md`](../development/rate-limiting.md))
 and a cap of **50 unsaved uploads** held at once (`Media:MaxUnsavedPerUser`). A duplicate of an
 existing file adds nothing to that pile.
 
@@ -154,7 +154,10 @@ in the proposal §3.8; the import model is [ADR 0035](../adr/0035-outside-images
 **Searched through our API** (`GET /api/media/stock/search?provider=&q=&page=`), so the Pexels key
 stays on the server. Results are cached an hour per (source, query, page) — Pexels allows 200
 requests an hour for the whole site — and the endpoint has its own per-account limit
-(`media-search`, 120 an hour). The grid's thumbnails load from the source itself; nothing stores
+(`media-search`, 120 an hour). **When Commons is overloaded** it answers "too busy" with status 200 and
+an `error` object; that is a 503 with a message, never "nothing found", and never cached. Before giving
+up, the first page is asked again by title alone (`intitle:"…"`), which gets through when full-text
+search doesn't. The grid's thumbnails load from the source itself; nothing stores
 them.
 
 **Only licences that allow reuse with credit** come back from Commons

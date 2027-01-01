@@ -493,6 +493,15 @@ public class StockVideoTests
     }
 
     [Fact]
+    public async Task A_busy_commons_is_unavailable_not_an_empty_video_search()
+    {
+        var w = new World();
+        w.Http.On("https://commons.wikimedia.org/w/api.php", """{"error":{"code":"cirrussearch-too-busy-error","info":"busy"}}""");
+
+        await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAsync("wikimedia", "tornado", 1)));
+    }
+
+    [Fact]
     public async Task Commons_videos_under_a_non_commercial_licence_are_neither_offered_nor_imported()
     {
         var w = new World();

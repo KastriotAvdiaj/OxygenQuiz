@@ -186,6 +186,50 @@ public class StockImageTests
         Assert.Single(w.Http.Requests);
     }
 
+    private const string CommonsBusy =
+        """{"error":{"code":"cirrussearch-too-busy-error","info":"Search is currently too busy. Please try again later."}}""";
+
+    /// <summary>Commons says "too busy" with status 200. That was read as "nothing found" and cached for an hour.</summary>
+    [Fact]
+    public async Task A_busy_commons_is_unavailable_and_never_remembered_as_nothing_found()
+    {
+        var w = new World();
+        w.Http.On(WikimediaProvider.ApiUrl, CommonsBusy);
+        var e = await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAsync("wikimedia", "flag", 1)));
+        Assert.Contains("busy", e.Message);
+
+        w.Http.Routes.Clear();
+        w.Http.On(WikimediaProvider.ApiUrl, CommonsResult(false, CommonsPage(1, 1, "CC0")));
+        Assert.Single((await w.With(s => s.SearchAsync("wikimedia", "flag", 1))).Items);
+    }
+
+    [Fact]
+    public async Task A_busy_commons_is_asked_again_by_title_alone()
+    {
+        var w = new World();
+        w.Http.On(WikimediaProvider.ApiUrl + "?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrsearch=intitle",
+                  CommonsResult(true, CommonsPage(7, 1, "CC0")))
+              .On(WikimediaProvider.ApiUrl, CommonsBusy);
+
+        var found = await w.With(s => s.SearchAsync("wikimedia", "flag of Kosovo", 1));
+
+        Assert.Equal("7", Assert.Single(found.Items).Id);
+        Assert.False(found.HasMore);
+        await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAsync("wikimedia", "flag of Kosovo", 2)));
+    }
+
+    /// <summary>The titles hold nothing, but the full search never ran: that isn't "no image" either.</summary>
+    [Fact]
+    public async Task Nothing_by_title_while_commons_is_busy_is_still_busy()
+    {
+        var w = new World();
+        w.Http.On(WikimediaProvider.ApiUrl + "?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrsearch=intitle",
+                  CommonsResult(false))
+              .On(WikimediaProvider.ApiUrl, CommonsBusy);
+
+        await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAsync("wikimedia", "flag of Kosovo", 1)));
+    }
+
     [Theory]
     [InlineData("", 1)]
     [InlineData("x", 0)]

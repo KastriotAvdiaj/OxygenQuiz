@@ -270,7 +270,7 @@ None open in code. The fix below is live only once the backend is rebuilt on the
   responses only; there's no key on the build machine. First thing after adding the key: one search
   and one import (production-topology.md, "Free images").
 - **P3 — AI pictures share the hourly upload limit** (2026-10-24). Each picture the wizard finds is an
-  import, and imports count towards the 30-an-hour upload limit (`media-upload`). Two or three
+  import, and imports count towards the 30-an-hour upload limit (`media-upload`; 120 for Admins since 2027-01-01). Two or three
   picture-heavy generations in an hour can reach it; the rest of that quiz's pictures then come back
   as "none found" rather than "try later". Raise the limit, or give `stock/auto` its own, if authors
   hit it. → `RateLimitingExtensions.cs`, `StockImagesController.Auto`
