@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { cn } from "@/utils/cn";
 
-export type CountdownRingSize = "sm" | "md" | "lg" | "xl";
+export type CountdownRingSize = "sm" | "md" | "lg" | "xl" | "question";
 
 /** How urgent the time left is. The caller decides the thresholds; the ring only draws them. */
 export type CountdownTone = "normal" | "low" | "critical";
@@ -11,7 +11,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 const SIZE_CONFIG: Record<CountdownRingSize, { container: string; text: string; label: string; stroke: number }> = {
   sm: { container: "h-16 w-16", text: "text-lg", label: "text-[9px]", stroke: 6 },
-  // md is the in-game size (Classic questions, the Associations board and Duel turn): compact on
+  // md is the in-game size (the Associations board and Duel turn): compact on
   // phones so the play area fits one viewport, full-size from sm up, and back down a step on a
   // short laptop screen (docs/RESPONSIVE.md, "Short viewports").
   md: {
@@ -22,6 +22,14 @@ const SIZE_CONFIG: Record<CountdownRingSize, { container: string; text: string; 
   },
   lg: { container: "h-32 w-32", text: "text-4xl", label: "text-xs", stroke: 8 },
   xl: { container: "h-40 w-40", text: "text-5xl", label: "text-sm", stroke: 8 },
+  // A Classic question: md from sm up. On a phone it is as tall as the Leave button it shares a row
+  // with, and there the seconds stand alone — "sec" would be 7px type.
+  question: {
+    container: "h-12 w-12 sm:h-24 sm:w-24 sm:short:h-16 sm:short:w-16",
+    text: "text-lg leading-none sm:text-2xl sm:short:text-lg",
+    label: "hidden sm:block sm:text-[10px] sm:short:text-[9px]",
+    stroke: 7,
+  },
 };
 
 // Complete literals per tone (CLAUDE.md: class strings are never built). Normal and low are theme

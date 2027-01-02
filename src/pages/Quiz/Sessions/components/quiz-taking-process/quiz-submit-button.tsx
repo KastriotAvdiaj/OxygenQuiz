@@ -60,7 +60,7 @@ export function QuizSubmitButton({
     <motion.div
       className={
         pinned
-          ? "sticky bottom-0 z-20 -mx-3 flex flex-col items-center gap-2 bg-gradient-to-t from-background from-70% to-transparent px-3 pb-3 pt-4 sm:-mx-4 sm:px-4 short:pt-3"
+          ? "sticky bottom-0 z-20 -mx-3 flex flex-col items-center gap-1 bg-gradient-to-t from-background from-70% to-transparent px-3 pb-2 pt-3 sm:-mx-4 sm:gap-2 sm:px-4 sm:pb-3 sm:pt-4 sm:short:pt-3"
           : "flex flex-col items-center gap-2 pt-2 sm:pt-4"
       }
       {...answerEntrance(motionDelay)}

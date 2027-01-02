@@ -806,6 +806,7 @@ cancellation mid-question — because both run through the same `finally`.
 
 | Date | Change |
 |---|---|
+| 2027-01-02 | **A picture question fits a phone.** The counts, the timer and the players share one row, and the "X answered" pop-up is from `sm` up only: on a phone it covered the question ([`quiz-playing-architecture.md`](quiz-playing-architecture.md) §4c, "On a phone"). |
 | 2027-01-01 | **Small screens reworked:** the column is capped and roomier, and chat is a Messenger-style window instead of a drawer (§4.5, §6). The covers above *Choose a quiz* open the picker. |
 | 2027-01-01 | ***Play* beside a friend** opens a lobby of 4 without the create dialog, or invites to the one you are in ([`friends.md`](../auth/friends.md)). |
 | 2026-12-29 | **Invite friends.** The Room panel lists online friends to invite; the invite links to `/multiplayer/lobby/{code}`, and `MultiplayerLobbyPage` is keyed by room so a player can move from one lobby to another ([`friends.md`](../auth/friends.md)). |

@@ -111,6 +111,10 @@ is actually visible.
   `max-h-[calc(100vh-7rem)] supports-[height:100dvh]:max-h-[calc(100dvh-7rem)]`
   (see `quiz-filter-panel.tsx`, `quiz-start-modal.tsx`).
 
+The browser's own bars are the reason: on an iPhone X they take about 180 of the 812px. `100dvh` is what is
+left between them, live. Test a phone screen at 375×630, not only 375×812 (the quiz screen's `FitsAPhone` story
+does; `quiz/quiz-playing-architecture.md`, "On a phone").
+
 ## Density: the root font-size knob
 
 The size of the whole app hangs off one declaration in `global.css`:

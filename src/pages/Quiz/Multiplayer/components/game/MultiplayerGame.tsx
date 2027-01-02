@@ -57,7 +57,8 @@ export const MultiplayerGame = ({
         }));
 
   return (
-    <div className="relative w-full min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 font-quiz">
+    // dvh, not vh: on a phone vh is the height without the browser's bars, and the page scrolled by theirs.
+    <div className="relative w-full min-h-[calc(100dvh-var(--header-height,4rem))] flex items-center justify-center px-4 py-2 sm:py-4 font-quiz">
       <div className={`w-full mx-auto ${phase === "question" ? "max-w-5xl" : "max-w-3xl"}`}>
         {phase === "starting" && (
           <CountdownPanel

@@ -24,12 +24,12 @@ interface QuestionCardProps {
  */
 const questionSize = (text: string, withMedia: boolean) =>
   withMedia
-    ? "text-xl sm:text-2xl lg:text-3xl sm:short:text-2xl"
+    ? "text-lg sm:text-2xl lg:text-3xl sm:short:text-2xl"
     : text.length <= 120
-    ? "text-2xl sm:text-4xl lg:text-5xl sm:short:text-4xl"
+    ? "text-xl sm:text-4xl lg:text-5xl sm:short:text-4xl"
     : text.length <= 220
-      ? "text-2xl sm:text-3xl lg:text-4xl sm:short:text-3xl"
-      : "text-xl sm:text-2xl lg:text-3xl sm:short:text-2xl";
+      ? "text-xl sm:text-3xl lg:text-4xl sm:short:text-3xl"
+      : "text-lg sm:text-2xl lg:text-3xl sm:short:text-2xl";
 
 /**
  * The styled "question text" card shared by singleplayer (`QuestionDisplay`) and the live
@@ -52,7 +52,7 @@ export function QuestionCard({
       className={`relative ${className}`}>
       {/* Compact base sizes: on phones the whole question screen should fit one
           viewport without scrolling (docs/RESPONSIVE.md). */}
-      <div className={`px-4 py-3 sm:px-8 ${
+      <div className={`px-4 py-2.5 sm:px-8 ${
           withMedia ? "sm:py-4 sm:short:py-3" : "sm:py-6 sm:short:py-5"
         } text-center relative overflow-hidden rounded-xl border-2 border-primary bg-primary/20`}>
         <div className="absolute inset-0 opacity-3" />

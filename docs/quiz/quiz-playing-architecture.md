@@ -426,11 +426,31 @@ Two fixes, in this order of importance:
 2. **Density on short screens.** The `short:` variant (`max-height: 860px`, docs/RESPONSIVE.md)
    steps down the page padding, the gaps, the question card's padding and type, the answer padding
    and the md countdown ring (shared with Associations and Duel, which want the same). Question media
-   is capped at `min(16rem, 26dvh)` (video `min(18rem, 32dvh)`) everywhere it appears, so the picture
+   is capped at `min(16rem, 26dvh)` (video `min(18rem, 32dvh)`; a picture on a phone: below), so the picture
    gives way before the answers do. Above 860px the page padding and gaps follow the height
    (`clamp(…dvh…)`) instead of jumping to their full size: until 2027-01-02 a picture question on a window
    861–948px tall was up to 78px too long, and scrolled with nothing below it. Measured with the
    `WithPicture` story at 1900×900, 1440×870, 1366×768 and 1280×680 (6px to spare, the tightest).
+
+### On a phone
+
+An iPhone X has 812px, but the browser's address bar and toolbar leave the page about 630–640. There a
+picture question was 137px too tall and the third and fourth answers were under Submit (2027-01-02). `dvh`
+is the height *between* the bars, and it follows them, so the sizes below use it. Under `sm`:
+
+- **One top row**: Leave at the left, the timer in the middle at the same size (`h-12`; the ring's
+  `question` size, without "sec"), Report at the right. They were three rows. Leave stays in
+  `QuizInterface`, so it doesn't come and go with each question: it is positioned over the row
+  `QuestionDisplay` starts with. A Video question has no such row and keeps Leave on its own.
+- **The picture gets what is left**: `clamp(6rem, 100dvh - 34rem, 14rem)`. The 34rem is everything else, with
+  a question on two lines and four one-line answers: **change a height on this screen and that number
+  changes too**. It is scaled, never cropped. More text or more answers scroll, and the last answer clears Submit.
+- **Everything a step smaller**: the question, the gaps, Submit's bar, and the answers (45px tall, not 50).
+- The rest is centred under the top row, so a short question doesn't leave the bottom half empty.
+
+From `sm` up nothing changed. The `FitsAPhone` story measures this at 375×630 and fails if the page scrolls or
+Submit covers an answer. Multiplayer shares the pieces and the row (the counts at the left, the players at the
+right); it keeps the site header, so its picture gets `100dvh - 36.5rem`, no less than 5.5rem.
 
 **Nothing moves when an answer is picked.** The screen is centred, so the line under Submit (*Click the
 same option again to lock in*) keeps its place from the start (`hint={null}`): appearing, it used to push

@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { MemoryRouter } from "react-router-dom";
-import { expect, fn, userEvent, within } from "@storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 
 import { QuizInterface } from "./quiz-interface";
 import { QuestionType } from "@/types/question-types";
@@ -131,6 +131,71 @@ export const WithPicture: Story = {
     },
     lastAnswerResult: null,
     showInstantFeedback: false,
+  },
+};
+
+/** The play route's shell: the scroll container and the column inside it (layouts/layout.tsx). */
+const PlayShell = (Story: () => JSX.Element) => (
+  <MemoryRouter>
+    {/* -m-6: out of the padding every story gets. */}
+    <div data-testid="play-shell" className="app-shell-viewport -m-6">
+      <div className="flex min-h-full flex-col">
+        <Story />
+      </div>
+    </div>
+  </MemoryRouter>
+);
+
+/**
+ * An iPhone X with the browser's bars showing: a picture, a question on two lines and four answers,
+ * all on screen and none under Submit. Height regresses silently, so this one measures
+ * (docs/quiz/quiz-playing-architecture.md, "On a phone").
+ */
+export const FitsAPhone: Story = {
+  decorators: [PlayShell],
+  args: {
+    currentQuestion: {
+      ...sampleQuestion,
+      questionText: "Which spacecraft orbited this planet from 2004 to 2017?",
+      questionId: 1,
+      mediaType: "Image",
+      mediaCredit: "NASA",
+      mediaUrl:
+        "data:image/svg+xml," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="400"><rect width="1000" height="400"/><ellipse cx="500" cy="190" rx="420" ry="80" fill="none" stroke="#a89f8a" stroke-width="40"/><circle cx="500" cy="200" r="165" fill="#d9c9a3"/></svg>',
+        ),
+      options: [
+        { id: 1, text: "Juno" },
+        { id: 2, text: "Galileo" },
+        { id: 3, text: "Cassini" },
+        { id: 4, text: "Voyager 2" },
+      ],
+    },
+    lastAnswerResult: null,
+    showInstantFeedback: false,
+  },
+  play: async ({ canvasElement }) => {
+    // Only resolves under the vitest browser runner; in the Storybook UI the story just renders.
+    const runner: { page?: { viewport?: (w: number, h: number) => Promise<void> } } | null =
+      await import("@vitest/browser/context").catch(() => null);
+    if (!runner?.page?.viewport) return;
+    await runner.page.viewport(375, 630);
+    await document.fonts.ready;
+
+    const screen = within(canvasElement);
+    const shell = screen.getByTestId("play-shell");
+    const lastAnswer = await screen.findByRole("button", { name: "Voyager 2" });
+    const submit = screen.getByRole("button", { name: "Submit" });
+    // Once the entrances have settled.
+    await waitFor(
+      () => {
+        expect(shell.scrollHeight).toBeLessThanOrEqual(shell.clientHeight);
+        expect(lastAnswer.getBoundingClientRect().bottom).toBeLessThan(submit.getBoundingClientRect().top);
+      },
+      { timeout: 4000 },
+    );
+    await expect(lastAnswer.offsetHeight).toBeGreaterThanOrEqual(44);
   },
 };
 

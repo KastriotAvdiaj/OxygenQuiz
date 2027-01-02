@@ -136,6 +136,37 @@ export const QuestionMultipleChoice: Story = {
   ),
 };
 
+/** With a picture, under the site header's height: look at it at 375×630, an iPhone X with its bars. */
+export const QuestionWithPicture: Story = {
+  decorators: [
+    (Story) => (
+      <div className="app-shell-viewport -m-6 pt-12 sm:pt-16">
+        <Story />
+      </div>
+    ),
+  ],
+  render: (args) => (
+    <MultiplayerGame
+      {...args}
+      match={makeMatch({
+        phase: "question",
+        question: {
+          ...mcQuestion,
+          text: "Which spacecraft orbited this planet from 2004 to 2017?",
+          mediaType: "Image",
+          mediaUrl:
+            "data:image/svg+xml," +
+            encodeURIComponent(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="400"><rect width="1000" height="400"/><circle cx="500" cy="200" r="165" fill="#d9c9a3"/></svg>',
+            ),
+        },
+        deadlineUtc: inSeconds(25),
+        answered: ["Ada"],
+      })}
+    />
+  ),
+};
+
 export const QuestionTrueFalse: Story = {
   render: (args) => (
     <MultiplayerGame

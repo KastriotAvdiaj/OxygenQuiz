@@ -138,7 +138,7 @@ export function MultiplayerQuestionView({ match, username, participants }: Multi
     <div className="relative">
       {/* Multiplayer-only indicator: shows who's still in the match and who has locked in an
           answer, without touching the singleplayer-shared layout below. */}
-      <div className="absolute -top-1 right-0 z-20 sm:top-0 sm:right-1">
+      <div className="absolute right-0 top-1.5 z-20 sm:top-0 sm:right-1">
         <FloatingAvatarCluster players={clusterPlayers} size="sm" showToasts maxVisible={4} />
       </div>
 
@@ -147,20 +147,22 @@ export function MultiplayerQuestionView({ match, username, participants }: Multi
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
-        className="space-y-4 pt-8 sm:space-y-6 sm:pt-10">
-        {/* Header: progress + circular timer, matching the singleplayer question layout */}
+        className="relative space-y-2 sm:space-y-6 sm:pt-10">
+        {/* Header: progress + circular timer, matching the singleplayer question layout. On a phone it
+            is one row: the two counts at the left, the timer, the players at the right. */}
         <div className="flex items-center justify-center">
           <QuizTimer
             initialTime={initialSeconds}
             totalTime={question.timeLimitSeconds}
             onTimeUp={handleTimeUp}
             isPaused={hasSubmitted}
-            size="md"
+            size="question"
           />
         </div>
 
-        <p className="text-center text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          Question {question.index + 1} / {question.total}
+        <p className="absolute left-0 top-1.5 !mt-0 text-xs font-bold uppercase tracking-wider text-muted-foreground sm:static sm:!mt-6 sm:text-center">
+          <span className="sr-only sm:not-sr-only">Question </span>
+          {question.index + 1} / {question.total}
         </p>
 
         <QuestionCard text={question.text} withMedia={!!currentQuestion.mediaUrl} />
@@ -172,6 +174,8 @@ export function MultiplayerQuestionView({ match, username, participants }: Multi
           questionId={currentQuestion.questionId}
           credit={creditFrom(currentQuestion.mediaCredit, currentQuestion.mediaCreditUrl)}
           alt="Question image"
+          // As in singleplayer (question-display.tsx), less the site header this screen keeps.
+          imageClassName="max-h-[clamp(5.5rem,calc(100dvh-36.5rem),14rem)] sm:max-h-[min(16rem,26dvh)]"
         />
 
         {hasSubmitted ? (
@@ -188,7 +192,9 @@ export function MultiplayerQuestionView({ match, username, participants }: Multi
           <div className="relative z-10">{renderAnswerInput()}</div>
         )}
 
-        <p className="text-center text-xs text-muted-foreground">{answered.length} answered</p>
+        <p className="absolute left-0 top-6 !mt-0 text-xs text-muted-foreground sm:static sm:!mt-6 sm:text-center">
+          {answered.length} answered
+        </p>
       </motion.div>
     </div>
   );

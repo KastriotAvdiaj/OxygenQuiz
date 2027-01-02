@@ -209,7 +209,9 @@ export function FloatingAvatarCluster({
 
       {showToasts && (
         <div
-          className={`pointer-events-none absolute top-full z-30 mt-2 flex flex-col items-end gap-1.5 ${
+          // Not on a phone, where they would land on the question: the ✓ on the avatar and the
+          // "1 answered" beside the timer say the same.
+          className={`pointer-events-none absolute top-full z-30 mt-2 hidden sm:flex flex-col items-end gap-1.5 ${
             size === "sm" ? "right-0" : "left-1/2 right-auto -translate-x-1/2 items-center"
           }`}
         >

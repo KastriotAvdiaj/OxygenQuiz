@@ -312,7 +312,7 @@ export function QuizInterface({
     // question-reveal.ts included) keeps its fade and drops its movement.
     <MotionConfig reducedMotion="user">
     <main
-      className="flex flex-1 flex-col"
+      className="relative flex flex-1 flex-col"
       style={{
         background: `
           radial-gradient(circle at 20% 80%, primary 08 0%, transparent 50%),
@@ -322,8 +322,14 @@ export function QuizInterface({
       }}>
       {/* The only exit from a started quiz besides finishing it — the route hides the site
           header during play. Disabled mid-submission so leaving cannot race a grade. */}
+      {/* On a phone it shares the timer's row: out of the flow here, and the question starts at the
+          top with the same padding. A video has no such row, so there it keeps its own. */}
       {onLeave && (
-        <div className="flex justify-start px-3 pt-3 sm:px-4">
+        <div
+          className={cn(
+            "flex justify-start px-3 pt-2 sm:px-4 sm:pt-3",
+            !isVideo && "absolute left-0 top-0 z-20 sm:static"
+          )}>
           <QuizLeaveButton onLeave={onLeave} disabled={isSubmitting} />
         </div>
       )}
@@ -333,10 +339,15 @@ export function QuizInterface({
           scroll container, which would clip the feedback panel and the timer's glow. clip just
           clips, so a card sliding out cannot give the app shell a horizontal scrollbar
           (docs/RESPONSIVE.md — the page body never scrolls sideways). */}
-      <div className="flex-1 flex items-center justify-center overflow-x-clip px-3 py-3 sm:px-4 sm:py-[clamp(0.5rem,2dvh,2rem)] short:py-2">
+      <div
+        className={cn(
+          "flex-1 flex justify-center overflow-x-clip px-3 py-2 sm:px-4 sm:py-[clamp(0.5rem,2dvh,2rem)] sm:short:py-2",
+          // Stretched on a phone: the timer sits at the top and the rest is centred under it.
+          isVideo ? "items-center" : "items-stretch sm:items-center"
+        )}>
         {/* Wide, so the question and answers can be large. A video keeps the old width: its height
             follows it, and a wider one would push its controls off a laptop screen. */}
-        <div className={cn("w-full", isVideo ? "max-w-3xl" : "max-w-5xl")}>
+        <div className={cn("w-full", isVideo ? "max-w-3xl" : "flex max-w-5xl flex-col sm:block")}>
           {/* One card leaves as the next rises into its place. popLayout takes the
               outgoing card out of layout flow so the incoming one does not wait for it — with
               mode="wait" there would be an empty stage between the two, which is the hole this
@@ -346,7 +357,10 @@ export function QuizInterface({
             {currentQuestion ? (
               <motion.div
                 key={currentQuestion.quizQuestionId}
-                className="space-y-3 sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] short:space-y-3"
+                className={cn(
+                  "space-y-3 sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] short:space-y-3",
+                  !isVideo && "flex flex-1 flex-col sm:block"
+                )}
                 initial={enterFrom}
                 animate={settled}
                 exit={dealtAway}
@@ -370,7 +384,7 @@ export function QuizInterface({
                  — so this is a genuine cold start, not a gap. */
               <motion.div
                 key="first-question"
-                className="flex w-full"
+                className="my-auto flex w-full"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 // Fades rather than deals: there is no outgoing card to mirror, and a loader

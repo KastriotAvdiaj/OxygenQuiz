@@ -186,7 +186,11 @@ function TextQuestionDisplay({
   return (
     // No entrance of its own: the swap in quiz-interface.tsx brings the whole card in, and the
     // pieces below arrive in turn.
-    <div className="space-y-3 sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] short:space-y-3">
+    //
+    // On a phone this is a column as tall as the screen: the timer's row (Leave on its left, from
+    // quiz-interface.tsx; Report on its right), then the rest centred in what is left. From sm up
+    // the inner div is only a wrapper, and everything flows as one stack.
+    <div className="relative flex flex-1 flex-col gap-2 sm:block sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] sm:short:space-y-3">
       {/* Timer — freezes once the answer is submitted or timed out */}
       <motion.div {...answerEntrance(0)} className="flex justify-center">
         <QuizTimer
@@ -194,10 +198,11 @@ function TextQuestionDisplay({
           totalTime={question.timeLimitInSeconds}
           onTimeUp={handleTimeUp}
           isPaused={!!answerResult || isTimedOut}
-          size="md"
+          size="question"
         />
       </motion.div>
 
+      <div className="my-auto space-y-2 sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] sm:short:space-y-3">
       {/* Question Card */}
       <motion.div
         initial={{ opacity: 0, scale: 0.98 }}
@@ -207,7 +212,7 @@ function TextQuestionDisplay({
         {/* Shared with the multiplayer match screen — see QuestionCard. */}
         <QuestionCard text={question.questionText} typeIn withMedia={!!question.mediaUrl} />
 
-        {/* Media and the report link arrive with the answers, after the text. */}
+        {/* Media arrives with the answers, after the text. */}
         <motion.div {...answerEntrance(reveal)}>
         {/* Optional question media (image/audio/video) */}
         <QuestionMedia
@@ -217,16 +222,12 @@ function TextQuestionDisplay({
           questionId={question.questionId}
           credit={creditFrom(question.mediaCredit, question.mediaCreditUrl)}
           alt="Question image"
-          className="mt-4 short:mt-3"
+          className="mt-2 sm:mt-4 sm:short:mt-3"
+          // On a phone the picture gets what the rest leaves: 34rem is everything else on this screen
+          // with a two-line question and four one-line answers (docs/quiz/quiz-playing-architecture.md,
+          // "On a phone"). A longer question scrolls; the picture never goes under 6rem.
+          imageClassName="max-h-[clamp(6rem,calc(100dvh-34rem),14rem)] sm:max-h-[min(16rem,26dvh)]"
         />
-
-        {/* Report a wrong answer, an image, anything (docs/media/moderation.md). Quiet on purpose:
-            it's there when needed and never competes with the answers. */}
-        {question.questionId != null && (
-          <div className="mt-2 flex justify-end">
-            <ReportButton questionId={question.questionId} />
-          </div>
-        )}
         </motion.div>
 
         {/* Time's Up banner — only for a quiz that holds results until the end. With instant
@@ -256,6 +257,17 @@ function TextQuestionDisplay({
 
       </motion.div>
 
+      {/* Report a wrong answer, an image, anything (docs/media/moderation.md). Quiet on purpose:
+          it's there when needed and never competes with the answers. On a phone it takes the free
+          corner of the timer's row instead of a row of its own. */}
+      {question.questionId != null && (
+        <motion.div
+          {...answerEntrance(reveal)}
+          className="absolute right-0 top-0 !mt-0 flex justify-end sm:static sm:!mt-2">
+          <ReportButton questionId={question.questionId} className="h-12 px-1 sm:h-auto sm:px-0" />
+        </motion.div>
+      )}
+
       {/* Question Content — its labels fade in at the reveal; each answer pops in on its own
           (revealDelay, passed through commonProps). */}
       <motion.div
@@ -275,13 +287,13 @@ function TextQuestionDisplay({
         <motion.div
           {...answerEntrance(0)}
           className={cn(
-            "sticky bottom-0 z-20 -mx-3 bg-gradient-to-t from-background from-80% to-transparent px-3 pb-3 pt-4 sm:-mx-4 sm:px-4 short:pt-3",
+            "sticky bottom-0 z-20 -mx-3 bg-gradient-to-t from-background from-80% to-transparent px-3 pb-2 pt-3 sm:-mx-4 sm:px-4 sm:pb-3 sm:pt-4 sm:short:pt-3",
             // As tall as Submit and its hint were, so the centred screen doesn't shift when they give way
             // to the verdict. An explanation needs more room than that anyway, and a typed answer has no hint.
             instantFeedback &&
               !answerResult?.explanation &&
               question.questionType !== QuestionType.TypeTheAnswer &&
-              "pb-9 short:pb-8"
+              "pb-7 sm:pb-9 sm:short:pb-8"
           )}
         >
           {instantFeedback && answerResult ? (
@@ -291,6 +303,7 @@ function TextQuestionDisplay({
           )}
         </motion.div>
       )}
+      </div>
     </div>
   );
 }

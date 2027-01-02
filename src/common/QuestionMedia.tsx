@@ -22,6 +22,8 @@ interface QuestionMediaProps {
   credit?: CreditLine | null;
   alt?: string;
   className?: string;
+  /** Another height cap for a picture, where the screen around it has to fit (the play screens). */
+  imageClassName?: string;
 }
 
 /**
@@ -33,7 +35,7 @@ interface QuestionMediaProps {
  * be a minor, can't. The server enforces that half: play responses carry no hidden URL, and
  * fetching it needs an account.
  */
-export function QuestionMedia({ mediaUrl, mediaType, hidden = false, questionId, credit, alt = "Question media", className }: QuestionMediaProps) {
+export function QuestionMedia({ mediaUrl, mediaType, hidden = false, questionId, credit, alt = "Question media", className, imageClassName }: QuestionMediaProps) {
   const user = useUser();
   const [creditOpen, setCreditOpen] = useState(false);
   const [revealed, setRevealed] = useState<{ url: string; kind: QuestionMediaType } | null>(null);
@@ -113,7 +115,7 @@ export function QuestionMedia({ mediaUrl, mediaType, hidden = false, questionId,
           />
         ) : (
           <div className="relative overflow-hidden rounded-xl border-2 border-primary/20 bg-background p-1.5">
-            <img src={url} alt={alt} loading="lazy" className="mx-auto max-h-[min(16rem,26dvh)] w-auto rounded-lg object-contain" />
+            <img src={url} alt={alt} loading="lazy" className={cn("mx-auto max-h-[min(16rem,26dvh)] w-auto rounded-lg object-contain", imageClassName)} />
             {credit && (
               <button
                 type="button"

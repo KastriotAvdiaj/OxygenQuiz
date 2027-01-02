@@ -57,7 +57,8 @@ export const QuizLeaveButton = ({
         className={
           overMedia
             ? "gap-1.5 bg-black/40 text-white hover:bg-black/60 hover:text-white"
-            : "gap-1.5 text-muted-foreground hover:text-foreground"
+            : // On a phone it stands beside the timer, at the timer's size.
+              "h-12 w-12 gap-1.5 rounded-full border border-foreground/20 p-0 text-muted-foreground hover:text-foreground sm:h-8 sm:w-auto sm:rounded-md sm:border-0 sm:px-3"
         }
       >
         <LogOut className="h-4 w-4" />

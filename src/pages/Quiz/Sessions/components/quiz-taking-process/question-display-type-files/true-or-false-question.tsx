@@ -97,7 +97,7 @@ export function TrueOrFalseQuestion({
           state={state}
           disabled={isDisabled}
           onClick={() => handleOptionClick(option.id)}
-          className="min-h-16 justify-center text-xl sm:min-h-20 sm:short:min-h-[4.5rem]"
+          className="min-h-14 justify-center text-lg sm:min-h-20 sm:short:min-h-[4.5rem]"
         >
           <span>{option.text}</span>
           {/* Off to the left, where the other questions' circle is, so the word doesn't move. */}
@@ -109,7 +109,7 @@ export function TrueOrFalseQuestion({
 
   return (
     // Compact base spacing: phones must fit everything in one viewport (docs/RESPONSIVE.md).
-    <div className="space-y-3 sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] short:space-y-3">
+    <div className="space-y-2 sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] sm:short:space-y-3">
       {/* pt on the row, not the shared `space-y`: two big buttons sat almost against the
           question card, which read as one block. Modest on phones — the whole question screen
           still has to fit one viewport (docs/RESPONSIVE.md). */}

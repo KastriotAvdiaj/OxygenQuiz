@@ -77,7 +77,7 @@ export const AnswerOption = ({
     onClick={onClick}
     disabled={disabled}
     className={cn(
-      "relative flex h-full w-full items-center gap-3 rounded-xl border-2 p-3 text-left text-lg font-semibold leading-snug sm:min-h-[4.5rem] sm:gap-4 sm:p-4 sm:short:min-h-16 sm:short:py-3",
+      "relative flex h-full w-full items-center gap-3 rounded-xl border-2 p-2.5 text-left text-base font-semibold leading-snug sm:min-h-[4.5rem] sm:gap-4 sm:p-4 sm:short:min-h-16 sm:short:py-3",
       "shadow-[0_4px_0_0_var(--edge)] transition-[transform,box-shadow,color,background-color,border-color] duration-200",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       !disabled &&
