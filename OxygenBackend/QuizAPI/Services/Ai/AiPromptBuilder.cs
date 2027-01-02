@@ -357,6 +357,25 @@ namespace QuizAPI.Services.Ai
                 + "Never write the answer, or an obvious hint to it, in the question text. "
                 + "Avoid \"all of the above\", \"none of the above\" and questions phrased with NOT or EXCEPT.");
 
+            // Everything above says what makes a question VALID; until 2027-01-02 nothing said what makes a
+            // quiz worth playing, and the model wrote ten textbook definitions. Each part answers a habit
+            // seen in real output. The examples carry most of the weight, so they are labelled as style:
+            // a model copies an example's subject if it is allowed to. Measured before and after in
+            // docs/quiz/ai-question-accuracy-plan.md, "The quality rule".
+            rules.Add(
+                "Correct is not enough: the quiz must be interesting to play. "
+                + "Cover different parts of the subject, never ask about the same fact twice, and vary what you ask for (who, where, why, how, which came first, what happened next) so that the questions do not all start the same way. "
+                + "Prefer a fact that surprises, or one a player can reason towards, over a dictionary definition or a bare date. "
+                + "Keep each question to one short sentence, with no background the player does not need. "
+                + "Order the questions from easiest to hardest. "
+                + $"The \"{ExplanationField}\" should tell the player one thing the question and its answer did not already say. "
+                + "Two examples of the difference — copy the style, never the subject: "
+                + "instead of \"In which year was the Hollywood Sign put up?\" ask \"What did the Hollywood Sign say when it was first put up in 1923?\" (HOLLYWOODLAND; explanation: it advertised a new housing development, and the last four letters were taken down in 1949); "
+                + "instead of \"What is the Eiffel Tower made of?\" ask \"What use saved the Eiffel Tower from being taken down in 1909?\" (as a radio antenna; explanation: its permit was only for 20 years). "
+                + (isTopic
+                    ? "Interesting never outranks correct: if you are not sure a surprising fact is true, ask a plainer question."
+                    : "Interesting never outranks the SOURCE MATERIAL: choose the most interesting facts it contains, and add none of your own."));
+
             // The app shows question and answer text exactly as written: no LaTeX, no Markdown.
             // Models asked for maths reach for one of two things that need a renderer — LaTeX
             // ("$\\frac{a}{b}$") or calculator notation ("sqrt(b^2 - 4ac)") — and players then read
@@ -389,6 +408,9 @@ namespace QuizAPI.Services.Ai
                     + "Never a URL, a file name or a description of a picture. "
                     + "A picture is never decoration, and it must not give the answer away to a question that does not ask about it. "
                     + $"Do NOT put {ImageQueryField} on a question that names its own subject or that can be answered without looking: \"Which planet is closest to the Sun?\" with a picture of Mercury hands over the answer, and \"Marie Curie was the first woman to win a Nobel Prize.\" with her portrait shows nothing the player needs — both are wrong. Rewrite such a question around the picture, or leave {ImageQueryField} out. "
+                    // "What is this?" ten times over is a flash-card deck; a second step makes the same
+                    // picture a question worth asking.
+                    + "Do not make every picture question \"what is this?\": in about half of them, ask something the player can only answer after recognising the picture — \"Which of these films did this man direct?\", \"In which country was this dish invented?\". The same rules apply: the text does not name what is shown. "
                     // Not a quota: a quiz about grammar has nothing to recognise and gets none.
                     + $"The author switched pictures on, so where the material has things recognisable by sight — a place, a person, an animal, a flag, an artwork, an object — write some of the questions as picture questions, at most {MaxImageQueries}. Write none when nothing in the material can be recognised by sight.");
             }

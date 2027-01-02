@@ -105,7 +105,7 @@ own box.
 | `DailyImagesPerAdmin` | 30 | |
 | `MaxEdge` | 1344 | the long edge sent |
 | `ReadReasoningEffort` | `none` | blank keeps the vendor's |
-| `ReadMaxOutputTokens`, `CompleteMaxOutputTokens` | 3000, 3000 | |
+| `ReadMaxOutputTokens`, `CompleteMaxOutputTokens` | 6000, 3000 | The read runs with effort `none`, so its ceiling is all it gets. |
 | `MaxQuestionsPerImage` | 15 | |
 
 ## Tests and stories

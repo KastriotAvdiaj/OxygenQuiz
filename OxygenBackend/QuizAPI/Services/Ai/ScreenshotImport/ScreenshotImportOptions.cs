@@ -24,8 +24,8 @@ namespace QuizAPI.Services.Ai.ScreenshotImport
         /// </summary>
         public string? ReadReasoningEffort { get; set; } = "none";
 
-        /// <summary>Output room for one image's questions — about 15 questions with options.</summary>
-        public int ReadMaxOutputTokens { get; set; } = 3_000;
+        /// <summary>Output room for one image's questions: 15 with options, with slack. All of it is answer: a "none" call gets no thinking allowance.</summary>
+        public int ReadMaxOutputTokens { get; set; } = 6_000;
 
         /// <summary>Output room for completing answers and options, which does think.</summary>
         public int CompleteMaxOutputTokens { get; set; } = 3_000;

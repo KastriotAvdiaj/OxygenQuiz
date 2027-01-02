@@ -69,6 +69,18 @@ public class AiPromptBuilderTests
     }
 
     [Fact]
+    public void AsksForAnInterestingQuiz_WithoutLooseningWhatIsTrue()
+    {
+        // The quality rule invites surprising facts, which is where a model invents. Each mode keeps its own limit.
+        var topic = Builder.Build(InferredRequest());
+        var source = Builder.Build(SourceRequest());
+
+        Assert.All(new[] { topic, source }, p => Assert.Contains("the quiz must be interesting to play", p));
+        Assert.Contains("Interesting never outranks correct", topic);
+        Assert.Contains("Interesting never outranks the SOURCE MATERIAL", source);
+    }
+
+    [Fact]
     public void QuestionsNeverCarryCategoryOrLanguage()
     {
         // The invariant that survived the move to inferred quiz-level fields: a *question* is

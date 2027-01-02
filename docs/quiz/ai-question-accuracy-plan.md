@@ -240,6 +240,34 @@ above; a person has to confirm the labels before it decides anything.
 - **Thinking dominates the output** — 1,809–11,139 of 3,822–13,790 tokens; see
   [`ai-quiz-generation-flow.md`](./ai-quiz-generation-flow.md) §2b before selecting it.
 
+#### The quality rule (2027-01-02) — judged by a model, for interest and not for error rate
+
+Every rule until then said what makes a question *valid*. `AiPromptBuilder` now also asks for an
+interesting quiz: different parts of the subject, varied angles, a surprising or reasoned fact over a
+definition or a bare date, easiest first, an explanation that adds a fact, two before/after examples; and,
+with pictures on, about half the picture questions asking something *after* recognising the picture.
+
+Measured through `ai-generate` with the production model (DeepSeek V4.1 Flash, temperature 0.3): the
+fifteen topics and three with pictures, 180 questions each way (`before-quality`, `after-quality`).
+
+| | before | after |
+|---|---|---|
+| a question easier than the one before it | 28/162 | **2/162** |
+| kept by the parser | 178/180 | 179/180 |
+| average words per question | 12.7 | 12.6 |
+| output tokens per quiz | ~6,800 | ~8,300 |
+
+Claude read the pairs with the versions hidden and picked the more interesting one. **Only topics where
+both versions read the same source count**: 9 to the new rule, 2 ties, none to the old one (eleven topics).
+The visible gains are the order, explanations that add something, and fewer date-after-date quizzes.
+Questions did not get shorter. Wrong answers were **not** labelled, so this says nothing about the error
+rate; a person has to label both runs for that. Part of the extra tokens is longer source material.
+
+- **Found on the way: planning sometimes fails.** The planner's reply was unusable on 5 of 18 topics in one
+  run and 2 of 18 in the other. A broad topic then gets one narrow article: "Movies" was written from
+  *Film*, "History's most significant events" from *Significant event audit*, a medical procedure. Fixed
+  the same day: ai-quiz-generation-flow.md, "When the plan's reply can't be read".
+
 ### Phase 1 — Deterministic checks ✅ implemented
 
 No model calls, no schema change, both paths.

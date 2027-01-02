@@ -184,35 +184,59 @@ namespace QuizAPI.Services.Ai.Sources
             // every new topic typed after the last slot is a small unmetered call.
             var status = await _quota.GetStatusAsync(userId, ct);
             if (status.Remaining is <= 0) return null;
-            if (await _quota.IsOverBudgetAsync(ct)) return null;
 
             var count = Math.Max(2, _options.SubtopicsToAsk);
-            AiProviderResult reply;
-            try
-            {
-                var prompt = BuildPrompt(topic, language, count, avoid);
-                reply = string.IsNullOrWhiteSpace(_options.PlanReasoningEffort)
-                    ? await _provider.CompleteJsonAsync(prompt, _options.PlanMaxOutputTokens, ct)
-                    : await _provider.CompleteJsonAsync(
-                        prompt, _options.PlanMaxOutputTokens,
-                        new AiCallOptions(ReasoningEffort: _options.PlanReasoningEffort.Trim()), ct);
-            }
-            catch (AiProviderException ex)
-            {
-                // Never fatal: no plan means the topic is grounded as one subject, as before.
-                _logger.LogWarning("Topic planning failed upstream ({Code}); treating the topic as one subject.", ex.ErrorCode);
-                return null;
-            }
+            var prompt = BuildPrompt(topic, language, count, avoid);
 
-            var plan = Parse(reply.Content, count);
-            await RecordAsync(userId, reply.Usage, plan is null ? AiErrorCodes.ModelOutputInvalid : null, ct);
+            // A second try for an unusable reply: without a plan, a broad topic is written from
+            // whichever one article matches its words ("History's most significant events" became a
+            // quiz on the medical "Significant event audit", 2027-01-02). The model isn't at
+            // temperature 0, so asking again is a new answer. Once — then it is one subject.
+            for (var attempt = 1; attempt <= MaxAttempts; attempt++)
+            {
+                if (await _quota.IsOverBudgetAsync(ct)) return null;
 
-            if (plan is null)
-                _logger.LogWarning("Topic planning reply was unusable; treating the topic as one subject.");
-            else
-                _logger.LogInformation(
-                    "Topic plan: {Kind}, {Count} subtopic(s), {Avoided} left out.", plan.Kind, plan.Subtopics.Count, avoid.Count);
-            return plan;
+                AiProviderResult reply;
+                try
+                {
+                    reply = string.IsNullOrWhiteSpace(_options.PlanReasoningEffort)
+                        ? await _provider.CompleteJsonAsync(prompt, _options.PlanMaxOutputTokens, ct)
+                        : await _provider.CompleteJsonAsync(
+                            prompt, _options.PlanMaxOutputTokens,
+                            new AiCallOptions(ReasoningEffort: _options.PlanReasoningEffort.Trim()), ct);
+                }
+                catch (AiProviderException ex)
+                {
+                    // Never fatal: no plan means the topic is grounded as one subject, as before.
+                    // Not tried again here: the provider has already retried what a retry can fix.
+                    _logger.LogWarning("Topic planning failed upstream ({Code}); treating the topic as one subject.", ex.ErrorCode);
+                    return null;
+                }
+
+                var plan = Parse(reply.Content, count);
+                await RecordAsync(userId, reply.Usage, plan is null ? AiErrorCodes.ModelOutputInvalid : null, ct);
+
+                if (plan is not null)
+                {
+                    _logger.LogInformation(
+                        "Topic plan: {Kind}, {Count} subtopic(s), {Avoided} left out.", plan.Kind, plan.Subtopics.Count, avoid.Count);
+                    return plan;
+                }
+
+                _logger.LogWarning(
+                    "Topic planning reply {Attempt} of {Max} was unusable ({Tokens} tokens out): {Reply}",
+                    attempt, MaxAttempts, reply.Usage.OutputTokens, Snippet(reply.Content));
+            }
+            return null;
+        }
+
+        private const int MaxAttempts = 2;
+
+        /// <summary>Enough of a bad reply to see what is wrong with it: both ends, on one line.</summary>
+        private static string Snippet(string? reply)
+        {
+            var line = (reply ?? "(null)").ReplaceLineEndings(" ");
+            return line.Length <= 400 ? line : $"{line[..200]} […] {line[^200..]}";
         }
 
         /// <summary>Fisher–Yates, on a copy.</summary>
@@ -291,7 +315,9 @@ namespace QuizAPI.Services.Ai.Sources
                 using var doc = JsonDocument.Parse(content[start..(end + 1)]);
                 var root = doc.RootElement;
                 if (root.ValueKind != JsonValueKind.Object
-                    || !root.TryGetProperty("kind", out var kind) || kind.ValueKind != JsonValueKind.String)
+                    // "type" is what the model writes instead of "kind" in about one reply in eight (2027-01-02).
+                    || !(root.TryGetProperty("kind", out var kind) || root.TryGetProperty("type", out kind))
+                    || kind.ValueKind != JsonValueKind.String)
                     return null;
 
                 var value = kind.GetString()!.Trim();

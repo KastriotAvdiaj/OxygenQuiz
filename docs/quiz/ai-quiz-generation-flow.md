@@ -170,7 +170,7 @@ environment selects one with a single value:
 | `Ai:Model` | Which model there. Recorded on every usage row. **Not** shown in the wizard — the model note was removed (see `quota-note.tsx`); the `ai-quota` endpoint still returns it, nothing renders it. |
 | `Ai:InputCostPerMillionUsd` / `Ai:OutputCostPerMillionUsd` | What it costs. **Change these in the same edit** — see §9.14. |
 | `Ai:ReasoningEffort` | How long a *reasoning* model may think. Unset for everything else, and unset means the field is never sent. See §2b. |
-| `Ai:Vendors:<name>:ThinkingTokens` | Tokens added to **every** call's `max_tokens` for a reasoning model's thinking, so each ceiling stays room for the answer. 0 unless the entry says so; 12,000 on `openrouter-deepseek`. §2b. |
+| `Ai:Vendors:<name>:ThinkingTokens` | Tokens added to every call's `max_tokens` (not to one with effort `none`) for a reasoning model's thinking, so each ceiling stays room for the answer. 0 unless the entry says so; 12,000 on `openrouter-deepseek`. §2b. |
 | `Ai:Vendors:<name>:AllowsSourceMode` | Whether this model may write from a user's own material. Off unless the entry says so, and off on `groq`. §2d. |
 
 Two things follow from that split, and both were bugs waiting to happen before it:
@@ -271,7 +271,8 @@ ten questions per topic):
 Thinking is two-thirds or more of the output, and the answer itself is ~1,300–2,800 tokens. **With
 `Ai:MaxOutputTokens` at 4,000 most of these replies are cut off** — the first eval run hit the
 ceiling on 8 of 12 — and so would the palette call's 1,500. Selecting `openrouter-deepseek` means
-**`ThinkingTokens` on the vendor entry** (since 2026-11-07): added to every call's ceiling, so
+**`ThinkingTokens` on the vendor entry** (since 2026-11-07): added to every call's ceiling — except a
+call made with effort `none`, which has no thinking to make room for (since 2027-01-02) — so
 `Ai:MaxOutputTokens` (4,000) and the palette's 1,500 keep meaning room for the answer, and the
 `groq` entry, at 0, still fits its free tier. 12,000 on `openrouter-deepseek` covers the longest
 grounded reply measured. The other half is time: production reaches the API through Cloudflare,
@@ -670,8 +671,15 @@ The plan is a model call made **before** the quota reservation, so it has its ow
   grounding's question and coming back, or trying a topic again, costs no second call.
 - **Small** — `PlanMaxOutputTokens` 1,800, and its own reasoning effort (`PlanReasoningEffort`,
   `none`), like screenshot import's read. About 800 tokens in and 600 out.
-- **Never fatal** — a provider error, a timeout or an unreadable reply is "no plan", and the topic
-  is grounded as one subject, which is what happened before this existed.
+- **Never fatal** — a provider error, a timeout or a second unreadable reply is "no plan", and the
+  topic is grounded as one subject, which is what happened before this existed.
+
+**When the plan's reply can't be read** it is asked for once more, with its own ledger row and budget
+check, and the log keeps both ends of the bad reply. "No plan" is not harmless: a broad topic then gets
+whichever one article matches its words, and the author isn't told. Measured 2027-01-02 on DeepSeek V4.1
+Flash, 50 topics: 17 of 119 replies were unusable. 15 were right but said `"type"` for `"kind"` — both are
+read now — and 2 were lists that never stopped, running to 13,800 tokens because the call, which doesn't
+think, was still given `ThinkingTokens`. After the fixes: 100 of 100 topics planned, one on the second try.
 
 **Not planned at all:** a request that already carries `sourceTitle` or `sourceDeclined`. Those
 answer a question only a single subject is ever asked, so the author is past the fork.

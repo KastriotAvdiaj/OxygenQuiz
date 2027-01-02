@@ -38,7 +38,8 @@ namespace QuizAPI.Services.Ai
 
         /// <summary>
         /// Reasoning models only: tokens added to <b>every</b> call's <c>max_tokens</c> for the
-        /// model's thinking, which it spends inside the same ceiling and before any answer.
+        /// model's thinking, which it spends inside the same ceiling and before any answer. Not
+        /// added to a call with effort "none".
         /// Zero (the default) for a model that thinks briefly or not at all.
         ///
         /// <para><b>Why the vendor's and not one bigger <c>Ai:MaxOutputTokens</c>.</b> How long

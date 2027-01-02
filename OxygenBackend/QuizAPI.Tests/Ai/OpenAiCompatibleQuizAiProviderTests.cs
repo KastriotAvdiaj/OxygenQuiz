@@ -31,7 +31,7 @@ public class OpenAiCompatibleQuizAiProviderTests
         }
     }
 
-    private static (OpenAiCompatibleQuizAiProvider Provider, Capture Handler) Create(int thinkingTokens)
+    private static (OpenAiCompatibleQuizAiProvider Provider, Capture Handler) Create(int thinkingTokens, string? vendorEffort = null)
     {
         var handler = new Capture();
         var http = new HttpClient(handler) { BaseAddress = new Uri("https://vendor.test/v1/") };
@@ -42,6 +42,7 @@ public class OpenAiCompatibleQuizAiProviderTests
             Model = "some/model",
             MaxOutputTokens = 4_000,
             ThinkingTokens = thinkingTokens,
+            ReasoningEffort = vendorEffort,
         };
         var provider = new OpenAiCompatibleQuizAiProvider(
             http, Options.Create(options), NullLogger<OpenAiCompatibleQuizAiProvider>.Instance);
@@ -60,5 +61,16 @@ public class OpenAiCompatibleQuizAiProviderTests
         await provider.CompleteJsonAsync("Return json.", perCallCeiling, CancellationToken.None);
 
         Assert.Equal(expected, handler.Body!["max_tokens"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task A_call_that_does_not_think_gets_no_room_for_thinking()
+    {
+        var (provider, handler) = Create(12_000, vendorEffort: "low");
+
+        await provider.CompleteJsonAsync("Return json.", 1_800, new AiCallOptions(ReasoningEffort: "none"), CancellationToken.None);
+
+        Assert.Equal(1_800, handler.Body!["max_tokens"]!.GetValue<int>());
+        Assert.Equal("none", handler.Body!["reasoning_effort"]!.GetValue<string>());
     }
 }

@@ -82,6 +82,14 @@ namespace QuizAPI.Services.Ai
                 throw new InvalidOperationException(
                     "JSON mode requires the word \"json\" in the prompt, and this prompt does not contain it.");
 
+            // A call's own effort wins (screenshot import reads with none); blank means the
+            // vendor's. Only sent to a vendor that has one, so a non-reasoning model never sees it.
+            var effort = string.IsNullOrWhiteSpace(_options.ReasoningEffort)
+                ? null
+                : string.IsNullOrWhiteSpace(call.ReasoningEffort)
+                    ? _options.ReasoningEffort.Trim()
+                    : call.ReasoningEffort.Trim();
+
             var body = new ChatRequest
             {
                 Model = _options.Model,
@@ -93,17 +101,13 @@ namespace QuizAPI.Services.Ai
                 // and releases the user's quota slot, which is the correct outcome.
                 // ThinkingTokens is the vendor's allowance for a reasoning model's thinking, added
                 // to every ceiling — the caller's number is room for the answer (AiVendorOptions).
-                MaxTokens = (maxOutputTokens ?? _options.MaxOutputTokens) + _options.ThinkingTokens,
+                // Not to a call that doesn't think: there it only let a runaway list run to 13,800
+                // tokens instead of the planner's 1,800 (2027-01-02).
+                MaxTokens = (maxOutputTokens ?? _options.MaxOutputTokens) + (effort == "none" ? 0 : _options.ThinkingTokens),
                 // Null unless configured, and null is not serialised — see the property. On a
                 // reasoning model this is what keeps the thinking inside MaxTokens rather than
                 // consuming it and returning an empty completion.
-                // A call's own effort wins (screenshot import reads with none); blank means the
-                // vendor's. Only sent to a vendor that has one, so a non-reasoning model never sees it.
-                ReasoningEffort = string.IsNullOrWhiteSpace(_options.ReasoningEffort)
-                    ? null
-                    : string.IsNullOrWhiteSpace(call.ReasoningEffort)
-                        ? _options.ReasoningEffort.Trim()
-                        : call.ReasoningEffort.Trim(),
+                ReasoningEffort = effort,
                 ResponseFormat = new ResponseFormat("json_object"),
                 Messages = new[] { new ChatMessage("user", BuildContent(prompt, call.Image)) }
             };

@@ -196,12 +196,38 @@ public class TopicPlannerTests
         Assert.Null(await h.Planner.PlanAsync("General Knowledge", "English", h.User, default));
         Assert.Null(await h.Planner.PlanAsync("General Knowledge", "English", h.User, default));
 
-        Assert.Equal(2, h.Prompts.Count);
+        // Two tries per plan, each with its own row; then the topic is one subject.
+        Assert.Equal(4, h.Prompts.Count);
+        Assert.Equal(4, h.Rows.Count);
         Assert.All(h.Rows, r =>
         {
             Assert.Equal(AiGenerationStatus.Released, r.Status);
             Assert.Equal(AiErrorCodes.ModelOutputInvalid, r.ErrorCode);
         });
+    }
+
+    [Fact]
+    public async Task An_unusable_reply_is_asked_for_once_more()
+    {
+        // A runaway list, cut off at the ceiling: the JSON never closes.
+        var calls = 0;
+        var h = Build(replyFor: _ => ++calls == 1 ? """{"kind":"broad","subtopics":["Eiffel Tower","Moirang",""" : Broad);
+
+        var plan = await h.Planner.PlanAsync("Famous landmarks", "English", h.User, default);
+
+        Assert.Equal(TopicKind.Broad, plan!.Kind);
+        Assert.Equal(2, h.Prompts.Count);
+        Assert.Equal(new[] { AiGenerationStatus.Released, AiGenerationStatus.Succeeded }, h.Rows.Select(r => r.Status));
+    }
+
+    [Fact]
+    public async Task The_kind_is_also_read_from_type()
+    {
+        // What DeepSeek V4.1 Flash wrote for the kind in 15 of 119 replies (2027-01-02).
+        var h = Build(reply: Broad.Replace("\"kind\"", "\"type\""));
+
+        Assert.Equal(TopicKind.Broad, (await h.Planner.PlanAsync("Movies", "English", h.User, default))!.Kind);
+        Assert.Single(h.Prompts);
     }
 
     [Fact]
