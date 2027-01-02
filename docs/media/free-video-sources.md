@@ -252,7 +252,7 @@ issue, "Free videos").
 | Setting | Default | |
 |---|---|---|
 | `Media:Stock:PexelsApiKey` | empty | Pexels images *and* video; empty leaves Pexels out |
-| `Media:Stock:PixabayApiKey` | empty | Pixabay video; empty leaves Pixabay out |
+| `Media:Stock:PixabayApiKey` | empty | Pixabay video and images; empty leaves Pixabay out of both |
 | `Media:Stock:SearchCacheMinutes` | 60 | Pixabay is never below 24 h |
 | `Media:Stock:MaxImportedVideoSeconds` | 600 | Longest free video that can be imported |
 | `Media:Stock:VideoDownloadTimeoutSeconds` | 180 | One import's download |
