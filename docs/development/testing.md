@@ -11,7 +11,7 @@ grading and authentication — and is built to grow.
 | Layer | Framework | Lives in |
 | --- | --- | --- |
 | Backend (.NET 8) | xUnit, Moq, EF Core InMemory | `OxygenBackend/QuizAPI.Tests/` |
-| Frontend unit | Vitest + Testing Library (jsdom) | `src/**/__tests__/`; stand-ins for jsdom's missing browser APIs (`ResizeObserver`) in `src/test/setup.ts` |
+| Frontend unit | Vitest + Testing Library (jsdom) | `src/**/__tests__/`; stand-ins for jsdom's missing browser APIs (`ResizeObserver`, and a `Request` that takes jsdom's `AbortSignal`, which every data-router navigation needs) in `src/test/setup.ts` |
 | Frontend visual | Storybook + Chromatic | `src/**/*.stories.tsx` |
 | End-to-end | Playwright, real API + PostgreSQL | `e2e/*.spec.ts` — see [`e2e-testing.md`](e2e-testing.md) |
 
