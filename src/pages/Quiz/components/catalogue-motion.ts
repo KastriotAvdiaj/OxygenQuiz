@@ -35,14 +35,14 @@ const FADE_ONLY: Transition = { duration: 0.15, ease: "easeOut" };
 
 /**
  * Columns of the grid at the current width. Mirrors `CATALOGUE_GRID_CLASS`
- * (quiz-card/grid.ts: `grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`) —
+ * (quiz-card/grid.ts: `grid-cols-1 xs:grid-cols-2 md:grid-cols-3 xl:grid-cols-4`) —
  * change both together.
  */
 export const useCatalogueColumns = (): number => {
   const twoUp = useMediaQuery("(min-width: 480px)");
-  const lg = useMediaQuery("(min-width: 1024px)");
+  const md = useMediaQuery("(min-width: 768px)");
   const xl = useMediaQuery("(min-width: 1280px)");
-  return xl ? 4 : lg ? 3 : twoUp ? 2 : 1;
+  return xl ? 4 : md ? 3 : twoUp ? 2 : 1;
 };
 
 export const cardEntrance = (index: number, columns: number, reduceMotion: boolean) => {

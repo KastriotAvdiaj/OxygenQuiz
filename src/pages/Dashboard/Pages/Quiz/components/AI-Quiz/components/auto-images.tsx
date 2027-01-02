@@ -31,7 +31,7 @@ export function AutoImagesProgress({
       <div>
         <p className="font-semibold">Finding pictures for your questions…</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {settled} of {requested} searched{found > 0 ? ` · ${found} found` : ""} — free images from Wikimedia Commons and Pexels.
+          {settled} of {requested} searched{found > 0 ? ` · ${found} found` : ""} — free images, credited for you.
         </p>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">

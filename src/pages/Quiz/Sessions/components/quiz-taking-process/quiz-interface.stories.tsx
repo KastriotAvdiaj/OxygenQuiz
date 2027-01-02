@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
+import { MemoryRouter } from "react-router-dom";
 import { expect, fn, userEvent, within } from "@storybook/test";
 
 import { QuizInterface } from "./quiz-interface";
@@ -101,6 +102,33 @@ const answered = {
 export const FreshQuestion: Story = {
   args: {
     currentQuestion: sampleQuestion,
+    lastAnswerResult: null,
+    showInstantFeedback: false,
+  },
+};
+
+/** With a picture, the tallest ordinary question: on a laptop it fits without a scrollbar. */
+export const WithPicture: Story = {
+  // The Report link needs one.
+  decorators: [(Story) => <MemoryRouter><Story /></MemoryRouter>],
+  args: {
+    currentQuestion: {
+      ...sampleQuestion,
+      questionText: "Who is this star of silent films?",
+      questionId: 1,
+      mediaType: "Image",
+      mediaUrl:
+        "data:image/svg+xml," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="1000"><rect width="400" height="1000" fill="#888"/></svg>',
+        ),
+      options: [
+        { id: 1, text: "Buster Keaton" },
+        { id: 2, text: "Harold Lloyd" },
+        { id: 3, text: "Stan Laurel" },
+        { id: 4, text: "Charlie Chaplin" },
+      ],
+    },
     lastAnswerResult: null,
     showInstantFeedback: false,
   },

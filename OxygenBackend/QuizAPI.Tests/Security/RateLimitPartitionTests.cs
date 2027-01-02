@@ -41,6 +41,24 @@ public class RateLimitPartitionTests
         Assert.Equal("user:b", b);
     }
 
+    [Theory]
+    [InlineData(null, 30)]
+    [InlineData("User", 30)]
+    [InlineData("Teacher", 30)]
+    [InlineData("Admin", 120)]
+    [InlineData("SuperAdmin", 120)]
+    public void Admins_may_upload_more_media_an_hour(string? role, int expected)
+    {
+        var context = Request(userId: "a");
+        if (role is not null) ((ClaimsIdentity)context.User.Identity!).AddClaim(new Claim(ClaimTypes.Role, role));
+
+        var partition = RateLimitingExtensions.MediaUploadPartition(context);
+        using var limiter = partition.Factory(partition.PartitionKey);
+
+        for (var i = 0; i < expected; i++) Assert.True(limiter.AttemptAcquire().IsAcquired);
+        Assert.False(limiter.AttemptAcquire().IsAcquired);
+    }
+
     [Fact]
     public void An_anonymous_request_is_counted_for_its_ip()
     {

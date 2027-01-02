@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Conversation } from "@/features/messages/components/conversation";
 import { useUser } from "@/lib/Auth";
 import { useFriendsPanel } from "../friends-panel-store";
+import { FriendProfile } from "./friend-profile";
 import { FriendsLists } from "./friends-lists";
 import { useInviteWithToast } from "./play-button";
 
@@ -14,7 +15,7 @@ import { useInviteWithToast } from "./play-button";
  * someone never means leaving a lobby. `/my-dashboard/friends` stays the place to manage the lists.
  */
 export const FriendsPanel = () => {
-  const { isOpen, chatWith, openList, close } = useFriendsPanel();
+  const { isOpen, chatWith, profileOf, openList, close } = useFriendsPanel();
   const { data: user } = useUser();
   const { pathname } = useLocation();
   // The router moved on (a link here, or the lobby's game starting): the panel must not cover the
@@ -47,13 +48,15 @@ export const FriendsPanel = () => {
         <MotionConfig reducedMotion="user">
           <motion.div
             // By person too: a toast goes from one chat straight to another, and the draft must not follow.
-            key={chatWith ?? "list"}
-            initial={{ opacity: 0, x: chatWith ? 24 : -24 }}
+            key={profileOf ? `profile-${profileOf}` : (chatWith ?? "list")}
+            initial={{ opacity: 0, x: chatWith || profileOf ? 24 : -24 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.18 }}
             className="flex min-h-0 flex-1 flex-col"
           >
-            {chatWith ? <Conversation userId={chatWith} onBack={openList} /> : <FriendsList />}
+            {profileOf ? (
+              <FriendProfile userId={profileOf} />
+            ) : chatWith ? <Conversation userId={chatWith} onBack={openList} /> : <FriendsList />}
           </motion.div>
         </MotionConfig>
       </SheetContent>

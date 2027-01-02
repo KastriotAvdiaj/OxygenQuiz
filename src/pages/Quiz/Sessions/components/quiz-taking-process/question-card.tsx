@@ -52,8 +52,8 @@ export function QuestionCard({
       className={`relative ${className}`}>
       {/* Compact base sizes: on phones the whole question screen should fit one
           viewport without scrolling (docs/RESPONSIVE.md). */}
-      <div className={`p-4 sm:p-8 ${
-          withMedia ? "sm:short:py-3" : "md:p-10 sm:short:px-8 sm:short:py-6"
+      <div className={`px-4 py-3 sm:px-8 ${
+          withMedia ? "sm:py-4 sm:short:py-3" : "sm:py-6 sm:short:py-5"
         } text-center relative overflow-hidden rounded-xl border-2 border-primary bg-primary/20`}>
         <div className="absolute inset-0 opacity-3" />
         <h2 className={`${questionSize(text, withMedia)} font-bold leading-snug relative z-10 tracking-wide text-balance break-words`}>

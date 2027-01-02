@@ -289,16 +289,21 @@ builder.Services.AddScoped<QuizAPI.Services.Media.IVideoCutService, QuizAPI.Serv
 builder.Services.AddHostedService<QuizAPI.Services.Media.VideoCutWorker>();
 
 // Outside image sources for the picker (docs/media/media-pipeline.md, "Outside sources"). Pexels is
-// off until Media:Stock:PexelsApiKey is set; Wikimedia needs no key. The download client follows no
+// off until Media:Stock:PexelsApiKey is set, Pixabay until PixabayApiKey is; Wikimedia and NASA need no
+// key. The order here is the order results are blended in. The download client follows no
 // redirects: the import only ever fetches from the provider's own image host.
 builder.Services.Configure<QuizAPI.Services.Media.Stock.StockImageOptions>(
     builder.Configuration.GetSection(QuizAPI.Services.Media.Stock.StockImageOptions.Section));
 builder.Services.AddHttpClient<QuizAPI.Services.Media.Stock.PexelsProvider>(QuizAPI.Services.Media.Stock.PexelsProvider.Configure);
+builder.Services.AddHttpClient<QuizAPI.Services.Media.Stock.PixabayProvider>(QuizAPI.Services.Media.Stock.Video.PixabayVideoProvider.Configure);
+builder.Services.AddHttpClient<QuizAPI.Services.Media.Stock.NasaProvider>(QuizAPI.Services.Media.Stock.Video.NasaVideoProvider.Configure);
 builder.Services.AddHttpClient<QuizAPI.Services.Media.Stock.WikimediaProvider>((sp, client) =>
     QuizAPI.Services.Media.Stock.WikimediaProvider.Configure(client,
         sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<QuizAPI.Services.Media.Stock.StockImageOptions>>().Value));
 builder.Services.AddTransient<QuizAPI.Services.Media.Stock.IStockImageProvider>(sp => sp.GetRequiredService<QuizAPI.Services.Media.Stock.WikimediaProvider>());
+builder.Services.AddTransient<QuizAPI.Services.Media.Stock.IStockImageProvider>(sp => sp.GetRequiredService<QuizAPI.Services.Media.Stock.PixabayProvider>());
 builder.Services.AddTransient<QuizAPI.Services.Media.Stock.IStockImageProvider>(sp => sp.GetRequiredService<QuizAPI.Services.Media.Stock.PexelsProvider>());
+builder.Services.AddTransient<QuizAPI.Services.Media.Stock.IStockImageProvider>(sp => sp.GetRequiredService<QuizAPI.Services.Media.Stock.NasaProvider>());
 builder.Services.AddHttpClient(QuizAPI.Services.Media.Stock.StockImageService.DownloadClient, (sp, client) =>
     {
         client.Timeout = TimeSpan.FromSeconds(20);

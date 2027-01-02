@@ -161,6 +161,11 @@ none. One gap: a change made inside the 400ms debounce hasn't been written yet, 
 that window reads as the last successful save. The redirect after a successful create calls
 `allowNavigation()` so the guard doesn't stop it. An untouched builder never prompts.
 
+**Editing a saved quiz** keeps no draft, but leaving with unsaved changes asks too ("Leave without
+saving?"), for both builders. Until 2027-01-02 it didn't: the guard was switched off together with the
+draft. `useHasChanged` compares the form with how it was opened, so changing something back counts as
+unchanged, and questions are compared by content (`sameContent`), since opening one rewrites its shape.
+
 Until 2026-11-15 the in-app half of that guard was silently off whenever the builder mounted
 together with the dashboard shell — opened from the public site, or after a reload. The shell's
 account overlay held an always-on `useBlocker` that registered after the builder's, and React

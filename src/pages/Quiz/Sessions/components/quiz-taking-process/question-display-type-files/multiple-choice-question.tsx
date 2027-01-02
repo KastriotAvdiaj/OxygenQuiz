@@ -101,7 +101,7 @@ export function MultipleChoiceQuestion({
   return (
     // Compact base spacing/padding: phones must fit question + options + submit
     // in one viewport (docs/RESPONSIVE.md).
-    <div className="space-y-3 sm:space-y-6 short:space-y-3">
+    <div className="space-y-3 sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] short:space-y-3">
       {/* Selection-mode indicator — tells the user how many options to pick */}
       <div className="flex justify-center">
         <span

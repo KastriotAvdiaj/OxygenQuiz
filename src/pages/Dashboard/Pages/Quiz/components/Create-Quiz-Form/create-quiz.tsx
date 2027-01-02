@@ -53,6 +53,7 @@ import { Quiz } from "@/types/quiz-types";
 import { useUser } from "@/lib/Auth";
 import { PickedEditNotice, editUnpicks } from "@/features/reports/components/picked-edit-notice";
 import { useDraftAutosave } from "@/hooks/use-draft-autosave";
+import { useHasChanged } from "@/hooks/use-has-changed";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { DraftSavedIndicator, LeaveUnfinishedQuizDialog } from "../draft-notices";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/use-media-query";
@@ -369,6 +370,7 @@ const CreateQuizForm = ({
   const updateQuizMutation = useUpdateQuiz({
     mutationConfig: {
       onSuccess: () => {
+        allowNavigationRef.current();
         addNotification({
           type: "success",
           title: "Success",
@@ -827,8 +829,24 @@ const CreateQuizForm = ({
           questions: getQuestionsWithSettings(),
         };
 
-        const hasUnsavedWork =
-          draftsEnabled && isManualQuizDraftWorthKeeping(draftCandidate);
+        // Editing a saved quiz: anything different from how it was opened. A question is compared by
+        // content, because opening one already rewrites it in the editable shape (edit-copy.ts).
+        const editChanged = useHasChanged({
+          form: draftCandidate.form,
+          questions: draftCandidate.questions.map(({ question, settings }) => {
+            const original = getInPlaceOriginal(question.id);
+            return {
+              id: question.id,
+              timeLimitInSeconds: settings.timeLimitInSeconds,
+              pointSystem: settings.pointSystem,
+              edited: original !== undefined && isDraftShape(question) && !sameContent(question, original),
+            };
+          }),
+        });
+
+        const hasUnsavedWork = isEditMode
+          ? editChanged
+          : draftsEnabled && isManualQuizDraftWorthKeeping(draftCandidate);
 
         const { savedAt: draftSavedAt, discard: discardDraft } =
           useDraftAutosave<ManualQuizDraft>({
@@ -846,9 +864,8 @@ const CreateQuizForm = ({
 
         discardDraftRef.current = discardDraft;
 
-        // Leaving with typed work asks first. Armed only while there is something worth
-        // keeping, so an untouched builder never prompts; off in edit mode and AI review, which
-        // keep no draft here.
+        // Leaving with typed work asks first. Armed only while there is something to lose, so an
+        // untouched builder never prompts; off in AI review, where the wizard keeps the work.
         const {
           showLeaveDialog,
           confirmNavigation,
@@ -903,6 +920,7 @@ const CreateQuizForm = ({
                 onConfirm={confirmNavigation}
                 onCancel={cancelNavigation}
                 draftSaved={draftSavedAt !== null}
+                isEdit={isEditMode}
               />
               <QuizOverview
                 flow={aiImportMode ? "ai" : "build"}
@@ -977,6 +995,7 @@ const CreateQuizForm = ({
               onConfirm={confirmNavigation}
               onCancel={cancelNavigation}
               draftSaved={draftSavedAt !== null}
+              isEdit={isEditMode}
             />
             <MixedQuestionsNotice />
 

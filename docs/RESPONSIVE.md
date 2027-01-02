@@ -172,13 +172,19 @@ into a form that filled a laptop column edge to edge while passing every breakpo
 
 Two traps found while unpicking it, both worth checking before you trust any size class:
 
-- The Sign In button was `py-6 xs:py-4`, and **`xs` is not a breakpoint in
-  `tailwind.config.js`** — so that step had never applied and the button carried 24px of padding
+- The Sign In button was `py-6 xs:py-4`, and **`xs` was not a breakpoint in
+  `tailwind.config.js`** then (it is since 2027-01-02: 480px) — so that step had never applied and the button carried 24px of padding
   at every width. An undefined variant fails silently; Tailwind just doesn't emit the rule.
 - Several of those ramps sat on `<Input variant="minimal">`, whose plain-CSS rule in
   `global.css` overrides padding, height and font-size outright. They were inert, and reading
   them off the element is how the field's height got misdiagnosed. If you are explaining a
   component's size from its class list, first confirm those classes are the ones in effect.
+
+## `xs:`, and why `min-[480px]:` does nothing
+
+`xs:` starts at 480px, below `sm`. Never write `min-[…px]:` or `max-[…px]:`: because `short` is a raw
+screen, Tailwind drops those variants without a word. The catalogue's `min-[480px]:grid-cols-2` was never
+in the CSS, so one card filled the row on every window under 1024px until 2027-01-02.
 
 ## Short viewports: the `short:` variant
 

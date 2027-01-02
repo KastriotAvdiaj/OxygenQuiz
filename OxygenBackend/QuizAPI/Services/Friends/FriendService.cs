@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
 using QuizAPI.Controllers.Notifications.Services;
+using QuizAPI.Controllers.Users.Services.UserStatsService;
 using QuizAPI.DTOs.Friends;
 using QuizAPI.Exceptions;
 using QuizAPI.Hubs;
@@ -14,6 +15,7 @@ namespace QuizAPI.Services.Friends
     public interface IFriendService
     {
         Task<FriendsOverviewDTO> GetOverviewAsync(Guid userId, CancellationToken ct = default);
+        Task<FriendProfileDTO> GetProfileAsync(Guid userId, Guid friendId, CancellationToken ct = default);
         Task<IReadOnlyList<FoundUserDTO>> SearchAsync(Guid userId, string? name, CancellationToken ct = default);
         Task<FriendRequestResultDTO> RequestAsync(Guid userId, SendFriendRequestDTO dto, CancellationToken ct = default);
         Task AcceptAsync(Guid userId, Guid otherId, CancellationToken ct = default);
@@ -29,7 +31,8 @@ namespace QuizAPI.Services.Friends
     /// </summary>
     public class FriendService(
         IFriendRepository friends, IUserRepository users, INotificationService notifications, TimeProvider clock,
-        OnlineUsers online, IQuizSessionManager lobbies, IHubContext<NotificationHub, INotificationClient> hub)
+        OnlineUsers online, IQuizSessionManager lobbies, IHubContext<NotificationHub, INotificationClient> hub,
+        IUserStatsService plays, IMatchRepository matches)
         : IFriendService
     {
         /// <summary>
@@ -49,6 +52,30 @@ namespace QuizAPI.Services.Friends
             var overview = await friends.GetOverviewAsync(userId, ct);
             foreach (var friend in overview.Friends) friend.Online = online.IsOnline(friend.UserId);
             return overview;
+        }
+
+        /// <summary>
+        /// For friends only. Everyone else gets the same 404, whether the account exists or not, so an
+        /// id can't be used to find out.
+        /// </summary>
+        public async Task<FriendProfileDTO> GetProfileAsync(Guid userId, Guid friendId, CancellationToken ct = default)
+        {
+            var pair = await friends.FindAsync(userId, friendId, ct);
+            var friend = pair?.AcceptedAt is null ? null : await users.GetByIdAsync(friendId, ct: ct);
+            if (friend is null)
+                throw new NotFoundException("You're not friends with this player.");
+
+            var played = (await plays.GetUserQuizStatsAsync(friendId, ct: ct)).Data
+                ?? throw new InvalidOperationException("A friend's quiz stats could not be computed.");
+            var won = await matches.GetStatsForUserAsync(friendId, ct);
+            return new FriendProfileDTO
+            {
+                UserId = friend.Id, Username = friend.Username, ProfileImageUrl = friend.ProfileImageUrl,
+                FriendsSince = pair!.AcceptedAt!.Value, JoinedAt = friend.DateRegistered,
+                QuizzesPlayed = played.QuizzesPlayed,
+                QuestionsAnswered = played.TotalQuestionsAnswered, CorrectAnswers = played.TotalCorrectAnswers,
+                MatchesPlayed = won.Played, MatchesWon = won.Won, MatchesTied = won.Tied,
+            };
         }
 
         /// <summary>

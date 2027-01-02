@@ -43,13 +43,31 @@ namespace QuizAPI.Services.Media.Stock
 
         public async Task<StockSearchResultDTO> SearchAsync(string query, int page, CancellationToken ct)
         {
-            var offset = (page - 1) * _o.PageSize;
-            using var doc = await GetJsonAsync(
-                "action=query&format=json&formatversion=2&generator=search&gsrnamespace=6" +
-                $"&gsrsearch={Uri.EscapeDataString(query)}&gsrlimit={_o.PageSize}&gsroffset={offset}" +
-                $"&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth={ThumbEdge}" +
-                $"&iiextmetadatafilter={Uri.EscapeDataString(MetadataFields)}", ct);
-            var root = doc.RootElement;
+            // Commons sheds full-text searches first when it is overloaded, while a search of titles alone
+            // still gets through (2027-01-01: 0 of 10 against 9 of 10). First page only, and no "more":
+            // the two searches page differently. Nothing in the titles isn't "no image" — it's still busy.
+            StockSearchResultDTO? byTitle = null;
+            using var doc = await GetJsonAsync(SearchQuery(query, page), ct);
+            if (page == 1 && !query.Contains('"') && IsBusy(doc.RootElement))
+            {
+                using var titles = await GetJsonAsync(SearchQuery($"intitle:\"{query}\"", page), ct);
+                ThrowIfError(titles.RootElement);
+                byTitle = ToResult(titles.RootElement, page);
+                byTitle.HasMore = false;
+            }
+            if (byTitle is { Items.Count: > 0 }) return byTitle;
+            ThrowIfError(doc.RootElement);
+            return ToResult(doc.RootElement, page);
+        }
+
+        private string SearchQuery(string search, int page) =>
+            "action=query&format=json&formatversion=2&generator=search&gsrnamespace=6" +
+            $"&gsrsearch={Uri.EscapeDataString(search)}&gsrlimit={_o.PageSize}&gsroffset={(page - 1) * _o.PageSize}" +
+            $"&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth={ThumbEdge}" +
+            $"&iiextmetadatafilter={Uri.EscapeDataString(MetadataFields)}";
+
+        private StockSearchResultDTO ToResult(JsonElement root, int page)
+        {
 
             var ranked = new List<(int Rank, StockImageDTO Item)>();
             foreach (var p in Pages(root))
@@ -85,6 +103,7 @@ namespace QuizAPI.Services.Media.Stock
                 $"action=query&format=json&formatversion=2&pageids={pageId}" +
                 $"&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth={_o.DownloadEdge}" +
                 $"&iiextmetadatafilter={Uri.EscapeDataString(MetadataFields)}", ct);
+            ThrowIfError(doc.RootElement);
 
             var page = Pages(doc.RootElement).FirstOrDefault();
             if (page.ValueKind != JsonValueKind.Object) return null;
@@ -179,6 +198,22 @@ namespace QuizAPI.Services.Media.Stock
 
         private static int Int(JsonElement e, string key) =>
             e.TryGetProperty(key, out var v) && v.TryGetInt32(out var i) ? i : 0;
+
+        /// <summary>
+        /// MediaWiki reports its own errors with status 200 and an <c>error</c> object. Read as an
+        /// answer, "search is too busy" looks like "nothing found" — and was cached as that for an hour.
+        /// </summary>
+        public static void ThrowIfError(JsonElement root)
+        {
+            if (!root.TryGetProperty("error", out _)) return;
+            throw new ServiceUnavailableException(IsBusy(root)
+                ? "Wikimedia Commons is busy right now — try again in a few minutes."
+                : "Wikimedia Commons couldn't answer that. Try again in a moment.");
+        }
+
+        private static bool IsBusy(JsonElement root) =>
+            PexelsProvider.Str(root, "error", "code") is { } code
+            && (code.Contains("too-busy") || code is "ratelimited" or "maxlag");
 
         private async Task<JsonDocument> GetJsonAsync(string query, CancellationToken ct)
         {

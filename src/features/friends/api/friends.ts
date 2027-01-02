@@ -41,6 +41,26 @@ export const friendsQueryOptions = () =>
 export const useFriends = ({ live = false } = {}) =>
   useQuery({ ...friendsQueryOptions(), ...(live && { refetchInterval: 15_000, refetchOnMount: "always" as const }) });
 
+/** A friend's own page: no "last played", as there is no "last seen". */
+export type FriendProfile = Pick<FriendUser, "userId" | "username" | "profileImageUrl"> & {
+  friendsSince: string;
+  joinedAt: string;
+  quizzesPlayed: number;
+  questionsAnswered: number;
+  correctAnswers: number;
+  matchesPlayed: number;
+  matchesWon: number;
+  matchesTied: number;
+};
+
+/** The profile shows its own error. */
+export const useFriendProfile = (userId: string) =>
+  useQuery({
+    queryKey: friendKeys.profile(userId),
+    queryFn: async () => (await api.get(`/friends/${userId}/profile`, { skipErrorToast: true })).data as FriendProfile,
+    retry: false,
+  });
+
 /** Someone a name search found. `exact`: it is the name that was typed, not one close to it. */
 export type FoundUser = Pick<FriendUser, "userId" | "username" | "profileImageUrl"> & { exact: boolean };
 

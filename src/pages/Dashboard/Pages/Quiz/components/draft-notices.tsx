@@ -85,10 +85,13 @@ interface LeaveUnfinishedQuizDialogProps {
    * store: leaving really would lose the work, and the dialog has to say so.
    */
   draftSaved: boolean;
+  /** Editing a saved quiz: no draft is kept, so leaving always loses the changes. */
+  isEdit?: boolean;
 }
 
 /**
- * Shown when the author tries to leave the manual or board builder with typed work on it.
+ * Shown when the author tries to leave the manual or board builder with typed work on it, or a saved
+ * quiz with unsaved changes (nothing did in edit mode until 2027-01-02).
  * Driven by `useNavigationGuard`; a reload or tab close gets the browser's own prompt instead.
  *
  * Two short paragraphs in one style: what's at stake (the quiz doesn't exist yet), then what
@@ -102,6 +105,7 @@ export const LeaveUnfinishedQuizDialog = ({
   onConfirm,
   onCancel,
   draftSaved,
+  isEdit = false,
 }: LeaveUnfinishedQuizDialogProps) => (
   <ConfirmationDialog
     isOpen={isOpen}
@@ -109,7 +113,7 @@ export const LeaveUnfinishedQuizDialog = ({
       // Escape and the overlay mean "stay" — the safe reading of an ambiguous gesture.
       if (!open) onCancel();
     }}
-    title="Leave this quiz unfinished?"
+    title={isEdit ? "Leave without saving?" : "Leave this quiz unfinished?"}
     cancelButtonText="Keep editing"
     confirmButton={
       <LiftedButton
@@ -124,13 +128,17 @@ export const LeaveUnfinishedQuizDialog = ({
       </LiftedButton>
     }
   >
-    <div className="space-y-2">
-      <p>This quiz isn't created until you finish it.</p>
-      <p>
-        {draftSaved
-          ? "Your progress is saved in this browser for 7 days, so you can pick up where you left off."
-          : "Your progress couldn't be saved in this browser, so leaving now will lose it."}
-      </p>
-    </div>
+    {isEdit ? (
+      <p>Your changes to this quiz aren't saved yet. If you leave now, you'll lose them.</p>
+    ) : (
+      <div className="space-y-2">
+        <p>This quiz isn't created until you finish it.</p>
+        <p>
+          {draftSaved
+            ? "Your progress is saved in this browser for 7 days, so you can pick up where you left off."
+            : "Your progress couldn't be saved in this browser, so leaving now will lose it."}
+        </p>
+      </div>
+    )}
   </ConfirmationDialog>
 );

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Undo2, Users, X } from "lucide-react";
+import { Check, MessageCircle, Undo2, Users, X } from "lucide-react";
 import { isSameDay, subDays } from "date-fns";
 import { LiftedButton } from "@/common/LiftedButton";
 import { BlobLoader, Button } from "@/components/ui";
@@ -15,16 +15,17 @@ import { FriendAvatar } from "./friend-avatar";
 import { FriendConfirmDialog, FriendMenu, type Confirming } from "./friend-menu";
 import { FriendSearch } from "./friend-search";
 import { PlayButton } from "./play-button";
+import { RoundAction } from "./round-action";
 
 /**
  * The search box and everyone under it (docs/auth/friends.md): what is waiting on you, then who is
- * online, then the rest. `manage` is the Friends page, which adds each person's menu, the requests
+ * online, then the rest. `manage` is the Friends page, which adds each person's profile and menu, the requests
  * you sent and who you blocked; the panel leaves those out.
  */
 export const FriendsLists = ({ manage = false }: { manage?: boolean }) => {
   const { data, isError } = useFriends({ live: true });
   const overview = useMessagesOverview();
-  const openChat = useFriendsPanel((s) => s.openChat);
+  const { openChat, openProfile } = useFriendsPanel();
   const cancel = useRemoveFriend();
   const unblock = useUnblockUser();
   const [typed, setTyped] = useState("");
@@ -56,10 +57,14 @@ export const FriendsLists = ({ manage = false }: { manage?: boolean }) => {
           user={f}
           chat={canChat ? chatOf(f.userId) : undefined}
           idle={canChat ? "Say hi" : `Friends since ${formatDate(f.since)}`}
-          onOpen={canChat ? () => openChat(f.userId) : undefined}
+          // The panel is where you write; the page is about the people, so there a row is the person.
+          onOpen={manage ? () => openProfile(f.userId) : canChat ? () => openChat(f.userId) : undefined}
           actions={
             <>
-              {online && <PlayButton user={f} compact={manage} />}
+              {online && <PlayButton user={f} />}
+              {manage && canChat && (
+                <RoundAction icon={MessageCircle} label={`Message ${f.username}`} tooltip="Message" onClick={() => openChat(f.userId)} />
+              )}
               {menu(f, true)}
             </>
           }

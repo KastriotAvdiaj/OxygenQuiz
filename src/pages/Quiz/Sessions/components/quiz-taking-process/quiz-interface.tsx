@@ -333,7 +333,7 @@ export function QuizInterface({
           scroll container, which would clip the feedback panel and the timer's glow. clip just
           clips, so a card sliding out cannot give the app shell a horizontal scrollbar
           (docs/RESPONSIVE.md — the page body never scrolls sideways). */}
-      <div className="flex-1 flex items-center justify-center overflow-x-clip px-3 py-3 sm:px-4 sm:py-6 md:py-8 short:py-2">
+      <div className="flex-1 flex items-center justify-center overflow-x-clip px-3 py-3 sm:px-4 sm:py-[clamp(0.5rem,2dvh,2rem)] short:py-2">
         {/* Wide, so the question and answers can be large. A video keeps the old width: its height
             follows it, and a wider one would push its controls off a laptop screen. */}
         <div className={cn("w-full", isVideo ? "max-w-3xl" : "max-w-5xl")}>
@@ -346,7 +346,7 @@ export function QuizInterface({
             {currentQuestion ? (
               <motion.div
                 key={currentQuestion.quizQuestionId}
-                className="space-y-3 sm:space-y-6 short:space-y-3"
+                className="space-y-3 sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] short:space-y-3"
                 initial={enterFrom}
                 animate={settled}
                 exit={dealtAway}

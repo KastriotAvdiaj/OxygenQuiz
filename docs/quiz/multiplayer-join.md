@@ -56,7 +56,8 @@ and the join — so `JoinSession` re-runs the same conditions and remains the re
 **An invite link can't be checked first** — there's no dialog, the lobby route is the landing page.
 The auto-join runs, and on failure `LobbyPageView` still falls through to `JoinForm`, which now
 leads with "Couldn't join that lobby", the reason, and a link back to `/multiplayer-menu` rather
-than rendering as a bare code form.
+than rendering as a bare code form. *Try again* keeps that screen up while it runs: the error is cleared
+only once the join works. Cleared at the start, the heading and the link vanished and came back, and the card jumped.
 
 **The reason survives the trip.** `AddParticipantAsync` throws `SessionJoinException` (reason +
 message); `QuizHub.JoinSession` converts it to `HubException`, the only exception type SignalR

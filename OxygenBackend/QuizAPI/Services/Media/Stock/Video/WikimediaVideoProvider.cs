@@ -164,7 +164,10 @@ namespace QuizAPI.Services.Media.Stock.Video
                     ? "Wikimedia Commons is busy right now — try again later, or search another library."
                     : "Wikimedia Commons couldn't be reached. Try again in a moment.");
             await using var body = await response.Content.ReadAsStreamAsync(ct);
-            return await JsonDocument.ParseAsync(body, cancellationToken: ct);
+            var doc = await JsonDocument.ParseAsync(body, cancellationToken: ct);
+            try { WikimediaProvider.ThrowIfError(doc.RootElement); }
+            catch { doc.Dispose(); throw; }
+            return doc;
         }
 
         /// <summary>

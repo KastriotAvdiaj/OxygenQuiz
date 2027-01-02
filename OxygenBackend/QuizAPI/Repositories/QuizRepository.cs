@@ -165,6 +165,15 @@ namespace QuizAPI.Repositories
                 .Select(QuizMappers.ProjectSummary)
                 .FirstOrDefaultAsync(ct);
 
+        public async Task<HashSet<int>> GetFinishedQuizIdsAsync(
+            Guid userId, IReadOnlyCollection<int> quizIds, CancellationToken ct = default) =>
+            (await _context.QuizSessions.AsNoTracking()
+                .Where(s => s.UserId == userId && quizIds.Contains(s.QuizId)
+                    && s.IsCompleted && s.AbandonedAt == null)
+                .Select(s => s.QuizId)
+                .Distinct()
+                .ToListAsync(ct)).ToHashSet();
+
         public Task<bool> HasWhatHappensNextAsync(int quizId, CancellationToken ct = default) =>
             _context.QuizQuestions.IgnoreQueryFilters()
                 .AnyAsync(qq => qq.QuizId == quizId && qq.RemovedInVersion == null

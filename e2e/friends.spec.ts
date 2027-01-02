@@ -121,9 +121,15 @@ test("a player presses Play beside an online friend, and both end up in one lobb
     await admin.befriend(player, friendPlayer);
     const friend = await friendContext.newPage();
     await friend.goto("/choose-mode");
+    // Their profile, from the Friends page: the one page whose numbers are somebody else's.
+    await host.goto("/my-dashboard/friends");
+    await host.getByRole("button", { name: new RegExp(`^${friendPlayer.username}`) }).click();
+    await expect(host.getByRole("dialog", { name: "Profile" }).getByText("quizzes played")).toBeVisible();
+
     await host.goto("/choose-mode");
     await host.getByRole("banner").getByRole("button", { name: /^Friends/ }).click();
     await host.getByRole("button", { name: `Play with ${friendPlayer.username}` }).click({ timeout: 20_000 });
+    await host.getByRole("dialog", { name: `Play with ${friendPlayer.username}?` }).getByRole("button", { name: "Open lobby" }).click();
 
     await expect(host.getByRole("button", { name: "Choose a quiz" })).toBeVisible();
     await expect(host.getByRole("dialog")).toBeHidden();

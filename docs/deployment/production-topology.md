@@ -384,7 +384,7 @@ never did. ffmpeg itself is in the API image (`OxygenBackend/QuizAPI/Dockerfile`
    cut*; within seconds the editor says *Video ready*, and its stop frame loads from
    `https://media.oxygenquiz.com/images/`.
 
-### Free images (Wikimedia Commons, Pexels)
+### Free images (Wikimedia Commons, Pixabay, Pexels, NASA)
 
 - **Wikimedia token** (optional; set it if the picker says "Wikimedia Commons is busy"): create an
   owner-only OAuth 2.0 consumer for Wikimedia Commons with *Basic rights* only at
@@ -392,12 +392,12 @@ never did. ffmpeg itself is in the API image (`OxygenBackend/QuizAPI/Dockerfile`
   token** in `.env.prod` as `WIKIMEDIA_ACCESS_TOKEN=…`. Use a separate consumer for development
   (user-secrets `Media:Stock:WikimediaAccessToken`), so either can be revoked alone.
 - **Pexels key:** `PEXELS_API_KEY=…` from pexels.com/api. *As of 2026-10-25 Pexels has paused new
-  keys;* without one the picker and AI pictures use Commons only. Once you have a key, Pexels lifts
+  keys;* without one the picker and AI pictures use the other sources. Once you have a key, Pexels lifts
   its 200-an-hour limit after seeing the credit — send screenshots of an imported image's credit in
   the editor and of the ⓘ open at play time.
 - **Pixabay key:** `PIXABAY_API_KEY=…` — free, shown at pixabay.com/api/docs once signed in. Used for
-  free videos in the Video question editor only (not images); without it Pixabay is left out of the
-  library switch. See [`../media/free-video-sources.md`](../media/free-video-sources.md) §2.2.
+  the image picker, AI pictures and free videos; without it Pixabay is left out of all three. NASA needs
+  no key. See [`../media/free-video-sources.md`](../media/free-video-sources.md) §2.2.
 
 Both take effect on the next `up -d` with `--env-file .env.prod`.
 

@@ -1,40 +1,39 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowDown, Images, Loader2, Search } from "lucide-react";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { LiftedButton } from "@/common/LiftedButton";
 import { apiErrorMessage } from "@/lib/Api-client";
 import { cn } from "@/utils/cn";
 import {
   MAX_STOCK_QUERY,
   useImportStockImage,
-  useStockProviders,
   useStockSearch,
   type StockImage,
   type StockProviderId,
 } from "../api/stock-images";
 import type { MediaAsset } from "../api/upload-media";
 
-/** Wikimedia first: flags, landmarks, people and artworks are what quiz questions are about. */
-const ORDER: StockProviderId[] = ["wikimedia", "pexels"];
-/**
- * What each source is for, not whose it is — the chooser doesn't name brands. The credit on each
- * image still names its source: that is a licence condition, not a menu label.
- */
-const LABEL: Record<StockProviderId, string> = { wikimedia: "Reference", pexels: "Photos" };
+/** Named on every result: Pixabay's API terms ask for it wherever its results are shown. */
+const SOURCE: Record<StockProviderId, string> = {
+  wikimedia: "Wikimedia Commons",
+  pixabay: "Pixabay",
+  pexels: "Pexels",
+  nasa: "NASA",
+};
+
+const caption = (image: StockImage) =>
+  image.author?.includes(SOURCE[image.provider]) // "NASA/Bill Ingalls" has said it already
+    ? image.author
+    : `${image.author ?? "Unknown author"} · ${SOURCE[image.provider]}`;
 
 /**
- * Search free images and import the chosen one (docs/media/media-pipeline.md, "Outside sources").
+ * Search every free image source at once and import the chosen one (docs/media/media-pipeline.md, "Outside sources").
  * The add-media dialog's second tab. Importing stores the image as ours, with its credit.
  */
 export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) => void }) {
-  const providers = useStockProviders();
-  const available = ORDER.filter((id) => providers.data?.some((p) => p.id === id && p.enabled));
-  const [chosen, setChosen] = useState<StockProviderId>("wikimedia");
-  const provider = available.includes(chosen) ? chosen : (available[0] ?? "wikimedia");
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
-  const search = useStockSearch(provider, query);
+  const search = useStockSearch(query);
   const importImage = useImportStockImage();
   const [importingId, setImportingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +42,7 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
   // not all succeed) is dropped from the grid rather than shown as a broken image.
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
   const items = (search.data?.pages.flatMap((p) => p.items) ?? []).filter((i) => !broken.has(`${i.provider}-${i.id}`));
+  const unavailable = [...new Set(search.data?.pages.flatMap((p) => p.unavailable) ?? [])];
 
   const choose = (image: StockImage) => {
     setError(null);
@@ -56,17 +56,6 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {available.length > 1 && (
-        <SegmentedControl
-          aria-label="Kind of image"
-          value={provider}
-          onValueChange={(v) => {
-            setChosen(v);
-            setError(null);
-          }}
-          options={available.map((id) => ({ value: id, label: LABEL[id] }))}
-        />
-      )}
       <form
         role="search"
         className="flex gap-2"
@@ -77,6 +66,8 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
           e.stopPropagation();
           // Never a dead button: an empty search says what's missing (CLAUDE.md, forms).
           setError(draft.trim() ? null : "Type what you're looking for — a place, a thing, a person.");
+          // The same words again is "try again" when a source didn't answer; setQuery alone does nothing.
+          if (draft.trim() && draft.trim() === query && (search.isError || unavailable.length > 0)) void search.refetch();
           setQuery(draft.trim());
         }}
       >
@@ -90,7 +81,7 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
               setDraft(e.target.value);
               setError(null);
             }}
-            placeholder={provider === "wikimedia" ? "e.g. flag of Kosovo, Eiffel Tower" : "e.g. mountain lake, coffee"}
+            placeholder="e.g. flag of Kosovo, galaxy, coffee"
             aria-label="Search free images"
             className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
@@ -141,7 +132,7 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
                   type="button"
                   onClick={() => choose(image)}
                   disabled={importImage.isPending}
-                  title={[image.title, image.author, image.license].filter(Boolean).join(" · ")}
+                  title={[image.title, caption(image), image.license].filter(Boolean).join(" · ")}
                   className={cn(
                     "group relative block aspect-square w-full overflow-hidden rounded-lg border bg-muted transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     importImage.isPending && importingId !== image.id ? "opacity-50" : "hover:shadow-md",
@@ -156,7 +147,7 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
                     className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                   />
                   <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-1.5 pb-1 pt-4 text-left text-[10px] text-white">
-                    {image.author ?? "Unknown author"}
+                    {caption(image)}
                   </span>
                   {importingId === image.id && (
                     <span className="absolute inset-0 flex items-center justify-center bg-background/60">
@@ -167,6 +158,16 @@ export function StockSearchPanel({ onPicked }: { onPicked: (asset: MediaAsset) =
               </li>
             ))}
           </ul>
+        )}
+        {items.length > 0 && unavailable.length > 0 && (
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.15 }}
+            className="pt-3 text-center text-xs text-muted-foreground"
+          >
+            {unavailable.join(" and ")} didn’t answer. Search again in a moment for more.
+          </motion.p>
         )}
         {search.hasNextPage && (
           <div className="flex justify-center pt-3">

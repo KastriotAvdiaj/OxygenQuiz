@@ -28,8 +28,8 @@ namespace QuizAPI.Repositories
             // The driver refuses to guess how a Guid is stored.
             BsonSerializer.TryRegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
 
-        public Task<PrivateConversation?> AddAsync(Guid from, Guid to, ChatMessage message, CancellationToken ct = default) =>
-            RunAsync<PrivateConversation?>(async c =>
+        public Task AddAsync(Guid from, Guid to, ChatMessage message, CancellationToken ct = default) =>
+            RunAsync(async c =>
             {
                 var (a, b) = Friendship.Key(from, to);
                 message.ConversationId = PrivateConversation.Key(from, to);
@@ -43,9 +43,8 @@ namespace QuizAPI.Repositories
                     .Set(x => x.LastMessageId, message.Id)
                     .Set(x => x.LastMessageAt, message.SentAt)
                     .Set(from == a ? x => x.ReadUpToA : x => x.ReadUpToB, message.Id);
-                return await c.Conversations.FindOneAndUpdateAsync<PrivateConversation>(
-                    x => x.Id == message.ConversationId, update,
-                    new() { IsUpsert = true, ReturnDocument = ReturnDocument.Before }, ct);
+                return await c.Conversations.UpdateOneAsync(
+                    x => x.Id == message.ConversationId, update, new UpdateOptions { IsUpsert = true }, ct);
             }, ct);
 
         public Task<PrivateConversation?> FindConversationAsync(Guid one, Guid other, CancellationToken ct = default)

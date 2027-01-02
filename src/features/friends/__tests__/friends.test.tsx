@@ -33,6 +33,8 @@ const answer = (over: Partial<FriendsOverview> = {}) =>
     // A chat opened from the list: what it shows is conversation.test.tsx's business.
     if (url.startsWith("/messages/"))
       return { data: { userId: url.slice(10), username: url.slice(13), age: "Allowed", closedBecause: null, messages: [], hasOlder: false } };
+    if (url.endsWith("/profile"))
+      return { data: { userId: "id-ona", username: "ona", friendsSince: "2026-12-01T10:00:00Z", joinedAt: "2026-01-05T10:00:00Z", quizzesPlayed: 12, questionsAnswered: 40, correctAnswers: 30, matchesPlayed: 4, matchesWon: 1, matchesTied: 1 } };
     if (url !== "/messages") return { data: { friends: [], received: [], sent: [], blocked: [], ...over } };
     if (!messages) throw new Error("the message store is down");
     return { data: messages };
@@ -46,7 +48,7 @@ const show = (ui: React.ReactNode) =>
 beforeEach(() => {
   messages = { age: "Allowed", conversations: [] };
   found = {};
-  useFriendsPanel.setState({ isOpen: false, chatWith: null, inviteOnArrival: null });
+  useFriendsPanel.setState({ isOpen: false, chatWith: null, profileOf: null, inviteOnArrival: null });
   lobby.currentLobby.mockReset().mockReturnValue(null);
   lobby.createSession.mockReset().mockResolvedValue(undefined);
   Object.values(calls).forEach((c) => c.mockReset().mockResolvedValue({ data: {} }));
@@ -98,7 +100,7 @@ describe("FriendsPage", () => {
       show(<FriendsPage />);
       expect(await screen.findByText("ben")).toBeInTheDocument();
       await waitFor(() => expect(calls.get).toHaveBeenCalledWith("/messages", expect.anything()));
-      expect(screen.queryByRole("button", { name: /^ben/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Message ben" })).toBeNull();
     },
   );
 
@@ -248,6 +250,9 @@ describe("the friends panel", () => {
   });
 });
 
+const confirmPlay = async (title: string, action: string) =>
+  userEvent.click(within(await screen.findByRole("dialog", { name: title })).getByRole("button", { name: action }));
+
 describe("Play", () => {
   const Where = () => <p data-testid="path">{useLocation().pathname}</p>;
   const panel = (at: string) =>
@@ -266,6 +271,8 @@ describe("Play", () => {
     panel("/multiplayer/lobby/ROOM01");
     await userEvent.click(await screen.findByRole("button", { name: "Play with ona" }));
     expect(screen.queryByRole("button", { name: "Play with off" })).toBeNull();
+    expect(calls.post).not.toHaveBeenCalled(); // says what it will do first
+    await confirmPlay("Invite ona?", "Send invite");
     expect(calls.post.mock.calls).toEqual([["/friends/id-ona/lobby-invite", { roomCode: "ROOM01" }]]);
     expect(lobby.createSession).not.toHaveBeenCalled();
   });
@@ -274,6 +281,8 @@ describe("Play", () => {
     lobby.currentLobby.mockReturnValue("OLD001"); // opened, but its page was never reached
     panel("/choose-mode");
     await userEvent.click(await screen.findByRole("button", { name: "Play with ona" }));
+    expect(lobby.createSession).not.toHaveBeenCalled();
+    await confirmPlay("Play with ona?", "Open lobby");
     const roomCode = lobby.createSession.mock.calls[0][0] as string;
     await waitFor(() => expect(screen.getByTestId("path")).toHaveTextContent(`/multiplayer/lobby/${roomCode}`));
     await waitFor(() => expect(calls.post.mock.calls).toEqual([["/friends/id-ona/lobby-invite", { roomCode }]]));
@@ -284,9 +293,35 @@ describe("Play", () => {
     lobby.createSession.mockRejectedValue(new Error("Not connected to server."));
     panel("/choose-mode");
     await userEvent.click(await screen.findByRole("button", { name: "Play with ona" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Play with ona" })).toBeEnabled());
+    await confirmPlay("Play with ona?", "Open lobby");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open lobby" })).toBeEnabled()); // to try again
     expect(calls.post).not.toHaveBeenCalled();
     expect(screen.getByTestId("path")).toHaveTextContent("/choose-mode");
+  });
+});
+
+describe("a friend's profile", () => {
+  it("opens from their row on the Friends page, and leads to the chat", async () => {
+    answer({ friends: [{ ...person("ona"), online: true }] });
+    show(<><FriendsPage /><FriendsPanel /></>);
+    await screen.findByRole("button", { name: "Message ona" });
+    await userEvent.click(screen.getByRole("button", { name: /^ona/ }));
+    const panel = within(await screen.findByRole("dialog", { name: "Profile" }));
+    expect(await panel.findByText("75% of answers correct")).toBeInTheDocument();
+    expect(panel.getByRole("region", { name: "Matches" })).toHaveTextContent("4matches played25% of matches won");
+    await userEvent.click(panel.getByRole("button", { name: "Message" }));
+    expect(useFriendsPanel.getState()).toMatchObject({ chatWith: "id-ona", profileOf: null });
+  });
+
+  it("goes back to the chat it was opened from, and shows nothing once you aren't friends", async () => {
+    answer();
+    useFriendsPanel.getState().openChat("id-ona");
+    useFriendsPanel.getState().openProfile("id-ona");
+    show(<FriendsPanel />);
+    expect(await screen.findByText("You're not friends any more.")).toBeInTheDocument();
+    expect(screen.queryByText(/of answers correct/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(useFriendsPanel.getState()).toMatchObject({ isOpen: true, chatWith: "id-ona", profileOf: null });
   });
 });
 

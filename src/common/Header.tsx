@@ -205,7 +205,7 @@ const Header = ({ BackgroundColor }: HeaderProps) => {
         {currentUser && <NotificationBell />}
         {/* Sound is controlled from user settings — the header toggle was
             removed on purpose; don't re-add it. */}
-        <ModeToggle className="rounded-[2rem] h-8 px-1.5 sm:h-10 sm:px-2" />
+        <ModeToggle className="h-8 w-8 rounded-full border-0 p-0 shadow-none hover:bg-accent/50 sm:h-9 sm:w-9" />
         <div className="hidden sm:block">
           <Divider orientation="vertical" thickness="1px" length="24px" />
         </div>

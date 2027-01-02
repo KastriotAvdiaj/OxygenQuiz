@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useNotifications } from "@/common/Notifications";
 import { useDraftAutosave } from "@/hooks/use-draft-autosave";
+import { useHasChanged } from "@/hooks/use-has-changed";
 import { useNavigationGuard } from "@/hooks/use-navigation-guard";
 import { useUser } from "@/lib/Auth";
 import type { StoredDraft } from "@/lib/drafts/draft-storage";
@@ -95,7 +96,7 @@ type AssociationBoardFormProps = {
  * the board is already on the server, and a local copy would race the 409 that protects it.
  * A restored board is shown as it was, with no notice — the half-built board speaks for itself.
  *
- * <b>Leaving.</b> While a new board has typed work on it, leaving asks first
+ * <b>Leaving.</b> While a new board has typed work on it, or a saved one unsaved changes, leaving asks first
  * (`useNavigationGuard`) — the same guard as the Classic builder.
  */
 export const AssociationBoardForm = ({
@@ -136,6 +137,7 @@ export const AssociationBoardForm = ({
         await updateMutation.mutateAsync({
           data: { ...payload, id: edit.quiz.id, version: edit.version },
         });
+        allowNavigationRef.current();
         addNotification({ type: "success", title: "Board saved" });
       } else {
         await createMutation.mutateAsync({ data: payload });
@@ -259,8 +261,10 @@ const BoardFields = ({
       : undefined,
   };
 
-  const hasUnsavedWork =
-    draftsEnabled && isAssociationBoardDraftWorthKeeping(draftCandidate);
+  const editChanged = useHasChanged(draftCandidate);
+  const hasUnsavedWork = edit
+    ? editChanged
+    : draftsEnabled && isAssociationBoardDraftWorthKeeping(draftCandidate);
 
   const { savedAt: draftSavedAt, discard: discardDraft } =
     useDraftAutosave<AssociationBoardDraft>({
@@ -348,6 +352,7 @@ const BoardFields = ({
         onConfirm={confirmNavigation}
         onCancel={cancelNavigation}
         draftSaved={draftSavedAt !== null}
+        isEdit={edit !== undefined}
       />
       <BoardExplainer open={explainerOpen} onOpenChange={setExplainerOpen} />
 

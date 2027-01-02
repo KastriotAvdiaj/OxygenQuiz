@@ -31,8 +31,8 @@ blocks, in both directions.
 
 **One list, in two places** (`friends-lists.tsx`): *Requests*, *Online*, *Offline* and *Not friends any more*, each with
 its count, the latest conversation first in each. A row shows the last message and when, *Typing…*, or *Say hi*, and how
-many messages are unread; pressing it opens the chat in the panel ([`messages.md`](./messages.md)). Someone online also
-has [*Play*](#playing-with-a-friend).
+many messages are unread. Someone online also has [*Play*](#playing-with-a-friend). Pressing a row opens the chat in
+the panel ([`messages.md`](./messages.md)), or on the page below [their profile](#a-friends-profile).
 
 - **The friends panel** (`friends-panel.tsx`) — the people icon beside the bell, in both headers, so on every page
   that has one, lobbies and the dashboard included. It slides in over the page: nobody leaves a lobby to answer
@@ -41,12 +41,23 @@ has [*Play*](#playing-with-a-friend).
   - People you are no longer friends with stay listed while there are messages, so those can be reported.
   - One panel, mounted at the router's root and opened through `useFriendsPanel`. It closes when the path changes:
     a lobby's game starts under it.
-  - A quiz being played has no header, so no icon. A toast's *Open* still opens the panel there.
-- **`/my-dashboard/friends`** — the same list (`manage`) with the three-dot menu on each person (*Remove friend*,
-  *Block*), the requests you sent and who you blocked. In the dashboard's nav and the account drawer.
+  - A quiz being played has no header, so no icon. Their picture in the corner ([`messages.md`](./messages.md)) and
+    a toast's *Open* still open the panel there.
+- **`/my-dashboard/friends`** — the same list (`manage`) where a row opens the profile, so *Message* is a button beside
+  *Play*, with the three-dot menu on each person (*Remove friend*, *Block*), the requests you sent and who you blocked. In the dashboard's nav and the account drawer.
 - **Beside a player** in the lobby and on a match's results: *Add* → *Asked*, or *Accept* if they asked
   first (`add-friend-chip.tsx`). Nothing for a friend or someone you blocked. Not on the Duel's end screen;
   the lobby it returns to has it.
+
+## A friend's profile
+
+In the friends panel (`friend-profile.tsx`, 2027-01-01), from a row on the Friends page or the name at the top of a
+chat. Back goes to where it was opened from. It shows: online or not, friends since, joined, quizzes played with the
+share of correct answers, matches played with the share won. Quizzes are counted as in the person's own statistics
+([`../quiz/user-stats-history.md`](../quiz/user-stats-history.md)): finished Classic ones only.
+
+**Friends only.** Anyone else gets a 404 with the same words whether or not the account exists. Email, birth year and
+when they last played are left out on purpose: there is no *last seen*.
 
 ## Finding someone by name
 
@@ -86,6 +97,8 @@ one API restart would have left everyone offline until they reloaded.
 - **In a lobby** (`currentLobby()` of the multiplayer context, and on its page): invites them there.
 - **Anywhere else:** opens a lobby for 4, goes to it, and then invites them.
 
+**A dialog says which of the two first** (2027-01-01): the button is an icon, and either one reaches someone else.
+
 **The invite waits until the router has reached the lobby** (`inviteOnArrival` in the panel's store, sent by
 `FriendsPanel`). A page with unsaved work can stop the move, and the friend would be called to a lobby nobody is in.
 It is the same invite as below, with the same refusals and the same hourly limit.
@@ -117,6 +130,7 @@ keyed by room, or React Router would keep the old lobby's page mounted and never
 | Endpoint | |
 |---|---|
 | `GET /api/friends` | `friends`, `received`, `sent`, `blocked` — id, name, avatar, date and `online`. Never `UserDTO`, which carries the email. |
+| `GET /api/friends/{userId}/profile` | `FriendProfileDTO`; 404 unless you are friends |
 | `GET /api/friends/search?name=` | Up to five of `userId`, `username`, `profileImageUrl`, `exact` |
 | `POST /api/friends/requests` | `{ userId }` → `{ username, accepted }` |
 | `POST /api/friends/requests/{userId}/accept` | |
@@ -152,11 +166,13 @@ Frontend, in `src`:
 | File | Holds |
 |---|---|
 | `features/friends/api/friends.ts` | Every query and mutation. `relationTo` says what you have with someone |
-| `features/friends/friends-panel-store.ts` | `useFriendsPanel`: `openList()`, `openChat(userId)`, `close()`, from anywhere, outside React too |
+| `features/friends/friends-panel-store.ts` | `useFriendsPanel`: `openList()`, `openChat(userId)`, `openProfile(userId)`, `close()`, from anywhere, outside React too |
 | `features/friends/components/friends-lists.tsx` | The groups and rows, for the panel and the page |
 | `features/friends/components/friends-panel.tsx` · `friends-button.tsx` | The panel · the header icon and its number |
 | `features/friends/components/friend-search.tsx` | The box: narrows the list, and searches every player |
-| `features/friends/components/play-button.tsx` | *Play* |
+| `features/friends/components/friend-profile.tsx` | A friend's profile |
+| `features/friends/components/play-button.tsx` | *Play*, and the dialog before it |
+| `features/friends/components/round-action.tsx` | The round icon buttons on a row, with their tooltip. *Play* is the blue one |
 | `features/friends/components/add-friend-chip.tsx` | *Add* beside a player |
 | `features/friends/components/friend-menu.tsx` | The three dots, and the confirmation before removing or blocking |
 | `pages/UserDashboard/FriendsPage.tsx` | `/my-dashboard/friends`, which is only the list in a card |

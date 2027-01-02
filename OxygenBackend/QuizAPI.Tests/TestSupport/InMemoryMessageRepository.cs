@@ -13,7 +13,7 @@ public sealed class InMemoryMessageRepository : IMessageRepository
     public readonly Dictionary<string, PrivateConversation> Conversations = [];
     public bool Down;
 
-    public Task<PrivateConversation?> AddAsync(Guid from, Guid to, ChatMessage message, CancellationToken ct = default)
+    public Task AddAsync(Guid from, Guid to, ChatMessage message, CancellationToken ct = default)
     {
         Check();
         message.ConversationId = PrivateConversation.Key(from, to);
@@ -27,7 +27,7 @@ public sealed class InMemoryMessageRepository : IMessageRepository
             ReadUpToA = from == a ? message.Id : before?.ReadUpToA,
             ReadUpToB = from == b ? message.Id : before?.ReadUpToB,
         };
-        return Task.FromResult(before);
+        return Task.CompletedTask;
     }
 
     public Task<PrivateConversation?> FindConversationAsync(Guid one, Guid other, CancellationToken ct = default)

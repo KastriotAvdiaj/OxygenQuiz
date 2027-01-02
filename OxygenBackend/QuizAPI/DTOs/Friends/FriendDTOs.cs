@@ -21,6 +21,26 @@ namespace QuizAPI.DTOs.Friends
         public IReadOnlyList<FriendUserDTO> Blocked { get; set; } = [];
     }
 
+    /// <summary>
+    /// What a friend may see of someone: simple facts and play counts. Deliberately no "last played":
+    /// friends have no "last seen" (docs/auth/friends.md).
+    /// </summary>
+    public class FriendProfileDTO
+    {
+        public Guid UserId { get; set; }
+        public string Username { get; set; } = string.Empty;
+        public string? ProfileImageUrl { get; set; }
+        public DateTime FriendsSince { get; set; }
+        public DateTime JoinedAt { get; set; }
+        /// <summary>Finished Classic quizzes, alone or in a match.</summary>
+        public int QuizzesPlayed { get; set; }
+        public int QuestionsAnswered { get; set; }
+        public int CorrectAnswers { get; set; }
+        public int MatchesPlayed { get; set; }
+        public int MatchesWon { get; set; }
+        public int MatchesTied { get; set; }
+    }
+
     public class SendFriendRequestDTO
     {
         public Guid UserId { get; set; }

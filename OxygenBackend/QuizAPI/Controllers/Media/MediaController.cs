@@ -24,7 +24,7 @@ namespace QuizAPI.Controllers.Media
         public const long MaxRequestBytes = 15L * 1024 * 1024;
 
         /// <summary>Upload an image (JPEG/PNG/WebP, stored as WebP ≤1600px) or an audio clip
-        /// (MP3/M4A/OGG, ≤60 s). 30 per hour per account.</summary>
+        /// (MP3/M4A/OGG, ≤60 s). 30 per hour per account, 120 for Admins.</summary>
         [HttpPost]
         [EnableRateLimiting(RateLimitingExtensions.MediaUploadPolicy)]
         [RequestSizeLimit(MaxRequestBytes)]

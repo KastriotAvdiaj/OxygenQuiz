@@ -228,7 +228,8 @@ standings and Question Review are lists, and do scroll.
 A small *Quiz results* (*Match results* after a match) sits over the title since 2026-12-29: alone, a
 quiz's title didn't say what the page was. **Question Review is sized the same way there** (its
 `large` prop); the history's side panel and the lobby's review dialog are narrow and keep the small
-size. Its question numbers and arrows are above the card, so they stay under the pointer when one
+size. Since 2027-01-02 it is a step smaller there and its column is `max-w-3xl`: at the page's full width, with
+the question at up to 28px, it was tiring to read. Its question numbers and arrows are above the card, so they stay under the pointer when one
 question is longer than the last.
 
 ---
@@ -425,8 +426,11 @@ Two fixes, in this order of importance:
 2. **Density on short screens.** The `short:` variant (`max-height: 860px`, docs/RESPONSIVE.md)
    steps down the page padding, the gaps, the question card's padding and type, the answer padding
    and the md countdown ring (shared with Associations and Duel, which want the same). Question media
-   is capped at `min(16rem, 28dvh)` (video `min(18rem, 32dvh)`) everywhere it appears, so the picture
-   gives way before the answers do.
+   is capped at `min(16rem, 26dvh)` (video `min(18rem, 32dvh)`) everywhere it appears, so the picture
+   gives way before the answers do. Above 860px the page padding and gaps follow the height
+   (`clamp(…dvh…)`) instead of jumping to their full size: until 2027-01-02 a picture question on a window
+   861–948px tall was up to 78px too long, and scrolled with nothing below it. Measured with the
+   `WithPicture` story at 1900×900, 1440×870, 1366×768 and 1280×680 (6px to spare, the tightest).
 
 **Nothing moves when an answer is picked.** The screen is centred, so the line under Submit (*Click the
 same option again to lock in*) keeps its place from the start (`hint={null}`): appearing, it used to push

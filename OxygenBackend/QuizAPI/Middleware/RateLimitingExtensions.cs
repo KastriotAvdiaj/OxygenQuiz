@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
+using QuizAPI.Services.Roles;
 
 namespace QuizAPI.Middleware
 {
@@ -62,7 +63,7 @@ namespace QuizAPI.Middleware
         public const string ScreenshotPolicy = "screenshot";
 
         /// <summary>
-        /// Media uploads: 30 an hour per account (docs/media/media-pipeline.md, "Upload limits").
+        /// Media uploads: 30 an hour per account, 120 for Admins (docs/media/media-pipeline.md, "Upload limits").
         /// The daily media quota counts what a save attaches, not what is uploaded, so on its own
         /// it can't stop a script uploading thousands of files that are never saved — this can.
         /// Fixed rather than sliding: an hour is long enough that the boundary doubling a sliding
@@ -70,6 +71,9 @@ namespace QuizAPI.Middleware
         /// </summary>
         public const string MediaUploadPolicy = "media-upload";
         internal const int MediaUploadsPerHour = 30;
+        /// <summary>Admins fill the catalogue: a dozen picture quizzes is 70 imports in one sitting.
+        /// Still a limit — an admin's stolen session is a script like any other.</summary>
+        internal const int AdminMediaUploadsPerHour = 120;
 
         /// <summary>Searching Pexels / Wikimedia from the picker (docs/media/media-pipeline.md,
         /// "Outside sources"). Per account, and generous — paging through results is several calls —
@@ -216,15 +220,7 @@ namespace QuizAPI.Middleware
                             QueueLimit = 0,
                         }));
 
-                options.AddPolicy(MediaUploadPolicy, httpContext =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        partitionKey: UserOrIp(httpContext),
-                        factory: _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = MediaUploadsPerHour,
-                            Window = TimeSpan.FromHours(1),
-                            QueueLimit = 0,
-                        }));
+                options.AddPolicy(MediaUploadPolicy, MediaUploadPartition);
 
                 options.AddPolicy(MediaSearchPolicy, httpContext =>
                     RateLimitPartition.GetFixedWindowLimiter(
@@ -316,6 +312,21 @@ namespace QuizAPI.Middleware
             });
 
             return services;
+        }
+
+        internal static RateLimitPartition<string> MediaUploadPartition(HttpContext context)
+        {
+            var admin = context.User.IsInRole(RoleRules.Admin) || context.User.IsInRole(RoleRules.SuperAdmin);
+            return RateLimitPartition.GetFixedWindowLimiter(
+                // The role is in the key: a limiter keeps the number it was made with, so someone made
+                // an admin mid-hour would otherwise keep the old one.
+                partitionKey: UserOrIp(context) + (admin ? ":admin" : ""),
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = admin ? AdminMediaUploadsPerHour : MediaUploadsPerHour,
+                    Window = TimeSpan.FromHours(1),
+                    QueueLimit = 0,
+                });
         }
 
         /// <summary>

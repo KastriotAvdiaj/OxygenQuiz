@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Flag, Send } from "lucide-react";
 import { isSameDay, subDays } from "date-fns";
 import { LiftedButton } from "@/common/LiftedButton";
+import { useFriendsPanel } from "@/features/friends/friends-panel-store";
 import { TypingDots } from "@/common/TypingLine";
 import { BlobLoader, Button } from "@/components/ui";
 import { Input, Label } from "@/components/ui/form";
@@ -35,6 +36,7 @@ import { cn } from "@/utils/cn";
 export const Conversation = ({ userId, onBack }: { userId: string; onBack: () => void }) => {
   const { data, error, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useConversation(userId);
   const friend = useFriends({ live: true }).data?.friends.find((f) => f.userId === userId);
+  const openProfile = useFriendsPanel((s) => s.openProfile);
   const [confirming, setConfirming] = useState<Confirming | null>(null);
   const isTyping = useTypingFriends((s) => s.ids.includes(userId));
 
@@ -52,7 +54,20 @@ export const Conversation = ({ userId, onBack }: { userId: string; onBack: () =>
           <>
             <FriendAvatar user={{ ...conversation, online: !!friend?.online }} />
             <div className="ml-1 min-w-0 flex-1">
-              <SheetTitle className="truncate font-bold leading-tight">{conversation.username}</SheetTitle>
+              <SheetTitle className="truncate font-bold leading-tight">
+                {friend ? (
+                  <button
+                    type="button"
+                    title="View profile"
+                    onClick={() => openProfile(userId)}
+                    className="max-w-full truncate rounded-sm align-bottom underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {conversation.username}
+                  </button>
+                ) : (
+                  conversation.username
+                )}
+              </SheetTitle>
               {friend && (
                 <p className={cn("truncate text-xs transition-colors", isTyping ? "text-primary" : "text-muted-foreground")}>
                   {isTyping ? "Typing…" : friend.online ? "Online" : "Offline"}
@@ -314,14 +329,14 @@ const Composer = ({ userId, name }: { userId: string; name: string }) => {
           // text-base on phones: iOS zooms into anything smaller (docs/RESPONSIVE.md).
           className="max-h-32 min-h-[2.5rem] min-w-0 flex-1 resize-none rounded-[1.25rem] border border-input bg-background px-4 py-2 text-base leading-5 [field-sizing:content] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
         />
-        {/* 37px and its 3px lift are as tall as the box beside it. */}
+        {/* 38px and its 2px lift are as tall as the box beside it. */}
         <LiftedButton
           type="submit"
           variant="icon"
           round
           aria-label="Send"
           outerClassName="shrink-0"
-          className="h-[37px] w-[37px] p-0"
+          className="h-[38px] w-[38px] p-0"
           isPending={send.isPending}
         >
           <Send className="h-4 w-4" aria-hidden="true" />

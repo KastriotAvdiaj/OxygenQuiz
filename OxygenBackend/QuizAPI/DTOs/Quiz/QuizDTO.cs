@@ -87,6 +87,9 @@ namespace QuizAPI.DTOs.Quiz
         // the frontend uses it to badge a row as deleted.
         public DateTime? DeletedAt { get; set; }
 
+        /// <summary>The caller has finished this quiz. Only the public catalogue's search fills it
+        /// (docs/quiz/quiz-card.md, "Played and New"); false for a guest.</summary>
+        public bool Played { get; set; }
     }
     public class QuizDTO
     {

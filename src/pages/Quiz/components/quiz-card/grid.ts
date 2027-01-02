@@ -4,4 +4,4 @@
  * A complete literal (CLAUDE.md, "Tailwind class strings stay complete literals").
  */
 export const CATALOGUE_GRID_CLASS =
-  "grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5 auto-rows-fr";
+  "grid grid-cols-1 gap-4 xs:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 sm:gap-5 auto-rows-fr";

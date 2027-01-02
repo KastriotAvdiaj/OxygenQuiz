@@ -1,4 +1,4 @@
-import { difficultyRank, quizSizeLabel } from "../card-model";
+import { difficultyRank, quizBadge, quizSizeLabel } from "../card-model";
 
 // Expert had no bars on its cards until 2026-12-23: the meter knew three of the four seeded levels.
 describe("difficultyRank", () => {
@@ -8,6 +8,16 @@ describe("difficultyRank", () => {
 
   test("a level an admin added has none", () => {
     expect(difficultyRank("Fiendish")).toBeNull();
+  });
+});
+
+describe("quizBadge", () => {
+  const now = Date.parse("2027-01-20T12:00:00Z");
+
+  test("new for two weeks, unless you have played it", () => {
+    expect(quizBadge({ createdAt: "2027-01-07T12:00:00Z" }, now)).toBe("New");
+    expect(quizBadge({ createdAt: "2027-01-05T12:00:00Z" }, now)).toBeNull();
+    expect(quizBadge({ createdAt: "2027-01-07T12:00:00Z", played: true }, now)).toBe("Played");
   });
 });
 

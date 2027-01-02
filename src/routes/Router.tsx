@@ -15,6 +15,7 @@ import { QueryClient, useQueryClient } from "@tanstack/react-query";
 
 import { RedirectIfLoggedIn } from "../lib/Redirect";
 import { FriendsPanel } from "@/features/friends/components/friends-panel";
+import { ChatHeads } from "@/features/messages/components/chat-heads";
 import { NotificationHubListener } from "@/features/notifications/components/use-notification-hub";
 import { SettingsRedirect } from "@/pages/UserRelated/AccountOverlay/SettingsRedirect";
 import { RouteErrorElement } from "@/pages/UtilityPages/Error/Route-Error-Element";
@@ -191,6 +192,7 @@ const createAppRouter = (queryClient: QueryClient) =>
           <CanonicalLink />
           <NotificationHubListener />
           <FriendsPanel />
+          <ChatHeads />
           <Outlet />
         </>
       ),

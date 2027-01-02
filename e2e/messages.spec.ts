@@ -26,17 +26,17 @@ test("friends write to each other, once each has said how old they are", async (
     await admin.befriend(player, ben);
 
     await ana.goto("/my-dashboard/friends");
-    await ana.getByRole("button", { name: new RegExp(`^${ben.username}.*Say hi`) }).click();
+    await ana.getByRole("button", { name: `Message ${ben.username}` }).click();
     await ana.getByLabel("What year were you born?").fill("1990");
     await ana.getByRole("button", { name: "Continue" }).click();
 
-    // Ben is somewhere else in the app: a toast and a count, and he is asked before he sees anything.
+    // Ben is somewhere else in the app: her picture in the corner and a count, and he is asked before he sees anything.
     const bens = await benContext.newPage();
     await bens.goto("/choose-mode");
     await expect(ana.getByRole("dialog").getByText("Online", { exact: true })).toBeVisible({ timeout: 20_000 });
     await say(ana, ben.username, "Fancy a game?");
     await expect(bens.getByRole("button", { name: "Friends (1 waiting)" })).toBeVisible();
-    await bens.getByRole("alert", { name: "New message" }).getByRole("button", { name: "Open" }).click();
+    await bens.getByRole("button", { name: `Chat with ${player.username}, 1 new` }).click();
     await bens.getByLabel("What year were you born?").fill("1991");
     await expect(bens.getByText("Fancy a game?")).toBeHidden();
     await bens.getByRole("button", { name: "Continue" }).click();

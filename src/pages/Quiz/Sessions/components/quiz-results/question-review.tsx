@@ -28,8 +28,9 @@ interface QuestionReviewProps {
   /** False for someone else's answers in a match, which aren't "Your Answer". */
   isOwn?: boolean;
   /**
-   * The results page, where the review has the page to itself: from `sm` its type and rows grow with
-   * the screen's height, like the page's own title and buttons. The history's side panel and the
+   * The results page, where the review has the page to itself: from `sm` its type and rows grow a little
+   * with the screen's height, in a column narrow enough to read without moving your head (2027-01-02:
+   * at the page's full width and 28px it was tiring to read). The history's side panel and the
    * lobby's dialog are narrow and keep the small size.
    */
   large?: boolean;
@@ -68,12 +69,12 @@ const SMALL = {
   padding: "p-4",
 };
 const LARGE = {
-  meta: "text-xs sm:text-[clamp(0.75rem,1.6dvh,1rem)] sm:leading-normal",
-  question: "text-base sm:text-[clamp(1.125rem,2.7dvh,1.75rem)] sm:leading-snug",
-  option: "p-2.5 text-sm sm:px-4 sm:py-[clamp(0.5rem,1.4dvh,1rem)] sm:text-[clamp(1rem,2dvh,1.25rem)] sm:leading-snug",
+  meta: "text-xs sm:text-[clamp(0.75rem,1.4dvh,0.875rem)] sm:leading-normal",
+  question: "text-base sm:text-[clamp(1.0625rem,2.1dvh,1.3125rem)] sm:leading-snug",
+  option: "p-2.5 text-sm sm:px-4 sm:py-[clamp(0.5rem,1.1dvh,0.75rem)] sm:text-[clamp(0.9375rem,1.7dvh,1.0625rem)] sm:leading-snug",
   options: "space-y-2 sm:space-y-[clamp(0.375rem,1dvh,0.75rem)]",
-  number: "min-w-9 px-2 py-1.5 text-sm sm:min-w-10 sm:text-[clamp(0.875rem,1.8dvh,1.125rem)] sm:leading-normal",
-  padding: "p-4 sm:p-[clamp(1rem,2.6dvh,2rem)]",
+  number: "min-w-9 px-2 py-1.5 text-sm sm:text-[clamp(0.875rem,1.6dvh,1rem)] sm:leading-normal",
+  padding: "p-4 sm:p-[clamp(1rem,2.2dvh,1.5rem)]",
 };
 
 export function QuestionReview({ session, defaultView = "cards", isOwn = true, large = false }: QuestionReviewProps) {
@@ -346,7 +347,7 @@ export function QuestionReview({ session, defaultView = "cards", isOwn = true, l
   };
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div className={cn("space-y-3 sm:space-y-4", large && "mx-auto max-w-3xl")}>
       {/* Which question, and how they are laid out — above the card, so neither moves under the
           pointer as one question runs longer than the last. */}
       <div className="flex flex-wrap items-center justify-between gap-3">

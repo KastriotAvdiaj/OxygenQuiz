@@ -74,9 +74,16 @@ is above it. The cover shrinks on a short laptop and is dropped under 720px of h
   ink for every category, so a grid without images reads as one collection. A board without an image shows `BoardGlyph` — four columns of four
   tiles and the Final under them — in the same ink, so a board is told apart before any text is
   read. An image that fails to load falls back to the stand-in.
-- **One badge, top-left of the cover:** *Oxygen Pick* (`PICK_BADGE_LABEL`), on a picked community
+- **Top-left of the cover, one badge:** *Oxygen Pick* (`PICK_BADGE_LABEL`), on a picked community
   quiz only (`showsPickBadge` — a house quiz is picked by definition and carries none). On
   `bg-background/90` so it reads over any image.
+- **Played and New, top-right of the cover** (2027-01-02, `quizBadge` in `card-model.ts`), never both.
+  *Played*, quiet with a check, on a quiz the viewer finished, alone or in a match; one left halfway
+  doesn't count. *New*, in the primary colour, for 14 days after the quiz was made, until it is played.
+  `played` comes with the public catalogue's search only (`GetFinishedQuizIdsAsync`, one query per
+  page; always false for a guest), so a list elsewhere shows no *Played*. Finishing a solo quiz refetches
+  the lists. New counts from `createdAt`: a draft published three weeks later arrives without it, as
+  nothing stores when a quiz became public. The button's spoken name carries the badge too.
 - **The size chip, bottom-right of the cover:** "12 Qs", or "Board" for an Associations quiz,
   which has no questions (§ "The count depends on the format" below). Same place on every card.
 - **Categories are told by icon and name** (`category-icon.ts`). An admin can pick the icon in the
@@ -146,7 +153,7 @@ difficulty, size, creator ("…, by <name>").
 
 ## 4. Phones
 
-The grid is one column below 480px, two from 480px, three from `lg`, four from `xl`
+The grid is one column below 480px, two from 480px (`xs:`), three from `md`, four from `xl`
 (`grid.ts`; `useCatalogueColumns` in catalogue-motion.ts mirrors it for the entrance wave). The
 card itself doesn't change shape: padding steps from `p-3.5` to `p-4` at `sm`, the cover's icon
 from `h-10` to `h-12`.

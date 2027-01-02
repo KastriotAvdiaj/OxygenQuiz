@@ -164,10 +164,18 @@ namespace QuizAPI.Controllers.Quizzes.Services.QuizServices
             if (QuizVarietyOrdering.IsRequested(query.Sort))
                 q = QuizVarietyOrdering.Apply(q);
 
-            return await PagedResponse<QuizSummaryDTO>.CreateAsync(
+            var page = await PagedResponse<QuizSummaryDTO>.CreateAsync(
                 q, query.Page, query.PageSize,
                 rows => rows.ToSummaryDtoList(),
                 ct);
+
+            if (publicOnly && _current.UserId is { } callerId && page.Items.Count > 0)
+            {
+                var finished = await _quizzes.GetFinishedQuizIdsAsync(callerId, page.Items.Select(x => x.Id).ToList(), ct);
+                foreach (var item in page.Items) item.Played = finished.Contains(item.Id);
+            }
+
+            return page;
         }
 
         public async Task<PagedList<QuizSummaryDTO>> GetPublicQuizzesAsync(QuizFilterParams filterParams)

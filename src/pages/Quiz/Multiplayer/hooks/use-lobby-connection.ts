@@ -254,13 +254,15 @@ export const useLobbyConnection = ({ mode = "join" }: UseLobbyConnectionOptions)
       return;
     }
 
+    // The last error stays up while this runs: cleared here, the failed-join screen lost its heading and
+    // its way out for a moment on every "Try again", and the whole card jumped.
     setIsJoining(true);
-    setJoinError(null);
 
     try {
       await joinSession(sessionId);
       sessionStorage.setItem("quiz_session", JSON.stringify({ sessionId, username }));
       setHasJoined(true);
+      setJoinError(null);
 
       addNotification({
         type: "success",

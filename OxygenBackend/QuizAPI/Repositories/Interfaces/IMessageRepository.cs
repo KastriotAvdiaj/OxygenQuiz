@@ -9,8 +9,8 @@ namespace QuizAPI.Repositories.Interfaces
     /// </summary>
     public interface IMessageRepository
     {
-        /// <summary>Stores the message. Returns the conversation as it was BEFORE it, or null for the first.</summary>
-        Task<PrivateConversation?> AddAsync(Guid from, Guid to, ChatMessage message, CancellationToken ct = default);
+        /// <summary>Stores the message, and its conversation if it is the first.</summary>
+        Task AddAsync(Guid from, Guid to, ChatMessage message, CancellationToken ct = default);
 
         Task<PrivateConversation?> FindConversationAsync(Guid one, Guid other, CancellationToken ct = default);
         Task<List<PrivateConversation>> ListConversationsAsync(Guid userId, CancellationToken ct = default);

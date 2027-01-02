@@ -209,8 +209,14 @@ export const LiftedButton = React.forwardRef<
     const isIcon = variant === "icon";
     const rounded = round ? "rounded-full" : isIcon ? "rounded-xl" : "rounded-lg";
 
-    // Lift distances (px): icon variant is subtler than default
-    const front = isIcon
+    // Lift distances (px): icon variant is subtler than default, a round icon subtler still
+    const front = isIcon && round
+      ? {
+          rest: "-translate-y-[2px]",
+          hover: "group-hover:-translate-y-[3px]",
+          active: "group-active:-translate-y-[0.5px]",
+        }
+      : isIcon
       ? {
           rest: "-translate-y-[3px]",
           hover: "group-hover:-translate-y-[4px]",

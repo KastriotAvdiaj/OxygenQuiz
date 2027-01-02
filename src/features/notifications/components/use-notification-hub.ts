@@ -7,6 +7,7 @@ import { getAccessToken } from "@/lib/token-store";
 import { useUser } from "@/lib/Auth";
 import { useNotifications } from "@/common/Notifications";
 import { useFriendsPanel } from "@/features/friends/friends-panel-store";
+import { showChatHead } from "@/features/messages/chat-heads-store";
 import { friendIsTyping, friendStoppedTyping } from "@/features/messages/typing-store";
 import { friendKeys, messageKeys } from "@/lib/query-keys";
 
@@ -106,18 +107,12 @@ export const useNotificationHub = () => {
 
     // Every message, not only the first unread one. What was sent while disconnected is only found by asking.
     const refreshMessages = () => void queryClient.invalidateQueries({ queryKey: messageKeys.all });
-    connection.on("MessageReceived", (from: string, name: string, first: boolean) => {
+    connection.on("MessageReceived", (from: string) => {
       friendStoppedTyping(from);
       refreshMessages();
       const panel = useFriendsPanel.getState();
-      // One toast until it is read, and none while the panel is open: the list or the chat shows it.
-      if (first && !panel.isOpen)
-        useNotifications.getState().addNotification({
-          type: "info",
-          title: "New message",
-          message: `${name} sent you a message.`,
-          action: { label: "Open", onClick: () => panel.openChat(from) },
-        });
+      // Their picture in the corner, not a toast — unless this chat is the one being read.
+      if (!panel.isOpen || panel.profileOf || panel.chatWith !== from) showChatHead(from);
     });
     connection.on("FriendTyping", friendIsTyping);
     // Neither is in the bell: the friends button counts them, and the panel is where they are answered.

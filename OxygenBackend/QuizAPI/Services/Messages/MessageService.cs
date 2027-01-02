@@ -126,10 +126,9 @@ namespace QuizAPI.Services.Messages
                 throw new ConflictException(CantReceive(other));
 
             var message = new ChatMessage { SenderId = userId, Text = text, SentAt = Now };
-            var before = await messages.AddAsync(userId, otherId, message, ct);
+            await messages.AddAsync(userId, otherId, message, ct);
 
-            await hub.Clients.User(otherId.ToString())
-                .MessageReceived(userId, me.Username, first: before is null || !before.IsUnreadBy(otherId));
+            await hub.Clients.User(otherId.ToString()).MessageReceived(userId);
             return ToDto(message, userId);
         }
 

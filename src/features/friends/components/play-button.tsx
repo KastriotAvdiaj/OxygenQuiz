@@ -1,14 +1,16 @@
 import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Play } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { LiftedButton } from "@/common/LiftedButton";
+import { PlayTriangle } from "@/components/icons/play-triangle";
+import { ConfirmationDialog } from "@/components/ui/dialog";
 import { useNotifications } from "@/common/Notifications";
 import { useMultiplayer } from "@/hooks/useMultiplayer";
 import { useUser } from "@/lib/Auth";
 import { generateRoomCode } from "@/pages/Quiz/Multiplayer/utils/room-code";
-import { cn } from "@/utils/cn";
 import { useInviteToLobby, type FriendUser } from "../api/friends";
 import { useFriendsPanel } from "../friends-panel-store";
+import { RoundAction } from "./round-action";
 
 type Friend = Pick<FriendUser, "userId" | "username">;
 
@@ -25,9 +27,10 @@ export const useInviteWithToast = () => {
 
 /**
  * For a friend who is online: asks them into the lobby you are in, or opens one and asks them there.
- * `compact` is only the icon on a phone, where a row has a menu beside it too.
+ * It says which first, since either reaches someone else. `labelled` is the full button, where there
+ * is room for its word.
  */
-export const PlayButton = ({ user, compact = false }: { user: Friend; compact?: boolean }) => {
+export const PlayButton = ({ user, labelled = false }: { user: Friend; labelled?: boolean }) => {
   const { currentLobby, createSession } = useMultiplayer();
   const { addNotification } = useNotifications();
   const me = useUser().data;
@@ -35,17 +38,26 @@ export const PlayButton = ({ user, compact = false }: { user: Friend; compact?: 
   const navigate = useNavigate();
   const invite = useInviteWithToast();
   const [isOpening, setIsOpening] = useState(false);
+  // Which lobby, decided on the press. It outlives `open`, so the dialog keeps its words while it closes.
+  const [asking, setAsking] = useState<{ open: boolean; here: string | null }>({ open: false, here: null });
+  const { here } = asking;
+  const close = () => setAsking({ ...asking, open: false });
+
+  const ask = () =>
+    // On its page too: a lobby that was opened but never gone to is nowhere to invite someone.
+    setAsking({ open: true, here: pathname.startsWith("/multiplayer/") ? currentLobby() : null });
 
   const play = async () => {
-    const here = currentLobby();
-    // On its page too: a lobby that was opened but never gone to is nowhere to invite someone.
-    if (here && pathname.startsWith("/multiplayer/")) return invite({ ...user, roomCode: here });
-
+    if (here) {
+      close();
+      return invite({ ...user, roomCode: here });
+    }
     setIsOpening(true);
     try {
       const roomCode = generateRoomCode();
       await createSession(roomCode, `${me?.username}'s Quiz Lobby`, 4); // the create dialog's own default
       useFriendsPanel.setState({ inviteOnArrival: { userId: user.userId, username: user.username, roomCode } });
+      close();
       navigate(`/multiplayer/lobby/${roomCode}`);
     } catch (err) {
       addNotification({ type: "error", title: err instanceof Error ? err.message : "Couldn't open a lobby." });
@@ -54,18 +66,40 @@ export const PlayButton = ({ user, compact = false }: { user: Friend; compact?: 
     }
   };
 
+  const Icon = here ? UserPlus : PlayTriangle;
   return (
-    <LiftedButton
-      size="sm"
-      outerClassName="shrink-0"
-      className="flex items-center gap-1.5 bg-muted text-foreground"
-      liftColor="muted"
-      aria-label={`Play with ${user.username}`}
-      isPending={isOpening}
-      onClick={play}
-    >
-      {!isOpening && <Play className="h-3.5 w-3.5" aria-hidden="true" />}
-      <span className={cn(compact && "sr-only sm:not-sr-only")}>Play</span>
-    </LiftedButton>
+    <>
+      {labelled ? (
+        <LiftedButton
+          type="button"
+          size="sm"
+          className="flex items-center gap-2 bg-muted text-foreground"
+          liftColor="muted"
+          aria-label={`Play with ${user.username}`}
+          onClick={ask}
+        >
+          <PlayTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+          Play
+        </LiftedButton>
+      ) : (
+        <RoundAction primary icon={PlayTriangle} label={`Play with ${user.username}`} tooltip="Play together" onClick={ask} />
+      )}
+      <ConfirmationDialog
+        isOpen={asking.open}
+        onOpenChange={(open) => !open && close()}
+        title={here ? `Invite ${user.username}?` : `Play with ${user.username}?`}
+        body={
+          here
+            ? "They get an invite to the lobby you're in."
+            : `This opens a new lobby, takes you there and invites ${user.username}. You choose the quiz there.`
+        }
+        confirmButton={
+          <LiftedButton type="button" size="sm" className="flex items-center gap-2" isPending={isOpening} onClick={play}>
+            {!isOpening && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
+            {here ? "Send invite" : "Open lobby"}
+          </LiftedButton>
+        }
+      />
+    </>
   );
 };

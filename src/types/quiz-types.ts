@@ -56,6 +56,8 @@ export type QuizSummaryDTO = {
   userProfileImageUrl?: string;
   /** Soft-delete timestamp. Only populated in admin (includeDeleted) reads; null/absent = live. */
   deletedAt?: string | null;
+  /** The viewer has finished it. Filled by the public catalogue's search only. */
+  played?: boolean;
 };
 
 /**

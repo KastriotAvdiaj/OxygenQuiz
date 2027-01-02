@@ -49,6 +49,8 @@ export const useSubmitAnswer = ({
           sessionId: variables.data.sessionId,
         }).queryKey,
       });
+      // The catalogue's "Played" badge: its list is likely cached from before this quiz.
+      if (data.isQuizComplete) queryClient.invalidateQueries({ queryKey: ["quizzes"] });
       onSuccess?.(data, variables, onMutateResult, context);
     },
     ...restConfig,

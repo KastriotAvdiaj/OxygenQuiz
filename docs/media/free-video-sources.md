@@ -79,6 +79,9 @@ something new; the date at the top of this doc is when it was last checked.
   - No permanent hotlinking. Videos may be embedded, but Pixabay recommends storing them — we
     store them; only the editor's preview plays from Pixabay (§3).
   - No mass downloads or automated queries: we download one video, when an author chooses it.
+- **A User-Agent is required in practice**: without one, Cloudflare in front of the API answers 429
+  *Rate limit exceeded* (plain text, no `X-RateLimit-*` headers) from the second request on, whatever
+  the key has left. `PixabayVideoProvider.Configure` sends one, for images too (2027-01-02).
 - **Limits**: 100 requests per 60 seconds for the key; 429 beyond it. Every answer carries
   `X-RateLimit-Limit`, `-Remaining` and `-Reset` (seconds until the window resets); on a 429 the
   author is told *Pixabay is busy — try again in about 42 seconds*, and any failure is logged with

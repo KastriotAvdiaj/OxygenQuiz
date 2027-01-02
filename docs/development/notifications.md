@@ -1,12 +1,13 @@
 # Telling a user something
 
-Four places can carry news. Pick one per event, so nothing is counted twice.
+Five places can carry news. Pick one per event, so nothing is counted twice.
 
 | | For | Survives a reload | Code |
 |---|---|---|---|
 | **Toast** | The result of what the user just did, or something worth interrupting for | No | `useNotifications` (`src/common/Notifications/`) |
 | **Bell** | Something that happened while they were doing something else, and that they only need to read or open | Yes, table `Notifications` | `INotificationService` → `NotificationBell.tsx` |
 | **Friends icon** | A request to answer or a message to read. It counts the requests and conversations themselves | Yes, derived | [`../auth/friends.md`](../auth/friends.md), [`../auth/messages.md`](../auth/messages.md) |
+| **Picture in the corner** | A friend's message, and nothing else. Instead of a toast | While unread, derived | [`../auth/messages.md`](../auth/messages.md) |
 | **Reports badges** | A report someone has to handle | Yes, derived | [`../media/moderation.md`](../media/moderation.md) |
 
 **Derive it when you can.** If the thing waiting has its own row, count those rows. A bell notification for it would
@@ -22,7 +23,7 @@ Mounting it again gives every toast twice and counts the tab twice.
 |---|---|---|
 | `ReceiveNotification(notification)` | `NotificationService`, after the row is saved | Refetches the bell; more for some types, below |
 | `FriendRequestReceived(fromUsername)` | `FriendService.RequestAsync` | Refetches friends; toast with *Open*, unless the friends panel is open |
-| `MessageReceived(fromUserId, fromUsername, first)` | `MessageService.SendAsync` | Refetches messages; toast with *Open* when `first` and the panel is closed |
+| `MessageReceived(fromUserId)` | `MessageService.SendAsync` | Refetches messages; their picture in the corner, unless that chat is open |
 | `FriendTyping(fromUserId)` | `MessageService.TypingAsync` | *Typing…*, for 3.5 seconds; nothing to refetch |
 
 - **A push says that something changed; the client fetches what.** No event carries a message's text.
@@ -57,4 +58,5 @@ repeated in `use-notification-hub.ts`: change both.
 - A push that fails doesn't fail the call: the row is saved and the bell finds it.
 
 **No bell in the dashboard.** Its header has only the friends icon, so what needs attention there also needs a toast
-([`../deployment/known-issues.md`](../deployment/known-issues.md)).
+([`../deployment/known-issues.md`](../deployment/known-issues.md)). In both headers every control but the account
+button is round and borderless, filled on hover (Back and Home too, with their word from `sm`).

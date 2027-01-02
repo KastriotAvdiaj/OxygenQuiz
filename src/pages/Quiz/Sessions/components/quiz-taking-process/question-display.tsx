@@ -186,7 +186,7 @@ function TextQuestionDisplay({
   return (
     // No entrance of its own: the swap in quiz-interface.tsx brings the whole card in, and the
     // pieces below arrive in turn.
-    <div className="space-y-3 sm:space-y-6 short:space-y-3">
+    <div className="space-y-3 sm:space-y-[clamp(0.75rem,1.7dvh,1.5rem)] short:space-y-3">
       {/* Timer — freezes once the answer is submitted or timed out */}
       <motion.div {...answerEntrance(0)} className="flex justify-center">
         <QuizTimer

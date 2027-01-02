@@ -24,6 +24,11 @@ namespace QuizAPI.Controllers.Friends
         public async Task<ActionResult<FriendsOverviewDTO>> Get(CancellationToken ct) =>
             Ok(await service.GetOverviewAsync(UserId, ct));
 
+        /// <summary>A friend's profile: who they are and how they play. 404 for anyone else.</summary>
+        [HttpGet("{userId:guid}/profile")]
+        public async Task<ActionResult<FriendProfileDTO>> Profile(Guid userId, CancellationToken ct) =>
+            Ok(await service.GetProfileAsync(UserId, userId, ct));
+
         /// <summary>People by that username, or one close to it. At most five.</summary>
         [HttpGet("search")]
         [EnableRateLimiting(RateLimitingExtensions.FriendSearchPolicy)]

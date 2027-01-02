@@ -44,6 +44,18 @@ export function difficultyRank(difficulty?: string): DifficultyRank | null {
   }
 }
 
+/** How long a quiz counts as new after it was made. */
+const NEW_FOR_DAYS = 14;
+
+/** The card's top-right badge: a quiz you finished is never also new. */
+export function quizBadge(
+  quiz: Pick<QuizSummaryDTO, "played" | "createdAt">,
+  now = Date.now()
+): "Played" | "New" | null {
+  if (quiz.played) return "Played";
+  return now - Date.parse(quiz.createdAt) < NEW_FOR_DAYS * 24 * 60 * 60 * 1000 ? "New" : null;
+}
+
 /** Everything the card needs about a quiz, derived once. */
 export function useQuizCardModel(quiz: QuizSummaryDTO) {
   return useMemo(

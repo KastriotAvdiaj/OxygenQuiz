@@ -5,7 +5,7 @@ namespace QuizAPI.Services.Media.Stock
     {
         public const string Section = "Media:Stock";
 
-        /// <summary>Pexels API key. Blank switches Pexels off — the picker offers Wikimedia only.</summary>
+        /// <summary>Pexels API key. Blank leaves Pexels out of the search.</summary>
         public string PexelsApiKey { get; set; } = string.Empty;
 
         /// <summary>
@@ -21,8 +21,8 @@ namespace QuizAPI.Services.Media.Stock
         /// </summary>
         public string WikimediaAccessToken { get; set; } = string.Empty;
 
-        /// <summary>Pixabay API key (free, from a Pixabay account). Blank switches Pixabay off — it is
-        /// a video source only (docs/media/free-video-sources.md §2.2).</summary>
+        /// <summary>Pixabay API key (free, from a Pixabay account). Blank switches Pixabay off,
+        /// for images and for free videos (docs/media/free-video-sources.md §2.2).</summary>
         public string PixabayApiKey { get; set; } = string.Empty;
 
         /// <summary>The longest library video that can be imported to cut a Video question from. Longer
@@ -66,11 +66,14 @@ namespace QuizAPI.Services.Media.Stock
         public List<StockImageDTO> Items { get; set; } = new();
         public int Page { get; set; }
         public bool HasMore { get; set; }
+        /// <summary>Names of sources that were asked and didn't answer: the results are real but not
+        /// everything, and the picker says so.</summary>
+        public List<string> Unavailable { get; set; } = new();
     }
 
     public sealed class StockProviderDTO
     {
-        /// <summary>"wikimedia" or "pexels" — what search and import take.</summary>
+        /// <summary>"wikimedia", "pexels", … — what search and import take.</summary>
         public string Id { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public bool Enabled { get; set; }

@@ -90,9 +90,7 @@ public class MessageServiceTests
         Assert.All((await _sut.GetAsync(_ana, _ben)).Messages, m => Assert.True(m.Mine));
         Assert.Equal([(_ana, 2)], await UnreadOf(_ben));
         Assert.Empty(await UnreadOf(_ana));
-        // Two messages, one toast.
-        _client.Verify(c => c.MessageReceived(_ana, "Ana", true), Times.Once);
-        _client.Verify(c => c.MessageReceived(_ana, "Ana", false), Times.Once);
+        _client.Verify(c => c.MessageReceived(_ana), Times.Exactly(2));
         Assert.Empty(await _bell.GetForUserAsync(_ben, unreadOnly: false));
 
         await _sut.MarkReadAsync(_ben, _ana, second.Id);
@@ -100,7 +98,6 @@ public class MessageServiceTests
         Assert.Empty(await UnreadOf(_ben));
         await _sut.SendAsync(_ana, _ben, "good");
         Assert.Equal([(_ana, 1)], await UnreadOf(_ben)); // only what came after the one that was read
-        _client.Verify(c => c.MessageReceived(_ana, "Ana", true), Times.Exactly(2));
     }
 
     [Fact]

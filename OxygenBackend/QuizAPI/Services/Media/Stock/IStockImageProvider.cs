@@ -4,10 +4,13 @@ namespace QuizAPI.Services.Media.Stock
     /// service does that, against the host the provider declares.</summary>
     public interface IStockImageProvider
     {
-        /// <summary>Lower-case id used on the wire ("pexels", "wikimedia").</summary>
+        /// <summary>Lower-case id used on the wire ("wikimedia", "pixabay", "pexels", "nasa").</summary>
         string Id { get; }
         string Name { get; }
         bool Enabled { get; }
+
+        /// <summary>A source whose terms ask for searches to be kept longer than our own setting says so here.</summary>
+        int? MinSearchCacheMinutes => null;
 
         /// <summary>The only hosts an image of this provider is downloaded (and previewed) from. An
         /// image whose URL points anywhere else is refused — the import is never a way to make the

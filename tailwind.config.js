@@ -19,6 +19,15 @@ const plugin = require("tailwindcss/plugin");
  *
  * Cost is ~285 custom properties in the base layer — 8.5KB raw, ~2KB gzipped — paid once.
  */
+/**
+ * `xs:` — from 480px, between a phone and `sm`. A plugin variant rather than an entry in `screens`:
+ * those are written in the order listed, and one added with `extend` would come last and beat `lg`.
+ * Not `min-[480px]:` either: the `short` screen below is an object, and Tailwind then silently drops
+ * every `min-[…]` and `max-[…]` variant — the catalogue showed one huge card a row up to 1024px that
+ * way until 2027-01-02.
+ */
+const smallBreakpoint = plugin(({ addVariant }) => addVariant("xs", "@media (min-width: 480px)"));
+
 const paletteVariables = plugin(({ addBase, theme }) => {
   const variables = {};
 
@@ -196,5 +205,5 @@ module.exports = {
   		}
   	}
   },
-  plugins: [require("tailwindcss-animate"), paletteVariables],
+  plugins: [require("tailwindcss-animate"), paletteVariables, smallBreakpoint],
 };

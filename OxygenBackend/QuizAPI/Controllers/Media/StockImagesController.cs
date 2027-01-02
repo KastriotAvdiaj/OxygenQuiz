@@ -10,7 +10,7 @@ using QuizAPI.Services.Media.Stock;
 namespace QuizAPI.Controllers.Media
 {
     /// <summary>
-    /// Images from Pexels and Wikimedia Commons, searched through our API so the keys stay on the
+    /// Images from Wikimedia Commons, Pixabay, Pexels and NASA, searched through our API so the keys stay on the
     /// server, and imported into our own storage like an upload (docs/media/media-pipeline.md,
     /// "Outside sources").
     /// </summary>
@@ -19,16 +19,12 @@ namespace QuizAPI.Controllers.Media
     [Authorize]
     public sealed class StockImagesController(IStockImageService stock, ICurrentUserService current) : ControllerBase
     {
-        /// <summary>Which sources this site offers (Pexels needs a key).</summary>
-        [HttpGet("providers")]
-        public ActionResult<IReadOnlyList<StockProviderDTO>> Providers() => Ok(stock.Providers());
-
-        /// <summary>One page of results. Only reusable licences come back.</summary>
+        /// <summary>One page of results from every source that is on. Only reusable licences come back.</summary>
         [HttpGet("search")]
         [EnableRateLimiting(RateLimitingExtensions.MediaSearchPolicy)]
         public async Task<ActionResult<StockSearchResultDTO>> Search(
-            [FromQuery] string provider, [FromQuery] string? q, [FromQuery] int page = 1, CancellationToken ct = default) =>
-            Ok(await stock.SearchAsync(provider, q, page, ct));
+            [FromQuery] string? q, [FromQuery] int page = 1, CancellationToken ct = default) =>
+            Ok(await stock.SearchAllAsync(q, page, ct));
 
         /// <summary>
         /// Store a chosen image as one of our assets, with its credit, and return it for the editor

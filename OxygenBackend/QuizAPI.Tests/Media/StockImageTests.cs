@@ -7,12 +7,13 @@ using QuizAPI.Exceptions;
 using QuizAPI.Models.Media;
 using QuizAPI.Services.Media;
 using QuizAPI.Services.Media.Stock;
+using QuizAPI.Services.Media.Stock.Video;
 using Xunit;
 
 namespace QuizAPI.Tests.Media;
 
 /// <summary>
-/// Pexels and Wikimedia Commons in the picker (docs/media/media-pipeline.md, "Outside sources"):
+/// Wikimedia Commons, Pixabay, Pexels and NASA in the picker (docs/media/media-pipeline.md, "Outside sources"):
 /// which licences come back, what the import trusts (the provider, never the client), where it
 /// downloads from, and the credit that follows the image onto a question.
 /// </summary>
@@ -78,6 +79,8 @@ public class StockImageTests
         public readonly MemoryCache Cache = new(new MemoryCacheOptions());
         public StockImageOptions Options { get; init; } = Opts;
         public IStockImageProvider? Extra { get; init; }
+        /// <summary>Pixabay and NASA too, in the app's own order; off for the tests about the first two.</summary>
+        public bool AllSources { get; init; }
 
         public WikimediaProvider Wikimedia => new(new HttpClient(Http, false), Microsoft.Extensions.Options.Options.Create(Options));
         public PexelsProvider Pexels
@@ -94,6 +97,14 @@ public class StockImageTests
         {
             await using var ctx = Media.Context();
             var providers = new List<IStockImageProvider> { Wikimedia, Pexels };
+            if (AllSources)
+            {
+                var opts = Microsoft.Extensions.Options.Options.Create(Options);
+                var nasa = new HttpClient(Http, false);
+                NasaVideoProvider.Configure(nasa);
+                providers.Insert(1, new PixabayProvider(new HttpClient(Http, false), opts));
+                providers.Add(new NasaProvider(nasa, opts));
+            }
             if (Extra is not null) providers.Add(Extra);
             var service = new StockImageService(providers, Media.Uploads(ctx), new Factory(Http), Cache,
                 Microsoft.Extensions.Options.Options.Create(Options));
@@ -186,6 +197,50 @@ public class StockImageTests
         Assert.Single(w.Http.Requests);
     }
 
+    private const string CommonsBusy =
+        """{"error":{"code":"cirrussearch-too-busy-error","info":"Search is currently too busy. Please try again later."}}""";
+
+    /// <summary>Commons says "too busy" with status 200. That was read as "nothing found" and cached for an hour.</summary>
+    [Fact]
+    public async Task A_busy_commons_is_unavailable_and_never_remembered_as_nothing_found()
+    {
+        var w = new World();
+        w.Http.On(WikimediaProvider.ApiUrl, CommonsBusy);
+        var e = await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAsync("wikimedia", "flag", 1)));
+        Assert.Contains("busy", e.Message);
+
+        w.Http.Routes.Clear();
+        w.Http.On(WikimediaProvider.ApiUrl, CommonsResult(false, CommonsPage(1, 1, "CC0")));
+        Assert.Single((await w.With(s => s.SearchAsync("wikimedia", "flag", 1))).Items);
+    }
+
+    [Fact]
+    public async Task A_busy_commons_is_asked_again_by_title_alone()
+    {
+        var w = new World();
+        w.Http.On(WikimediaProvider.ApiUrl + "?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrsearch=intitle",
+                  CommonsResult(true, CommonsPage(7, 1, "CC0")))
+              .On(WikimediaProvider.ApiUrl, CommonsBusy);
+
+        var found = await w.With(s => s.SearchAsync("wikimedia", "flag of Kosovo", 1));
+
+        Assert.Equal("7", Assert.Single(found.Items).Id);
+        Assert.False(found.HasMore);
+        await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAsync("wikimedia", "flag of Kosovo", 2)));
+    }
+
+    /// <summary>The titles hold nothing, but the full search never ran: that isn't "no image" either.</summary>
+    [Fact]
+    public async Task Nothing_by_title_while_commons_is_busy_is_still_busy()
+    {
+        var w = new World();
+        w.Http.On(WikimediaProvider.ApiUrl + "?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrsearch=intitle",
+                  CommonsResult(false))
+              .On(WikimediaProvider.ApiUrl, CommonsBusy);
+
+        await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAsync("wikimedia", "flag of Kosovo", 1)));
+    }
+
     [Theory]
     [InlineData("", 1)]
     [InlineData("x", 0)]
@@ -218,7 +273,6 @@ public class StockImageTests
         var w = new World { Options = new StockImageOptions { PexelsApiKey = "" } };
         await Assert.ThrowsAsync<AppValidationException>(() => w.With(s => s.SearchAsync("unsplash", "cat", 1)));
         await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAsync("pexels", "cat", 1)));
-        Assert.Contains(await w.With(s => Task.FromResult(s.Providers())), p => p.Id == "pexels" && !p.Enabled);
         Assert.Empty(w.Http.Requests);
     }
 
@@ -415,6 +469,111 @@ public class StockImageTests
 
         Assert.Equal(uploaded, imported.Id);
         Assert.NotNull(imported.Credit);
+    }
+
+    // ── Blended search, Pixabay and NASA ───────────────────────────────────────────────────
+
+    private static readonly StockImageOptions NoPexels = new() { PixabayApiKey = "pk", PageSize = 24 };
+
+    private static string PixabayHits(params (int Id, string Tags)[] hits) =>
+        "{\"totalHits\":" + hits.Length + ",\"hits\":[" + string.Join(",", hits.Select(h => $$"""
+            {"id":{{h.Id}},"pageURL":"https://pixabay.com/photos/x-{{h.Id}}/","tags":"{{h.Tags}}","webformatURL":"https://pixabay.com/get/{{h.Id}}_640.jpg",
+             "largeImageURL":"https://pixabay.com/get/{{h.Id}}_1280.jpg","imageWidth":4000,"imageHeight":3000,"user":"Ana","user_id":9}
+            """)) + "]}";
+
+    private static string NasaItem(string id, string title, string credit = "NASA/JPL-Caltech") => $$"""
+        {"data":[{"nasa_id":"{{id}}","media_type":"image","title":"{{title}}","secondary_creator":"{{credit}}"}],
+         "links":[{"href":"https://images-assets.nasa.gov/image/{{id}}/{{id}}~small.jpg","render":"image","width":640,"height":640}]}
+        """;
+
+    private static string NasaResult(params string[] items) => "{\"collection\":{\"items\":[" + string.Join(",", items) + "]}}";
+
+    [Fact]
+    public async Task A_search_blends_every_source_in_turn_with_the_titles_that_name_it_first()
+    {
+        var w = new World { Options = NoPexels, AllSources = true };
+        w.Http.On(WikimediaProvider.ApiUrl, CommonsResult(false,
+                CommonsPage(1, 1, "CC0").Replace("Flag of Kosovo", "Galaxy"), CommonsPage(2, 2, "CC0").Replace("Flag of Kosovo", "Galaxy")))
+              .On(PixabayProvider.ApiUrl, PixabayHits((11, "galaxy, stars"), (12, "night, galaxy")))
+              .On(NasaVideoProvider.ApiBase, NasaResult(NasaItem("PIA1", "Spiral arms"), NasaItem("PIA2", "Galaxy NGC5474"), NasaItem("PIA3", "Galaxy", "ESA")));
+
+        var page = await w.With(s => s.SearchAllAsync("galaxy", 1));
+
+        Assert.Equal(new[] { "1", "11", "2", "12", "PIA2", "PIA1" }, page.Items.Select(i => i.Id)); // ESA's: out
+        Assert.Empty(page.Unavailable);
+        Assert.DoesNotContain(w.Http.Requests, u => u.Host == "api.pexels.com"); // no key, not asked
+    }
+
+    [Fact]
+    public async Task A_busy_source_is_left_out_and_named_while_the_others_answer()
+    {
+        var w = new World { Options = NoPexels, AllSources = true };
+        w.Http.On(WikimediaProvider.ApiUrl, CommonsBusy)
+              .On(PixabayProvider.ApiUrl, PixabayHits((11, "galaxy")))
+              .On(NasaVideoProvider.ApiBase, NasaResult());
+
+        var page = await w.With(s => s.SearchAllAsync("galaxy", 1));
+
+        Assert.Equal("11", Assert.Single(page.Items).Id);
+        Assert.Equal(new[] { "Wikimedia Commons" }, page.Unavailable);
+    }
+
+    [Fact]
+    public async Task Nothing_found_while_a_source_is_busy_is_busy_and_with_all_answering_is_empty()
+    {
+        var w = new World { Options = NoPexels, AllSources = true };
+        w.Http.On(WikimediaProvider.ApiUrl, CommonsBusy).On(PixabayProvider.ApiUrl, PixabayHits()).On(NasaVideoProvider.ApiBase, NasaResult());
+        await Assert.ThrowsAsync<ServiceUnavailableException>(() => w.With(s => s.SearchAllAsync("xyzzy", 1)));
+
+        w.Http.Routes.Clear();
+        w.Http.On(WikimediaProvider.ApiUrl, CommonsResult(false));
+        w.Http.On(PixabayProvider.ApiUrl, PixabayHits()).On(NasaVideoProvider.ApiBase, NasaResult());
+        Assert.Empty((await w.With(s => s.SearchAllAsync("xyzzy", 1))).Items);
+    }
+
+    /// <summary>Without it Pixabay's front door refuses every request after the first.</summary>
+    [Fact]
+    public void Pixabay_is_told_who_is_asking()
+    {
+        using var client = new HttpClient();
+        PixabayVideoProvider.Configure(client);
+        Assert.NotEmpty(client.DefaultRequestHeaders.UserAgent);
+    }
+
+    [Fact]
+    public async Task Importing_from_pixabay_takes_the_large_image_and_credits_its_author()
+    {
+        var w = new World { Options = NoPexels, AllSources = true };
+        w.Http.On(PixabayProvider.ApiUrl, PixabayHits((11, "galaxy"))).OnBytes("https://pixabay.com/get/11_1280.jpg", MediaWorld.Image(20));
+
+        var asset = await w.With(s => s.ImportAsync(Author, new StockImportCM { Provider = "pixabay", Id = "11" }));
+
+        Assert.Equal("Photo: Ana / Pixabay", asset.Credit!.Line);
+        Assert.Equal("https://pixabay.com/photos/x-11/", asset.Credit.SourceUrl);
+    }
+
+    [Theory]
+    [InlineData("NASA/JPL-Caltech", true)]
+    [InlineData("SpaceX", false)] // the search answer says NASA; the file itself says otherwise
+    public async Task Importing_from_nasa_checks_the_files_own_credit(string embedded, bool allowed)
+    {
+        const string files = "https://images-assets.nasa.gov/image/PIA1/";
+        var w = new World { Options = NoPexels, AllSources = true };
+        w.Http.On(NasaVideoProvider.ApiBase + "search", NasaResult(NasaItem("PIA1", "Andromeda")))
+              .On(NasaVideoProvider.ApiBase + "asset/PIA1", """
+                {"collection":{"items":[{"href":"http://images-assets.nasa.gov/image/PIA1/PIA1~orig.tif"},{"href":"http://images-assets.nasa.gov/image/PIA1/PIA1~medium.jpg"},
+                  {"href":"http://images-assets.nasa.gov/image/PIA1/PIA1~large.jpg"},{"href":"http://images-assets.nasa.gov/image/PIA1/metadata.json"}]}}
+                """)
+              .On(files + "metadata.json", $$"""{"XMP:Credit":"{{embedded}}"}""")
+              .OnBytes(files + "PIA1~large.jpg", MediaWorld.Image(21));
+        var import = () => w.With(s => s.ImportAsync(Author, new StockImportCM { Provider = "nasa", Id = "PIA1" }));
+
+        if (allowed) Assert.Equal("Photo: NASA/JPL-Caltech", (await import()).Credit!.Line);
+        else
+        {
+            await Assert.ThrowsAsync<NotFoundException>(import);
+            Assert.DoesNotContain(w.Http.Requests, u => u.AbsoluteUri.EndsWith("~large.jpg"));
+        }
     }
 
     // ── AI-added images: a search phrase in, the code picks and imports ─────────────────────

@@ -1,16 +1,14 @@
-import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/Api-client";
 import type { MediaAsset } from "./upload-media";
 
 /**
- * Pexels and Wikimedia Commons, searched through our API (docs/media/media-pipeline.md, "Outside
+ * Wikimedia Commons, Pixabay, Pexels and NASA, searched together through our API (docs/media/media-pipeline.md, "Outside
  * sources"). The import names an image by provider and id only — the server finds the file and
  * its credit itself, so nothing here can choose what the server downloads or what licence it claims.
  */
 
-export type StockProviderId = "wikimedia" | "pexels";
-
-export type StockProvider = { id: StockProviderId; name: string; enabled: boolean };
+export type StockProviderId = "wikimedia" | "pixabay" | "pexels" | "nasa";
 
 export type StockImage = {
   provider: StockProviderId;
@@ -24,34 +22,29 @@ export type StockImage = {
   license?: string | null;
 };
 
-export type StockSearchPage = { items: StockImage[]; page: number; hasMore: boolean };
+export type StockSearchPage = {
+  items: StockImage[];
+  page: number;
+  hasMore: boolean;
+  /** Sources that were asked and didn't answer, by name: the results aren't everything. */
+  unavailable: string[];
+};
 
 /** Mirrors StockImageService.MaxQueryLength. */
 export const MAX_STOCK_QUERY = 100;
 
 export const stockKeys = {
   all: ["media", "stock"] as const,
-  providers: () => [...stockKeys.all, "providers"] as const,
-  search: (provider: StockProviderId, q: string) => [...stockKeys.all, "search", provider, q] as const,
+  search: (q: string) => [...stockKeys.all, "search", q] as const,
 };
 
-export const useStockProviders = (enabled = true) =>
-  useQuery({
-    queryKey: stockKeys.providers(),
-    queryFn: () => api.get<StockProvider[]>("/media/stock/providers").then((r) => r.data),
-    staleTime: Infinity, // a site setting; it doesn't change under an open editor
-    enabled,
-    // A failure here only means no source switch; it mustn't take the editor down.
-    throwOnError: false,
-  });
-
-export const useStockSearch = (provider: StockProviderId, q: string) =>
+export const useStockSearch = (q: string) =>
   useInfiniteQuery({
-    queryKey: stockKeys.search(provider, q),
+    queryKey: stockKeys.search(q),
     queryFn: ({ pageParam }) =>
       api
         .get<StockSearchPage>("/media/stock/search", {
-          params: { provider, q, page: pageParam },
+          params: { q, page: pageParam },
           // The dialog shows the reason in place (a source that's busy, a bad query).
           skipErrorToast: true,
         })
@@ -60,7 +53,7 @@ export const useStockSearch = (provider: StockProviderId, q: string) =>
     getNextPageParam: (last) => (last.hasMore && last.page < 20 ? last.page + 1 : undefined),
     enabled: q.trim().length > 0,
     staleTime: 5 * 60_000,
-    // A busy or switched-off source is normal (Commons throttles, Pexels may have no key): the
+    // A busy source is normal (Commons throttles), and sometimes no other has anything either: the
     // dialog says so in place. The app default would throw to the error boundary and replace the
     // whole editor — unsaved quiz included — with "Something went wrong".
     throwOnError: false,

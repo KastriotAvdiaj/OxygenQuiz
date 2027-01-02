@@ -2,7 +2,7 @@ import { type ReactNode } from "react";
 import type { QuizSummaryDTO } from "@/types/quiz-types";
 import { difficultyChipTone } from "@/pages/Dashboard/Pages/Quiz/components/difficulty-theme";
 import { cn } from "@/utils/cn";
-import { quizSizeLabel, type DifficultyRank } from "./card-model";
+import { quizBadge, quizSizeLabel, type DifficultyRank } from "./card-model";
 
 /**
  * The rendered pieces of a quiz card.
@@ -38,11 +38,12 @@ export function QuizCardFrame({
   onSelect: () => void;
   children: ReactNode;
 }) {
+  const badge = quizBadge(quiz);
   return (
     <button
       type="button"
       onClick={onSelect}
-      aria-label={`${quiz.title} — ${quiz.category}, ${quiz.difficulty}, ${sizeText(quiz)}, by ${quiz.user}`}
+      aria-label={`${quiz.title} — ${quiz.category}, ${quiz.difficulty}, ${sizeText(quiz)}, by ${quiz.user}${badge ? `, ${badge.toLowerCase()}` : ""}`}
       className={cn(
         "group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xl text-left font-app",
         "border border-border bg-card dark:border-foreground/15",

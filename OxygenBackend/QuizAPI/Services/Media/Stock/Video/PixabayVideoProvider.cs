@@ -106,7 +106,7 @@ namespace QuizAPI.Services.Media.Stock.Video
             return new VideoRendition(url, Int(r, "width"), Int(r, "height"));
         }
 
-        private static IEnumerable<JsonElement> Hits(JsonElement root) =>
+        internal static IEnumerable<JsonElement> Hits(JsonElement root) =>
             root.TryGetProperty("hits", out var hits) && hits.ValueKind == JsonValueKind.Array
                 ? hits.EnumerateArray().ToList()
                 : Enumerable.Empty<JsonElement>();
@@ -119,10 +119,14 @@ namespace QuizAPI.Services.Media.Stock.Video
         private async Task<JsonDocument> GetJsonAsync(string query, CancellationToken ct) =>
             (await GetJsonAsync(query, ct, badRequestIsNull: false))!;
 
-        private async Task<JsonDocument?> GetJsonAsync(string query, CancellationToken ct, bool badRequestIsNull)
+        private Task<JsonDocument?> GetJsonAsync(string query, CancellationToken ct, bool badRequestIsNull) =>
+            GetJsonAsync(http, ApiUrl, _o.PixabayApiKey, query, logger, ct, badRequestIsNull);
+
+        internal static async Task<JsonDocument?> GetJsonAsync(
+            HttpClient http, string apiUrl, string key, string query, ILogger? logger, CancellationToken ct, bool badRequestIsNull)
         {
-            if (!Enabled) throw new ServiceUnavailableException("Pixabay isn't set up on this site.");
-            using var response = await http.GetAsync($"{ApiUrl}?key={Uri.EscapeDataString(_o.PixabayApiKey)}&{query}", ct);
+            if (string.IsNullOrWhiteSpace(key)) throw new ServiceUnavailableException("Pixabay isn't set up on this site.");
+            using var response = await http.GetAsync($"{apiUrl}?key={Uri.EscapeDataString(key)}&{query}", ct);
             // Pixabay answers an unknown id with 400 ("[ERROR 400] "id" is out of valid range").
             if (badRequestIsNull && response.StatusCode == HttpStatusCode.BadRequest) return null;
             if (!response.IsSuccessStatusCode)
@@ -157,6 +161,9 @@ namespace QuizAPI.Services.Media.Stock.Video
         public static void Configure(HttpClient client)
         {
             client.Timeout = TimeSpan.FromSeconds(10);
+            // Without one, Cloudflare in front of Pixabay lets a single request through and then answers
+            // 429 "Rate limit exceeded", long before the key's own 100 a minute (measured 2027-01-02).
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "OxygenQuiz/1.0");
             client.DefaultRequestHeaders.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
         }
     }

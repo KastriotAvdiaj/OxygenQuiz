@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { FriendsButton } from "@/features/friends/components/friends-button";
 import { useUser } from "@/lib/Auth";
 
+/** An icon on a phone, icon and label from `sm`. */
+const NAV_BUTTON = "flex h-8 w-8 items-center justify-center gap-2 rounded-full p-0 text-foreground hover:bg-accent/50 hover:text-foreground sm:h-9 sm:w-auto sm:px-3";
+
 /**
  * The dashboard's top bar. It has to survive 390px, where it previously did not: a `text-5xl`
  * wordmark plus five labelled controls needs ~560px, and `HeaderComponent` is a plain
@@ -57,25 +60,23 @@ export const DashboardHeader = () => {
       </div>
       {/* shrink-0: the controls are the part of this row you cannot do without. */}
       <div className="bg-background flex shrink-0 items-center justify-end gap-1 px-1.5 sm:gap-3 sm:px-4">
+        {/* One family in this row (2027-01-02): every control is round and borderless, filled on hover.
+            Back and Home were outlined boxes beside bare icons, and the theme toggle a third kind. */}
         <Button
-          variant={"outline"}
-          className="rounded-sm px-2 sm:px-4"
+          variant="ghost"
+          className={NAV_BUTTON}
           onClick={goBack}
           aria-label="Go back"
         >
-          <Undo2 size={20} />
+          <Undo2 className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           <span className="hidden sm:inline">Back</span>
         </Button>
-        <NavLink to="/">
-          <Button
-            variant={"outline"}
-            className="rounded-sm px-2 sm:px-4"
-            aria-label="Home"
-          >
-            <Home size={20} />
+        <Button asChild variant="ghost" className={NAV_BUTTON}>
+          <NavLink to="/" aria-label="Home">
+            <Home className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
             <span className="hidden sm:inline">Home</span>
-          </Button>
-        </NavLink>
+          </NavLink>
+        </Button>
 
         {/* The dividers separate groups that are only distinguishable once the buttons carry
             labels. Icon-only, they are three more vertical lines in a row of icons. */}
@@ -83,7 +84,7 @@ export const DashboardHeader = () => {
           <Divider orientation="vertical" thickness="1px" length="24px" />
         </span>
         {user && <FriendsButton />}
-        <ModeToggle className="rounded-[2rem] px-2" />
+        <ModeToggle className="h-8 w-8 rounded-full border-0 p-0 shadow-none hover:bg-accent/50 sm:h-9 sm:w-9" />
         <span className="hidden sm:block">
           <Divider orientation="vertical" thickness="1px" length="24px" />
         </span>

@@ -1,4 +1,4 @@
-import { Clapperboard } from "lucide-react";
+import { Check, Clapperboard } from "lucide-react";
 import { useCallback } from "react";
 import { PickHand } from "@/components/icons/solid-icons";
 import { PICK_BADGE_LABEL, showsPickBadge } from "@/features/reports/components/pick-badge";
@@ -7,7 +7,7 @@ import { cn } from "@/utils/cn";
 import { categoryIcon } from "../category-icon";
 import { CreatorAvatar } from "../creator-avatar";
 import { DifficultyMeter, QuizCardFrame } from "./card-parts";
-import { useQuizCardModel } from "./card-model";
+import { quizBadge, useQuizCardModel } from "./card-model";
 import { QuizCoverArt } from "./quiz-cover-art";
 
 interface QuizCardProps {
@@ -26,7 +26,8 @@ interface QuizCardProps {
  *  - **A cover on top** (16:10): the quiz's image, or — most quizzes have none — the category's
  *    drawing (cover-art/), or for a category without one its icon, on a muted field. A board with
  *    no image shows its miniature. Never a category colour.
- *  - **At most one badge**, on the cover's top-left: *Oxygen Pick* on a picked community quiz.
+ *  - **One badge a corner**: *Oxygen Pick* top-left, on a picked community quiz; *Played* or *New*
+ *    top-right, never both.
  *    The size chip ("12 Qs" / "Board") sits bottom-right, always in the same place.
  *  - **Eyebrow, title, meta.** The category as icon + name in muted text, the title in the quiz
  *    font (`font-quiz`, the face the quiz is played in, so the card previews what it opens),
@@ -81,6 +82,7 @@ export function QuizCard({ quiz, onClick, eager = false }: QuizCardProps) {
 
 /** The card's cover: the picture (`QuizCoverArt`), and the badges over it. */
 function QuizCover({ quiz, isBoard, eager }: { quiz: QuizSummaryDTO; isBoard: boolean; eager: boolean }) {
+  const badge = quizBadge(quiz);
   return (
     <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-muted dark:bg-foreground/[0.06]">
       <QuizCoverArt category={quiz.category} icon={quiz.categoryIcon} imageUrl={quiz.imageUrl} isBoard={isBoard} eager={eager} />
@@ -92,6 +94,21 @@ function QuizCover({ quiz, isBoard, eager }: { quiz: QuizSummaryDTO; isBoard: bo
         >
           <PickHand size={12} />
           {PICK_BADGE_LABEL}
+        </span>
+      )}
+
+      {badge && (
+        <span
+          title={badge === "Played" ? "You've finished this quiz" : "Added in the last two weeks"}
+          className={cn(
+            "absolute right-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-sm",
+            badge === "Played"
+              ? "bg-background/90 text-muted-foreground backdrop-blur-sm"
+              : "bg-primary text-primary-foreground"
+          )}
+        >
+          {badge === "Played" && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
+          {badge}
         </span>
       )}
 

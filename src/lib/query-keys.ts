@@ -75,6 +75,7 @@ export const aiJobKeys = {
 export const friendKeys = {
   all: ["friends"] as const,
   overview: () => [...friendKeys.all, "overview"] as const,
+  profile: (userId: string) => [...friendKeys.all, "profile", userId] as const,
   // Not under `all`: asking someone refreshes that, and a search is limited to 60 an hour.
   search: (name: string) => ["friendSearch", name] as const,
 };

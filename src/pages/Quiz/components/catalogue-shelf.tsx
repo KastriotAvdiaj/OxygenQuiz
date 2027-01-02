@@ -100,7 +100,7 @@ function Shelf({
             <motion.div
               key={quiz.id}
               {...shelfCardEntrance(index, arrivedLate, reduceMotion)}
-              className="w-[72%] shrink-0 snap-start min-[480px]:w-[260px] sm:w-[280px]"
+              className="w-[72%] shrink-0 snap-start xs:w-[260px] sm:w-[280px]"
             >
               <QuizCard quiz={quiz} onClick={onSelect} eager={index < 4} />
             </motion.div>

@@ -26,7 +26,7 @@ import {
 } from "../../api/get-quiz-session";
 /** The page's way out, at the size of the quiz's own Submit and Next. */
 const ACTION =
-  "flex items-center justify-center gap-2 py-2.5 text-lg font-semibold sm:min-w-[11rem] sm:px-6 sm:py-[clamp(0.5rem,1.6dvh,0.875rem)] sm:text-xl";
+  "flex items-center justify-center gap-2 px-5 py-2.5 text-base font-semibold sm:min-w-[11rem] sm:px-6 sm:py-[clamp(0.5rem,1.6dvh,0.875rem)] sm:text-xl";
 
 interface QuizResultsProps {
   session: QuizSession;
@@ -174,7 +174,7 @@ export function QuizResults({
         {/* Persistent Action Buttons — last in the entrance, but pressable from the first frame. */}
         <motion.div
           {...actionsEntrance(entranceMode(true, reduceMotion))}
-          className="flex flex-col sm:flex-row gap-3 justify-center mt-5 pt-5 sm:mt-0 sm:pt-[clamp(1rem,4dvh,2.5rem)]"
+          className="flex flex-wrap gap-3 justify-center mt-5 pt-5 sm:mt-0 sm:pt-[clamp(1rem,4dvh,2.5rem)]"
         >
           {isMatch ? (
             <>

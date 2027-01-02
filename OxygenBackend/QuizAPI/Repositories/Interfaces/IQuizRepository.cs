@@ -87,6 +87,11 @@ namespace QuizAPI.Repositories.Interfaces
         /// doesn't exist or is deleted.</summary>
         Task<QuizSummaryDTO?> GetSummaryAsync(int quizId, CancellationToken ct = default);
 
+        /// <summary>Which of <paramref name="quizIds"/> this user has finished, alone or in a match. A
+        /// session left halfway is closed as completed too, so abandoned ones are left out.</summary>
+        Task<HashSet<int>> GetFinishedQuizIdsAsync(
+            Guid userId, IReadOnlyCollection<int> quizIds, CancellationToken ct = default);
+
         /// <summary>Whether the quiz's current version contains a what-happens-next question.</summary>
         Task<bool> HasWhatHappensNextAsync(int quizId, CancellationToken ct = default);
 

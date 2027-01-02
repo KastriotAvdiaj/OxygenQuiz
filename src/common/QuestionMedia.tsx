@@ -113,7 +113,7 @@ export function QuestionMedia({ mediaUrl, mediaType, hidden = false, questionId,
           />
         ) : (
           <div className="relative overflow-hidden rounded-xl border-2 border-primary/20 bg-background p-1.5">
-            <img src={url} alt={alt} loading="lazy" className="mx-auto max-h-[min(16rem,28dvh)] w-auto rounded-lg object-contain" />
+            <img src={url} alt={alt} loading="lazy" className="mx-auto max-h-[min(16rem,26dvh)] w-auto rounded-lg object-contain" />
             {credit && (
               <button
                 type="button"

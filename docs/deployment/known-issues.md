@@ -270,7 +270,7 @@ None open in code. The fix below is live only once the backend is rebuilt on the
   responses only; there's no key on the build machine. First thing after adding the key: one search
   and one import (production-topology.md, "Free images").
 - **P3 — AI pictures share the hourly upload limit** (2026-10-24). Each picture the wizard finds is an
-  import, and imports count towards the 30-an-hour upload limit (`media-upload`). Two or three
+  import, and imports count towards the 30-an-hour upload limit (`media-upload`; 120 for Admins since 2027-01-01). Two or three
   picture-heavy generations in an hour can reach it; the rest of that quiz's pictures then come back
   as "none found" rather than "try later". Raise the limit, or give `stock/auto` its own, if authors
   hit it. → `RateLimitingExtensions.cs`, `StockImagesController.Auto`
@@ -1232,6 +1232,10 @@ and tightening `ClockSkew`. All **P3**.
 
 ## Responsive / layout shell (2026-08-23 — see docs/RESPONSIVE.md)
 
+- **P3 — The host's classroom screen doesn't grow on a 1920px display.** Its `min-[1920px]:` zoom and width
+  were never in the CSS (RESPONSIVE.md, "`xs:`, and why…"). Turning them on enlarges that screen by 30%
+  instead of 15%, so look at it first; it needs a screen above `2xl`. → `ControllerPage.tsx`
+
 Found while measuring why the AI quiz wizard overflows a 730px-tall laptop viewport.
 The wizard itself follows `RESPONSIVE.md` closely; **the dashboard shell it renders
 inside follows none of it**, because `layouts/dashboard-layout.tsx` predates the July
@@ -1780,12 +1784,6 @@ editor, always credited. Deferred or unverified:
   nature, but have no search API. An author can download a clip there and upload it with the
   rights box (and should credit it in the question text). _If wanted:_ a scraper is out of the
   question; watch for an API.
-- **P2 — Pixabay answers 429 often in development** (reported 2026-12-20). Its limit is 100
-  requests a minute per key, which the dialog shouldn't approach: one search per press, cached a
-  day. The cause isn't known yet. Since 2026-12-20 each refusal is logged with Pixabay's text and
-  its `X-RateLimit-*` headers — read the API log the next time it happens. If `Limit` is far below
-  100, the key is on a reduced tier; if `Remaining` is 0 with few searches, something else spends
-  the same key.
 - **P3 — Picking a free video imports it.** "Find another" leaves the last pick waiting until the
   daily sweep, so an author browsing many clips can reach the 10-import limit (they're told so).
   _Better:_ preview a clip from the library before importing it, or release the replaced source

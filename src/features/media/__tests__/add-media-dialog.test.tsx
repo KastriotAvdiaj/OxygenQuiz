@@ -16,13 +16,6 @@ import { AddMediaDialog } from "../components/add-media-dialog";
 import { queryConfig } from "@/lib/React-query";
 import { QuestionMedia } from "@/common/QuestionMedia";
 
-const providers = (pexels: boolean) => ({
-  data: [
-    { id: "wikimedia", name: "Wikimedia Commons", enabled: true },
-    { id: "pexels", name: "Pexels", enabled: pexels },
-  ],
-});
-
 const FLAG = {
   provider: "wikimedia",
   id: "123",
@@ -42,11 +35,10 @@ const ASSET = {
   credit: { provider: "Wikimedia Commons", line: "Jane · Public domain · Wikimedia Commons", sourceUrl: "https://commons.wikimedia.org/wiki/File:Flag.svg" },
 };
 
-const renderDialog = (pexels = true, searchFails?: unknown) => {
+const renderDialog = (searchFails?: unknown, page: object = {}) => {
   get.mockImplementation((url: string) => {
-    if (url === "/media/stock/providers") return Promise.resolve(providers(pexels));
     if (url === "/media/stock/search")
-      return searchFails ? Promise.reject(searchFails) : Promise.resolve({ data: { items: [FLAG], page: 1, hasMore: false } });
+      return searchFails ? Promise.reject(searchFails) : Promise.resolve({ data: { items: [FLAG], page: 1, hasMore: false, unavailable: [], ...page } });
     return Promise.reject(new Error(url));
   });
   const onPicked = vi.fn();
@@ -70,7 +62,7 @@ beforeEach(() => {
 });
 
 describe("AddMediaDialog — the two sources", () => {
-  it("opens on Upload, and only asks for the image sources once Search is chosen", async () => {
+  it("opens on Upload, and asks no image source before a search", async () => {
     const { user, openSearch } = renderDialog();
     expect(screen.getByRole("radio", { name: /upload/i })).toBeChecked();
     expect(screen.getByLabelText("Choose an image or audio clip")).toBeInTheDocument();
@@ -94,7 +86,7 @@ describe("AddMediaDialog — the two sources", () => {
 });
 
 describe("AddMediaDialog — Search images", () => {
-  it("searches the chosen source and imports a result by provider and id only", async () => {
+  it("searches every source at once and imports a result by provider and id only", async () => {
     post.mockResolvedValue({ data: ASSET });
     const { onPicked, onOpenChange, user, openSearch } = renderDialog();
 
@@ -106,7 +98,7 @@ describe("AddMediaDialog — Search images", () => {
     await waitFor(() => expect(onPicked).toHaveBeenCalledWith(ASSET));
     expect(get).toHaveBeenCalledWith(
       "/media/stock/search",
-      expect.objectContaining({ params: { provider: "wikimedia", q: "flag of kosovo", page: 1 } }),
+      expect.objectContaining({ params: { q: "flag of kosovo", page: 1 } }),
     );
     // Never a URL or a credit: the server looks both up itself.
     expect(post).toHaveBeenCalledWith("/media/stock/import", { provider: "wikimedia", id: "123" }, expect.anything());
@@ -114,8 +106,8 @@ describe("AddMediaDialog — Search images", () => {
   });
 
   it("searching doesn't submit the form the picker sits in", async () => {
-    get.mockImplementation((url: string) =>
-      Promise.resolve(url === "/media/stock/providers" ? providers(true) : { data: { items: [FLAG], page: 1, hasMore: false } }),
+    get.mockImplementation(() =>
+      Promise.resolve({ data: { items: [FLAG], page: 1, hasMore: false, unavailable: [] } }),
     );
     const outerSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
     const user = userEvent.setup();
@@ -137,17 +129,30 @@ describe("AddMediaDialog — Search images", () => {
     expect(outerSubmit).not.toHaveBeenCalled();
   });
 
-  it("offers the photo source only when the site has a key for it, and names no source", async () => {
-    const { openSearch } = renderDialog(false);
+  it("names each result's source, and says when one didn't answer; the same search again asks again", async () => {
+    const { user, openSearch } = renderDialog(undefined, {
+      items: [
+        { ...FLAG, provider: "pixabay", id: "1", title: "Galaxy", author: "Ana" },
+        { ...FLAG, provider: "nasa", id: "2", title: "Andromeda", author: "NASA/JPL-Caltech" },
+      ],
+      unavailable: ["Wikimedia Commons"],
+    });
     await openSearch();
-    expect(await screen.findByLabelText("Search free images")).toBeInTheDocument();
-    await waitFor(() => expect(get).toHaveBeenCalledWith("/media/stock/providers"));
-    expect(screen.queryByRole("radio", { name: "Photos" })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Search free images"), "galaxy");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+
+    expect(await screen.findByText("Ana · Pixabay")).toBeInTheDocument();
+    expect(screen.getByText("NASA/JPL-Caltech")).toBeInTheDocument();
+    expect(screen.getByText(/Wikimedia Commons didn’t answer/)).toBeInTheDocument();
+
+    const asked = get.mock.calls.length;
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() => expect(get.mock.calls.length).toBe(asked + 1));
   });
 
   it("explains a busy source in place instead of crashing the editor", async () => {
-    const { user, openSearch } = renderDialog(true, {
-      response: { status: 503, data: { title: "Wikimedia Commons is busy right now — try again later, or search Pexels." } },
+    const { user, openSearch } = renderDialog({
+      response: { status: 503, data: { title: "Wikimedia Commons is busy right now — try again in a few minutes." } },
     });
 
     await openSearch();

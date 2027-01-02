@@ -5,12 +5,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using QuizAPI.Controllers.Notifications.Services;
+using QuizAPI.Controllers.Users.Services.UserStatsService;
 using QuizAPI.Data;
 using QuizAPI.DTOs.Friends;
 using QuizAPI.Exceptions;
 using QuizAPI.Hubs;
 using QuizAPI.Hubs.Clients;
 using QuizAPI.Models;
+using QuizAPI.Models.Quiz;
 using QuizAPI.Repositories;
 using QuizAPI.Services;
 using QuizAPI.Services.AccountClosure;
@@ -55,7 +57,8 @@ public class FriendServiceTests
             return client.Object;
         });
         _repo = new FriendRepository(_db);
-        _sut = new FriendService(_repo, new UserRepository(_db), notifications.Object, TimeProvider.System, _online, _lobbies, hub.Object);
+        _sut = new FriendService(_repo, new UserRepository(_db), notifications.Object, TimeProvider.System, _online, _lobbies, hub.Object,
+            new UserStatsService(_db, NullLogger<UserStatsService>.Instance), new MatchRepository(_db));
         _ana = Account("Ana");
         _ben = Account("Ben");
     }
@@ -270,6 +273,30 @@ public class FriendServiceTests
         Assert.True((await _sut.GetOverviewAsync(_ana)).Friends.Single().Online);
         _online.Disconnected(_ben);
         Assert.False((await _sut.GetOverviewAsync(_ana)).Friends.Single().Online);
+    }
+
+    [Fact]
+    public async Task A_friends_profile_counts_their_plays_and_matches_and_strangers_get_none()
+    {
+        _db.Quizzes.Add(new Quiz { Id = 1, Title = "Capitals", Format = QuizFormat.Classic });
+        var match = new QuizAPI.Models.Quiz.Match { Id = Guid.NewGuid(), QuizId = 1, HostUserId = _ben, StartedAt = DateTime.UtcNow, WinnerUserId = _ben };
+        _db.Matches.Add(match);
+        _db.QuizSessions.AddRange(
+            new QuizSession { Id = Guid.NewGuid(), UserId = _ben, QuizId = 1, MatchId = match.Id, IsCompleted = true },
+            new QuizSession { Id = Guid.NewGuid(), UserId = _ben, QuizId = 1, IsCompleted = true },
+            new QuizSession { Id = Guid.NewGuid(), UserId = _ana, QuizId = 1, IsCompleted = true });
+        await _db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetProfileAsync(_ana, _ben));
+        await Ask(_ana, _ben); // a request isn't a friendship
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetProfileAsync(_ana, _ben));
+        await _sut.AcceptAsync(_ben, _ana);
+
+        var profile = await _sut.GetProfileAsync(_ana, _ben);
+        Assert.Equal(("Ben", 2, 1, 1), (profile.Username, profile.QuizzesPlayed, profile.MatchesPlayed, profile.MatchesWon));
+
+        await _sut.BlockAsync(_ben, _ana);
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetProfileAsync(_ana, _ben));
     }
 
     [Fact]

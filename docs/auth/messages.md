@@ -47,9 +47,18 @@ in front, not when it loads. There are no read receipts.
 **Not in the bell.** The friends icon counts people with something unread, and that count is derived from the
 conversations, so there is nothing to write or clear. Someone who was away finds it there.
 
-**Live:** each message sends `MessageReceived(fromUserId, fromUsername, first)` over `/notificationHub`, without the
-text. The client refetches, and does so too after a reconnect. `first` means nothing of theirs was waiting: that one
-shows a toast whose *Open* opens the chat, unless the panel is already open.
+**Live:** each message sends `MessageReceived(fromUserId)` over `/notificationHub`, without the text. The client
+refetches, and does so too after a reconnect.
+
+**Their picture in the corner** (`chat-heads.tsx`, 2027-01-01) is how a message shows itself: a round picture at the
+bottom right of every page, a quiz being played included, with how many are unread. It replaced a toast.
+
+- Pressing it opens the chat. It stays afterwards, until the X on it is pressed or the app is reloaded.
+- The X removes it and marks nothing as read. It is back with their next message, or after a reload while something of
+  theirs is unread.
+- Four at most, the latest conversation lowest. None while the friends panel is open, which has every chat in it.
+- Which ones were opened or removed is kept in memory (`chat-heads-store.ts`); the rest is derived from the
+  conversations.
 
 **`Typing…`** shows under their name, in the chat (with three dots after the last message) and in the friends list. While there is text, the client posts
 `/typing` at most every 2 seconds; the other side shows it until 3.5 seconds pass without another, or the message
@@ -118,6 +127,7 @@ Frontend, in `src`:
 |---|---|
 | `features/messages/api/messages.ts` | Every query, mutation and schema |
 | `features/messages/typing-store.ts` | Who is typing to you, until it lapses |
+| `features/messages/components/chat-heads.tsx` · `chat-heads-store.ts` | The pictures in the corner · which were opened or removed |
 | `features/messages/components/conversation.tsx` | The chat: messages, the box, the birth-year question, marking as seen |
 | `features/friends/components/friends-lists.tsx` · `friends-panel.tsx` | The list of chats · the panel they open in |
 | `features/reports/components/report-dialog.tsx` | *Report*, shared with questions and quizzes |
@@ -132,4 +142,4 @@ Frontend, in `src`:
   lines (`MessageReportService.MessagesBefore`, `report-dialog.tsx`), and the rules in the Terms.
 
 Tests: `MessageServiceTests.cs` (on `InMemoryMessageRepository`, so `MessageRepository` itself is only covered
-end to end), `conversation.test.tsx`, `e2e/messages.spec.ts` (its friends come from `befriendAdults`).
+end to end), `conversation.test.tsx`, `chat-heads.test.tsx`, `e2e/messages.spec.ts` (its friends come from `befriendAdults`).

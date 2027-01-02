@@ -92,8 +92,7 @@ namespace QuizAPI.Services.Media.Stock.Video
                 if (m is not null)
                 {
                     var root = m.RootElement;
-                    foreach (var key in new[] { "XMP:Credit", "AVAIL:Creator", "AVAIL:SecondaryCreator", "XMP:Creator", "IPTC:Credit" })
-                        if (!IsNasaCredit(MetaText(root, key))) return null;
+                    if (!IsNasaFile(root)) return null;
                     durationMs = ParseDuration(MetaText(root, "QuickTime:Duration"));
                 }
             }
@@ -128,8 +127,13 @@ namespace QuizAPI.Services.Media.Stock.Video
         public static bool IsNasaCredit(string? credit) =>
             string.IsNullOrWhiteSpace(credit) || credit.Contains("NASA", StringComparison.OrdinalIgnoreCase);
 
+        /// <summary>The same rule over the credits embedded in the file itself (its metadata.json).</summary>
+        internal static bool IsNasaFile(JsonElement metadata) =>
+            new[] { "XMP:Credit", "AVAIL:Creator", "AVAIL:SecondaryCreator", "XMP:Creator", "IPTC:Credit" }
+                .All(key => IsNasaCredit(MetaText(metadata, key)));
+
         /// <summary>"NASA/Bill Ingalls" stays; a bare "NASA" (or none) is the provider itself, not a person.</summary>
-        private static string? CreditName(string? photographer) =>
+        internal static string? CreditName(string? photographer) =>
             string.IsNullOrWhiteSpace(photographer) ? null : photographer.Trim();
 
         /// <summary>NASA ids are letters, digits, spaces and <c>-_.</c> ("jsc2021m000010_Space to
@@ -157,7 +161,7 @@ namespace QuizAPI.Services.Media.Stock.Video
             return urls.FirstOrDefault(u => u.EndsWith("~medium.jpg", StringComparison.OrdinalIgnoreCase)) ?? urls.FirstOrDefault();
         }
 
-        private static JsonElement? Data(JsonElement item) =>
+        internal static JsonElement? Data(JsonElement item) =>
             item.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array && data.GetArrayLength() > 0
                 ? data[0] : null;
 
@@ -170,13 +174,16 @@ namespace QuizAPI.Services.Media.Stock.Video
             } : null;
 
         /// <summary>The API writes its own links as http://; every NASA media host serves https.</summary>
-        private static string? Https(string? url) =>
+        internal static string? Https(string? url) =>
             url is not null && url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? "https://" + url[7..] : url;
 
-        private static string? Str(JsonElement e, string key) =>
+        internal static string? Str(JsonElement e, string key) =>
             e.ValueKind == JsonValueKind.Object && e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
-        private async Task<JsonDocument?> GetJsonAsync(string pathOrUrl, CancellationToken ct, bool notFoundIsNull = false)
+        private Task<JsonDocument?> GetJsonAsync(string pathOrUrl, CancellationToken ct, bool notFoundIsNull = false) =>
+            GetJsonAsync(http, pathOrUrl, ct, notFoundIsNull);
+
+        internal static async Task<JsonDocument?> GetJsonAsync(HttpClient http, string pathOrUrl, CancellationToken ct, bool notFoundIsNull = false)
         {
             using var response = await http.GetAsync(pathOrUrl, ct);
             if (notFoundIsNull && response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden) return null;

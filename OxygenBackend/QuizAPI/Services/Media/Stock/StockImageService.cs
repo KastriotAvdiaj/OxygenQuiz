@@ -7,19 +7,20 @@ namespace QuizAPI.Services.Media.Stock
 {
     public interface IStockImageService
     {
-        IReadOnlyList<StockProviderDTO> Providers();
+        /// <summary>Every source that is on, blended into one page.</summary>
+        Task<StockSearchResultDTO> SearchAllAsync(string? query, int page, CancellationToken ct = default);
         Task<StockSearchResultDTO> SearchAsync(string provider, string? query, int page, CancellationToken ct = default);
         Task<MediaAssetDTO> ImportAsync(Guid userId, StockImportCM cm, CancellationToken ct = default);
 
         /// <summary>
         /// The image for an AI-written question's search phrase: the best Commons result, else the
-        /// best Pexels one, imported exactly as a pick would be. NotFound when neither has a usable one.
+        /// best Pexels or Pixabay one, imported exactly as a pick would be. NotFound when none has a usable one.
         /// </summary>
         Task<MediaAssetDTO> AutoImportAsync(Guid userId, string? query, CancellationToken ct = default);
     }
 
     /// <summary>
-    /// Search Pexels and Wikimedia Commons from the editor, and import a chosen image into our own
+    /// Search Wikimedia Commons, Pixabay, Pexels and NASA from the editor, and import a chosen image into our own
     /// storage (docs/media/media-pipeline.md, "Outside sources").
     ///
     /// <para><b>The import takes a provider and an id — never a URL, never a credit.</b> The server
@@ -39,13 +40,48 @@ namespace QuizAPI.Services.Media.Stock
         public const string DownloadClient = "stock-download";
         public const int MaxQueryLength = 100;
         public const int MaxPage = 20;
+        public const int MaxIdLength = 200;
+
+        /// <summary>How long a blended search waits for its slowest source before going on without it.</summary>
+        internal static readonly TimeSpan BlendPatience = TimeSpan.FromSeconds(6);
 
         private readonly StockImageOptions _o = options.Value;
         private readonly Dictionary<string, IStockImageProvider> _providers =
             providers.ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
 
-        public IReadOnlyList<StockProviderDTO> Providers() =>
-            _providers.Values.Select(p => new StockProviderDTO { Id = p.Id, Name = p.Name, Enabled = p.Enabled }).ToList();
+        /// <summary>
+        /// All sources at once, taken in turn — one from each, then the next from each — so none buries
+        /// the others, and then those whose title names what was searched for first: NASA answers
+        /// "coffee" too, and its near misses belong at the end.
+        ///
+        /// <para>A source that fails is left out and named. If nothing else found anything either, its
+        /// failure is the answer: "nothing found" would claim a search that never ran.</para>
+        /// </summary>
+        public async Task<StockSearchResultDTO> SearchAllAsync(string? query, int page, CancellationToken ct = default)
+        {
+            var sources = _providers.Values.Where(p => p.Enabled).ToList();
+            var answers = await Task.WhenAll(sources.Select(async source =>
+            {
+                using var patience = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                patience.CancelAfter(BlendPatience);
+                try { return (source, found: (StockSearchResultDTO?)await SearchAsync(source.Id, query, page, patience.Token), error: (ServiceUnavailableException?)null); }
+                catch (ServiceUnavailableException e) { return (source, null, e); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return (source, null, Unreachable(source)); }
+            }));
+
+            var found = answers.Select(a => a.found).OfType<StockSearchResultDTO>().ToList();
+            var items = found.SelectMany(f => f.Items.Select((item, rank) => (item, rank)))
+                .OrderBy(x => x.rank).Select(x => x.item).ToList(); // stable: ties keep the sources' order
+            if (items.Count == 0 && answers.Select(a => a.error).FirstOrDefault(e => e is not null) is { } error) throw error;
+
+            return new StockSearchResultDTO
+            {
+                Items = RankByTitle(items, query!).ToList(),
+                Page = page,
+                HasMore = found.Any(f => f.HasMore),
+                Unavailable = answers.Where(a => a.error is not null).Select(a => a.source.Name).ToList(),
+            };
+        }
 
         public async Task<StockSearchResultDTO> SearchAsync(string provider, string? query, int page, CancellationToken ct = default)
         {
@@ -63,14 +99,14 @@ namespace QuizAPI.Services.Media.Stock
             // own image host, so a strange answer can't turn the picker into a tracker or a
             // mixed-content page.
             result.Items = result.Items.Where(i => IsOnHost(i.ThumbUrl, source.DownloadHosts)).ToList();
-            cache.Set(key, result, TimeSpan.FromMinutes(_o.SearchCacheMinutes));
+            cache.Set(key, result, TimeSpan.FromMinutes(Math.Max(_o.SearchCacheMinutes, source.MinSearchCacheMinutes ?? 0)));
             return result;
         }
 
         public async Task<MediaAssetDTO> ImportAsync(Guid userId, StockImportCM cm, CancellationToken ct = default)
         {
             var source = Resolve(cm.Provider);
-            if (string.IsNullOrWhiteSpace(cm.Id) || cm.Id.Length > 40)
+            if (string.IsNullOrWhiteSpace(cm.Id) || cm.Id.Length > MaxIdLength)
                 throw new AppValidationException("Choose an image to import.");
 
             var detail = await Reach(source, () => source.GetAsync(cm.Id.Trim(), ct), ct)
@@ -85,8 +121,9 @@ namespace QuizAPI.Services.Media.Stock
         }
 
         /// <summary>Commons first: AI images are for factual subjects (flags, landmarks, artworks),
-        /// which is what Commons holds; Pexels is the fallback for everyday ones.</summary>
-        public static readonly string[] AutoOrder = { "wikimedia", "pexels" };
+        /// which is what Commons holds; Pexels and Pixabay are the fallback for everyday ones. Not NASA:
+        /// nobody looks at the picture here, and it answers everyday words with something from space.</summary>
+        public static readonly string[] AutoOrder = { "wikimedia", "pexels", "pixabay" };
 
         public async Task<MediaAssetDTO> AutoImportAsync(Guid userId, string? query, CancellationToken ct = default)
         {
@@ -168,7 +205,7 @@ namespace QuizAPI.Services.Media.Stock
         private IStockImageProvider Resolve(string? provider)
         {
             if (string.IsNullOrWhiteSpace(provider) || !_providers.TryGetValue(provider, out var source))
-                throw new AppValidationException("Search Wikimedia Commons or Pexels.");
+                throw new AppValidationException("That image source isn't one we search.");
             if (!source.Enabled) throw new ServiceUnavailableException($"{source.Name} isn't set up on this site.");
             return source;
         }
